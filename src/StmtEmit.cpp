@@ -12198,8 +12198,20 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (pkgImportCloneEmit && (lawOn(175, 178, "R11U175_MULT_OFF") && !splitAOff(175)))
                         cloneLocalLhs175.emplace_back(as, v);
                 }
-                if (auto* r = emitExpr(*init, as, prefix, netMap))
+                if (auto* r = emitExpr(*init, as, prefix, netMap)) {
                     as->Rhs((UHDM::expr*)r);
+                    // § localReadLeftoverStamp743 — a package subroutine
+                    // body's initialized local: its emitted right side and
+                    // variable, read by the leftover drain (the last
+                    // emission, the elaborated listing's, wins; the same
+                    // condition as bodyAsgRhsObj's, so both pick one copy).
+                    if (pkgScopeInst && currentTf &&
+                        lawOn(743, "R11U743_LOCALSTAMP_OFF")) {
+                        bodyInitObj743()[init] = r;
+                        if (as->Lhs())
+                            bodyLocalVar743()[vsym] = as->Lhs();
+                    }
+                }
                 // § randSequenceDropped401 — a list Surelog ended at a
                 // randsequence keeps NO statement, the declaration
                 // initializer's assignment included: golden 18.17.2 /

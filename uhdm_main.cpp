@@ -60,6 +60,7 @@ void tfSigningLeftoverSweep664v(UHDM::Serializer&, UHDM::design*);  // § tfSign
 void paramTsStretchDrain650(UHDM::Serializer&);  // § paramTsCloneTakesStretchedEnd650 (UhdmExporter.cpp, r11u650)
 void unsizedRefUnbind722();  // § genCaUnsizedCloneOwnRefsUnbound722 (ModuleEmit.cpp, r11u722)
 void genPatCastUnparent727v(UHDM::design*);  // § genPatCastNoParent727v (ExprEmit.cpp, v11u727)
+void moduleCopyArmSpan743(UHDM::Serializer&, UHDM::design*);  // § moduleCopyKeepsArmSpan743 (ParamEmit.cpp, r11u743)
 }
 
 using namespace slang;
@@ -3366,6 +3367,10 @@ static int realMain(int argc, char** argv) {
     // constants of § genPatSizeCastFolds727 lose the parent UHDM's
     // elaborator gave them.
     slang_uhdm::genPatCastUnparent727v(design);
+    // § moduleCopyKeepsArmSpan743 (src/ParamEmit.cpp): a module parameter's
+    // struct copy whose member shares a body arm the elaborator re-spanned
+    // takes a copy with the span the arm was stamped with.
+    slang_uhdm::moduleCopyArmSpan743(serializer, design);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

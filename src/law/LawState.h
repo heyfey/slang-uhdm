@@ -3374,4 +3374,79 @@ inline bool& genHdrBits742() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 743
+// § ternaryLeftoverTakenArm743 (r11u743, R11U743_TERNARM_OFF) and
+// § localReadLeftoverStamp743 (r11u743, R11U743_LOCALSTAMP_OFF): the
+// leftover a member-by-member builder's member takes when its right side
+// reaches its value through a conditional operator or a local variable.
+// Keyed by the constant the stamp site minted for the member; `leaf` is the
+// slang expression whose own object (or form) the leftover is, `root` the
+// expression whose emitted object holds that leaf (the body assignment's
+// right side or a local's initializer), `stampVar` the innermost local the
+// value went through (its declared typespec is stamped on the leftover).
+struct MemLeftLeaf743 {
+    const void* leaf = nullptr;
+    const void* root = nullptr;
+    const void* stampVar = nullptr;
+    bool lit = false;
+    // § leftoverStandsAsideOtherCall743v (v11u743): the member resolves to the caller's element (`pat`); the
+    // drain's pre-pass sets `skip` when the record stands aside.
+    bool pat = false;
+    bool skip = false;
+};
+// § leftover743SummonsNo174Copy743v (v11u743, R11V743_NO174_OFF): the
+// leftovers the 743 drain installed (a body literal, a local-stamped
+// constant); elabParamLeftoverRefUnnamed174 does not make its copy for
+// them alone.
+inline std::set<const UHDM::any*>& left743v() {
+    static std::set<const UHDM::any*> s;
+    return s;
+}
+// § castLeftoverRefNameBareArg743v (v11u743, R11V743_BARENAME_OFF): the
+// member leftovers (keyed by the minted constant) whose caller pattern
+// argument is a bare name of a package parameter read in a module, with the
+// name golden gives the reference (`work@<module>`).
+inline std::map<const UHDM::any*, std::string>& patArgBare743v() {
+    static std::map<const UHDM::any*, std::string> m;
+    return m;
+}
+inline std::map<const UHDM::any*, MemLeftLeaf743>& memLeftLeaf743() {
+    static std::map<const UHDM::any*, MemLeftLeaf743> m;
+    return m;
+}
+// The emitted right side of an initialized local of a package subroutine
+// body (keyed by the initializer expression) and the emitted local variable
+// (keyed by its symbol); the last emission (the elaborated listing) wins, as
+// for the body assignments' right sides (bodyAsgRhsObj).
+inline std::map<const void*, UHDM::any*>& bodyInitObj743() {
+    static std::map<const void*, UHDM::any*> m;
+    return m;
+}
+inline std::map<const void*, UHDM::any*>& bodyLocalVar743() {
+    static std::map<const void*, UHDM::any*> m;
+    return m;
+}
+// § castLeftoverRefNameFromTaggedPattern743 (R11U743_CASTREFNAME_OFF): the
+// full name of the elaborated caller pattern's tagged_pattern reference,
+// keyed by the element object it holds.
+// § moduleCopyKeepsArmSpan743 (R11U743_ARMCOPY_OFF): the span a body
+// literal had when the drain made it a member leftover.
+struct ArmSpan743 {
+    int l = 0, c = 0, el = 0, ec = 0;
+};
+inline std::map<const UHDM::any*, ArmSpan743>& armSpan743() {
+    static std::map<const UHDM::any*, ArmSpan743> m;
+    return m;
+}
+// The member leftovers (keyed by the constant the stamp site minted) whose
+// caller pattern argument is written as a package-scoped name (`pk::P`).
+inline std::set<const UHDM::any*>& patArgScoped743() {
+    static std::set<const UHDM::any*> s;
+    return s;
+}
+inline std::map<const UHDM::any*, std::string>& patElemTpRefName743() {
+    static std::map<const UHDM::any*, std::string> m;
+    return m;
+}
+
 }  // namespace slang_uhdm

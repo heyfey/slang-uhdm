@@ -5338,6 +5338,232 @@ SrlgMemLeftEnc UhdmExporter::memLeftComputedEnc(const Expression& e0,
     }
 }
 
+// § ternaryLeftoverTakenArm743 (r11u743, R11U743_TERNARM_OFF) — THE LEFTOVER
+// OF A CONDITIONAL IS THE LEFTOVER OF ITS TAKEN ARM.  UHDM v1.96's
+// ExprEval::reduceExpr vpiConditionOp arm (templates/ExprEval.cpp:5493-5541,
+// UHDM #1170) reduces the selected operand and hands it back unchanged when it
+// is a constant of non-zero size (a fill literal too); only a constant with
+// no size is re-made INT/64.  So `cfg.VLEN = (CVA6Cfg.XLEN == 32) ? 32 : 64`
+// stamps the body's own `32` (golden FuncStructVal constant 499:39, UINT size
+// 64, parented at the conditional operation), where r10fsv2 L3 wrote a
+// fresh INT/64 for every conditional (the v1.87 rule).  A literal or enum
+// arm leaves the elaborated body's own object; a formal member read leaves
+// the caller pattern's element (r10fsv2 L1); any other arm leaves what it
+// would leave written alone (`$clog2` UINT, `/` INT).  Grid
+// tools/probe/r11u743repro/cases/T.  The taken arm is decided by evaluating
+// the condition with the call's arguments and the builder's initialized
+// locals; a condition that reads anything else (the struct being built) is
+// decided by the member's folded value when exactly one literal arm holds
+// it, and abstains otherwise.
+// § localReadLeftoverStamp743 (r11u743, R11U743_LOCALSTAMP_OFF) — A READ OF
+// AN INITIALIZED LOCAL LEAVES THE LOCAL'S STORED CONSTANT, TYPED BY THE
+// LOCAL.  setValueInInstance's local arm (templates/ExprEval.cpp:8270-8290)
+// stores the reduced initializer and, when that constant has no typespec,
+// attaches a reference to the variable's declared typespec; a later read of
+// the local hands that very object back.  So `bit IS_XLEN32 = (...) ? 1'b1 :
+// 1'b0; cfg.IS_XLEN32 = IS_XLEN32;` stamps the body's `1'b1` carrying a
+// reference to the local's `bit` typespec (the body listing shows it too:
+// one object), `int unsigned W = $clog2(...)` a fresh UINT with the
+// local's `int` typespec.  Grid tools/probe/r11u743repro/cases/L.
+struct Leaf743 {
+    const Expression* leaf = nullptr;
+    const Expression* root = nullptr;
+    const VariableSymbol* stampVar = nullptr;
+    bool viaTernary = false;
+    bool viaLocal = false;
+};
+static bool memLeftLeaf743(const CallExpression& call,
+                           const SubroutineSymbol& sub, const Expression& rhs,
+                           const slang::SVInt& memVal, Leaf743& out) {
+    // § caseStopsLeftover743v (v11u743, R11V743_CASESTOP_OFF) — A MEMBER
+    // WRITTEN AFTER A CASE STATEMENT HAS NO LEFTOVER IN GOLDEN.  Surelog's
+    // evaluation of the builder stops at a `case` (golden pairs
+    // tools/probe/v11u743repro/cases/K: k01_case_local writes nothing on
+    // the two members written after a `case` over a local, where
+    // k02_if_local, the same body with an if / else in place of the case,
+    // writes both; k05_case_only against k06_ifelse_only, the case writing
+    // the member itself; a member written BEFORE the case keeps its
+    // leftover, k01's `a`, k03_case_after).  The base writes a constant there that golden lacks;
+    // the law stands aside and keeps it (the base's bytes).
+    if (fixOn(743, "R11V743_CASESTOP_OFF")) {
+        bool caseFirst = false;
+        auto at = rhs.sourceRange.start();
+        body557(sub).visit(makeVisitor([&](auto& v, const CaseStatement& cs) {
+            if (cs.sourceRange.start() < at)
+                caseFirst = true;
+            v.visitDefault(cs);
+        }));
+        if (caseFirst) {
+            lawTrace(743, "caseStopsLeftover743v", "abstain");
+            return false;
+        }
+    }
+    EvalContext ctx(sub);
+    auto fs = sub.getArguments();
+    auto as = call.arguments();
+    bool framed = fs.size() == as.size();
+    std::vector<ConstantValue> vals;
+    for (size_t i = 0; framed && i < as.size(); i++) {
+        ConstantValue v = as[i] ? as[i]->eval(ctx) : ConstantValue();
+        if (!v)
+            framed = false;
+        vals.emplace_back(std::move(v));
+    }
+    framed = framed && ctx.pushFrame(sub, call.sourceRange.start(),
+                                     LookupLocation::max);
+    std::set<const Symbol*> known;
+    std::set<const VariableSymbol*> locals;
+    if (framed)
+        for (size_t i = 0; i < fs.size(); i++) {
+            ctx.createLocal(fs[i], vals[i]);
+            known.insert(fs[i]);
+        }
+    body557(sub).visit(makeVisitor([&](auto& v, const VariableDeclStatement& d) {
+        if (d.symbol.getInitializer()) {
+            locals.insert(&d.symbol);
+            if (framed) {
+                ConstantValue cv = d.symbol.getInitializer()->eval(ctx);
+                if (cv && cv.isInteger() && !cv.integer().hasUnknown()) {
+                    ctx.createLocal(&d.symbol, cv);
+                    known.insert(&d.symbol);
+                }
+            }
+        }
+        v.visitDefault(d);
+    }));
+    // The condition, evaluated: 1 true, 0 false, -1 undecided.
+    auto decide = [&](const Expression& c) -> int {
+        if (!framed)
+            return -1;
+        bool ok = true;
+        c.visit(makeVisitor(
+            [&](auto& v, const NamedValueExpression& n) {
+                if (!known.count(&n.symbol) &&
+                    n.symbol.kind != SymbolKind::Parameter &&
+                    n.symbol.kind != SymbolKind::EnumValue)
+                    ok = false;
+                v.visitDefault(n);
+            },
+            [&](auto& v, const CallExpression& ce) {
+                if (!ce.isSystemCall())
+                    ok = false;
+                v.visitDefault(ce);
+            }));
+        if (!ok)
+            return -1;
+        ConstantValue cv = c.eval(ctx);
+        if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+            return -1;
+        return cv.isTrue() ? 1 : 0;
+    };
+    // A literal-like leaf: an integer literal or an enum constant.
+    auto litLike = [](const Expression& e) {
+        return e.kind == ExpressionKind::IntegerLiteral ||
+               e.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+               (e.kind == ExpressionKind::NamedValue &&
+                e.as<NamedValueExpression>().symbol.kind == SymbolKind::EnumValue);
+    };
+    // The fallback: the one literal arm whose value is the member's.
+    auto byValue = [&](const ConditionalExpression& ce) -> const Expression* {
+        std::vector<const Expression*> leaves;
+        bool all = true;
+        std::function<void(const Expression&, int)> col = [&](const Expression& e0, int d) {
+            auto& e = stripImplicitConv(e0);
+            if (e.kind == ExpressionKind::ConditionalOp && d < 16) {
+                col(e.as<ConditionalExpression>().left(), d + 1);
+                col(e.as<ConditionalExpression>().right(), d + 1);
+            }
+            else if (litLike(e))
+                leaves.push_back(&e);
+            else
+                all = false;
+        };
+        col(ce, 0);
+        if (!all || memVal.getBitWidth() == 0)
+            return nullptr;
+        const Expression* hit = nullptr;
+        int n = 0;
+        EvalContext lc(sub);
+        for (auto* l : leaves) {
+            ConstantValue cv = l->eval(lc);
+            if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+                return nullptr;
+            slang::SVInt x = cv.integer();
+            auto w = memVal.getBitWidth();
+            x = x.getBitWidth() >= w ? x.trunc(w) : x.extend(w, x.isSigned());
+            x.setSigned(false);
+            slang::SVInt m = memVal;
+            m.setSigned(false);
+            if (exactlyEqual(x, m)) {
+                hit = l;
+                n++;
+            }
+        }
+        return n == 1 ? hit : nullptr;
+    };
+    const Expression* cur = &rhs;
+    out.root = &rhs;
+    for (int depth = 0; depth < 32; depth++) {
+        auto& e = stripImplicitConv(*cur);
+        if (e.kind == ExpressionKind::Conversion) {
+            auto& cv = e.as<ConversionExpression>();
+            // `unsigned'(x)` hands x's own constant back; a one-bit cast
+            // mints its own constant (a leaf); any other cast abstains.
+            if (cv.syntax &&
+                cv.syntax->kind == syntax::SyntaxKind::SignedCastExpression &&
+                cv.syntax->as<syntax::SignedCastExpressionSyntax>()
+                        .signing.valueText() == "unsigned") {
+                cur = &cv.operand();
+                continue;
+            }
+            if (e.type && e.type->isIntegral() && e.type->getBitWidth() == 1 &&
+                cv.syntax &&
+                cv.syntax->kind == syntax::SyntaxKind::CastExpression) {
+                out.leaf = &e;
+                return out.viaTernary || out.viaLocal;
+            }
+            return false;
+        }
+        if (e.kind == ExpressionKind::NamedValue) {
+            auto& sy = e.as<NamedValueExpression>().symbol;
+            if (sy.kind == SymbolKind::Variable &&
+                locals.count(&sy.as<VariableSymbol>())) {
+                auto& vs = sy.as<VariableSymbol>();
+                out.stampVar = &vs;
+                out.viaLocal = true;
+                out.root = vs.getInitializer();
+                cur = vs.getInitializer();
+                continue;
+            }
+            if (sy.kind == SymbolKind::EnumValue) {
+                out.leaf = &e;
+                return out.viaTernary || out.viaLocal;
+            }
+            // a whole formal or a parameter: other laws' shapes
+            return false;
+        }
+        if (e.kind == ExpressionKind::ConditionalOp) {
+            auto& ce = e.as<ConditionalExpression>();
+            if (ce.conditions.size() != 1 || ce.conditions[0].pattern)
+                return false;
+            int t = decide(*ce.conditions[0].expr);
+            out.viaTernary = true;
+            if (t == 1)
+                cur = &ce.left();
+            else if (t == 0)
+                cur = &ce.right();
+            else if (auto* h = byValue(ce))
+                cur = h;
+            else
+                return false;
+            continue;
+        }
+        out.leaf = &e;
+        return out.viaTernary || out.viaLocal;
+    }
+    return false;
+}
+
 // § pkgStructFuncAssembleNested24 (r11u24) — golden's assembly of a builder
 // that wrote below the first level.  The producer assembles from the STAMPED
 // MEMBER VALUES (`ExprEval::reduceExpr`'s `uhdmstruct_var` arm, UHDM v1.87
@@ -6804,8 +7030,25 @@ static void leftRefFix174(UHDM::Serializer& s, UHDM::parameter* pa) {
     bool need = false;
     for (auto* tm : *st->Members())
         if (tm && (leftRefNeeds174(tm->Actual_value()) ||
-                   leftOpRefNeeds242(tm->Actual_value())))
+                   leftOpRefNeeds242(tm->Actual_value()))) {
+            // § leftover743SummonsNo174Copy743v (v11u743, R11V743_NO174_OFF)
+            // — a leftover pass 743 installed (the builder body's own literal,
+            // parented at its operation, or a constant stamped with a local's
+            // typespec) does not make this copy by itself: golden keeps the
+            // parameter's struct copy under its ref_typespec with every
+            // leftover cloned at its member (leftoverTsCopyPerElabUse272's
+            // copy, the base's), where this copy hangs under the parameter
+            // and shares the members it does not clone (golden
+            // tools/probe/v11u743repro/cases/Q: q01 a local initialized by a
+            // conditional, q02 a local initialized by a literal, both
+            // `struct_typespec ^ref_typespec` with the member clones; the
+            // same members read from a formal still summon it, as in the
+            // base).  When another leftover summons the copy, it still clones
+            // these as before.
+            if (fixOn(743, "R11V743_NO174_OFF") && left743v().count(tm->Actual_value()))
+                continue;
             need = true;
+        }
     if (!need)
         return;
     UHDM::struct_typespec* nst = st;
@@ -8105,6 +8348,14 @@ static void lotsCopyDrain272(UHDM::Serializer& s, UHDM::design* d) {
             if (auto* rt = c->Typespec()) {
                 if (par && par->UhdmType() == uhdmoperation)
                     c2->Typespec(cloneRt(rt, c2, fn));
+                // § leftover743SummonsNo174Copy743v — a leftover pass 743
+                // stamped (a local's typespec on the body's own constant)
+                // stores no name on its clone, as elabParamLeftoverRefUnnamed174's
+                // clone does: golden computes it through the copy's member
+                // (`<in>types_pkg::full_t.b`, cases/Q q01), where the source
+                // reference computes the function's scope.
+                else if (fixOn(743, "R11V743_NO174_OFF") && left743v().count(c))
+                    c2->Typespec(cloneRt(rt, c2, "", true));
                 else {
                     std::string sfn;
                     bool st = r215StoredFullName(rt, sfn);
@@ -8954,6 +9205,108 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
         chain(prm, names, h->Path_elems(), h->VpiName());
     }
 }
+// § moduleCopyKeepsArmSpan743 (r11u743, R11U743_ARMCOPY_OFF) — A MODULE
+    // PARAMETER'S OWN COPY OF THE STAMPED STRUCT KEEPS THE ARM AS IT WAS
+    // STAMPED.  The member leftover of a conditional whose taken arm is a
+    // body literal is that literal object (§ ternaryLeftoverTakenArm743);
+    // the module parameter's typespec copy holds a clone of it, made when
+    // the parameter was evaluated.  In the --elabuhdm view the elaborated
+    // function body later folds a conditional whose condition reads the
+    // built struct itself (`cfg.SV = (cfg.MODE_SV == ...) ? 32 : 39`) to that
+    // same arm object and moves its span to the conditional's (golden
+    // FuncStructVal testflags: the package listing's SV leftover #7559 reads
+    // 603:14-61, the parameter copy's clone 603:54-56).  Our copy shares the
+    // object, so a copy's member whose shared arm has moved takes a field
+    // copy with the stamped span, parented at the member, as golden's clone
+    // is.  Grid tools/probe/r11u743repro/cases/T t19, t20 (elab mode) beside
+    // t01 (condition reads the formal: no move, the share stays).  Runs from
+    // uhdm_main after UHDM's elaborator, the step that moves the span.
+void moduleCopyArmSpan743(UHDM::Serializer& s, UHDM::design* d) {
+        if (!d || armSpan743().empty() || !lawOn(743, "R11U743_ARMCOPY_OFF"))
+            return;
+        std::function<void(UHDM::struct_typespec*, int)> fix =
+            [&](UHDM::struct_typespec* st, int dep) {
+                if (!st || dep > 16 || !st->Members())
+                    return;
+                for (auto* m : *st->Members()) {
+                    if (!m)
+                        continue;
+                    auto* av = m->Actual_value();
+                    auto it = av ? armSpan743().find(av) : armSpan743().end();
+                    if (it == armSpan743().end() || av->UhdmType() != UHDM::uhdmconstant)
+                        continue;
+                    auto& a = it->second;
+                    if ((int)av->VpiLineNo() == a.l && (int)av->VpiColumnNo() == a.c &&
+                        (int)av->VpiEndLineNo() == a.el && (int)av->VpiEndColumnNo() == a.ec) {
+                        lawTrace(743, "moduleCopyKeepsArmSpan743_ABSTAIN",
+                                 "unmoved " + std::string(m->VpiName()));
+                        continue;
+                    }
+                    auto* c = (const UHDM::constant*)av;
+                    auto* c2 = s.MakeConstant();
+                    c2->VpiValue(c->VpiValue());
+                    c2->VpiDecompile(c->VpiDecompile());
+                    c2->VpiSize(c->VpiSize());
+                    c2->VpiConstType(c->VpiConstType());
+                    c2->VpiFile(c->VpiFile());
+                    c2->VpiLineNo(a.l);
+                    c2->VpiColumnNo(a.c);
+                    c2->VpiEndLineNo(a.el);
+                    c2->VpiEndColumnNo(a.ec);
+                    c2->VpiParent(m);
+                    if (auto* rt = c->Typespec()) {
+                        auto* r2 = s.MakeRef_typespec();
+                        r2->VpiParent(c2);
+                        r2->VpiName(rt->VpiName());
+                        if (!rt->VpiFullName().empty())
+                            r2->VpiFullName(rt->VpiFullName());
+                        r2->Actual_typespec(const_cast<UHDM::typespec*>(rt->Actual_typespec()));
+                        c2->Typespec(r2);
+                    }
+                    m->Actual_value(c2);
+                    lawTrace(743, "§ moduleCopyKeepsArmSpan743", std::string(m->VpiName()));
+                }
+            };
+        std::function<void(UHDM::module_inst*, int)> walk = [&](UHDM::module_inst* mi,
+                                                                 int dep) {
+            if (!mi || dep > 64)
+                return;
+            if (auto* pas = mi->Param_assigns())
+                for (auto* pa : *pas)
+                    if (pa && pa->Lhs() && pa->Lhs()->UhdmType() == UHDM::uhdmparameter)
+                        if (auto* prt = ((UHDM::parameter*)pa->Lhs())->Typespec())
+                            if (auto* t = prt->Actual_typespec();
+                                t && t->UhdmType() == UHDM::uhdmstruct_typespec) {
+                                if (t->VpiParent() == pa->Lhs())
+                                    fix((UHDM::struct_typespec*)t, 0);
+                                else if (lawTraceOn(743))
+                                    lawTrace(743, "moduleCopyKeepsArmSpan743_ABSTAIN",
+                                             "not own copy " + std::string(pa->Lhs()->VpiName()));
+                            }
+            if (auto* ms = mi->Modules())
+                for (auto* c : *ms)
+                    walk(c, dep + 1);
+            std::function<void(const UHDM::VectorOfgen_scope_array*, int)> gens =
+                [&](const UHDM::VectorOfgen_scope_array* v, int dp) {
+                    if (!v || dp > 64)
+                        return;
+                    for (auto* ga : *v)
+                        if (ga && ga->Gen_scopes())
+                            for (auto* gs : *ga->Gen_scopes()) {
+                                if (!gs)
+                                    continue;
+                                if (gs->Modules())
+                                    for (auto* c : *gs->Modules())
+                                        walk(c, dep + 1);
+                                gens(gs->Gen_scope_arrays(), dp + 1);
+                            }
+                };
+            gens(mi->Gen_scope_arrays(), 0);
+        };
+        if (auto* tops = d->TopModules())
+            for (auto* t : *tops)
+                walk((UHDM::module_inst*)t, 0);
+}
 void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
     // § leftoverTsCopyPerElabUse272 — runs last, with the deferred post-passes.
     deferred109().push_back([this, d]() { lotsCopyDrain272(s, d); });
@@ -9713,6 +10066,58 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
     }
     if (memLeftStamps.empty() && (runDeferred109(), true)) // § spVoidCastValue109: deferred post-passes
         return;
+    // § leftoverStandsAsideOtherCall743v (v11u743, R11V743_CALLS_OFF) — the
+    // leftoverSlotSoleWriter302v rule for the leftovers of pass 743: a
+    // typespec member's leftover is one slot and the LAST evaluation writes
+    // it for every holder (golden tools/probe/v11u743repro/cases/W: w01, two
+    // parameters calling the builder with arguments that take different arms,
+    // leaves the second call's arm under both parameters' copies; w02, the
+    // two declarations swapped, the other arm; w03, the same argument twice,
+    // the one arm).  The law resolves each stamp from its own call, so where
+    // another stamp of the same struct type writes the member from another
+    // leaf (by source location) the law stands aside on both: a literal or a
+    // local stamp keeps the base's constant, a formal member arm drops the
+    // caller's element (its fallback was minted as the base mints it).
+    if (fixOn(743, "R11V743_CALLS_OFF")) {
+        auto rec743v = [&](const SrlgMemLeftStamp& st0, size_t k) -> MemLeftLeaf743* {
+            if (k >= st0.minted.size() || !st0.minted[k])
+                return nullptr;
+            auto it = memLeftLeaf743().find(st0.minted[k]);
+            return it == memLeftLeaf743().end() ? nullptr : &it->second;
+        };
+        auto loc743v = [](const void* e) {
+            return e ? ((const Expression*)e)->sourceRange.start() : slang::SourceLocation();
+        };
+        for (auto& st0 : memLeftStamps)
+            for (size_t k = 0; k < st0.names.size(); k++) {
+                auto* r = rec743v(st0, k);
+                if (!r || r->skip)
+                    continue;
+                bool aside = false;
+                if (fixOn(743, "R11V743_CALLS_OFF") && st0.owner) {
+                    auto& ct = st0.owner->getType().getCanonicalType();
+                    for (auto& o : memLeftStamps) {
+                        if (&o == &st0 || !o.owner || o.owner == st0.owner ||
+                            &o.owner->getType().getCanonicalType() != &ct ||
+                            k >= o.names.size() || o.names[k] != st0.names[k])
+                            continue;
+                        auto* q = rec743v(o, k);
+                        if (!q || loc743v(q->leaf) != loc743v(r->leaf)) {
+                            aside = true;
+                            lawTrace(743, "leftoverStandsAsideOtherCall743v", st0.names[k]);
+                            break;
+                        }
+                    }
+                }
+                if (!aside)
+                    continue;
+                r->skip = true;
+                if (r->pat && k < st0.srcParam.size() && k < st0.srcMember.size()) {
+                    st0.srcParam[k] = nullptr;
+                    st0.srcMember[k].clear();
+                }
+            }
+    }
     // § r10fsv2 L1 RESOLVE.  A `Pat` member's leftover is the CALLER's own
     // ELABORATED pattern element OBJECT, shared — not a re-encoded slice.  An
     // element that never folded (an UNTYPED enum member stays a ref_obj) has
@@ -10031,6 +10436,38 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
                                 (const void*)&st.srcParam[i]->getType());
                             t570 != pkgTopTypedefTs.end() && t570->second)
                             memTs570(t570->second);
+                    // § castLeftoverRefNameFromTaggedPattern743 (r11u743,
+                    // R11U743_CASTREFNAME_OFF) — the element's operation is
+                    // not reachable (a cast element, `RVC: bit'(P)`): the
+                    // copy's reference is named as the element's own
+                    // tagged_pattern reference in the elaborated listing
+                    // (golden p01: `cva6_config_pkg`, the name every
+                    // reference under that pattern carries), where the base
+                    // left it unnamed.
+                    // Only for an argument written `pk::P`: a bare imported
+                    // name (`mk(B)` under `import p::*`) is named after the
+                    // reading scope in golden (r11u167 pc/c10 `work@top`) and
+                    // abstains, keeping the base's empty name.
+                    if (!pop570 && fn570.empty() && i < st.minted.size() &&
+                        patArgScoped743().count(st.minted[i]))
+                        if (auto n743 = patElemTpRefName743().find(o151);
+                            n743 != patElemTpRefName743().end()) {
+                            fn570 = n743->second;
+                            lawTrace(743, "§ castLeftoverRefNameFromTaggedPattern743",
+                                     st.srcMember[i] + " " + fn570);
+                        }
+                    // § castLeftoverRefNameBareArg743v — the bare-name side
+                    // of the same rule: the reading module's definition.
+                    if (!pop570 && fn570.empty() && i < st.minted.size() &&
+                        fixOn(743, "R11V743_BARENAME_OFF") &&
+                        lawOn(743, "R11U743_CASTREFNAME_OFF"))
+                        if (auto b743v = patArgBare743v().find(st.minted[i]);
+                            b743v != patArgBare743v().end() &&
+                            patElemTpRefName743().count(o151)) {
+                            fn570 = b743v->second;
+                            lawTrace(743, "castLeftoverRefNameBareArg743v",
+                                     st.srcMember[i] + " " + fn570);
+                        }
                     if (mts570) {
                         auto* rt570 = s.MakeRef_typespec();
                         rt570->VpiFullName(fn570);
@@ -10043,6 +10480,16 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
                         lawTrace(570, "§ leftoverSrcMemberTs570", "abstain " + st.srcMember[i]);
                 }
                 st.values[i] = c151;
+                // § leftover743SummonsNo174Copy743v — the element copy of a
+                // formal member ARM (§ ternaryLeftoverTakenArm743's `pat`
+                // record) is a 743 leftover too (golden cases/Q q03: the
+                // copy under the ref_typespec, its clone's reference
+                // unnamed); a plain formal read keeps the base's handling.
+                if (fixOn(743, "R11V743_NO174_OFF") && i < st.minted.size())
+                    if (auto r743v = memLeftLeaf743().find(st.minted[i]);
+                        r743v != memLeftLeaf743().end() && r743v->second.pat &&
+                        !r743v->second.skip)
+                        left743v().insert(c151);
                 // § caseBReadSharesLeftover714 — the copy, for the case-B
                 // rebuild's member reads (ModuleEmit.cpp).
                 if (lawOn(714, "R11U714_CASEBLEFT_OFF"))
@@ -10280,6 +10727,105 @@ void UhdmExporter::stampEvalFuncLeftovers(UHDM::design* d) {
         // (struct_param_func_arg's head).
 
         for (size_t i = 0; i < st.values.size(); i++) {
+            // § ternaryLeftoverTakenArm743 / § localReadLeftoverStamp743 —
+            // the member's leaf (recorded at the stamp site, keyed by the
+            // constant it minted): a literal leaf is the elaborated body's
+            // own constant at the literal's start, found in the emitted
+            // right side (or local initializer) that holds it; a value that
+            // went through a local carries a reference to the local's
+            // declared typespec when it has none.  Abstains when an earlier
+            // resolution already replaced the minted constant.
+            if (i < st.minted.size() && st.minted[i] &&
+                st.values[i] == st.minted[i]) {
+                auto it743 = memLeftLeaf743().find(st.minted[i]);
+                // § leftoverStandsAsideOtherCall743v — a record the
+                // pre-pass set aside keeps the base's constant.
+                if (it743 != memLeftLeaf743().end() && it743->second.skip)
+                    it743 = memLeftLeaf743().end();
+                if (it743 != memLeftLeaf743().end()) {
+                    auto& r743 = it743->second;
+                    UHDM::expr* v743 = st.values[i];
+                    bool lit743 = false;
+                    if (r743.lit) {
+                        const UHDM::any* ro743 = nullptr;
+                        if (auto b743 = bodyAsgRhsObj.find((const Expression*)r743.root);
+                            b743 != bodyAsgRhsObj.end())
+                            ro743 = b743->second;
+                        else if (auto b743i = bodyInitObj743().find(r743.root);
+                                 b743i != bodyInitObj743().end())
+                            ro743 = b743i->second;
+                        uint32_t l743 = 0, c743 = 0;
+                        locLineCol(((const Expression*)r743.leaf)->sourceRange.start(),
+                                   l743, c743);
+                        const UHDM::any* hit743 = nullptr;
+                        std::function<void(const UHDM::any*, int)> dfs743 =
+                            [&](const UHDM::any* o, int d) {
+                                if (!o || hit743 || d > 64)
+                                    return;
+                                if (o->UhdmType() == UHDM::uhdmconstant) {
+                                    if (o->VpiLineNo() == (int)l743 &&
+                                        o->VpiColumnNo() == (int)c743)
+                                        hit743 = o;
+                                    return;
+                                }
+                                if (o->UhdmType() == UHDM::uhdmoperation) {
+                                    if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                                        for (auto* x : *ops)
+                                            dfs743(x, d + 1);
+                                }
+                                else if (auto* tf = dynamic_cast<const UHDM::tf_call*>(o)) {
+                                    if (auto* args = tf->Tf_call_args())
+                                        for (auto* x : *args)
+                                            dfs743(x, d + 1);
+                                }
+                            };
+                        dfs743(ro743, 0);
+                        if (hit743) {
+                            v743 = (UHDM::expr*)hit743;
+                            lit743 = true;
+                        }
+                        else
+                            lawTrace(743, "ternaryLeftoverTakenArm743_ABSTAIN",
+                                     "no body literal " + st.names[i]);
+                    }
+                    if ((!r743.lit || lit743) && r743.stampVar && v743 &&
+                        v743->UhdmType() == UHDM::uhdmconstant &&
+                        !v743->Typespec()) {
+                        auto bv743 = bodyLocalVar743().find(r743.stampVar);
+                        const UHDM::ref_typespec* vr743 = nullptr;
+                        if (bv743 != bodyLocalVar743().end() && bv743->second)
+                            if (auto* vv743 = dynamic_cast<const UHDM::expr*>(bv743->second))
+                                vr743 = vv743->Typespec();
+                        if (vr743 && vr743->Actual_typespec()) {
+                            auto* rt743 = s.MakeRef_typespec();
+                            rt743->VpiParent(v743);
+                            rt743->Actual_typespec(
+                                const_cast<UHDM::typespec*>(vr743->Actual_typespec()));
+                            v743->Typespec(rt743);
+                            // § leftover743SummonsNo174Copy743v
+                            if (fixOn(743, "R11V743_NO174_OFF"))
+                                left743v().insert(v743);
+                            lawTrace(743, "§ localReadLeftoverStamp743", "stamp " + st.names[i]);
+                        }
+                    }
+                    if (lit743) {
+                        st.values[i] = v743;
+                        // § leftover743SummonsNo174Copy743v
+                        if (fixOn(743, "R11V743_NO174_OFF"))
+                            left743v().insert(v743);
+                        if (lawOn(743, "R11U743_ARMCOPY_OFF")) {
+                            ArmSpan743 a743;
+                            a743.l = v743->VpiLineNo();
+                            a743.c = v743->VpiColumnNo();
+                            a743.el = v743->VpiEndLineNo();
+                            a743.ec = v743->VpiEndColumnNo();
+                            armSpan743().emplace(v743, a743);
+                        }
+                        lawTrace(743, "§ ternaryLeftoverTakenArm743", "body " + st.names[i]);
+                        continue;
+                    }
+                }
+            }
             // § signCastLitLeftoverIsBodyOperand242 (r11u242; FuncStructVal
             // t #40014) — AN UNSIGNED CAST OF A LITERAL LEAVES THE LITERAL'S
             // OWN BODY OBJECT.  `cfg.NrRgprPorts = unsigned'(2)`: Surelog
@@ -26257,10 +26803,167 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             // re-encoding reads the WINNING WRITE's own range,
                             // which for a first-level write is the field's own
                             // and leaves the flat family byte-identical.
+                            // § ternaryLeftoverTakenArm743 /
+                            // § localReadLeftoverStamp743 — the leaf the
+                            // member's value came from through a conditional
+                            // or an initialized local: a computed leaf mints
+                            // in its own form, a formal member read resolves
+                            // to the caller's element, a literal is the
+                            // body's own object (resolved in the drain).
+                            SrlgMemLeftEnc enc743 = (*leftovers)[li9].enc;
+                            Leaf743 lf743;
+                            bool lit743 = false, on743 = false;
+                            const ParameterSymbol* sp743 = nullptr;
+                            std::string sm743;
+                            int arg743 = -1;
+                            if ((*leftovers)[li9].rhsExpr &&
+                                !(*leftovers)[li9].nestedWrite &&
+                                enc743 != SrlgMemLeftEnc::Pat) {
+                                auto& ci743 = stripImplicitConv(*init);
+                                uint64_t w743 = f9.getType().getBitWidth();
+                                if (ci743.kind == ExpressionKind::Call && w743 > 0 &&
+                                    f9.bitOffset + w743 <= whole.getBitWidth() &&
+                                    memLeftLeaf743(
+                                        ci743.as<CallExpression>(), *mlSub,
+                                        *(*leftovers)[li9].rhsExpr,
+                                        whole.slice((int32_t)(f9.bitOffset + w743 - 1),
+                                                    (int32_t)f9.bitOffset),
+                                        lf743) &&
+                                    (!lf743.viaTernary ||
+                                     lawOn(743, "R11U743_TERNARM_OFF")) &&
+                                    (!lf743.viaLocal ||
+                                     lawOn(743, "R11U743_LOCALSTAMP_OFF"))) {
+                                    auto& lx743 = *lf743.leaf;
+                                    // A fill arm (`'1`) abstains: golden's
+                                    // stamped `BIN:1` of size -1 assembles
+                                    // into the parameter as ONE bit (grid
+                                    // t13: X reads 1 where the LRM's fill of
+                                    // an `int unsigned` is 32'hFFFFFFFF), a
+                                    // value that is not the LRM's.
+                                    if (lx743.kind ==
+                                        ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                                        lawTrace(743, "ternaryLeftoverTakenArm743_ABSTAIN",
+                                                 "fill " + std::string(f9.name));
+                                    else if (lx743.kind == ExpressionKind::IntegerLiteral ||
+                                        (lx743.kind == ExpressionKind::NamedValue &&
+                                         lx743.as<NamedValueExpression>().symbol.kind ==
+                                             SymbolKind::EnumValue)) {
+                                        lit743 = on743 = true;
+                                    }
+                                    else if (lx743.kind == ExpressionKind::MemberAccess) {
+                                        auto& ma743 = lx743.as<MemberAccessExpression>();
+                                        auto& b743 = stripImplicitConv(ma743.value());
+                                        int ai743 = -1, k743 = 0;
+                                        if (b743.kind == ExpressionKind::NamedValue)
+                                            for (auto* fa743 : mlSub->getArguments()) {
+                                                if (fa743 == &b743.as<NamedValueExpression>().symbol)
+                                                    ai743 = k743;
+                                                k743++;
+                                            }
+                                        if (ai743 >= 0)
+                                            sp743 = memLeftCallPatArg(*init, ai743);
+                                        if (sp743) {
+                                            sm743 = std::string(ma743.member.name);
+                                            enc743 = SrlgMemLeftEnc::Pat;
+                                            arg743 = ai743;
+                                            on743 = true;
+                                        }
+                                        else
+                                            lawTrace(743, "ternaryLeftoverTakenArm743_ABSTAIN",
+                                                     "member " + std::string(f9.name));
+                                    }
+                                    else {
+                                        enc743 = memLeftComputedEnc(lx743, 0);
+                                        on743 = true;
+                                    }
+                                }
+                            }
+                            // § leftoverStandsAsideOtherCall743v — a member
+                            // that resolves to the caller's element mints its
+                            // fallback as the base does, so the drain's
+                            // abstention (which drops the element) leaves the
+                            // base's constant.
+                            const bool patBase743v =
+                                sp743 && fixOn(743, "R11V743_CALLS_OFF");
                             auto* c9 = makeMemLeftConst(
-                                s, f9, whole, (*leftovers)[li9].enc,
+                                s, f9, whole,
+                                patBase743v ? (*leftovers)[li9].enc : enc743,
                                 (*leftovers)[li9].selOff,
                                 (*leftovers)[li9].selWidth);
+                            // § castLeftoverRefNameFromTaggedPattern743 — the
+                            // caller pattern argument written as `pk::P`.
+                            if (c9 && lawOn(743, "R11U743_CASTREFNAME_OFF")) {
+                                int a743 = arg743 >= 0 ? arg743
+                                           : (*leftovers)[li9].enc == SrlgMemLeftEnc::Pat
+                                               ? (int)(*leftovers)[li9].argIndex
+                                               : -1;
+                                auto& ic743 = stripImplicitConv(*init);
+                                if (a743 >= 0 && ic743.kind == ExpressionKind::Call) {
+                                    auto args743 = ic743.as<CallExpression>().arguments();
+                                    if ((size_t)a743 < args743.size() && args743[a743]) {
+                                        auto& ae743 = stripImplicitConv(*args743[a743]);
+                                        if (ae743.syntax &&
+                                            ae743.syntax->kind == syntax::SyntaxKind::ScopedName)
+                                            patArgScoped743().insert(c9);
+                                        // § castLeftoverRefNameBareArg743v
+                                        // (v11u743, R11V743_BARENAME_OFF) —
+                                        // ONE RULE: the reference is named
+                                        // after the scope the argument's name
+                                        // is looked up from.  `pk::P` reads
+                                        // `pk`; a bare name of an imported
+                                        // package parameter, read by a module
+                                        // parameter, reads the module's
+                                        // definition (golden
+                                        // tools/probe/v11u743repro/cases/N:
+                                        // n02 wildcard and n03 explicit
+                                        // import `work@top`, n08 the same
+                                        // read in a child `work@leaf`, not the
+                                        // instance; n01 / n07 / n09 the
+                                        // package).  A pattern held by the
+                                        // module or the compilation unit
+                                        // (n04, n05, n06: golden names none
+                                        // there) and any other reading scope
+                                        // abstain.
+                                        else if (ae743.syntax &&
+                                                 ae743.syntax->kind ==
+                                                     syntax::SyntaxKind::IdentifierName &&
+                                                 ae743.kind == ExpressionKind::NamedValue &&
+                                                 fixOn(743, "R11V743_BARENAME_OFF")) {
+                                            auto& as743v =
+                                                ae743.as<NamedValueExpression>().symbol;
+                                            auto* aps743v = as743v.getParentScope();
+                                            auto* rps743v = ps.getParentScope();
+                                            if (as743v.kind == SymbolKind::Parameter &&
+                                                aps743v &&
+                                                aps743v->asSymbol().kind == SymbolKind::Package &&
+                                                rps743v &&
+                                                rps743v->asSymbol().kind ==
+                                                    SymbolKind::InstanceBody) {
+                                                patArgBare743v()[c9] =
+                                                    "work@" +
+                                                    std::string(rps743v->asSymbol()
+                                                                    .as<InstanceBodySymbol>()
+                                                                    .getDefinition()
+                                                                    .name);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (on743 && c9) {
+                                MemLeftLeaf743 r743;
+                                r743.leaf = lf743.leaf;
+                                r743.root = lf743.root;
+                                r743.stampVar = lf743.stampVar;
+                                r743.lit = lit743;
+                                r743.pat = sp743 != nullptr;
+                                memLeftLeaf743()[c9] = r743;
+                                lawTrace(743, lf743.viaTernary
+                                                  ? "§ ternaryLeftoverTakenArm743"
+                                                  : "§ localReadLeftoverStamp743",
+                                         std::string(f9.name) +
+                                             (lit743 ? " lit" : sp743 ? " pat" : " computed"));
+                            }
                             // § modFnLitLeftoverValueGate302v — the bits this
                             // minted constant was cut from (makeMemLeftConst's
                             // own range rule), read only by the literal branch's
@@ -26327,10 +27030,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             if ((*leftovers)[li9].enc == SrlgMemLeftEnc::Pat)
                                 sp9 = memLeftCallPatArg(
                                     *init, (*leftovers)[li9].argIndex);
-                            st9.srcParam.push_back(sp9);
+                            st9.srcParam.push_back(sp743 ? sp743 : sp9);
                             st9.srcMember.push_back(
-                                sp9 ? (*leftovers)[li9].srcMember
-                                    : std::string());
+                                sp743 ? sm743
+                                : sp9 ? (*leftovers)[li9].srcMember
+                                      : std::string());
                             // § r10fsv3 S2: the computed member's body RHS and
                             // the caller parameters its formal-member reads
                             // resolve to (the drain decides whether the reduce
@@ -36276,9 +36980,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             // member read of this pattern IS this object.
                             if (pv9)
                                 if (auto* trt0 = tp9->Typespec())
-                                    if (auto* tat0 = trt0->Actual_typespec())
+                                    if (auto* tat0 = trt0->Actual_typespec()) {
                                         patElabElems[&ps][std::string(
                                             tat0->VpiName())] = pv9;
+                                        // § castLeftoverRefNameFromTaggedPattern743
+                                        if (lawOn(743, "R11U743_CASTREFNAME_OFF"))
+                                            patElemTpRefName743()[pv9] =
+                                                std::string(trt0->VpiFullName());
+                                    }
                             if (!pv9 || pv9->UhdmType() != UHDM::uhdmconstant)
                                 continue;
                             auto* c9 = (UHDM::constant*)pv9;
