@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4909. Cases in the gate: 57139, tied to one law 55878, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4209;
+Laws with a commit on this branch: 4213;
 laws with cases in the gate: 3696.
 
 ## 1. Laws
@@ -5312,7 +5312,7 @@ laws with cases in the gate: 3696.
 - also mentioned by: r10uvm204repro
 
 ### `classMethodConcatOperandBare744`
-- commits: none on this branch
+- commits: 7d55d0895
 - pass: r11u744repro (verified by v11u744repro)
 - switches: R11U744_CLONEPSEL_OFF R11U744_CONCATBARE_OFF R11U744_FILEIMPTYPE_OFF R11U744_OFF R11U744_RECVARGLOOP_OFF
 - source: src/ExprEmit.cpp(2)
@@ -6564,7 +6564,7 @@ laws with cases in the gate: 3696.
 - also mentioned by: r11u244repro r11u247repro r11u253repro r11u265repro v11u608repro
 
 ### `cloneLocalPartSelBind744`
-- commits: none on this branch
+- commits: 7d55d0895
 - pass: r11u744repro (verified by v11u744repro)
 - switches: R11U744_CLONEPSEL_OFF R11U744_CONCATBARE_OFF R11U744_FILEIMPTYPE_OFF R11U744_OFF R11U744_RECVARGLOOP_OFF
 - source: src/TypeEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -12955,7 +12955,7 @@ laws with cases in the gate: 3696.
 - also mentioned by: r11u102repro
 
 ### `fileImportTypeNoHoistNet744`
-- commits: none on this branch
+- commits: 7d55d0895
 - pass: r11u744repro (verified by v11u744repro)
 - switches: R11U744_CLONEPSEL_OFF R11U744_CONCATBARE_OFF R11U744_FILEIMPTYPE_OFF R11U744_OFF R11U744_RECVARGLOOP_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -32730,7 +32730,7 @@ laws with cases in the gate: 3696.
 - cases in the evidence (tools/probe/): none
 
 ### `recvArgBaseOverLoopVar744`
-- commits: none on this branch
+- commits: 7d55d0895
 - pass: r11u744repro (verified by v11u744repro)
 - switches: R11U744_CLONEPSEL_OFF R11U744_CONCATBARE_OFF R11U744_FILEIMPTYPE_OFF R11U744_OFF R11U744_RECVARGLOOP_OFF
 - source: src/ParamEmit.cpp(2) src/UhdmExporter.cpp(1)
