@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 4867. Cases in the gate: 56420, tied to one law 55159, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4165;
+Laws with a commit on this branch: 4172;
 laws with cases in the gate: 3664.
 
 ## 1. Laws
@@ -28152,7 +28152,7 @@ laws with cases in the gate: 3664.
 - cases in the evidence (tools/probe/): v11u236repro/cases/E/e04/dut.sv v11u236repro/cases/E/e05/dut.sv v11u236repro/cases/E/e09/dut.sv
 
 ### `pkgDefPatReadOwnPkgBound736v`
-- commits: none on this branch
+- commits: d40bd83e7
 - pass: - (verified by v11u736repro)
 - switches: R11V736_DEFREADOWNPKGBOUND_OFF R11V736_QUALREAD_OFF
 - source: src/ExprEmit.cpp(2)
@@ -28160,7 +28160,7 @@ laws with cases in the gate: 3664.
 - cases in the evidence (tools/probe/): v11u736repro/cases/F/f01/dut.sv? v11u736repro/cases/F/f02/dut.sv? v11u736repro/cases/F/f03/dut.sv? v11u736repro/cases/F/f04/dut.sv? v11u736repro/cases/F/f05/dut.sv? v11u736repro/cases/F/f06/dut.sv? v11u736repro/cases/F/f07/dut.sv? v11u736repro/cases/F/f09/dut.sv? v11u736repro/cases/F/f10/dut.sv? v11u736repro/cases/F/f11/dut.sv? v11u736repro/cases/F/f12/dut.sv? v11u736repro/cases/F/f14/dut.sv? v11u736repro/cases/F/f15/dut.sv? v11u736repro/cases/F/f16/dut.sv? v11u736repro/cases/F/f18/dut.sv? v11u736repro/cases/F/f19/dut.sv? v11u736repro/cases/F/f20/dut.sv? v11u736repro/cases/F/f21/dut.sv? v11u736repro/cases/F/f22/dut.sv? v11u736repro/cases/I/i03/dut.sv? v11u736repro/cases/I/i07/dut.sv? v11u736repro/cases/I/i08/dut.sv? v11u736repro/cases/I/i10/dut.sv? v11u736repro/cases/I/i11/dut.sv? v11u736repro/cases/I/i13/dut.sv? v11u736repro/cases/K/k04/dut.sv? v11u736repro/cases/K/k05/dut.sv? v11u736repro/cases/K/k06/dut.sv? v11u736repro/cases/K/k09/dut.sv? v11u736repro/cases/K/k13/dut.sv? v11u736repro/cases/K/k14/dut.sv? v11u736repro/cases/K/k16/dut.sv? v11u736repro/cases/K/k17/dut.sv? v11u736repro/cases/K/k18/dut.sv? v11u736repro/cases/M/m01/dut.sv? v11u736repro/cases/M/m02/dut.sv? v11u736repro/cases/M/m03/dut.sv? v11u736repro/cases/M/m04/dut.sv? v11u736repro/cases/M/m05/dut.sv? v11u736repro/cases/M/m06/dut.sv? v11u736repro/cases/M/m07/dut.sv? v11u736repro/cases/M/m08/dut.sv? v11u736repro/cases/M/m09/dut.sv? v11u736repro/cases/M/m10/dut.sv? v11u736repro/cases/M/m11/dut.sv? v11u736repro/cases/M/m12/dut.sv? v11u736repro/cases/M/m14/dut.sv? v11u736repro/cases/N/n1/dut.sv? v11u736repro/cases/N/n2/dut.sv? v11u736repro/cases/N/n3/dut.sv? v11u736repro/cases/N/n4/dut.sv? v11u736repro/cases/N/n5/dut.sv? v11u736repro/cases/Q/q1/dut.sv? v11u736repro/cases/Q/q2/dut.sv? v11u736repro/cases/X/x10/dut.sv? v11u736repro/cases/X/x11/dut.sv? v11u736repro/cases/X/x12/dut.sv? v11u736repro/cases/X/x2/dut.sv? v11u736repro/cases/X/x3/dut.sv? v11u736repro/cases/X/x7/dut.sv? v11u736repro/cases/X/x8/dut.sv? v11u736repro/cases/X/x9/dut.sv? v11u736repro/landing/w01/dut.sv? v11u736repro/landing/w03/dut.sv? v11u736repro/landing/w04/dut.sv?
 
 ### `pkgDefPatReadTsCopy736`
-- commits: none on this branch
+- commits: d40bd83e7
 - pass: r11u736repro (verified by v11u736repro)
 - switches: R11U736_DEFREADTSCOPY_OFF R11U736_OFF R11U736_PKGELABCATFOLD_OFF R11V736_DEFREADOWNPKGBOUND_OFF R11V736_QUALREAD_OFF
 - source: src/ExprEmit.cpp(2) src/UhdmExporter.cpp(2)
@@ -28202,7 +28202,7 @@ laws with cases in the gate: 3664.
 - cases in the evidence (tools/probe/): r11u451repro/cases/DI/di02/dut.sv r11u451repro/cases/DI/di05/dut.sv r11u451repro/cases/DN/dn01/dut.sv r11u451repro/cases/DN/dn02/dut.sv r11u451repro/evidence/residue/IR/ir01/dut.sv? v11u451repro/cases/VL/vl05/dut.sv v11u451repro/cases/VL/vl08/dut.sv
 
 ### `pkgElabArrElemOwnTypedef736`
-- commits: none on this branch
+- commits: d40bd83e7
 - pass: r11u736repro (verified by v11u736repro)
 - switches: R11U736_ARRELEMTD_OFF R11U736_PKGELABCATFOLD_OFF R11V736_DEFREADOWNPKGBOUND_OFF R11V736_QUALREAD_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -28210,7 +28210,7 @@ laws with cases in the gate: 3664.
 - cases in the evidence (tools/probe/): r11u736repro/cases/A/a2/dut.sv? r11u736repro/cases/A/a5/dut.sv? r11u736repro/cases/C/M1/dut.sv? r11u736repro/cases/C/M2/dut.sv? r11u736repro/cases/C/M3/dut.sv? r11u736repro/cases/C/M4/dut.sv? r11u736repro/cases/C/M5/dut.sv? r11u736repro/cases/C/M6/dut.sv? r11u736repro/cases/C/c1/dut.sv? r11u736repro/cases/C/c3/dut.sv? r11u736repro/cases/C/c4/dut.sv? r11u736repro/cases/C/c5/dut.sv? r11u736repro/cases/C/c6/dut.sv? r11u736repro/cases/C/d1/dut.sv? r11u736repro/cases/C/d4/dut.sv? r11u736repro/cases/C/d5/dut.sv? r11u736repro/cases/C/d6/dut.sv? r11u736repro/cases/C/m1/dut.sv? r11u736repro/cases/C/m5/dut.sv? r11u736repro/cases/C/m6/dut.sv? r11u736repro/cases/C/o1/dut.sv? r11u736repro/cases/C/o2/dut.sv? r11u736repro/cases/C/o3/dut.sv? r11u736repro/cases/C/o4/dut.sv? r11u736repro/cases/C/o5/dut.sv? r11u736repro/cases/C/o6/dut.sv? r11u736repro/cases/C/p1/dut.sv? r11u736repro/cases/C/p2/dut.sv? r11u736repro/cases/C/p3/dut.sv? r11u736repro/cases/C/p4/dut.sv? r11u736repro/cases/C/p5/dut.sv? r11u736repro/cases/C/p6/dut.sv? r11u736repro/cases/C/v1/dut.sv? r11u736repro/cases/C/v2/dut.sv? r11u736repro/cases/C/v3/dut.sv? r11u736repro/cases/C/v4/dut.sv? r11u736repro/cases/C/v5/dut.sv? r11u736repro/cases/C/v6/dut.sv? r11u736repro/cases/C/w4/dut.sv? r11u736repro/cases/C/w5/dut.sv? r11u736repro/cases/C/w6/dut.sv? r11u736repro/cases/H/h1/dut.sv? r11u736repro/cases/H/h2/dut.sv? r11u736repro/cases/H/h3/dut.sv? r11u736repro/cases/H/h4/dut.sv? r11u736repro/cases/I/i1/dut.sv? r11u736repro/cases/I/i2/dut.sv? r11u736repro/cases/I/i3/dut.sv? r11u736repro/cases/I/i4/dut.sv? r11u736repro/cases/I/i5/dut.sv? r11u736repro/cases/I/i6/dut.sv? r11u736repro/cases/L/a10/dut.sv? r11u736repro/cases/L/a5/dut.sv? r11u736repro/cases/L/a7/dut.sv? r11u736repro/cases/L/a8/dut.sv? r11u736repro/cases/L/f10/dut.sv? r11u736repro/cases/L/f3/dut.sv? r11u736repro/cases/L/f4/dut.sv? r11u736repro/cases/L/f5/dut.sv? r11u736repro/cases/L/f6/dut.sv? r11u736repro/cases/L/f7/dut.sv? r11u736repro/cases/L/f9/dut.sv? r11u736repro/cases/L/s10/dut.sv? r11u736repro/cases/L/s12/dut.sv? r11u736repro/cases/L/s13/dut.sv? r11u736repro/cases/L/s14/dut.sv? r11u736repro/cases/L/s15/dut.sv? r11u736repro/cases/L/s8/dut.sv? r11u736repro/cases/L/s9/dut.sv? r11u736repro/cases/L/w2/dut.sv? r11u736repro/cases/M/mf/dut.sv? r11u736repro/cases/M/mf2/dut.sv? r11u736repro/cases/M/ms/dut.sv? r11u736repro/cases/M/ms2/dut.sv? r11u736repro/cases/R/r2/dut.sv? r11u736repro/cases/R/r3/dut.sv? r11u736repro/cases/R/r5/dut.sv? r11u736repro/cases/R/r6/dut.sv? r11u736repro/cases/R/r7/dut.sv? r11u736repro/cases/R/r8/dut.sv? r11u736repro/cases/T/t10/dut.sv r11u736repro/cases/T/t11/dut.sv r11u736repro/cases/T/t12/dut.sv r11u736repro/cases/T/t7/dut.sv? r11u736repro/cases/T/t8/dut.sv r11u736repro/cases/T/t9/dut.sv? v11u736repro/cases/F/f01/dut.sv? v11u736repro/cases/F/f02/dut.sv? v11u736repro/cases/F/f03/dut.sv? v11u736repro/cases/F/f04/dut.sv? v11u736repro/cases/F/f05/dut.sv? v11u736repro/cases/F/f06/dut.sv? v11u736repro/cases/F/f07/dut.sv? v11u736repro/cases/F/f09/dut.sv? v11u736repro/cases/F/f10/dut.sv? v11u736repro/cases/F/f11/dut.sv? v11u736repro/cases/F/f12/dut.sv? v11u736repro/cases/F/f14/dut.sv? v11u736repro/cases/F/f15/dut.sv? v11u736repro/cases/F/f16/dut.sv? v11u736repro/cases/F/f18/dut.sv? v11u736repro/cases/F/f19/dut.sv? v11u736repro/cases/F/f20/dut.sv? v11u736repro/cases/F/f21/dut.sv? v11u736repro/cases/F/f22/dut.sv? v11u736repro/cases/I/i03/dut.sv? v11u736repro/cases/I/i07/dut.sv? v11u736repro/cases/I/i08/dut.sv? v11u736repro/cases/I/i10/dut.sv? v11u736repro/cases/I/i11/dut.sv? v11u736repro/cases/I/i13/dut.sv? v11u736repro/cases/K/k04/dut.sv? v11u736repro/cases/K/k05/dut.sv? v11u736repro/cases/K/k06/dut.sv? v11u736repro/cases/K/k09/dut.sv? v11u736repro/cases/K/k13/dut.sv? v11u736repro/cases/K/k14/dut.sv? v11u736repro/cases/K/k16/dut.sv? v11u736repro/cases/K/k17/dut.sv? v11u736repro/cases/K/k18/dut.sv? v11u736repro/cases/M/m01/dut.sv? v11u736repro/cases/M/m02/dut.sv? v11u736repro/cases/M/m03/dut.sv? v11u736repro/cases/M/m04/dut.sv? v11u736repro/cases/M/m05/dut.sv? v11u736repro/cases/M/m06/dut.sv? v11u736repro/cases/M/m07/dut.sv? v11u736repro/cases/M/m08/dut.sv? v11u736repro/cases/M/m09/dut.sv? v11u736repro/cases/M/m10/dut.sv? v11u736repro/cases/M/m11/dut.sv? v11u736repro/cases/M/m12/dut.sv? v11u736repro/cases/M/m14/dut.sv? v11u736repro/cases/N/n1/dut.sv? v11u736repro/cases/N/n2/dut.sv? v11u736repro/cases/N/n3/dut.sv? v11u736repro/cases/N/n4/dut.sv? v11u736repro/cases/N/n5/dut.sv? v11u736repro/cases/Q/q1/dut.sv? v11u736repro/cases/Q/q2/dut.sv? v11u736repro/cases/X/x10/dut.sv? v11u736repro/cases/X/x11/dut.sv? v11u736repro/cases/X/x12/dut.sv? v11u736repro/cases/X/x2/dut.sv? v11u736repro/cases/X/x3/dut.sv? v11u736repro/cases/X/x7/dut.sv? v11u736repro/cases/X/x8/dut.sv? v11u736repro/cases/X/x9/dut.sv? v11u736repro/landing/w01/dut.sv? v11u736repro/landing/w03/dut.sv? v11u736repro/landing/w04/dut.sv?
 
 ### `pkgElabArrMemberParamClone736`
-- commits: none on this branch
+- commits: d40bd83e7
 - pass: r11u736repro (verified by v11u736repro)
 - switches: R11U736_ARRMEMBERCLONE_OFF R11V736_DEFREADOWNPKGBOUND_OFF R11V736_QUALREAD_OFF
 - source: src/ExprEmit.cpp(2) src/ParamEmit.cpp(1)
@@ -28227,7 +28227,7 @@ laws with cases in the gate: 3664.
 - also mentioned by: r11u573repro
 
 ### `pkgElabCatImportCopy736`
-- commits: none on this branch
+- commits: d40bd83e7
 - pass: r11u736repro (verified by v11u736repro)
 - switches: R11U736_IMPCOPYCATFOLD_OFF R11U736_PKGELABCATFOLD_OFF R11V736_DEFREADOWNPKGBOUND_OFF R11V736_QUALREAD_OFF
 - source: src/ParamEmit.cpp(2)
@@ -28259,7 +28259,7 @@ laws with cases in the gate: 3664.
 - cases in the evidence (tools/probe/): v11u649repro/landing/X_f1_operator_initializer/dut.sv? v11u649repro/landing/X_f2_literal_initializer/dut.sv? v11u649repro/landing/h01_package_localparam/dut.sv? v11u649repro/landing/h02_depends_on_same_package_parameter/dut.sv? v11u649repro/landing/h03_depends_on_other_package_parameter/dut.sv? v11u649repro/landing/h04_named_import_read_in_assign/dut.sv? v11u649repro/landing/h05_header_import_read_in_always_comb/dut.sv? v11u649repro/landing/h06_read_in_function_body/dut.sv? v11u649repro/landing/h07_read_in_port_range/dut.sv? v11u649repro/landing/h08_read_in_generate_if/dut.sv? v11u649repro/landing/h09_read_in_generate_for_bound/dut.sv? v11u649repro/landing/h10_read_in_module_localparam/dut.sv? v11u649repro/landing/h11_two_operator_parameters_both_read/dut.sv? v11u649repro/landing/h12_shift_initializer/dut.sv? v11u649repro/landing/h13_signed_vector_negative/dut.sv? v11u649repro/landing/h14_typed_by_package_typedef/dut.sv? v11u649repro/landing/h15_enum_typed_parameter/dut.sv? v11u649repro/landing/h16_clog2_in_variable_range/dut.sv? v11u649repro/landing/h17_bits_in_module_localparam/dut.sv? v11u649repro/landing/h18_bits_of_package_typedef/dut.sv? v11u649repro/landing/h19_no_ports_read_in_initial/dut.sv? v11u649repro/landing/h20_child_imports_instantiated_twice/dut.sv? v11u649repro/landing/h21_interface_importer_reads/dut.sv? v11u649repro/landing/h22_qualified_read_no_import/dut.sv? v11u649repro/landing/h23_ternary_initializer_read_in_concat/dut.sv? v11u649repro/landing/h24_replication_initializer/dut.sv? v11u649repro/landing/h25_fill_initializer_read/dut.sv? v11u649repro/landing/h26_minus_of_package_parameter/dut.sv? v11u649repro/residue/G/g03_plus/dut.sv? v11u649repro/residue/G/g05_bits_pk2_op/dut.sv? v11u649repro/residue/G/g07_bits_plus/dut.sv? v11u649repro/residue/G/g09_pk2_not_pl/dut.sv? v11u649repro/residue/L/l06_ranged_castcat_np/dut.sv? v11u649repro/residue/L/l07_castneg_np/dut.sv? v11u649repro/residue/N/n1_d_castref/dut.sv? v11u649repro/residue/N/n1_d_neg/dut.sv? v11u649repro/residue/N/n1_d_negneg/dut.sv? v11u649repro/residue/N/n1_d_paren_neg/dut.sv? v11u649repro/residue/N/n1_d_pattern/dut.sv? v11u649repro/residue/N/n1_d_plusu/dut.sv? v11u649repro/residue/N/n1_d_redand/dut.sv? v11u649repro/residue/N/n2_t_ranged/dut.sv? v11u649repro/residue/N/n2_t_real/dut.sv? v11u649repro/residue/N/n2_t_string/dut.sv? v11u649repro/residue/N/n2_t_untyped/dut.sv? v11u649repro/residue/N/n2_t_untyped_neg/dut.sv? v11u649repro/residue/P/p_sarr_pos_np/dut.sv? v11u649repro/residue/P/p_vec_dflt_np/dut.sv? v11u649repro/residue/Q/q01_high/dut.sv? v11u649repro/residue/Q/q1_f_high/dut.sv? v11u649repro/residue/Q/q1_f_size/dut.sv? v11u649repro/residue/Q/q3_d_plusu/dut.sv? v11u649repro/residue/Q/q4_t_pk2/dut.sv? v11u649repro/residue/Q/q4_t_ranged/dut.sv? v11u649repro/residue/Q/q5_p_genblk/dut.sv? v11u649repro/residue/Q/q6_lit_genblk/dut.sv?
 
 ### `pkgElabPatCatFold736`
-- commits: none on this branch
+- commits: d40bd83e7
 - pass: r11u736repro (verified by v11u736repro)
 - switches: R11U736_OFF R11U736_PKGELABCATFOLD_OFF R11V736_DEFREADOWNPKGBOUND_OFF
 - source: src/ParamEmit.cpp(3)
@@ -29389,7 +29389,7 @@ laws with cases in the gate: 3664.
 - also mentioned by: r11u535repro v11u535repro
 
 ### `pkgPatQualReadBare736v`
-- commits: none on this branch
+- commits: d40bd83e7
 - pass: - (verified by v11u736repro)
 - switches: R11U736_OFF R11V736_DEFREADOWNPKGBOUND_OFF R11V736_OFF R11V736_QUALREAD_OFF
 - source: src/ExprEmit.cpp(2)
