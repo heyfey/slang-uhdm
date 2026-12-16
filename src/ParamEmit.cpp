@@ -9197,6 +9197,20 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
         for (auto* tm : *tops)
             if (tm && tm->UhdmType() == uhdmmodule_inst)
                 walkI((module_inst*)tm, 0);
+    // The walk of one definition (part 1 below) stops at every other module
+    // instance: UhdmListener follows the actual of a reference, so without
+    // the stop the walk of each definition ran on through the elaborated
+    // tree, and a large design paid one walk of the design per definition
+    // (Earlgrey_0_1 with --elabuhdm: 165 seconds, 30 with the stop).  Only
+    // paths and declarations whose nearest instance is the definition are
+    // read from the walk, and the definition's own lists reach those: the
+    // stop changes no database (measured: every database of a full sweep is
+    // byte-identical with and without it).
+    std::unordered_set<const any*> otherInsts274(elab.begin(), elab.end());
+    if (auto* alls = d->AllModules())
+        for (auto* dm : *alls)
+            if (dm && dm->UhdmType() == uhdmmodule_inst)
+                otherInsts274.insert(dm);
     // every param_assign of the elaborated tree with its Lhs (the value
     // constant a parameter's struct may share)
     std::vector<std::pair<const param_assign*, const any*>> paOf;
@@ -9368,6 +9382,8 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
             if (bd == byDef.end())
                 continue;
             HP274 hp;
+            hp.getVisited() = otherInsts274;
+            hp.getVisited().erase(dm);
             hp.listenAny(dm);
             // the names each object of the definition declares directly (a
             // generate block's localparam, a subroutine's formal or local, a
@@ -9405,6 +9421,8 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
                     }
                 }
             } dcl;
+            dcl.getVisited() = otherInsts274;
+            dcl.getVisited().erase(dm);
             dcl.listenAny(dm);
             std::set<const hier_path*> seen;
             for (auto* h : hp.hits) {
