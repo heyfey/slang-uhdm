@@ -42,7 +42,7 @@ os.chdir(REPO)
 LAW = re.compile(r'§\s*`?([a-z][A-Za-z0-9_]*(?:[0-9]+[a-z]{0,2}|[a-z0-9_][A-Z][A-Za-z0-9_]*))`?')
 SWITCH_SRC = re.compile(r'getenv\("([A-Z][A-Z0-9_]+)"\)')
 SWITCH_TXT = re.compile(r'\b([A-Z][A-Z0-9]*[0-9][A-Z0-9_]*_(?:OFF|ON|DBG))\b')
-SOURCES = sorted(glob.glob('src/*.cpp') + glob.glob('include/*.h') + ['uhdm_main.cpp'])
+SOURCES = sorted(glob.glob('src/*.cpp') + glob.glob('src/*.h') + glob.glob('include/*.h') + ['uhdm_main.cpp'])
 
 
 def read(p):
