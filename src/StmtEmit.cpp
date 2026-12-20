@@ -2832,17 +2832,31 @@ bool UhdmExporter::foreachScopedArrayName33(
 // `other.a[i] = v;` compile to a `hier_path` whose `VpiName` is the DOTTED
 // text, which never equals the array's name (grid cell `thissel19`: golden
 // KEEPS the typespec there).
-bool UhdmExporter::foreachSelfSelAssign19(const Symbol* arrSym) const {
+bool UhdmExporter::foreachSelfSelAssign19(const Symbol* arrSym,
+                                          bool declIsRefVar758) const {
     if (!arrSym)
         return false;
+    // § refVarDeclSkippedSelAssign758 (r11u758, R11U758_REFVARDECL_OFF;
+    // cases tests/probe/r11u758repro/cases/C) — lateTypedefBinding skips a
+    // declaration that is a ref_var (`if (decl->UhdmType() == uhdmref_var)
+    // continue;`, UhdmWriter.cpp lateTypedefBinding), so a local Surelog left
+    // unresolved does not end the walk: the select assignment in its own
+    // block clears the reference's typespec.  Golden c01 (`x[this] = 1;`
+    // beside `edges_t x;` in an out-of-body function), c02 (a task, the loop
+    // in a while), c04 (a string key); the loop body's own assignment is no
+    // ancestor (c03), a whole assignment is the bare spelling Surelog skips
+    // (c05).  UVM: uvm_phase::wait_for_self_and_siblings_to_drop's
+    // `siblings[this] = 1;` before `foreach (siblings[sib])`.  The caller
+    // passes declIsRefVar758 (the emitted declaration is a ref_var).
     for (size_t i = blockAnc19.size(); i-- > 0;) {
         const StatementList& sl = *blockAnc19[i];
         // Surelog reads the block's Variables() first: a declaration of the
         // name here wins over any assignment, and ends the walk.
-        for (auto st : sl.list)
-            if (st->kind == StatementKind::VariableDeclaration &&
-                &st->as<VariableDeclStatement>().symbol == arrSym)
-                return false;
+        if (!declIsRefVar758)
+            for (auto st : sl.list)
+                if (st->kind == StatementKind::VariableDeclaration &&
+                    &st->as<VariableDeclStatement>().symbol == arrSym)
+                    return false;
         for (auto st : sl.list) {
             if (st->kind != StatementKind::ExpressionStatement)
                 continue;
@@ -6111,10 +6125,124 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             lawTrace(753, "§ stmtScopeArrTdLocalForeachUnres753v",
                                      std::string(arrSym->name));
                         }
+            // § oobClsTdArrLocalForeach758 (r11u758, R11U758_FELOCALTD_OFF;
+            // cases tests/probe/r11u758repro/cases/A) — a foreach over a
+            // LOCAL declared with the bare name of a typedef of the class
+            // (its own or a base class's) whose target is a one-dimensional
+            // unpacked array, in the class listing of an OUT-OF-BODY
+            // definition: golden's array reference binds a placeholder named
+            // for the local at the reference, stamped with the package (the
+            // body is compiled outside the class, so the name is no array
+            // there), while the loop variable is an array_var bound to the
+            // typedef's own listing (getSimpleVarFromTypespec of the local's
+            // declaration, which the class listing binds to the typedef).
+            // Golden a01 (class key), a03 (string), a04 (int), a05 (queue),
+            // a06 (dynamic), a07 (fixed), a08 (initialized local), a09 (two
+            // loops), a15 (task), a17 (a base class's typedef), a19
+            // (parameterized class); the formal of the same definition
+            // binds the io_decl's typespec (a21, the base's).
+            // UVM: uvm_phase::get_adjacent_predecessor_nodes'
+            // `foreach (predecessors[p])` over `edges_t predecessors`.
+            //
+            // The same late binding (lateTypedefBinding over the reference's
+            // block ancestors) explains the two halves: a declaration that is
+            // a ref_var is skipped, so the placeholder stays; a CLASS-SCOPED
+            // spelling (`o::edges_t e;`, `ph::edges_t x;`), whose local
+            // Surelog writes as a class_var bound to the typedef's listing,
+            // is found, so the reference binds that listing (golden a18, D
+            // d01 a class key and a select assignment, d02 the own class
+            // scoped, d06 a queue, d07 a fixed array; UVM:
+            // uvm_phase_hopper::sync_phase's `foreach (edges[p])` over
+            // `uvm_phase::edges_t edges`).  The loop variable is the same
+            // array_var.  An in-body method resolves already (d04); a
+            // package or module function's local is no class_var in ours
+            // (d03, d05: not taken).
+            const Symbol* oobTd758 = nullptr;
+            UHDM::typespec* oobScopedTs758 = nullptr;
+            if (arrSym && !arrDotted21 && arrSym->kind == SymbolKind::Variable &&
+                !classMethodNoBind && !pkgDefViewBody9 && !pkgImportCloneEmit)
+                if (auto nm758 = netMap.find(arrSym);
+                    nm758 != netMap.end() && nm758->second &&
+                    (nm758->second->UhdmType() == UHDM::uhdmref_var ||
+                     nm758->second->UhdmType() == UHDM::uhdmclass_var))
+                    if (auto* dt758 = arrSym->getDeclaredType();
+                        dt758 && dt758->getTypeSyntax() &&
+                        dt758->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                        ((nm758->second->UhdmType() == UHDM::uhdmref_var &&
+                          dt758->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name->kind ==
+                              syntax::SyntaxKind::IdentifierName) ||
+                         (nm758->second->UhdmType() == UHDM::uhdmclass_var &&
+                          dt758->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name->kind ==
+                              syntax::SyntaxKind::ScopedName)) &&
+                        dt758->getType().kind == SymbolKind::TypeAlias &&
+                        dt758->getType().getParentScope() &&
+                        dt758->getType().getParentScope()->asSymbol().kind ==
+                            SymbolKind::ClassType) {
+                        const Type& ac758 = dt758->getType().getCanonicalType();
+                        const Type* ae758 = ac758.isUnpackedArray()
+                                                ? ac758.getArrayElementType()
+                                                : nullptr;
+                        const Symbol* sub758 = nullptr;
+                        for (const Scope* sc758 = arrSym->getParentScope(); sc758;
+                             sc758 = sc758->asSymbol().getParentScope())
+                            if (sc758->asSymbol().kind == SymbolKind::Subroutine) {
+                                sub758 = &sc758->asSymbol();
+                                break;
+                            }
+                        bool oob758 = false;
+                        // § ctorLocalAbstain758v (v11u758, R11V758_CTORLOCAL_OFF;
+                        // cases tools/probe/v11u758repro/cases/K k24 against
+                        // k25, k05 against k06) — a CONSTRUCTOR's local is
+                        // hoisted by Surelog into the package as a logic_var
+                        // (golden k24: `logic_var x` under `package pk`), so the
+                        // foreach over it is neither shape of this law: golden
+                        // gives one copy an int_var and the other a ref_var
+                        // placeholder loop variable, one reference with no
+                        // typespec.  The law made an array_var neither golden
+                        // nor the base has; it abstains (the base's bytes;
+                        // residues k21-k24, k26).
+                        if (sub758 &&
+                            (sub758->as<SubroutineSymbol>().flags &
+                             MethodFlags::Constructor) != MethodFlags::None &&
+                            fixOn(758, "R11V758_CTORLOCAL_OFF")) {
+                            lawTrace(758, "§ ctorLocalAbstain758v",
+                                     std::string(arrSym->name));
+                            sub758 = nullptr;
+                        }
+                        if (sub758)
+                            if (auto* ss758 = sub758->getSyntax();
+                                ss758 &&
+                                (ss758->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                 ss758->kind == syntax::SyntaxKind::TaskDeclaration)) {
+                                auto& fd758 = ss758->as<syntax::FunctionDeclarationSyntax>();
+                                oob758 = fd758.prototype && fd758.prototype->name &&
+                                         fd758.prototype->name->kind ==
+                                             syntax::SyntaxKind::ScopedName;
+                            }
+                        if (oob758 && ae758 && !ae758->getCanonicalType().isUnpackedArray() &&
+                            lawOn(758, "R11U758_FELOCALTD_OFF")) {
+                            if (nm758->second->UhdmType() == UHDM::uhdmref_var) {
+                                oobTd758 = &dt758->getType();
+                                lawTrace(758, "§ oobClsTdArrLocalForeach758",
+                                         std::string(arrSym->name));
+                            }
+                            else if (auto* crt758 =
+                                         ((UHDM::class_var*)nm758->second)->Typespec();
+                                     crt758 && crt758->Actual_typespec() &&
+                                     crt758->Actual_typespec()->UhdmType() ==
+                                         UHDM::uhdmarray_typespec &&
+                                     lawOn(758, "R11U758_FESCOPEDTD_OFF")) {
+                                oobTd758 = &dt758->getType();
+                                oobScopedTs758 = crt758->Actual_typespec();
+                                lawTrace(758, "§ oobClsTdArrLocalForeach758",
+                                         "scoped " + std::string(arrSym->name));
+                            }
+                        }
+                    }
             bool foreachUnres9 = classMethodNoBind || pkgDefViewBody9 ||
                                  classPropArr9 || uninstIfaceArrUnres220 ||
                                  (pkgImportCloneEmit && !arrIsParam183) ||
-                                 blkTdLocal753v;
+                                 blkTdLocal753v || (oobTd758 && !oobScopedTs758);
             // § classPropUnitImport21 — the class property's array REFERENCE
             // stays unresolved (classPropArr9 above), but its LOOP VARIABLE is
             // answered by a different Surelog pass and usually DOES resolve.
@@ -6298,7 +6426,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 arrSym && !arrMember9 && !arrThis21 && curSubPkgHome17 &&
                 !pkgDefViewBody9 && !pkgImportCloneEmit && !importCloneEmit &&
                 importCopyTsInst == nullptr && !pkgLevelVar19 &&
-                foreachSelfSelAssign19(arrSym);
+                foreachSelfSelAssign19(
+                    arrSym, [&] {
+                        // § refVarDeclSkippedSelAssign758 (at the helper)
+                        auto nm758 = netMap.find(arrSym);
+                        return nm758 != netMap.end() && nm758->second &&
+                               nm758->second->UhdmType() == UHDM::uhdmref_var &&
+                               lawOn(758, "R11U758_REFVARDECL_OFF");
+                    }());
             // § foreachScopedArrayWrittenClassVar33 — the array reference as
             // WRITTEN with a `::` scope (see the law above the helper).  Read
             // from the SYNTAX, never from `arrSym`: slang resolves
@@ -6509,6 +6644,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // § foreachArraySelfSelectAssignDropsTs19 lands in the
                     // same place, for the same reason: the edge must not
                     // exist, so nothing may be minted or deferred for it.
+                }
+                else if (oobScopedTs758) {
+                    // § oobClsTdArrLocalForeach758, the class-scoped spelling:
+                    // the class_var declaration's own listing.
+                    art->Actual_typespec(oobScopedTs758);
                 }
                 else if (foreachUnres9) {
                     auto* uts = s.MakeUnsupported_typespec();
@@ -8110,6 +8250,43 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     lv = s.MakeInt_var();
                     lts = s.MakeInt_typespec();
                 }
+                // § dottedLoopVarRootArrVarInt758 (r11u758,
+                // R11U758_DOTLVROOT_OFF; cases tests/probe/r11u758repro/cases/B)
+                // — a dotted array reference rooted at an ENCLOSING loop
+                // variable that is an array_var (Surelog typed it with the
+                // whole array: § oobClsTdArrLocalForeach758 and pass 753's
+                // property law) or the int_var fallback this law
+                // itself gives (b11, three levels) has no class to look the
+                // member up in:
+                // decodeHierPath fails and the loop variable is the int_var
+                // fallback.  Golden b01 (the local's loop), b02 (the
+                // property's loop), b08 (a typedef'd string-keyed member),
+                // b09 (a queue member written on the declarator); a root
+                // that is a class_var resolves (b04 a written `bit x[ph]`,
+                // b07 an in-body method), and so does a class handle (b06).
+                // In the elaborated view Surelog reports the reference
+                // unresolved ([ERR:UH0725]) and writes the same.  UVM:
+                // uvm_phase::get_adjacent_predecessor_nodes'
+                // `foreach (p.m_predecessors[next_p])` inside
+                // `foreach (predecessors[p])`.
+                if (!lv && arrRef134 && arrRef134->kind == ExpressionKind::MemberAccess) {
+                    const Expression* r758 =
+                        &stripImplicitConv(arrRef134->as<MemberAccessExpression>().value());
+                    while (r758->kind == ExpressionKind::MemberAccess)
+                        r758 = &stripImplicitConv(r758->as<MemberAccessExpression>().value());
+                    if (r758->kind == ExpressionKind::NamedValue &&
+                        r758->as<NamedValueExpression>().symbol.kind == SymbolKind::Iterator)
+                        if (auto o758 = openForeachVars.find(
+                                std::string(r758->as<NamedValueExpression>().symbol.name));
+                            o758 != openForeachVars.end() && o758->second &&
+                            (o758->second->UhdmType() == UHDM::uhdmarray_var ||
+                             o758->second->UhdmType() == UHDM::uhdmint_var) &&
+                            lawOn(758, "R11U758_DOTLVROOT_OFF")) {
+                            lv = s.MakeInt_var();
+                            lts = s.MakeInt_typespec();
+                            lawTrace(758, "§ dottedLoopVarRootArrVarInt758", lvn);
+                        }
+                }
                 // § foreachArrayNamesClass417 — the same fallback when the
                 // listed variable is the class_var of a class-named array.
                 if (!lv && (cls417 || tdTs417)) {
@@ -8300,6 +8477,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             lawTrace(753, "§ oobClsTdArrPropLoopVarShares753",
                                      std::string(name));
                         }
+                    }
+                // § oobClsTdArrLocalForeach758 (the law at oobTd758): the loop
+                // variable is an array_var bound to the typedef's listing.
+                if (!lv && oobTd758)
+                    if (auto t758 = typedefTs.find(oobTd758);
+                        t758 != typedefTs.end() && t758->second &&
+                        t758->second->UhdmType() == UHDM::uhdmarray_typespec) {
+                        lv = s.MakeArray_var();
+                        lts = t758->second;
+                        lawTrace(758, "§ oobClsTdArrLocalForeach758",
+                                 "loopvar " + std::string(name));
                     }
                 UHDM::ref_typespec* deferTs238 = nullptr;
                 if (!lv && classPropRes21)

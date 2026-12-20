@@ -43674,8 +43674,54 @@ void oobPropLoopVarBind753(UHDM::Serializer& s) {
         if (!lv || lv->UhdmType() != UHDM::uhdmarray_var || !lv->VpiParent() ||
             lv->VpiParent()->UhdmType() != UHDM::uhdmforeach_stmt || !rt->Actual_typespec())
             continue;
+        // § oobClsTdArrLocalForeach758 (r11u758, R11U758_FELOCALTD_OFF): the
+        // loop variable of a foreach over a LOCAL of the same typedef is bound
+        // to the typedef's listing too, and may be named like a property
+        // loop's (uvm_phase::get_adjacent_predecessor_nodes' two
+        // `foreach (...[p])`); its array reference is the placeholder named
+        // for the local, which this binder leaves alone (V/v17: golden's
+        // local loop keeps the listing).
+        std::string_view feArr758;
+        if (auto* fv758 = ((const UHDM::foreach_stmt*)lv->VpiParent())->Variable();
+            fv758 && fv758->UhdmType() == UHDM::uhdmref_var)
+            if (auto* fr758 = ((const UHDM::ref_var*)fv758)->Typespec();
+                fr758 && fr758->Actual_typespec() &&
+                fr758->Actual_typespec()->UhdmType() == UHDM::uhdmunsupported_typespec)
+                feArr758 = fr758->Actual_typespec()->VpiName();
+        // § localShadowsPropBinder758v (v11u758, R11V758_SHADOWLOCAL_OFF;
+        // cases tools/probe/v11u758repro/cases/K k15 against k16, k28, k29)
+        // — a local that SHADOWS the property (`edges_t m_pred;` in another
+        // out-of-body method, its loop variable named like the property
+        // loop's) makes the placeholder carry the property's name: golden's
+        // local loop keeps the typedef's listing there as well (k15, k16
+        // differ in the local's name alone).  The loop is a local's when a
+        // scope between it and its subroutine declares the placeholder's name.
+        bool shadow758v = false;
+        if (!feArr758.empty() && fixOn(758, "R11V758_SHADOWLOCAL_OFF"))
+            for (const UHDM::any* up = lv->VpiParent(); up && !shadow758v;
+                 up = up->VpiParent()) {
+                if (up->UhdmType() == UHDM::uhdmclass_defn ||
+                    up->UhdmType() == UHDM::uhdmpackage ||
+                    up->UhdmType() == UHDM::uhdmdesign)
+                    break;
+                if (auto* sc758v = dynamic_cast<const UHDM::scope*>(up);
+                    sc758v && sc758v->Variables())
+                    for (auto* v758v : *sc758v->Variables())
+                        if (v758v && v758v->VpiName() == feArr758) {
+                            shadow758v = true;
+                            lawTrace(758, "§ localShadowsPropBinder758v",
+                                     std::string(feArr758));
+                            break;
+                        }
+                if (up->UhdmType() == UHDM::uhdmfunction ||
+                    up->UhdmType() == UHDM::uhdmtask)
+                    break;
+            }
         for (auto& e : late) {
             if (rt->Actual_typespec() != e.from || lv->VpiName() != e.loopVar)
+                continue;
+            if (!feArr758.empty() && (feArr758 != e.prop || shadow758v) &&
+                lawOn(758, "R11U758_FELOCALTD_OFF"))
                 continue;
             const UHDM::class_defn* cd = nullptr;
             for (const UHDM::any* up = lv->VpiParent(); up && !cd; up = up->VpiParent())

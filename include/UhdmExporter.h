@@ -5680,7 +5680,8 @@ private:
     /// True when an ancestor block of `feStmt` assigns `arrSym`'s name
     /// through a SELECT — the shape that makes Surelog CLEAR the array
     /// reference's typespec (see StmtEmit.cpp's ForeachLoop arm).
-    bool foreachSelfSelAssign19(const slang::ast::Symbol* arrSym) const;
+    bool foreachSelfSelAssign19(const slang::ast::Symbol* arrSym,
+                                bool declIsRefVar758 = false) const;
     // The package variables/nets of the package view currently being
     // emitted, by declaring symbol. A reference from one of that package's
     // own subroutines or class methods binds them (Surelog compiles those
