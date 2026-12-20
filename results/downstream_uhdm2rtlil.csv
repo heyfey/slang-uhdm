@@ -650,7 +650,7 @@ genvar_loop_decl_1,SLANG_REJECT,,,,,,
 genvar_loop_decl_2,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 genvar_loop_decl_3,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 genvar_nested_func_loopvar,IDENTICAL,OK,OK,480,480,,
-genvar_param_slice_by_struct_array_member,DIVERGENT,OK,OK,48,48,nohier il synth,   This indicates a serious bug in <work>/genvar_param_slice_by_struct_array_member/equiv/genvar_param_slice_by_struct_a
+genvar_param_slice_by_struct_array_member,IDENTICAL,OK,OK,48,48,,
 genvar_pow_index,IDENTICAL,OK,OK,7,7,,
 genvar_shadows_child_port,EQUIVALENT,OK,OK,5,5,nohier il,✅ Formal equivalence check PASSED for <work>/genvar_shadows_child_port/equiv/genvar_shadows_child_port
 GetC,IDENTICAL,NO_GATES,NO_GATES,0,0,,

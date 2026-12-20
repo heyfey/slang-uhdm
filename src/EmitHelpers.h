@@ -17849,6 +17849,114 @@ inline bool caseItemImpRef114On() {
 // through a PARAMETER operand, $unit; keeps for untyped, struct, enum cast,
 // enum typedef, packed-array typedef, `logic [1:0][1:0]`, unpacked, time,
 // a literal x or ? operand.
+// § pkgCatCastWideKeeps748 (r11u748, R11U748_CATCASTWIDE_OFF) — a
+// package parameter's concatenation that holds a SIZE CAST whose operand is
+// wider than 64 bits does not fold in the reduced (elaborated) listing:
+// UHDM's ExprEval reduces a size cast through get_value, which answers
+// invalid for a BIN / HEX / OCT constant above 64 bits
+// (ExprEval.cpp get_value, vpiCastOp's integer_typespec arm), so the cast
+// stays an operation and the concatenation's fold (vpiConcatOp: every
+// operand must be a constant) gives up; the operands the reduce did fold
+// stay folded (an inner concatenation of literals is the BIN constant of
+// its bits at its own span).  Golden C/c03 and the u2r row
+// genvar_param_slice_by_struct_array_member (`96'({80'h.., 16'h..})`)
+// against a 64-bit operand that folds (cases/C cw02).  Abstains unless
+// every leaf of the concatenation is an integer literal (a parameter read
+// is substituted by the reduce, a shape this law does not write).
+inline bool pkgCatCastWide748(const ParameterSymbol& ps) {
+    auto* in = ps.getInitializer();
+    if (!in)
+        return false;
+    auto& top = stripImplicitConv(*in);
+    if (top.kind != ExpressionKind::Concatenation)
+        return false;
+    bool wide = false, other = false;
+    std::function<void(const Expression&)> leaves = [&](const Expression& e0) {
+        auto& e = stripImplicitConv(e0);
+        switch (e.kind) {
+            case ExpressionKind::IntegerLiteral:
+                return;
+            case ExpressionKind::Concatenation:
+                for (auto* o : e.as<ConcatenationExpression>().operands())
+                    leaves(*o);
+                return;
+            case ExpressionKind::Conversion: {
+                auto& cv = e.as<ConversionExpression>();
+                if (!e.syntax || e.syntax->kind != syntax::SyntaxKind::CastExpression ||
+                    e.syntax->as<syntax::CastExpressionSyntax>().left->kind !=
+                        syntax::SyntaxKind::IntegerLiteralExpression) {
+                    other = true;
+                    return;
+                }
+                auto& op = stripImplicitConv(cv.operand());
+                if (op.type && op.type->getBitWidth() > 64)
+                    wide = true;
+                leaves(op);
+                return;
+            }
+            default:
+                other = true;
+                return;
+        }
+    };
+    for (auto* o : top.as<ConcatenationExpression>().operands())
+        leaves(*o);
+    if (!wide || other)
+        return false;
+    // § catParamReadAbstain748v (v11u748, R11V748_CATPARAMREAD_OFF) — a
+    // parameter declaration whose initializer is the bare or qualified name of
+    // the parameter (`localparam logic [135:0] L = Big;`, `parameter ... D =
+    // wp::Big`) reads the kept operation where golden writes a clone of it at
+    // the initializer's span; the law writes a wide UINT constant typed by a
+    // reference onto a spanless logic_typespec there, which neither golden nor
+    // the base has (tools/probe/v11u748repro cases E e03 against e02, e04).
+    // The parameter abstains: the base's fold.
+    if (fixOn(748, "R11V748_CATPARAMREAD_OFF")) {
+        auto& memo = catParamReadMemo748v();
+        auto mit = memo.find(&ps);
+        if (mit == memo.end()) {
+            bool hit = false;
+            auto* sc = ps.getParentScope();
+            std::function<void(const syntax::SyntaxNode&)> walk =
+                [&](const syntax::SyntaxNode& n) {
+                    if (hit)
+                        return;
+                    if (n.kind == syntax::SyntaxKind::Declarator && n.parent &&
+                        n.parent->kind == syntax::SyntaxKind::ParameterDeclaration) {
+                        if (auto* iv = n.as<syntax::DeclaratorSyntax>().initializer) {
+                            auto* ex = iv->expr.get();
+                            if (ex->kind == syntax::SyntaxKind::IdentifierName &&
+                                ex->as<syntax::IdentifierNameSyntax>().identifier.valueText() ==
+                                    ps.name)
+                                hit = true;
+                            if (ex->kind == syntax::SyntaxKind::ScopedName) {
+                                auto& sn = ex->as<syntax::ScopedNameSyntax>();
+                                if (sn.right && sn.right->kind == syntax::SyntaxKind::IdentifierName &&
+                                    sn.right->as<syntax::IdentifierNameSyntax>()
+                                            .identifier.valueText() == ps.name)
+                                    hit = true;
+                            }
+                        }
+                        return;
+                    }
+                    for (size_t i = 0; i < n.getChildCount(); i++)
+                        if (auto* c = n.childNode(i))
+                            walk(*c);
+                };
+            if (sc)
+                for (auto& tr : sc->getCompilation().getSyntaxTrees())
+                    if (tr)
+                        walk(tr->root());
+            mit = memo.emplace(&ps, hit).first;
+            if (hit)
+                lawTrace(748, "§ catParamReadAbstain748v", std::string(ps.name));
+        }
+        if (mit->second)
+            return false;
+    }
+    return true;
+}
+
 inline bool pkgPackedConcatFolds496(const ParameterSymbol& ps) {
     auto* sc = ps.getParentScope();
     if (!sc)
@@ -17926,6 +18034,11 @@ inline bool pkgPackedConcatFolds496(const ParameterSymbol& ps) {
     walk(*isyn);
     if (!hasCat || bad)
         return false;
+    // § pkgCatCastWideKeeps748 (the predicate is pkgCatCastWide748 below).
+    if (pkgCatCastWide748(ps) && lawOn(748, "R11U748_CATCASTWIDE_OFF")) {
+        lawTrace(748, "§ pkgCatCastWideKeeps748", std::string(ps.name));
+        return false;
+    }
     return lawOn(496, "R11U496_PKGCATFOLD_OFF");
 }
 

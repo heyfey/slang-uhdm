@@ -19067,6 +19067,13 @@ static const void* unitAliasChainEnd719(const Type& t) {
     return nullptr;
 }
 
+UHDM::constant* memberMoveConst748(const UHDM::any* m, const UHDM::operation* elem,
+                                   std::string_view member,
+                                   UHDM::Serializer* s);  // ParamEmit.cpp
+void memberRangeMove748(UHDM::Serializer& s, UHDM::design* d);  // ParamEmit.cpp
+void readerIpsMemberMove748(UHDM::Serializer& s, UHDM::design* d);  // ParamEmit.cpp
+void constExprHierPathSpan748(UHDM::Serializer& s);                  // ParamEmit.cpp
+
 UHDM::design* UhdmExporter::exportDesign() {
     // § rootBufferRankOrder608 (LawState.h): rank the buffers in the syntax
     // trees' order before anything compares an include-expanded key.
@@ -24872,6 +24879,18 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Package param concat/pattern operand order (Surelog's isDecreasingRange
     // rule) — needs the drained param typespecs to read its ranges from.
     applyPkgParamPatternReorder();
+    // § ovElemPatSubst748 — the substituted element pattern's reference is
+    // golden's unnamed, unparented one.
+    for (auto* rt748 : ovElemRt748()) {
+        rt748->VpiFullName("");
+        rt748->VpiParent(nullptr);
+    }
+    ovElemRt748().clear();
+    // § pkgCatCastWideKeeps748 — a module copy no continuous assignment
+    // reads whole keeps its operation bare.
+    for (auto* op748 : catBareCopy748())
+        op748->Typespec(nullptr);
+    catBareCopy748().clear();
     // A deferred instance whose def never appeared in the walk still needs its
     // typespec (safety net; normally everything drained above).
     for (auto& pe : pendingElabPortTs)
@@ -26039,6 +26058,9 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Lhs width, the digits stay; f18 a select Lhs and f33 a wider one keep
     // the member width).  A base whose constant has an x/z digit, a signed
     // int leaf, a typespec we cannot walk: nothing is written.
+    // § memberRangeMove748 (ParamEmit.cpp): a range read first, so that a
+    // continuous assignment's read below takes the constant over
+    memberRangeMove748(s, d);
     for (auto& r706 : caConstMember706()) {
         if (!r706.m || !r706.ca || !r706.base || r706.mw <= 0 || r706.off < 0)
             continue;
@@ -26046,6 +26068,107 @@ UHDM::design* UhdmExporter::exportDesign() {
         if (pit == elabParamPa.end() || !pit->second)
             continue;
         auto* brhs = pit->second->Rhs();
+        // § memberConstMove748 (ParamEmit.cpp): the base's value is the
+        // element pattern § ovElemPatSubst748 wrote; the read takes the
+        // importer copy's own member constant.
+        if (brhs && brhs->UhdmType() == UHDM::uhdmoperation && r706.path.size() == 1 &&
+            lawOn(748, "R11U748_MEMBERMOVE_OFF")) {
+            auto* mv = memberMoveConst748(r706.m, (const UHDM::operation*)brhs,
+                                          r706.path[0], &s);
+            if (!mv)
+                continue;
+            UHDM::cont_assign* dst = r706.ca;
+            if (r706.shared) {
+                UHDM::VectorOfcont_assign* cas = nullptr;
+                if (r706.m->UhdmType() == UHDM::uhdmmodule_inst)
+                    cas = ((UHDM::module_inst*)r706.m)->Cont_assigns();
+                if (!cas)
+                    continue;
+                size_t slot = cas->size();
+                for (size_t k = 0; k < cas->size(); k++)
+                    if ((*cas)[k] == r706.ca) {
+                        slot = k;
+                        break;
+                    }
+                auto* dl = r706.ca->Lhs();
+                if (slot == cas->size() || !dl || dl->UhdmType() != UHDM::uhdmref_obj)
+                    continue;
+                auto* nca = s.MakeCont_assign();
+                nca->VpiParent(r706.m);
+                nca->VpiFile(std::string(r706.ca->VpiFile()));
+                nca->VpiLineNo(r706.ca->VpiLineNo());
+                nca->VpiColumnNo(r706.ca->VpiColumnNo());
+                nca->VpiEndLineNo(r706.ca->VpiEndLineNo());
+                nca->VpiEndColumnNo(r706.ca->VpiEndColumnNo());
+                nca->VpiNetDeclAssign(r706.ca->VpiNetDeclAssign());
+                nca->VpiStrength0(r706.ca->VpiStrength0());
+                nca->VpiStrength1(r706.ca->VpiStrength1());
+                if (auto* dly = r706.ca->Delay())
+                    nca->Delay(dly);
+                if (auto* cb = r706.ca->Cont_assign_bits())
+                    nca->Cont_assign_bits(cb);
+                auto* dro = (UHDM::ref_obj*)dl;
+                auto* ro = s.MakeRef_obj();
+                ro->VpiName(std::string(dro->VpiName()));
+                ro->VpiFullName(r706.prefix + "." + std::string(dro->VpiName()));
+                ro->VpiParent(nca);
+                ro->VpiFile(std::string(dro->VpiFile()));
+                ro->VpiLineNo(dro->VpiLineNo());
+                ro->VpiColumnNo(dro->VpiColumnNo());
+                ro->VpiEndLineNo(dro->VpiEndLineNo());
+                ro->VpiEndColumnNo(dro->VpiEndColumnNo());
+                ro->Actual_group(dro->Actual_group());
+                ro->VpiDefName(std::string(dro->VpiDefName()));
+                ro->VpiGeneric(dro->VpiGeneric());
+                ro->VpiStructMember(dro->VpiStructMember());
+                ro->VpiDecompile(std::string(dro->VpiDecompile()));
+                ro->VpiSize(dro->VpiSize());
+                if (auto* lts = dro->Typespec())
+                    ro->Typespec(lts);
+                nca->Lhs(ro);
+                (*cas)[slot] = nca;
+                dst = nca;
+            }
+            if (mv->VpiParent() && mv->VpiParent()->UhdmType() == UHDM::uhdmtagged_pattern) {
+                mv->VpiParent(dst);
+                // the moved constant is typed as the read: a reference named
+                // by the scope, bound to the member's typespec of the
+                // parameter's struct (golden m01 `ref_typespec (work@dut.u)`
+                // under the constant, the `size` member's logic_typespec)
+                UHDM::typespec* mts = nullptr;
+                if (auto* lp = pit->second->Lhs(); lp && lp->UhdmType() == UHDM::uhdmparameter)
+                    if (auto* prt = ((UHDM::parameter*)lp)->Typespec())
+                        if (auto* pts = prt->Actual_typespec();
+                            pts && pts->UhdmType() == UHDM::uhdmstruct_typespec &&
+                            ((UHDM::struct_typespec*)pts)->Members())
+                            for (auto* mem : *((UHDM::struct_typespec*)pts)->Members())
+                                if (mem->VpiName() == r706.path[0]) {
+                                    if (auto* mrt = mem->Typespec())
+                                        mts = (UHDM::typespec*)mrt->Actual_typespec();
+                                    break;
+                                }
+                if (mts && !mv->Typespec()) {
+                    auto* mrt = s.MakeRef_typespec();
+                    mrt->VpiParent(mv);
+                    mrt->VpiFullName(r706.prefix);
+                    mrt->Actual_typespec(mts);
+                    mv->Typespec(mrt);
+                }
+            }
+            // a later read of the same constant (another instance) names its
+            // reference: the last reader's scope (golden M m05 `work@dut.u2`);
+            // a constant a range read took (§ memberRangeMove748) moves on to
+            // the assignment (P p10)
+            else {
+                if (memberRangeMoved748().erase(mv))
+                    mv->VpiParent(dst);
+                if (auto* mrt = (UHDM::ref_typespec*)mv->Typespec(); mrt && mrt->VpiParent() == mv)
+                    mrt->VpiFullName(r706.prefix);
+            }
+            dst->Rhs(mv);
+            lawTrace(748, "§ memberConstMove748", r706.prefix);
+            continue;
+        }
         if (!brhs || brhs->UhdmType() != UHDM::uhdmconstant)
             continue;
         std::string bv(((UHDM::constant*)brhs)->VpiValue()), bits;
@@ -26232,6 +26355,11 @@ UHDM::design* UhdmExporter::exportDesign() {
         (*cas)[slot] = nca;
     }
     caConstMember706().clear();
+    // § readerIpsMemberMove748 (ParamEmit.cpp): the importer's own indexed
+    // part selects over a member of its kept pattern
+    readerIpsMemberMove748(s, d);
+    // § constExprHierPathSpan748, § genDefSelRefName748 (ParamEmit.cpp)
+    constExprHierPathSpan748(s);
     // § caAsmMemberSliceFoldGenLocalBase75 (r11u75) — the same cell with its
     // base declared in the GENERATE SCOPE, whose digits ride on the record
     // instead of being sliced out of an `elabParamPa` entry that road never

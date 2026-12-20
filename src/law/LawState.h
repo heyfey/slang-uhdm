@@ -20,6 +20,7 @@
 #include <slang/numeric/SVInt.h>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <uhdm/BaseClass.h>
 #include <uhdm/Serializer.h>
 #include <uhdm/uhdm.h>
@@ -3592,6 +3593,55 @@ struct PhFoldTs750v {
 inline std::vector<PhFoldTs750v>& phFoldTs750v() {
     static std::vector<PhFoldTs750v> v;
     return v;
+}
+
+// ---- pass 748 ----
+// § ovElemPatSubst748: the typespec references of the element patterns an
+// override by an array element substitutes; their name and parent are
+// cleared at the end of the design write.
+inline std::vector<UHDM::ref_typespec*>& ovElemRt748() {
+    static std::vector<UHDM::ref_typespec*> v;
+    return v;
+}
+// § pkgCatCastWideKeeps748: the kept operations of module copies no
+// continuous assignment reads whole; their reference is dropped at the end
+// of the design write.
+inline std::vector<UHDM::operation*>& catBareCopy748() {
+    static std::vector<UHDM::operation*> v;
+    return v;
+}
+// § memberConstMove748, an unpacked array: the copy of each importer
+// constant a member read takes (one per constant, every read binds it).
+inline std::map<const UHDM::any*, UHDM::constant*>& memberMoveUnpCopy748() {
+    static std::map<const UHDM::any*, UHDM::constant*> m;
+    return m;
+}
+// § memberRangeMove748: the constants a range read re-parented, which a
+// later continuous assignment read takes over (§ memberConstMove748); the
+// instance whose range took it.
+inline std::map<const UHDM::any*, const UHDM::any*>& memberRangeMoved748() {
+    static std::map<const UHDM::any*, const UHDM::any*> m;
+    return m;
+}
+// § overrideMemberCopy748: per instantiation (file, line, column of its
+// first token), the members of the element-override array read in the
+// part select of another parameter override.
+// § readerIpsMemberMove748: the importers (definition names) with a child
+// overridden by an element of the array (H h09 against B b02).
+inline std::set<std::string>& elemOvReaders748() {
+    static std::set<std::string> m;
+    return m;
+}
+inline std::map<std::tuple<std::string, int, int>, std::set<std::string>>& ovSliceReads748() {
+    static std::map<std::tuple<std::string, int, int>, std::set<std::string>> m;
+    return m;
+}
+// § catParamReadAbstain748v (v11u748, R11V748_CATPARAMREAD_OFF): per package
+// parameter, whether a parameter declaration's initializer is its bare or
+// qualified name (scanned once per parameter).
+inline std::unordered_map<const void*, bool>& catParamReadMemo748v() {
+    static std::unordered_map<const void*, bool> m;
+    return m;
 }
 
 }  // namespace slang_uhdm

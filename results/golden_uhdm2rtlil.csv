@@ -1301,8 +1301,8 @@ genvar_loop_decl_3,default,CMP_EQUAL,,,equal
 genvar_loop_decl_3,testflags,CMP_EQUAL,,,equal
 genvar_nested_func_loopvar,default,CMP_EQUAL,,,equal
 genvar_nested_func_loopvar,testflags,CMP_EQUAL,,,equal
-genvar_param_slice_by_struct_array_member,default,CMP_NOTEQUAL,decompile:,,
-genvar_param_slice_by_struct_array_member,testflags,CMP_NOTEQUAL,decompile:,,
+genvar_param_slice_by_struct_array_member,default,CMP_EQUAL,,,equal
+genvar_param_slice_by_struct_array_member,testflags,CMP_EQUAL,,,equal
 genvar_pow_index,default,CMP_EQUAL,,,equal
 genvar_pow_index,testflags,CMP_EQUAL,,,equal
 genvar_shadows_child_port,default,CMP_EQUAL,,,equal
