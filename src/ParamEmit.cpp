@@ -302,6 +302,57 @@ dpSetter538(const slang::ast::Scope& body, const slang::ast::ParameterSymbol& ps
     return nullptr;
 }
 
+// § logOpUnknownOrRealStays755v (v11u755, R11V755_XREAL_OFF) -- the
+// initializer of a logical `&&` / `||` reaches an operand with x or z bits
+// (a literal, an unbased fill, a parameter holding one) or a real anywhere
+// (a real literal, a real parameter, a cast of a real): golden keeps the
+// operation there, unfolded, in both modes (cells tools/probe/v11u755repro
+// cases/X: `1'b0 && 1'bx`, `1'bz || 1'b1`, `2.5 && B`, `P && 1'b0` with
+// `P = 1'bx`, `R && B` with a real R, `int'(2.5) && B`), where the base
+// writes a folded constant (another cause) and the law would rewrite that
+// constant into a value golden does not write.  The law abstains.
+static bool logOpUnknownOrReal755v(const slang::ast::Expression& e) {
+    using namespace slang::ast;
+    bool hit = false;
+    e.visit(makeVisitor(
+        [&](auto&, const IntegerLiteral& l) {
+            if (l.getValue().hasUnknown()) hit = true;
+        },
+        [&](auto&, const UnbasedUnsizedIntegerLiteral& l) {
+            if (l.getValue().hasUnknown()) hit = true;
+        },
+        [&](auto&, const RealLiteral&) { hit = true; },
+        [&](auto& v, const NamedValueExpression& n) {
+            if (n.type && n.type->isFloating()) hit = true;
+            if (n.symbol.kind == SymbolKind::Parameter) {
+                auto& cv = n.symbol.as<ParameterSymbol>().getValue();
+                if (cv.isReal() || cv.isShortReal() ||
+                    (cv.isInteger() && cv.integer().hasUnknown()))
+                    hit = true;
+            }
+            v.visitDefault(n);
+        }));
+    return hit;
+}
+
+// § fillHopDefparamStays755v (v11u755, R11V755_DEFPARAMHOP_OFF) -- the hop
+// parameter of § scalarFillHopDecompile755 set by a DEFPARAM (`defparam
+// u_m.Q = '0;` or `= 0`): golden writes the decompile `0` there (INT:0 const
+// type 7 / UINT:0 const type 9: the defparam road, another cause), neither
+// `1'b0` nor `'b0`; the law abstains (cells tools/probe/v11u755repro cases/H
+// h11, h18).
+static bool hopSetByDefparam755v(const slang::ast::ParameterSymbol& pp) {
+    using namespace slang::ast;
+    auto* sc = pp.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody || !pp.getSyntax())
+        return false;
+    auto* on = sc->asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode;
+    if (!on)
+        return false;
+    auto it = on->paramOverrides.find(pp.getSyntax());
+    return it != on->paramOverrides.end() && it->second.defparam;
+}
+
 // The written actual of an INSTANTIATION override of `ps` (`#(.A(5))`,
 // `#(5)`), read from the instantiation syntax since slang's bound initializer
 // is the defparam's when one also applies; nullptr when the instantiation
@@ -24859,6 +24910,32 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // before this patch (UINT) and wrong after (BIN), so
                 // it is ranked, not regressed.
                 if (!scalarSkipOff28 && o8.size == 1) {
+                    // § scalarFillHopDecompile755 (r11u755,
+                    // R11U755_FILLHOPDEC_OFF; grid
+                    // tools/probe/r11u755repro/cases/A and D, CLAUSES) --
+                    // the one-bit skip above ends the round trip, so the
+                    // UNBASED-UNSIZED '0 producer (which leaves the
+                    // decompile to the hop's render) came out with NO
+                    // decompile.  Golden writes the Value the hop
+                    // parameter stores (Value::decompiledValue): a
+                    // parameter whose '0 is its own DECLARATION default
+                    // was sized by its declaration's adjustSize, `1'b0`
+                    // (golden A/a1 `parameter bit Q = '0` relayed
+                    // `.P(Q)`, D/d04 a localparam, D/d10 a package
+                    // parameter, D/d03 two hops); a parameter OVERRIDDEN
+                    // by a written '0 stores the actual compiled in the
+                    // parent with no adjustSize, the unsized `'b0`
+                    // (golden D/d01 `mid #(.Q('0))` against A/a1).  The
+                    // value, size and const type stand as they were.
+                    if (o8.dec.empty() && o8.ct == vpiBinaryConst &&
+                        o8.dg == "0" &&
+                        lawOn(755, "R11U755_FILLHOPDEC_OFF") &&
+                        !(hopSetByDefparam755v(pp8) &&
+                          fixOn(755, "R11V755_DEFPARAMHOP_OFF"))) {
+                        o8.dec = isOverriddenParam(pp8) ? "'b0" : "1'b0";
+                        lawTrace(755, "§ scalarFillHopDecompile755",
+                                 std::string(pp8.name) + " " + o8.dec);
+                    }
                     if (ovDbg28)
                         std::cerr << "R10E28 SCAL d=" << d8 << " hop='"
                                   << pp8.name << "' ct=" << o8.ct
@@ -31730,6 +31807,53 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         if (bv9.rfind("BIN:", 0) == 0)
                             cb9->VpiDecompile(std::to_string(cb9->VpiSize()) +
                                               "'b" + std::string(bv9.substr(4)));
+                    }
+                    // § logicalOpFoldUint755 (r11u755, R11U755_LOGOPUINT_OFF;
+                    // grid tools/probe/r11u755repro/cases/F and G, CLAUSES)
+                    // -- a parameter whose initializer is a LOGICAL `&&` or
+                    // `||` folds in the elaborated view to UHDM ExprEval's
+                    // vpiLogAndOp / vpiLogOrOp constant, `UINT:<v>`,
+                    // decompile `<v>`, const type 9 (third_party/Surelog/
+                    // third_party/UHDM/templates/ExprEval.cpp:5018, the
+                    // `||` arm above it), not the comparison's `1'b<v>` BIN:
+                    // golden F/f14 `localparam bit U = W && (A != 1)` UINT:0
+                    // against F/f09 `(A != 1)` BIN, F/f11 `->` BIN, G/g05
+                    // `<->` BIN; literal operands too (F/f01 `1 && 0`, f12
+                    // `0 || 0`).  A typed parameter takes its type's width
+                    // (G/g04 `bit [3:0]` size 4, G/g08 `int` 32), a ranged
+                    // untyped one its range's (G/g11 `[3:0]` 4), an untyped
+                    // one keeps the operator's one bit (F/f05).  The
+                    // definition view is not this fold and stands.
+                    if (topView && rhs && scv.kind == ExpressionKind::BinaryOp &&
+                        (scv.as<BinaryExpression>().op == BinaryOperator::LogicalAnd ||
+                         scv.as<BinaryExpression>().op == BinaryOperator::LogicalOr) &&
+                        lawOn(755, "R11U755_LOGOPUINT_OFF") &&
+                        !(logOpUnknownOrReal755v(scv) &&
+                          fixOn(755, "R11V755_XREAL_OFF"))) {
+                        auto* cl755 = (UHDM::constant*)rhs;
+                        std::string_view lv755 = cl755->VpiValue();
+                        if (lv755 == "BIN:0" || lv755 == "BIN:1") {
+                            std::string d755(lv755.substr(4));
+                            cl755->VpiValue("UINT:" + d755);
+                            cl755->VpiDecompile(d755);
+                            cl755->VpiConstType(vpiUIntConst);
+                            // § logOpSignedUntypedSize755v (v11u755,
+                            // R11V755_SIGNEDSIZE_OFF) -- an untyped parameter
+                            // that writes only its signing (`localparam
+                            // signed X = A && B`, `unsigned`) is golden's
+                            // size 32 (its int_typespec), not the operator's
+                            // one bit: tools/probe/v11u755repro cases/T t19
+                            // against t10, X x14-x16 (the int_typespec
+                            // reference golden adds is another cause).
+                            cl755->VpiSize(typedParam || isRangedUntypedParam(ps)
+                                               ? (int32_t)ps.getType().getBitWidth()
+                                           : implicitSigning102 &&
+                                                     fixOn(755, "R11V755_SIGNEDSIZE_OFF")
+                                               ? 32
+                                               : 1);
+                            lawTrace(755, "§ logicalOpFoldUint755",
+                                     std::string(ps.name) + " " + d755);
+                        }
                     }
                     if (concatFold) {
                         auto* cc9 = (UHDM::constant*)rhs;
