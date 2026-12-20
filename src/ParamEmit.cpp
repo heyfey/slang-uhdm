@@ -57952,7 +57952,20 @@ static bool unkBinCastImage526(const Expression& init,
         auto nz = bits.find_first_not_of('0');
         if (nz == std::string::npos)
             return false;
-        bits = bits.substr(nz);
+        // § castHexLeadZeroKept756 (r11u756, R11U756_HEXLEADZERO_OFF; grid
+        // tools/probe/r11u756repro/cases/X, CLAUSES) — golden keeps the
+        // leading zero digits: a hex literal whose zero digits stand before
+        // an x / z / ? digit pads with 0, not with that digit (x1 `'h0_0???`
+        // into 20 bits BIN:00000000????????????, x4 `'h0???`, x5 `12'h0??`,
+        // x8 `'h00x`, x9 `'h0z`; against x6 `'h???`, its leftmost digit ?,
+        // padded with ?, and x2 / x7 a nonzero digit first, alike either
+        // way; IEEE 1800-2017 5.7.1 extends with the LEFTMOST digit).  Where
+        // the first nonzero bit is a 0 or 1 digit the two images agree
+        // (stripped zeros come back as the 0 padding).  BlackBePipeInt
+        // bp_common_pkg `dev_addr_width_gp'('h0_0???)`.
+        static const bool on756 = lawOn(756, "R11U756_HEXLEADZERO_OFF");
+        if (!on756)
+            bits = bits.substr(nz);
     }
     for (char& ch : bits) {
         if (ch == 'X')

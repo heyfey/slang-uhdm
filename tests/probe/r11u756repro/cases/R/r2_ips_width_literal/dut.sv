@@ -1,0 +1,15 @@
+package p;
+  typedef struct packed {
+    integer unsigned a;
+    integer unsigned b;
+  } s_t;
+  localparam s_t C0 = '{a: 4, b: 2};
+endpackage
+module top
+  import p::*;
+#(localparam s_t L = C0
+  , localparam W = 4
+  )
+  (input logic [7:0] x, output logic [3:0] y);
+  assign y = x[0+:W];
+endmodule

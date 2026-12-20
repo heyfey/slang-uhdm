@@ -1,0 +1,13 @@
+package p;
+  typedef struct packed {
+    integer unsigned a;
+    integer unsigned b;
+    integer unsigned c;
+  } s_t;
+  localparam s_t D = '{a: 1, b: 2, c: 3};
+  localparam s_t B = '{a: (D.b == 2) ? 6 : D.c, b: 4, c: 5};
+  localparam s_t X = '{a: B.a, b: 7, c: 8};
+endpackage
+module top;
+  import p::*;
+endmodule

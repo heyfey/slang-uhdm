@@ -66255,6 +66255,17 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         }
                                     }
                                 }
+                                // § hpSelParamCloneTs756 (law text at its
+                                // drain, ModuleEmit): a module parameter's
+                                // bare fold is recorded with its name
+                                {
+                                    static const bool hp756 = lawOn(756, "R11U756_HPSELCLONE_OFF");
+                                    if (hp756 && !elabConnEmit21 && !wc9->Typespec() &&
+                                        !wc9->VpiParent() && wf9.sym->getParentScope() &&
+                                        wf9.sym->getParentScope()->asSymbol().kind ==
+                                            SymbolKind::InstanceBody)
+                                        hpSelParamClone756()[wc9] = std::string(wf9.sym->name);
+                                }
                                 ips->Width_expr(wc9);
 
                             }

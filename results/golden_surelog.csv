@@ -159,8 +159,8 @@ BitsStructMember,default,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember
 BitsStructMember,testflags,SLANG_REJECT,third_party/Surelog/tests/BitsStructMember/dut.sv:17:16: error: use of undeclared identifier 'MsgWidth',,
 BitsTimeReal,default,CMP_EQUAL,,,equal
 BitsTimeReal,testflags,CMP_EQUAL,,,equal
-BlackBePipeInt,default,CMP_NOTEQUAL,decompile:,,
-BlackBePipeInt,testflags,CMP_NOTEQUAL,decompile:,,
+BlackBePipeInt,default,CMP_EQUAL,,,equal
+BlackBePipeInt,testflags,CMP_EQUAL,,,equal
 BlackBox,default,CMP_EQUAL,,,equal
 BlackBox,testflags,CMP_EQUAL,,,equal
 BlackBoxInst,default,CMP_EQUAL,,,equal

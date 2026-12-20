@@ -93483,6 +93483,87 @@ static bool patValued498(const ParameterSymbol& ps) {
     return false;
 }
 
+// § elemSelStructReadTs756 (r11u756, R11U756_ELEMSELREAD_OFF; grid
+// tools/probe/r11u756repro/cases/P, CLAUSES) — a struct parameter whose
+// initializer is an element select of an array-of-struct parameter
+// (`localparam s_t L = ALL[S]`, BlackBePipeInt's `proc_param_lp =
+// all_cfgs_gp[bp_params_p]`) holds the selected element's pattern in the
+// instance's elaborated param_assign, and golden types the operand a
+// member read `L.m` in another parameter's initializer reads exactly as for
+// a pattern-valued parameter (p1 enum index, p3 literal index, both typed
+// against p2, no read: bare; p4 the direct `C0` the law 498 already
+// types).  The stamp below still requires the instance's value to be an
+// assignment-pattern operation with a constant operand there.
+static bool elemSelPat756(const ParameterSymbol& ps) {
+    if (!lawOn(756, "R11U756_ELEMSELREAD_OFF"))
+        return false;
+    auto* init = ps.getInitializer();
+    if (!init)
+        return false;
+    auto& e = stripImplicitConv(*init);
+    if (e.kind != ExpressionKind::ElementSelect)
+        return false;
+    auto& v = stripImplicitConv(e.as<ElementSelectExpression>().value());
+    const Symbol* rs = nullptr;
+    if (v.kind == ExpressionKind::NamedValue)
+        rs = &v.as<NamedValueExpression>().symbol;
+    else if (v.kind == ExpressionKind::HierarchicalValue)
+        rs = &v.as<HierarchicalValueExpression>().symbol;
+    if (!rs || rs->kind != SymbolKind::Parameter)
+        return false;
+    auto& at = rs->as<ParameterSymbol>().getType().getCanonicalType();
+    const Type* et = at.getArrayElementType();
+    if (!et)
+        return false;
+    auto ek = et->getCanonicalType().kind;
+    return ek == SymbolKind::PackedStructType || ek == SymbolKind::UnpackedStructType;
+}
+
+// § ternValMemberReadTs756 (r11u756, R11U756_TERNVALREAD_OFF; grid
+// tools/probe/r11u756repro/cases/Q, CLAUSES) — a parameter whose initializer
+// is a constant-condition `?:` (chains, parentheses) takes the value of the
+// arm it picks (ExprEval's vpiConditionOp hands a sized constant back
+// unchanged, ExprEval.cpp:5493-5534), so a picked member read `P.m` gives
+// the instance's param_assign constant the MEMBER's typespec as the bare
+// read does under § patMemberReadValueTs530 (q1 `F ? L.b : 7`, q4, q6 the
+// false arm, q3 BlackBePipeInt's `l2_features_p[e_cfg_enabled] ?
+// proc_param_lp.l2_banks : 1`: typed; q2 a picked literal: bare).  Returns
+// the picked arm's syntax (parentheses stripped), nullptr when the
+// initializer is no such chain or a condition does not evaluate.
+static const syntax::SyntaxNode* pickedArmSyntax756(
+    const ParameterSymbol& ps, std::vector<const syntax::SyntaxNode*>* conds = nullptr,
+    const char* sw = "R11U756_TERNVALREAD_OFF") {
+    if (!lawOn(756, sw))
+        return nullptr;
+    auto* init = ps.getInitializer();
+    if (!init)
+        return nullptr;
+    const Expression* cur = &stripImplicitConv(*init);
+    if (cur->kind != ExpressionKind::ConditionalOp)
+        return nullptr;
+    EvalContext ctx756(ps);
+    for (int k = 0; k < 16 && cur->kind == ExpressionKind::ConditionalOp; ++k) {
+        auto& co = cur->as<ConditionalExpression>();
+        if (co.conditions.size() != 1 || co.conditions[0].pattern)
+            return nullptr;
+        ConstantValue cv = co.conditions[0].expr->eval(ctx756);
+        if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+            return nullptr;
+        if (conds) {
+            if (!co.conditions[0].expr->syntax)
+                return nullptr;
+            conds->push_back(co.conditions[0].expr->syntax);
+        }
+        cur = &stripImplicitConv(cv.isTrue() ? co.left() : co.right());
+    }
+    if (cur->kind == ExpressionKind::ConditionalOp)
+        return nullptr;
+    const syntax::SyntaxNode* sn = cur->syntax;
+    while (sn && sn->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        sn = sn->as<syntax::ParenthesizedExpressionSyntax>().expression;
+    return sn;
+}
+
 // § patMemberReadInPlaceTs498 (r11u498) — the hierarchicalSelector arm of § patMemberReadTs498 (below),
 // run when an instance's PARAMETER or LOCALPARAM INITIALIZER reads `P.m`
 // (CompileHelper::getValue reduces it during elaboration): the walked object is
@@ -93935,7 +94016,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                             }
                         if ((ct.kind == SymbolKind::PackedStructType ||
                              ct.kind == SymbolKind::UnpackedStructType) &&
-                            patValued(ps) && !unit607) {
+                            (patValued(ps) || elemSelPat756(ps)) && !unit607) {
                             int idx = 0, at = -1;
                             for (auto& f : ct.as<Scope>().membersOfType<FieldSymbol>()) {
                                 if (f.name == mem)
@@ -94258,7 +94339,26 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                         if (!dcl.initializer)
                             continue;
                         at498 = &sc;
-                        scan(scan, *dcl.initializer->expr, true);
+                        // § ternUnpickedArmUnread756 (r11u756,
+                        // R11U756_TERNUNPICKED_OFF; cases Q) — of an
+                        // initializer that is a constant-condition `?:`
+                        // golden reduces the conditions and the picked arm
+                        // only: a member read in an arm not taken leaves the
+                        // instance's operand bare (q2 `(F == 0) ? L.b : 7`,
+                        // L.b bare, against q1 `F ? L.b : 7`, typed).
+                        std::vector<const syntax::SyntaxNode*> cs756;
+                        const syntax::SyntaxNode* pk756 = nullptr;
+                        if (dcl.initializer->expr->kind == syntax::SyntaxKind::ConditionalExpression ||
+                            dcl.initializer->expr->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                            pk756 = pickedArmSyntax756(ps, &cs756, "R11U756_TERNUNPICKED_OFF");
+                        if (pk756) {
+                            for (auto* c756 : cs756)
+                                scan(scan, *c756, true);
+                            scan(scan, *pk756, true);
+                            lawTrace(756, "§ ternUnpickedArmUnread756", std::string(ps.name));
+                        }
+                        else
+                            scan(scan, *dcl.initializer->expr, true);
                         // § patMemberReadValueTs530 (r11u530) — a parameter
                         // whose initializer is exactly a member read `P.m`
                         // takes the reduced member value: hierarchicalSelector
@@ -94275,9 +94375,18 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                         // member (`P.m[k]`), a nested read, a constant that
                         // already has a typespec on the param_assign.
                         // Switch R11U530_VALMEMBERTS_OFF.
-                        if (dcl.initializer->expr->kind == syntax::SyntaxKind::ScopedName &&
+                        // § ternValMemberReadTs756: the arm a constant `?:`
+                        // initializer picks stands for the initializer
+                        const syntax::SyntaxNode* ie530 = dcl.initializer->expr;
+                        if (ie530->kind == syntax::SyntaxKind::ConditionalExpression ||
+                            ie530->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                            if (auto* pk756 = pickedArmSyntax756(ps)) {
+                                ie530 = pk756;
+                                lawTrace(756, "§ ternValMemberReadTs756", std::string(ps.name));
+                            }
+                        if (ie530->kind == syntax::SyntaxKind::ScopedName &&
                             lawOn(530, "R11U530_VALMEMBERTS_OFF")) {
-                            auto& sn = dcl.initializer->expr->as<syntax::ScopedNameSyntax>();
+                            auto& sn = ie530->as<syntax::ScopedNameSyntax>();
                             if (sn.separator.kind == parsing::TokenKind::Dot &&
                                 sn.left->kind == syntax::SyntaxKind::IdentifierName &&
                                 sn.right->kind == syntax::SyntaxKind::IdentifierName) {
@@ -94317,9 +94426,12 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                                     sym->kind == SymbolKind::Parameter) {
                                     auto& bp = sym->as<ParameterSymbol>();
                                     auto& ct = bp.getType().getCanonicalType();
+                                    // § elemSelStructReadTs756: an element
+                                    // select of an array-of-struct parameter
+                                    // too (P p1 `A = L.a` typed, p8 `L.b`)
                                     if ((ct.kind == SymbolKind::PackedStructType ||
                                          ct.kind == SymbolKind::UnpackedStructType) &&
-                                        patValued(bp)) {
+                                        (patValued(bp) || elemSelPat756(bp))) {
                                         int idx = 0, at = -1;
                                         for (auto& f : ct.as<Scope>().membersOfType<FieldSymbol>()) {
                                             if (f.name == mem) {
@@ -94972,6 +95084,58 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                 cas = ((const UHDM::module_inst*)sc)->Cont_assigns();
             else if (sc->UhdmType() == UHDM::uhdminterface_inst)
                 cas = ((const UHDM::interface_inst*)sc)->Cont_assigns();
+            // § ndaParamCloneMemberTs756 (r11u756, R11U756_NDACLONETS_OFF;
+            // cases tools/probe/r11u756repro/cases/R, CLAUSES) — a net
+            // declaration assignment's read of the parameter inside a
+            // select's base or width (r4 `x[0+:W]`, r10 `x[W+:4]`, r8 under
+            // an operation, BlackBePipeInt `reservation.pc[0+:vaddr_width_p]`)
+            // is golden's CLONE of the param_assign's Rhs (its parent is the
+            // param_assign, ours too): it carries the member's typespec
+            // the Rhs now carries.  Abstains (residues R r6, r7): a read
+            // that is an operand of a range bound (`x[W-1:0]`, golden names
+            // the reference after the select) and the whole initializer
+            // (`wire z = W`), whose clones ours parents elsewhere.
+            static const bool nda756 = lawOn(756, "R11U756_NDACLONETS_OFF");
+            if (nda756 && cas) {
+                auto walk756 = [&](auto&& self, const UHDM::any* x, int d) -> void {
+                    if (!x || d > 64)
+                        return;
+                    switch (x->UhdmType()) {
+                    case UHDM::uhdmconstant: {
+                        auto* k = (UHDM::constant*)x;
+                        if (k != c && k->VpiParent() == pa && !k->Typespec() &&
+                            k->VpiValue() == c->VpiValue()) {
+                            stamp(k);
+                            lawTrace(756, "§ ndaParamCloneMemberTs756",
+                                     std::string(sc->VpiFullName()) + " " + lname(pa));
+                        }
+                        break;
+                    }
+                    case UHDM::uhdmoperation:
+                        if (auto* ops = ((const UHDM::operation*)x)->Operands())
+                            for (auto* o : *ops)
+                                self(self, o, d + 1);
+                        break;
+                    case UHDM::uhdmhier_path:
+                        if (auto* pe = ((const UHDM::hier_path*)x)->Path_elems())
+                            for (auto* o : *pe)
+                                self(self, o, d + 1);
+                        break;
+                    case UHDM::uhdmindexed_part_select:
+                        self(self, ((const UHDM::indexed_part_select*)x)->Base_expr(), d + 1);
+                        self(self, ((const UHDM::indexed_part_select*)x)->Width_expr(), d + 1);
+                        break;
+                    case UHDM::uhdmbit_select:
+                        self(self, ((const UHDM::bit_select*)x)->VpiIndex(), d + 1);
+                        break;
+                    default:
+                        break;
+                    }
+                };
+                for (auto* ca : *cas)
+                    if (ca->VpiNetDeclAssign())
+                        walk756(walk756, ca->Rhs(), 0);
+            }
             if (cas)
                 for (auto* ca : *cas) {
                     auto* r = ca->Rhs();
@@ -94999,6 +95163,105 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
         }
     }
     lawTrace(530, "§ patMemberReadValueTs530", "stamped " + std::to_string(n530));
+}
+
+// § hpSelParamCloneTs756 (r11u756, R11U756_HPSELCLONE_OFF; cases
+// tools/probe/r11u756repro/cases/R, CLAUSES) — a net declaration
+// assignment's hier_path `rv.pc[0+:W]` (TypeEmit's syntax-emitted select)
+// folds a bound that names a parameter of its instance to golden's CLONE of
+// that parameter's param_assign Rhs: the clone's parent is the param_assign
+// and it carries the Rhs's typespec under a reference named after the
+// instance (r12 `localparam W = 4`: the implicit int_typespec, r11 `W =
+// L.a`: the member's integer_typespec of § patMemberReadValueTs530, r13 the
+// base `rv.pc[W+:4]`; BlackBePipeInt `reservation.pc[0+:vaddr_width_p]`).
+// Ours left the folded constant unparented and bare.  Abstains: a name that
+// is not one parameter of the instance (a package parameter keeps the
+// fold it has), a value that differs from the Rhs's, an Rhs that is no
+// constant.  Runs after the stamps above (the Rhs's typespec is final).
+static void drainHpSelClone756(UHDM::Serializer& s, UHDM::design* d) {
+    auto& rec = hpSelParamClone756();
+    if (rec.empty() || !d || !d->TopModules() || !lawOn(756, "R11U756_HPSELCLONE_OFF"))
+        return;
+    struct LI final : public UHDM::UhdmListener {
+        std::function<void(const UHDM::any*)> on;
+        void enterModule_inst(const UHDM::module_inst* const o) override { on(o); }
+        void enterInterface_inst(const UHDM::interface_inst* const o) override { on(o); }
+    };
+    std::vector<const UHDM::scope*> insts;
+    LI li;
+    li.on = [&](const UHDM::any* o) { insts.push_back((const UHDM::scope*)o); };
+    for (auto* m : *d->TopModules())
+        li.listenAny(m);
+    for (auto* sc : insts) {
+        UHDM::VectorOfcont_assign* cas = nullptr;
+        if (sc->UhdmType() == UHDM::uhdmmodule_inst)
+            cas = ((const UHDM::module_inst*)sc)->Cont_assigns();
+        else if (sc->UhdmType() == UHDM::uhdminterface_inst)
+            cas = ((const UHDM::interface_inst*)sc)->Cont_assigns();
+        if (!cas || !sc->Param_assigns())
+            continue;
+        auto fix = [&](UHDM::constant* k) {
+            auto it = rec.find(k);
+            if (it == rec.end() || k->VpiParent() || k->Typespec())
+                return;
+            const UHDM::param_assign* pa = nullptr;
+            int n = 0;
+            for (auto* p : *sc->Param_assigns()) {
+                if (!p->Lhs())
+                    continue;
+                std::string ln(p->Lhs()->VpiName());
+                if (auto c = ln.rfind('.'); c != std::string::npos)
+                    ln = ln.substr(c + 1);
+                if (ln == it->second) {
+                    pa = p;
+                    ++n;
+                }
+            }
+            if (n != 1 || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                return;
+            auto* r = (const UHDM::constant*)pa->Rhs();
+            if (r->VpiValue() != k->VpiValue())
+                return;
+            k->VpiParent(const_cast<UHDM::param_assign*>(pa));
+            if (r->Typespec() && r->Typespec()->Actual_typespec()) {
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiParent(k);
+                rt->VpiFullName(sc->VpiFullName());
+                rt->Actual_typespec(const_cast<UHDM::typespec*>(r->Typespec()->Actual_typespec()));
+                k->Typespec(rt);
+            }
+            lawTrace(756, "§ hpSelParamCloneTs756",
+                     std::string(sc->VpiFullName()) + " " + it->second);
+        };
+        auto walk = [&](auto&& self, const UHDM::any* x, int dd) -> void {
+            if (!x || dd > 64)
+                return;
+            switch (x->UhdmType()) {
+            case UHDM::uhdmconstant:
+                fix((UHDM::constant*)x);
+                break;
+            case UHDM::uhdmoperation:
+                if (auto* ops = ((const UHDM::operation*)x)->Operands())
+                    for (auto* o : *ops)
+                        self(self, o, dd + 1);
+                break;
+            case UHDM::uhdmhier_path:
+                if (auto* pe = ((const UHDM::hier_path*)x)->Path_elems())
+                    for (auto* o : *pe)
+                        self(self, o, dd + 1);
+                break;
+            case UHDM::uhdmindexed_part_select:
+                self(self, ((const UHDM::indexed_part_select*)x)->Base_expr(), dd + 1);
+                self(self, ((const UHDM::indexed_part_select*)x)->Width_expr(), dd + 1);
+                break;
+            default:
+                break;
+            }
+        };
+        for (auto* ca : *cas)
+            if (ca->VpiNetDeclAssign())
+                walk(walk, ca->Rhs(), 0);
+    }
 }
 
 // § patElemMemberReadTs583 (r11u583) — an ASSIGNMENT-PATTERN ELEMENT of a
@@ -95060,6 +95323,10 @@ static void stampPatElemMemberRead583(
     // against k34p_direct_pkg_reader_only, the module reading a literal).
     std::map<std::pair<LKey, SKey>, std::string> scopedPkgR;
     std::map<SKey, std::string> curScoped;
+    // § ternPickedMemberRead756: the reads named after the reader's package
+    // (an imported copy takes the importing package's name instead)
+    std::set<std::pair<LKey, SKey>> same756R;
+    std::set<SKey> curSame756;
     // reading parameter -> the package that declares it (v11u583 round 4,
     // imported copy, below)
     std::map<LKey, std::string> pkgOf;
@@ -95101,6 +95368,107 @@ static void stampPatElemMemberRead583(
             cur = &rs->as<ParameterSymbol>();
         }
         return nullptr;
+    };
+    // § ternPickedMemberRead756 (r11u756, R11U756_TERNPICKREAD_OFF; grid
+    // tools/probe/r11u756repro/cases/A, CLAUSES) — an element written as a
+    // constant-condition `?:` (chains of them, any parentheses) whose picked
+    // arm is a member read `P.m` is the read to golden: ExprEval's
+    // vpiConditionOp (third_party/Surelog/third_party/UHDM/templates/
+    // ExprEval.cpp:5493-5534) reduces the picked arm and hands a sized
+    // constant back unchanged, so the element is the read's typed fold in
+    // every listing (b1, c1, c4, c6, c7 typed like the direct read b3) and the
+    // elaborated expansion does not refuse it.  One listing differs: in the
+    // reader package's definition listing the reference is named after that
+    // package when a condition on the path reads the same `P.m` (b1, e2, e3,
+    // c6; unnamed when the condition reads another member e1, another
+    // parameter e4, or the pick's other base c1, or no condition reads
+    // anything c4).  A picked arm that is not a member read (c5, a literal)
+    // abstains as before, and so does a reader that is no package parameter
+    // (m1, a module's own localparams: golden's element is not the pick's
+    // typed fold there).  Returns the picked read, or e0 itself.
+    // pickAny756: the leaf a constant-condition `?:` chain picks (e0 itself
+    // when e0 is no `?:` or a condition does not evaluate); `reads` gathers
+    // the member reads of the conditions on the way.
+    auto pickAny756 = [&](const Expression& e0, const ParameterSymbol* cp,
+                          std::set<std::pair<const Symbol*, const Symbol*>>* readsOut)
+        -> const Expression& {
+        if (!cp || !lawOn(756, "R11U756_TERNPICKREAD_OFF") || !cp->getParentScope() ||
+            cp->getParentScope()->asSymbol().kind != SymbolKind::Package)
+            return e0;
+        const Expression* cur = &stripImplicitConv(e0);
+        if (cur->kind != ExpressionKind::ConditionalOp)
+            return e0;
+        auto readOf = [](const Expression& x)
+            -> std::pair<const Symbol*, const Symbol*> {
+            if (x.kind != ExpressionKind::MemberAccess)
+                return {nullptr, nullptr};
+            auto& ma = x.as<MemberAccessExpression>();
+            auto& b = stripImplicitConv(ma.value());
+            if (b.kind == ExpressionKind::NamedValue)
+                return {&b.as<NamedValueExpression>().symbol, &ma.member};
+            if (b.kind == ExpressionKind::HierarchicalValue)
+                return {&b.as<HierarchicalValueExpression>().symbol, &ma.member};
+            return {nullptr, nullptr};
+        };
+        std::set<std::pair<const Symbol*, const Symbol*>> reads;
+        auto collect = [&](auto&& self, const Expression& x0, int d) -> void {
+            if (d > 32)
+                return;
+            auto& x = stripImplicitConv(x0);
+            if (auto r = readOf(x); r.first) {
+                reads.insert(r);
+                return;
+            }
+            if (x.kind == ExpressionKind::BinaryOp) {
+                self(self, x.as<BinaryExpression>().left(), d + 1);
+                self(self, x.as<BinaryExpression>().right(), d + 1);
+            }
+            else if (x.kind == ExpressionKind::UnaryOp)
+                self(self, x.as<UnaryExpression>().operand(), d + 1);
+        };
+        EvalContext ctx756(*cp);
+        for (int k = 0; k < 16 && cur->kind == ExpressionKind::ConditionalOp; ++k) {
+            auto& co = cur->as<ConditionalExpression>();
+            if (co.conditions.size() != 1 || co.conditions[0].pattern)
+                return e0;
+            ConstantValue cv = co.conditions[0].expr->eval(ctx756);
+            if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+                return e0;
+            collect(collect, *co.conditions[0].expr, 0);
+            cur = &stripImplicitConv(cv.isTrue() ? co.left() : co.right());
+        }
+        if (cur->kind == ExpressionKind::ConditionalOp)
+            return e0;
+        if (readsOut)
+            *readsOut = std::move(reads);
+        return *cur;
+    };
+    // pick756: the picked leaf when it is a member read `P.m` of a
+    // parameter (sameRead: a condition on the way read the same `P.m`).
+    auto pick756 = [&](const Expression& e0, const ParameterSymbol* cp,
+                       bool& sameRead) -> const Expression& {
+        sameRead = false;
+        std::set<std::pair<const Symbol*, const Symbol*>> reads;
+        auto& pk = pickAny756(e0, cp, &reads);
+        if (&pk == &e0)
+            return e0;
+        const Expression* cur = &pk;
+        if (cur->kind != ExpressionKind::MemberAccess)
+            return e0;
+        auto& ma = cur->as<MemberAccessExpression>();
+        auto& b = stripImplicitConv(ma.value());
+        std::pair<const Symbol*, const Symbol*> r{nullptr, &ma.member};
+        if (b.kind == ExpressionKind::NamedValue)
+            r.first = &b.as<NamedValueExpression>().symbol;
+        else if (b.kind == ExpressionKind::HierarchicalValue)
+            r.first = &b.as<HierarchicalValueExpression>().symbol;
+        if (!r.first || r.first->kind != SymbolKind::Parameter)
+            return e0;
+        sameRead = reads.count(r) > 0;
+        lawTrace(756, "§ ternPickedMemberRead756",
+                 std::string(r.first->name) + "." + std::string(r.second->name) +
+                     (sameRead ? " same" : ""));
+        return *cur;
     };
     // § patElemMemberReadTs583 value form (v11u583 round 2,
     // R11V583_VALUEFORM_OFF) — golden's element IS the base's member value
@@ -95262,7 +95630,8 @@ static void stampPatElemMemberRead583(
         for (auto& ms : e.as<StructuredAssignmentPatternExpression>().memberSetters) {
             if (!ms.expr)
                 continue;
-            auto& v = stripImplicitConv(*ms.expr);
+            bool same756 = false;  // § ternPickedMemberRead756
+            auto& v = stripImplicitConv(pick756(*ms.expr, curReader, same756));
             if (v.kind == ExpressionKind::StructuredAssignmentPattern) {
                 self(self, v, out);
                 continue;
@@ -95286,6 +95655,61 @@ static void stampPatElemMemberRead583(
                 !patValued498(bp))
                 continue;
             auto* val = valueOf(bp, ma.member.as<FieldSymbol>());
+            if (!val)
+                continue;
+            // § ternPickedMemberRead756, the base's side: a member value that
+            // is itself such a `?:` picking a member read is followed to that
+            // read's value (golden f1, f2: the elaborated and instance
+            // listings type the leaf's flattened constant, BlackBePipeInt's
+            // bp_multicore_1_megaparrot_cfg_p over bp_multicore_1_cfg_p).
+            // The reader package's definition listing holds the base's own
+            // definition-listing object there: the law leaves it (defBare).
+            bool via756 = false;
+            // § ternPickLeafMember756v (v11u756, R11V756_LEAFMEMBER_OFF; cells
+            // tools/probe/v11u756repro/cases/K, CLAUSES) — the member read the
+            // chain ends at, whose typespec golden's shared value constant
+            // carries (k1 `B = '{a: D.b, ..}`, `X.a = B.a`: D's member b, not
+            // B's member a; probe v11u236repro E e06)
+            const FieldSymbol* leaf756 = nullptr;
+            for (int q756 = 0; q756 < 8 && val && curReader; ++q756) {
+                auto& sv756 = stripImplicitConv(*val);
+                bool rd756 = sv756.kind == ExpressionKind::MemberAccess &&
+                             lawOn(756, "R11U756_TERNPICKREAD_OFF") &&  // h2
+                             curReader->getParentScope() &&
+                             curReader->getParentScope()->asSymbol().kind == SymbolKind::Package;
+                if (sv756.kind != ExpressionKind::ConditionalOp && !rd756)
+                    break;
+                auto& pk756 = rd756 ? sv756 : pickAny756(sv756, curReader, nullptr);
+                if (&pk756 == &sv756 && !rd756)
+                    break;
+                via756 = true;
+                if (pk756.kind != ExpressionKind::MemberAccess) {
+                    val = &pk756;  // a picked leaf of its own (h1)
+                    break;
+                }
+                auto& pb756 = stripImplicitConv(pk756.as<MemberAccessExpression>().value());
+                const Symbol* ps756 = nullptr;
+                if (pb756.kind == ExpressionKind::NamedValue)
+                    ps756 = &pb756.as<NamedValueExpression>().symbol;
+                else if (pb756.kind == ExpressionKind::HierarchicalValue)
+                    ps756 = &pb756.as<HierarchicalValueExpression>().symbol;
+                auto& pm756 = pk756.as<MemberAccessExpression>().member;
+                if (!ps756 || ps756->kind != SymbolKind::Parameter ||
+                    pm756.kind != SymbolKind::Field) {
+                    val = nullptr;
+                    break;
+                }
+                auto pck = ps756->as<ParameterSymbol>().getType().getCanonicalType().kind;
+                if ((pck != SymbolKind::PackedStructType && pck != SymbolKind::UnpackedStructType) ||
+                    !patValued498(ps756->as<ParameterSymbol>())) {
+                    val = nullptr;
+                    break;
+                }
+                val = valueOf(ps756->as<ParameterSymbol>(), pm756.as<FieldSymbol>());
+                via756 = true;
+                if (fixOn(756, "R11V756_LEAFMEMBER_OFF"))
+                    leaf756 = &pm756.as<FieldSymbol>();
+            }
             if (!val)
                 continue;
             // § patElemMemberReadTs583 sign-cast value (v11u583,
@@ -95325,7 +95749,10 @@ static void stampPatElemMemberRead583(
             locKey(val->sourceRange, f, k);
             if (!k[0])
                 continue;
-            out[SKey{f, k[0], k[1], k[2], k[3]}] = &ma.member.as<FieldSymbol>();
+            out[SKey{f, k[0], k[1], k[2], k[3]}] =
+                leaf756 ? leaf756 : &ma.member.as<FieldSymbol>();  // § ternPickLeafMember756v
+            if (via756 && curReader)  // § ternPickedMemberRead756 (above)
+                curDefBare.insert(SKey{f, k[0], k[1], k[2], k[3]});
             // § patElemMemberReadTs583 scoped-read name (v11u583,
             // R11V583_SCOPEDNAME_OFF): a base written `pkg::P` hands the
             // definition listing the PACKAGE's typed operand, its reference
@@ -95354,6 +95781,16 @@ static void stampPatElemMemberRead583(
                     std::string(bs->getParentScope()->asSymbol().name);
                 curScoped[SKey{f, k[0], k[1], k[2], k[3]}] =
                     std::string(bs->getParentScope()->asSymbol().name);
+            }
+            // § ternPickedMemberRead756: a condition on the path read the
+            // same `P.m`: the definition listing's reference is named after
+            // the reader's package (b1, e2, e3, c6 against e1, e4, c1, c4).
+            if (same756 && curReader && curReader->getParentScope() &&
+                curReader->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                !curScoped.count(SKey{f, k[0], k[1], k[2], k[3]})) {
+                curScoped[SKey{f, k[0], k[1], k[2], k[3]}] =
+                    std::string(curReader->getParentScope()->asSymbol().name);
+                curSame756.insert(SKey{f, k[0], k[1], k[2], k[3]});
             }
             // § patElemMemberReadTs583 local alias (v11u583 round 3,
             // R11V583_LOCALALIAS_OFF) — in a PACKAGE's definition listing
@@ -95489,6 +95926,7 @@ static void stampPatElemMemberRead583(
         curDefBare.clear();
         curFwdBare.clear();
         curScoped.clear();
+        curSame756.clear();
         scanPat(scanPat, *init, out);
         curReader = nullptr;
         if (out.empty())
@@ -95504,6 +95942,8 @@ static void stampPatElemMemberRead583(
             fwdBare.insert({LKey{f, k[0], k[1]}, sk});
         for (auto& [sk, pn] : curScoped)
             scopedPkgR[{LKey{f, k[0], k[1]}, sk}] = pn;
+        for (auto& sk : curSame756)
+            same756R.insert({LKey{f, k[0], k[1]}, sk});
         if (auto* rsc = ps.getParentScope(); rsc && rsc->asSymbol().kind == SymbolKind::Package)
             pkgOf[LKey{f, k[0], k[1]}] = std::string(rsc->asSymbol().name);
         auto& w = want[LKey{f, k[0], k[1]}];
@@ -95601,7 +96041,10 @@ static void stampPatElemMemberRead583(
                 std::vector<const Expression*> v;
                 elems(e, v);
                 for (auto* x0 : v) {
-                    auto& x = stripImplicitConv(*x0);
+                    // § ternPickedMemberRead756: a `?:` is judged by the leaf
+                    // it picks, a member read is the read here too (b1
+                    // elaborated typed; c5 a picked literal: b, c typed)
+                    auto& x = stripImplicitConv(pickAny756(*x0, &ps, nullptr));
                     if (x.kind == ExpressionKind::StructuredAssignmentPattern ||
                         x.kind == ExpressionKind::SimpleAssignmentPattern) {
                         self(self, x);
@@ -95631,7 +96074,15 @@ static void stampPatElemMemberRead583(
                 std::vector<const Expression*> v;
                 elems(*pe, v);
                 for (auto* x0 : v) {
-                    auto& x = stripImplicitConv(*x0);
+                    // § ternPickedMemberRead756: a base element that is a
+                    // `?:` is judged by the leaf it picks (golden f1, f2,
+                    // g3 a picked read, g4 a picked literal: typed), and a
+                    // member read there expands (g1 against g2, the same
+                    // base element a literal)
+                    auto& x = stripImplicitConv(pickAny756(*x0, &ps, nullptr));
+                    if (x.kind == ExpressionKind::MemberAccess &&
+                        lawOn(756, "R11U756_TERNPICKREAD_OFF"))
+                        continue;
                     if (x.kind == ExpressionKind::StructuredAssignmentPattern ||
                         x.kind == ExpressionKind::SimpleAssignmentPattern || leafBad(x))
                         bad = true;
@@ -95838,6 +96289,11 @@ static void stampPatElemMemberRead583(
                     auto sp = scopedPkgR.find({wi->first, it->first});
                     if (sp != scopedPkgR.end())
                         rn = sp->second;
+                    // § ternPickedMemberRead756: an imported copy of the
+                    // reader is named after the importing package
+                    // (BlackBePipeInt bp_be_pkg's copy of all_cfgs_gp)
+                    if (imported && !owner.empty() && same756R.count({wi->first, it->first}))
+                        rn = owner;
                 }
                 else {
                     auto sp = scopedPkg.find(it->first);
@@ -96285,6 +96741,7 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
     stampInPlace498(s, d, comp, [this](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); });
     stampPatElemMemberRead583(
         s, d, comp, [this](SourceRange r, std::string& f, uint32_t (&k)[4]) { locKey497(r, f, k); });
+    drainHpSelClone756(s, d);  // § hpSelParamCloneTs756
     if (!lawOn(498, "R11U498_CAMEMBERTS_OFF"))
         return;
     using Key = std::tuple<std::string, uint32_t, uint32_t, uint32_t, uint32_t>;

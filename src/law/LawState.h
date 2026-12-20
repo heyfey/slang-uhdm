@@ -3644,6 +3644,14 @@ inline std::vector<PhFoldTs750v>& phFoldTs750v() {
     static std::vector<PhFoldTs750v> v;
     return v;
 }
+// § hpSelParamCloneTs756 (r11u756, R11U756_HPSELCLONE_OFF): the constants a
+// syntax-emitted hier_path's indexed part select folded from a bare
+// identifier bound, with that identifier (ExprEmit.cpp writes them,
+// ModuleEmit.cpp's drainHpSelClone756 drains them after the law 530 stamp).
+inline std::unordered_map<const UHDM::constant*, std::string>& hpSelParamClone756() {
+    static std::unordered_map<const UHDM::constant*, std::string> m;
+    return m;
+}
 
 // ---- pass 748 ----
 // § ovElemPatSubst748: the typespec references of the element patterns an
