@@ -2655,6 +2655,16 @@ inline bool& defGenCaRhs752() {
     return v;
 }
 
+// § impBareReadNoInstFolds757 (r11u757) — true while the right side of a
+// continuous assignment of the DEFINITION listing of a module that has no
+// instance is written (ModuleEmit's continuous-assignment loop): golden
+// writes a bare read of an imported struct parameter there as the clone of
+// the import copy's value, parented to the copy's param_assign.
+inline bool& caDefNoInst757() {
+    static bool v = false;
+    return v;
+}
+
 // § structLitFoldNotConcat752v (v11u752) — true while the operands of a
 // concatenation whose every operand is a parameter or a literal are
 // written (ExprEmit's Concatenation case), read by the package struct fold.

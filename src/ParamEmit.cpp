@@ -32476,7 +32476,34 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         else if (bit.value == 0) {
                             c->VpiValue("BIN:0");
                             c->VpiConstType(vpiBinaryConst);
-                            c->VpiDecompile((inPackage || rawUnbased9)
+                            // § impDefCopyUnbasedZeroRaw757 (r11u757,
+                            // R11U757_IMPDEFZERORAW_OFF) — the DEFINITION
+                            // listing's import copy of a typed package
+                            // parameter is the package's elaborated row
+                            // cloned (CompileHelper::importPackage), and the
+                            // package keeps the `'0` spelling at the type
+                            // width (size W, BIN:0): golden writes `'0` there
+                            // with or without a parameter port list, whether
+                            // the module is elaborated or not, while its
+                            // elaborated listing respells `<W>'b0`.  The
+                            // § modDefImportShape flip (a module with a
+                            // parameter port list) sent the copy through the
+                            // module respelling.  Golden cases/U u_port_int
+                            // (def `'0`, top-listing absent) against
+                            // u_elab_once_int (def `'0`, top `12'b0`); `'1`
+                            // folds to the all-ones decimal in the package
+                            // and in the copy alike (u_init_o_int).
+                            // (This arm runs in the definition listing
+                            // only through that flip, so `defViewOrig9`
+                            // here is an import copy's definition row.)
+                            bool impDefRaw757 = false;
+                            if (defViewOrig9 &&
+                                lawOn(757, "R11U757_IMPDEFZERORAW_OFF")) {
+                                impDefRaw757 = true;
+                                lawTrace(757, "§ impDefCopyUnbasedZeroRaw757",
+                                         std::string(ps.name) + " in " + prefix);
+                            }
+                            c->VpiDecompile((inPackage || rawUnbased9 || impDefRaw757)
                                                 ? "'0"
                                                 : std::to_string(w) + "'b0");
                         }
@@ -40036,7 +40063,20 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             cU9->VpiValue("BIN:0");
                             cU9->VpiConstType(vpiBinaryConst);
                             cU9->VpiSize(wU9);
-                            cU9->VpiDecompile(std::to_string(wU9) + "'b0");
+                            // § impDefCopyUnbasedZeroRaw757, the struct and
+                            // union arm: the definition listing's import copy
+                            // (reached here through the § modDefImportShape
+                            // flip) keeps the package's `'0` spelling (golden
+                            // cases/U u_port_int, u_type_union_int).
+                            bool impDefRawU757 =
+                                defViewOrig9 &&
+                                lawOn(757, "R11U757_IMPDEFZERORAW_OFF");
+                            if (impDefRawU757)
+                                lawTrace(757, "§ impDefCopyUnbasedZeroRaw757",
+                                         "agg " + std::string(ps.name) + " in " + prefix);
+                            cU9->VpiDecompile(impDefRawU757
+                                                  ? std::string("'0")
+                                                  : std::to_string(wU9) + "'b0");
                         }
                     }
                 }

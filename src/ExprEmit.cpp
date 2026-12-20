@@ -36851,7 +36851,44 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 if (structLit752)
                     lawTrace(752, "§ pkgStructLitParamFolds752",
                              std::string(psym.name));
-                if (!structLit752 &&
+                // § impBareReadNoInstFolds757 (r11u757,
+                // R11U757_BAREREADFOLD_OFF; grid
+                // tools/probe/r11u757repro/cases/W) — a BARE read (through an
+                // import) of a packed struct or union package parameter
+                // initialized by a literal, in the definition listing of a
+                // module that has NO instance, is the clone of the module's
+                // import copy value at the read: golden W/w_none_never_imp
+                // (`'0` BIN:0 size 12, parented to the copy's param_assign,
+                // the reference named after the module) where ours kept an
+                // unbound ref_obj; the vector-typed read already folds there
+                // (w_tvec_never).  An elaborated module (w_none_once_imp)
+                // shares one constant between the definition and the
+                // instance, parented to the definition's cont_assign: the
+                // law abstains there (base bytes).  Same value limits as the
+                // qualified fold (§ structLitFoldKnownNarrow752v).
+                const bool structImp757 =
+                    !structLit752 &&
+                    (ckP == SymbolKind::PackedStructType ||
+                     ckP == SymbolKind::PackedUnionType) &&
+                    !inParamInit && contAssignView == 1 && caDefNoInst757() &&
+                    expr.syntax &&
+                    expr.syntax->kind != syntax::SyntaxKind::ScopedName &&
+                    rawText(expr.sourceRange).find("::") == std::string::npos &&
+                    psym.getParentScope() &&
+                    psym.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                    psym.getInitializer() &&
+                    (stripImplicitConv(*psym.getInitializer()).kind ==
+                         ExpressionKind::IntegerLiteral ||
+                     stripImplicitConv(*psym.getInitializer()).kind ==
+                         ExpressionKind::UnbasedUnsizedIntegerLiteral) &&
+                    psym.getValue().isInteger() &&
+                    !psym.getValue().integer().hasUnknown() &&
+                    psym.getType().getBitWidth() <= 64 &&
+                    lawOn(757, "R11U757_BAREREADFOLD_OFF");
+                if (structImp757)
+                    lawTrace(757, "§ impBareReadNoInstFolds757",
+                             "struct " + std::string(psym.name) + " in " + prefix);
+                if (!structLit752 && !structImp757 &&
                     (ckP == SymbolKind::PackedStructType ||
                      ckP == SymbolKind::PackedUnionType)) {
                     // § structParamBareImportRef — the SAME written-spelling
@@ -38465,6 +38502,44 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 lawTrace(752, "§ pkgUnbasedTypedFoldBin752",
                                          std::string(psym.name));
                             }
+                        }
+                        // § impBareReadZeroRaw757 (r11u757,
+                        // R11U757_BAREREADZERO_OFF; grid
+                        // tools/probe/r11u757repro/cases/W) — the BARE read
+                        // (through an import) of such a parameter whose
+                        // literal is `'0`, folded as a continuous
+                        // assignment's right side in the definition listing,
+                        // is the clone of the import copy's value, which
+                        // keeps the package's `'0` spelling (§
+                        // impDefCopyUnbasedZeroRaw757): golden `'0` BIN:0
+                        // vpiBinaryConst at the type's width (W w_tvec_never,
+                        // w_traw_never, w_tint_never; elaborated w_tvec_once)
+                        // where ours wrote the integer `0` UINT; `'1` is the
+                        // all-ones decimal in the copy and in the read alike
+                        // (w_io_never), a qualified read is
+                        // § pkgUnbasedTypedFoldBin752's `<W>'b0`.
+                        if (lit8.kind ==
+                                ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                            !inParamInit && contAssignView == 1 && nv.syntax &&
+                            nv.syntax->kind != syntax::SyntaxKind::ScopedName &&
+                            rawText(expr.sourceRange).find("::") == std::string::npos &&
+                            !(parent && parent->UhdmType() == UHDM::uhdmparam_assign) &&
+                            psym.getParentScope() &&
+                            psym.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                            psym.getDeclaredType() &&
+                            psym.getDeclaredType()->getTypeSyntax() &&
+                            psym.getDeclaredType()->getTypeSyntax()->kind !=
+                                syntax::SyntaxKind::ImplicitType &&
+                            psym.getType().getBitWidth() > 0 &&
+                            lit8.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue().value ==
+                                0 &&
+                            lawOn(757, "R11U757_BAREREADZERO_OFF")) {
+                            c->VpiDecompile("'0");
+                            c->VpiSize((int32_t)psym.getType().getBitWidth());
+                            c->VpiValue("BIN:0");
+                            c->VpiConstType(vpiBinaryConst);
+                            lawTrace(757, "§ impBareReadZeroRaw757",
+                                     std::string(psym.name) + " in " + prefix);
                         }
                         if (lit8.kind == ExpressionKind::IntegerLiteral) {
                             std::string raw8(rawText(lit8.sourceRange));
@@ -40217,6 +40292,46 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     cl9->Instance(tit->second->Instance());
                                 cl9->VpiParent(rt);
                                 rt->Actual_typespec(cl9);
+                                // § impBareReadFoldMemberTs757v (v11u757,
+                                // R11V757_FOLDMEMBERTS_OFF; grid
+                                // tools/probe/v11u757repro/cases/C) — the
+                                // struct or union clone this fold stamps for
+                                // § impBareReadNoInstFolds757 is golden's
+                                // per-read copy of the type, and in every
+                                // such copy golden hangs a member's own type
+                                // at the member's ref_typespec, not at the
+                                // member (C c12 two members, c13 a nested
+                                // struct, c10 a union, c14 a typedef'd
+                                // member: logic_typespec ^ref_typespec;
+                                // ours ^typespec_member, one key above
+                                // golden's and the base's count per member).
+                                // Only a type the clone minted (its parent is
+                                // the member) moves; a shared one (an enum
+                                // member, c15) keeps its parent.
+                                if (structImp757 &&
+                                    fixOn(757, "R11V757_FOLDMEMBERTS_OFF")) {
+                                    std::function<void(UHDM::typespec*)> rp757v =
+                                        [&](UHDM::typespec* t757v) {
+                                            UHDM::VectorOftypespec_member* ms757v = nullptr;
+                                            if (auto* s757v = dynamic_cast<UHDM::struct_typespec*>(t757v))
+                                                ms757v = s757v->Members();
+                                            else if (auto* u757v = dynamic_cast<UHDM::union_typespec*>(t757v))
+                                                ms757v = u757v->Members();
+                                            if (!ms757v)
+                                                return;
+                                            for (auto* mb757v : *ms757v) {
+                                                auto* mr757v = mb757v ? mb757v->Typespec() : nullptr;
+                                                auto* a757v = mr757v ? mr757v->Actual_typespec() : nullptr;
+                                                if (a757v && a757v->VpiParent() == mb757v) {
+                                                    a757v->VpiParent(mr757v);
+                                                    rp757v(a757v);
+                                                }
+                                            }
+                                        };
+                                    rp757v(cl9);
+                                    lawTrace(757, "§ impBareReadFoldMemberTs757v",
+                                             std::string(nv.symbol.name) + " in " + prefix);
+                                }
                             }
                             else
                                 rt->Actual_typespec(tit->second);

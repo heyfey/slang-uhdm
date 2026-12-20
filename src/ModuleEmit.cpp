@@ -22200,6 +22200,60 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
             for (size_t i9 = at9; i9 < rest9.size(); i9++)
                 v->push_back(rest9[i9]);
         }
+        // § expImportTfSourceOrder757 (r11u757, R11U757_EXPIMPTFORDER_OFF;
+        // grid tools/probe/r11u757repro/cases/Y) — a module lists an
+        // EXPLICITLY imported subroutine and its own subroutines in source
+        // order: golden Y/y_own_after (`import pk::fa; import pk::fb;` above
+        // `function own`) lists fa, fb, own, and Y/y_own_before (the
+        // function above the imports) own, fa, fb; ours appended the
+        // imported ones after every own subroutine (ibex prim_ram_1p_scr:
+        // the five prim_mubi_pkg imports at its lines 102-106 before the
+        // two functions of its `include at line 512).  The slots these
+        // subroutines hold are refilled in the members' order; every other
+        // entry keeps its slot.
+        if (m->UhdmType() == UHDM::uhdmmodule_inst && m->Task_funcs() &&
+            lawOn(757, "R11U757_EXPIMPTFORDER_OFF")) {
+            auto* v757 = m->Task_funcs();
+            std::vector<UHDM::task_func*> seq757;
+            bool imp757 = false, ownAfterImp757 = false;
+            auto tfOf757 = [&](const Symbol& sy) -> UHDM::task_func* {
+                auto sit = subMap.find(&sy);
+                if (sit == subMap.end() || !sit->second.tf)
+                    return nullptr;
+                UHDM::task_func* t = sit->second.tf;
+                if (auto eit = pkgElabSubTf.find(&sy); eit != pkgElabSubTf.end() && eit->second &&
+                    std::find(v757->begin(), v757->end(), eit->second) != v757->end())
+                    t = eit->second;
+                if (std::find(v757->begin(), v757->end(), t) == v757->end())
+                    return nullptr;
+                return t;
+            };
+            for (auto& mem : body.members()) {
+                UHDM::task_func* t757 = nullptr;
+                if (mem.kind == SymbolKind::ExplicitImport) {
+                    if (auto* is = mem.as<ExplicitImportSymbol>().importedSymbol();
+                        is && is->kind == SymbolKind::Subroutine) {
+                        t757 = tfOf757(*is);
+                        if (t757)
+                            imp757 = true;
+                    }
+                }
+                else if (mem.kind == SymbolKind::Subroutine) {
+                    t757 = tfOf757(mem);
+                    if (t757 && imp757)
+                        ownAfterImp757 = true;
+                }
+                if (t757 && std::find(seq757.begin(), seq757.end(), t757) == seq757.end())
+                    seq757.push_back(t757);
+            }
+            if (ownAfterImp757) {
+                size_t k757 = 0;
+                for (auto& e757 : *v757)
+                    if (std::find(seq757.begin(), seq757.end(), e757) != seq757.end())
+                        e757 = seq757[k757++];
+                lawTrace(757, "§ expImportTfSourceOrder757", std::string(m->VpiFullName()));
+            }
+        }
     }
     // Explicit imports name specific symbols; the call-site pass covers the
     // functions a wildcard import did not already list.
@@ -72352,6 +72406,13 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             }
             paramInitDef = !topView;
             contAssignView = topView ? 2 : 1;
+            // § impBareReadNoInstFolds757: the definition listing of a
+            // module with no instance.
+            if (!topView &&
+                body.getDefinition().definitionKind == DefinitionKind::Module) {
+                auto ic757 = defAllInstCount.find(&body.getDefinition());
+                caDefNoInst757() = ic757 == defAllInstCount.end() || ic757->second == 0;
+            }
             caRhs516() = &ae.right();  // § caOpConstArgBare516
             // When the ENTIRE RHS is a signed based literal, record the LHS
             // target signedness (no implicit conversion is inserted for a
@@ -72688,6 +72749,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             caCondPatSet99.clear();
             implicitConvTargetSigned = savedICT7;
             contAssignView = 0;
+            caDefNoInst757() = false;
             caRhs516() = nullptr;
             paramInitDef = false;
             // Flat pattern on an UNPACKED-array LHS: based-literal leaves are

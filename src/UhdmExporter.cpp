@@ -19868,7 +19868,38 @@ UHDM::design* UhdmExporter::exportDesign() {
             // § defOnlyNoArgTs — this listing is never elaborated.
             defOnlyDefs.insert(&udef);
             if (!rekeyed103) {
+                // § nestedDefOnlyNeverElab757 (r11u757,
+                // R11U757_NESTDEFONLY_OFF; grid
+                // tools/probe/r11u757repro/cases/X) — a module whose only
+                // instances stand inside this never-elaborated definition
+                // (and nowhere in the elaborated tree) is never elaborated
+                // either: golden lists it from the definition compile
+                // alone, the call actuals of its continuous assignments
+                // bare (X x_nested, `ram` instantiated in `mid` reached
+                // only through `if (0)`, against x_once, where `ram` is
+                // elaborated and golden stamps the formal's typespec).
+                // Ours entered it through this body's walk as an ordinary
+                // definition.  A definition with an elaborated instance
+                // elsewhere (defAllInstCount) stays ordinary.
+                std::set<std::string> had757;
+                const bool nest757 = lawOn(757, "R11U757_NESTDEFONLY_OFF");
+                if (nest757)
+                    for (auto& kv757 : defs)
+                        had757.insert(kv757.first);
                 collectDefs(uinst.body, defs, &uninstGenDefNames);
+                if (nest757)
+                    for (auto& kv757 : defs) {
+                        if (had757.count(kv757.first) || !kv757.second)
+                            continue;
+                        auto& d757 = kv757.second->getDefinition();
+                        auto ic757 = defAllInstCount.find(&d757);
+                        if (d757.definitionKind == DefinitionKind::Module &&
+                            (ic757 == defAllInstCount.end() || ic757->second == 0) &&
+                            defOnlyDefs.insert(&d757).second)
+                            lawTrace(757, "§ nestedDefOnlyNeverElab757",
+                                     std::string(d757.name) + " under " +
+                                         std::string(udef.name));
+                    }
                 return;
             }
             std::map<std::string, const InstanceSymbol*> sub103;
