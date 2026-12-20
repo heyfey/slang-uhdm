@@ -14637,6 +14637,86 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
             lawTrace(424, "classParamWrittenKwTs424", fullName + "::" + std::string(ps.name));
             return t424;
         };
+        // § clsParamTdCopy759 (r11u759, R11U759_CLSPARAMTD_OFF; grid
+        // tools/probe/r11u759repro/cases/G, CLAUSES) — a class value
+        // parameter whose type is written as a bare typedef name is typed by
+        // compileTypespec's compile of that name, whatever its initializer
+        // folds to: a typedef of a keyword type (bit, logic, int, byte,
+        // string, their packed vectors) declared in the class itself, a
+        // package, $unit or a module is compiled afresh as a copy of the
+        // listing object, named by the typedef, at the listing's span,
+        // parented at the parameter, with a vpiTypedefAlias ref named
+        // `<parameter>::<typedef>` bound to the listing (golden g01 g02 g05
+        // g08 g13 g14 g19 g25 g27-g30 g36-g38 g40: one copy per parameter;
+        // BuildUVMPkg uvm_component::CONFIG_DEFAULT); a typedef of another
+        // class (a base, an enclosing class: g07 g24 g39), an alias of an
+        // alias (g18) and a struct or enum typedef (g06 g21 g15 g35) bind
+        // the listing object itself.  Ours bound the listing for a constant
+        // initializer only and wrote no typespec for any other (g02 g14
+        // g21), or the keyword's typespec at the written name (g05 g27 g29).
+        // A class-scoped spelling (`c::m_t`, residue g16: golden's copy is
+        // unnamed) is not reached, nor a listing object not yet named when
+        // the parameter is written (residues g19 g30 g33).  A literal's fold
+        // constant binds the same copy (golden g08: one object).
+        UHDM::typespec* lst759 = nullptr;
+        UHDM::typespec* ts759 = nullptr;
+        if (lawOn(759, "R11U759_CLSPARAMTD_OFF"))
+            if (const DeclaredType* dt759 = ps.getDeclaredType())
+                if (auto* ws759 = dt759->getTypeSyntax();
+                    ws759 && ws759->kind == syntax::SyntaxKind::NamedType &&
+                    ws759->as<syntax::NamedTypeSyntax>().name->kind ==
+                        syntax::SyntaxKind::IdentifierName &&
+                    ps.getType().kind == SymbolKind::TypeAlias)
+                    // § clsParamTdNamedListing759v (v11u759,
+                    // R11V759_UNNAMEDLST_OFF; cases tools/probe/r11u759repro/
+                    // cases/G g15 g35, P p05, tools/probe/v11u759repro/cases/G
+                    // gv27) — the law binds the typedef's LISTING object or a
+                    // copy of it; where makeTypespec gives an unnamed object
+                    // (a class enum typedef in the nobuiltin parse, which
+                    // lists no class enum: a fresh enum_typespec with its
+                    // constants, parentless) golden binds the named listing
+                    // and has no such object, so the law abstains (the base's
+                    // bytes; the builtin modes, where the listing is named,
+                    // keep the law).
+                    if ((lst759 = makeTypespec(ps)) &&
+                        !(lst759->VpiName().empty() &&
+                          fixOn(759, "R11V759_UNNAMEDLST_OFF"))) {
+                        ts759 = lst759;
+                        auto& ta759 = ps.getType().as<TypeAliasType>();
+                        auto* home759 = ta759.getParentScope();
+                        const bool foreign759 =
+                            home759 && home759->asSymbol().kind == SymbolKind::ClassType &&
+                            &home759->asSymbol() != (const Symbol*)&cls;
+                        if (!foreign759 && !lst759->VpiName().empty() &&
+                            ta759.targetType.getType().kind != SymbolKind::TypeAlias)
+                            if (auto* cp759 = bareScalarTdCopyOfFresh16(lst759)) {
+                                cp759->VpiName(std::string(ta759.name));
+                                // the listing's vpiInstance when it is a
+                                // package (g08 g25 g40), none for a $unit or
+                                // module typedef (g37 g38)
+                                if (auto* in759 = lst759->Instance();
+                                    !in759 || in759->UhdmType() != UHDM::uhdmpackage)
+                                    cp759->Instance(nullptr);
+                                cp759->VpiParent(pv);
+                                auto* al759 = s.MakeRef_typespec();
+                                al759->VpiFullName(std::string(pv->VpiFullName()) + "::" +
+                                                   std::string(ta759.name));
+                                al759->VpiParent(cp759);
+                                al759->Actual_typespec(lst759);
+                                cp759->Typedef_alias(al759);
+                                ts759 = cp759;
+                            }
+                        lawTrace(759, "§ clsParamTdCopy759",
+                                 std::string(pv->VpiFullName()) +
+                                     (ts759 != lst759 ? " copy" : " listing"));
+                    }
+        if (ts759) {
+            auto* prt759 = s.MakeRef_typespec();
+            prt759->VpiParent(pv);
+            prt759->VpiFullName(std::string(pv->VpiFullName()));
+            prt759->Actual_typespec(ts759);
+            pv->Typespec(prt759);
+        }
         if (rhs->UhdmType() != UHDM::uhdmconstant) {
             if (kw424 && !pv->Typespec())
                 if (auto* nt424 = writtenTs424(true)) {
@@ -14682,7 +14762,11 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
         // 2 int_typespec of 7 class parameters; ours before this law 7
         // int_typespec, and every one of the 7 spans was the whole declaration.
         bool namedType303 = false;
-        {
+        // § clsParamTdCopy759 — the parameter's typespec is written above;
+        // the fold constant binds the same object (golden g08: one id).
+        if (ts759)
+            dts = ts759;
+        if (!ts759) {
             const syntax::DataTypeSyntax* wtSyn54 = nullptr;
             if (const DeclaredType* dt54 = ps.getDeclaredType())
                 wtSyn54 = dt54->getTypeSyntax();
@@ -14779,10 +14863,12 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
             }
             dts = its;
         }
-        auto* prt = s.MakeRef_typespec();
-        prt->VpiParent(pv);
-        prt->Actual_typespec(dts);
-        pv->Typespec(prt);
+        if (!ts759) {
+            auto* prt = s.MakeRef_typespec();
+            prt->VpiParent(pv);
+            prt->Actual_typespec(dts);
+            pv->Typespec(prt);
+        }
         auto* crt = s.MakeRef_typespec();
         crt->VpiParent(rc);
         crt->Actual_typespec(dts);

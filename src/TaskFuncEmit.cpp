@@ -2695,8 +2695,10 @@ UHDM::array_var* UhdmExporter::makeMixedDimArrayVar753(const Symbol& vs,
     // The element typespec's stamps and substitutions are the assoc arm's.
     if (elemTs && tsInst && !elemTs->Instance() && !classHomedType4(elem))
         elemTs->Instance(tsInst);
-    if (auto* uts11 = makeScopedTdUnsupTs11(vs))
+    if (auto* uts11 = makeScopedTdUnsupTs11(vs)) {
         elemTs = uts11;
+        scopedTdUnsupElemInst759(uts11, tsInst);
+    }
     else if (auto* uts155 = makeStmtScopeTdUnsupTs155(vs)) {
         if (tsInst)
             uts155->Instance(importCopyTsInst ? importCopyTsInst : tsInst);
@@ -2924,8 +2926,10 @@ UHDM::array_var* UhdmExporter::makeQueueDynArrayVar(const Symbol& vs,
     // declarator forms, both directions), so the substitution is made on
     // `elemTs` itself — AFTER the vpiInstance stamp above, which golden's
     // placeholder never carries.
-    if (auto* uts11 = makeScopedTdUnsupTs11(vs))
+    if (auto* uts11 = makeScopedTdUnsupTs11(vs)) {
         elemTs = uts11;
+        scopedTdUnsupElemInst759(uts11, tsInst);
+    }
     // § blockLocalTdDeclIsRefVarUnsupported155, SITE 3 of 6 — the QUEUE /
     // DYNAMIC-ARRAY element.  Same substitution point, same reason: golden's
     // placeholder sits on the ELEMENT (grid155 `warpQueue` / `warpDyn` /
@@ -3265,8 +3269,10 @@ UHDM::array_var* UhdmExporter::makeAssocArrayVar(const Symbol& vs,
     // declarator forms, both directions), so the substitution is made on
     // `elemTs` itself — AFTER the vpiInstance stamp above, which golden's
     // placeholder never carries.
-    if (auto* uts11 = makeScopedTdUnsupTs11(vs))
+    if (auto* uts11 = makeScopedTdUnsupTs11(vs)) {
         elemTs = uts11;
+        scopedTdUnsupElemInst759(uts11, tsInst);
+    }
     // § blockLocalTdDeclIsRefVarUnsupported155, SITE 4 of 6 — the ASSOCIATIVE
     // element (grid155 `warpAssoc` / `tongsAssoc`, both views).
     else if (auto* uts155 = makeStmtScopeTdUnsupTs155(vs)) {
@@ -10734,8 +10740,10 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     // § classScopedTdDeclTsUnsupported11, SITE 4c of 5 —
                     // the FIXED-SIZE declarator array, tf-item form.  grid11
                     // `g8` `a_fx` / `k_fx`.
-                    if (auto* uts11 = makeScopedTdUnsupTs11(fmv))
+                    if (auto* uts11 = makeScopedTdUnsupTs11(fmv)) {
                         elemTs = uts11;
+                        scopedTdUnsupElemInst759(uts11, tsInst);
+                    }
                     // § blockLocalTdDeclIsRefVarUnsupported155, SITE 5 of 6 —
                     // the FIXED-SIZE declarator array, tf-item form (grid155
                     // `tongsFixed` in a module task, both views).

@@ -5596,6 +5596,9 @@ private:
     slang::SourceRange scopedTdPrefixSpan11(const slang::ast::Symbol& declSym);
     /// Mint the placeholder for `declSym`, or return null.
     UHDM::typespec* makeScopedTdUnsupTs11(const slang::ast::Symbol& declSym);
+    /// § scopedTdUnsupArrayElemInst759 — stamp an unpacked-array local's
+    /// placeholder element with the subroutine's typespec instance.
+    void scopedTdUnsupElemInst759(UHDM::typespec* uts, UHDM::instance* tsInst);
     /// § blockLocalTdDeclIsRefVarUnsupported155 — mint the placeholder for a
     /// declaration whose written type names a typedef declared inside a
     /// STATEMENT scope, or return null.  The law and its whole grid live in

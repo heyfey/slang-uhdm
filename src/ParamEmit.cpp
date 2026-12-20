@@ -71189,6 +71189,62 @@ void UhdmExporter::bindInitRefsIn47(
 // purpose-built golden: `string s = "hello"`, `const string cs`, `real r`,
 // `cls_a h`, `int iv`, `logic ls`, `logic [3:0] lv`, `bit bt`, `byte by`,
 // `integer ig`, `shortint si`, `longint li`, `time tm`, `ename ev`, `reg rg`.
+// § pkgVarTsParent759 — the keyword typespecs the law parents.  An enum
+// (anonymous, shared by every declarator of one declaration) stays
+// parentless: probe r11u432repro EB eb07/eb10 and v11u432repro VE ve05 are
+// equal with it unparented.
+static bool pkgVarKwTs759(const UHDM::typespec* ts) {
+    switch (ts->UhdmType()) {
+        case UHDM::uhdmbit_typespec:
+        case UHDM::uhdmlogic_typespec:
+        case UHDM::uhdmint_typespec:
+        case UHDM::uhdminteger_typespec:
+        case UHDM::uhdmbyte_typespec:
+        case UHDM::uhdmshort_int_typespec:
+        case UHDM::uhdmlong_int_typespec:
+        case UHDM::uhdmstring_typespec:
+        case UHDM::uhdmreal_typespec:
+        case UHDM::uhdmtime_typespec:
+            return true;
+        // § pkgVarTsNoGoldenTs759v (v11u759, R11V759_NOGOLDENTS_OFF; cases
+        // tools/probe/r11u759repro/cases/S/s28, tools/probe/v11u759repro/
+        // cases/S/sc01 against sc02) — golden writes NO typespec for a
+        // shortreal or chandle package variable; the base's typespec there is
+        // a surplus object, and the law gave it a parent golden has nowhere.
+        case UHDM::uhdmshort_real_typespec:
+        case UHDM::uhdmchandle_typespec:
+            return !fixOn(759, "R11V759_NOGOLDENTS_OFF");
+        // An anonymous enum stays out (the implementer's abstention): golden
+        // parents it at the last declarator's enum_var in the package
+        // (tools/probe/v11u759repro/cases/S sb01, sb02), but an importing
+        // module's copy binds the package's typespec, where ours writes one
+        // of its own; parenting it there broke r11u432repro EB eb07 on a
+        // build of the verifier (README, residues).
+        default:
+            return false;
+    }
+}
+
+// § pkgVarTsLastDecl759v (v11u759, R11V759_LASTDECL_OFF; cases
+// tools/probe/v11u759repro/cases/S sa01 against sa02, sb05, sb06, sb11,
+// sa08, sb12) — golden compiles ONE typespec for a declaration of several
+// declarators (`bit a, b;`) and parents it at the LAST declarator's variable
+// (sa01: at b; sb06 `bit a, b[2]`: at b's element; sb11 `bit b[2], a`: at
+// a).  Ours writes one typespec per declarator: only the last declarator's
+// is parented; an earlier one keeps the base's parentless typespec.
+static bool pkgVarLastDecl759v(const Symbol& vs) {
+    if (!fixOn(759, "R11V759_LASTDECL_OFF"))
+        return true;
+    const syntax::SyntaxNode* sx = vs.getSyntax();
+    if (!sx || sx->kind != syntax::SyntaxKind::Declarator || !sx->parent ||
+        sx->parent->kind != syntax::SyntaxKind::DataDeclaration)
+        return true;
+    const syntax::SyntaxNode* last = nullptr;
+    for (auto* d : sx->parent->as<syntax::DataDeclarationSyntax>().declarators)
+        last = d;
+    return last == sx;
+}
+
 void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
                                   const std::string& prefix,
                                   UHDM::VectorOfvariables* out,
@@ -71558,6 +71614,30 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
         rt->VpiParent(v);
         rt->Actual_typespec(ts);
         v->Typespec(rt);
+        // § pkgVarTsParent759 (r11u759, R11U759_HOISTTSPARENT_OFF; grid
+        // tools/probe/r11u759repro/cases/S).  A package listing variable
+        // has its typespec compiled for the declaration, and golden parents
+        // that fresh typespec at the variable: the package's own variables
+        // (s16 class handle, s17 `bit`, s18 initialized) and the hoisted
+        // out-of-body constructor locals alike, in the package's listing and
+        // in an importing module's copy: `bit` (s01, s04 uninstantiated,
+        // s14 in a begin, s15 imported), a class handle (s02, s19
+        // initialized), `int` (s05), `logic [3:0]` (s06), `string` (s10).
+        // BuildUVMPkg: `uvm_cmdline_proc` (50315) and the hoisted `clp`
+        // (37794).  An importing MODULE's copy parents a keyword typespec
+        // (s20 `bit found`) but leaves a class handle's class_typespec
+        // parentless (s20 `base b`, s26 the hoisted handle).  A typedef name
+        // binds a listing object, which is not reparented (s08, s23 abstain:
+        // golden writes a per-declaration copy there).
+        if (!ts->VpiParent() && lawOn(759, "R11U759_HOISTTSPARENT_OFF"))
+            if (((ts->VpiName().empty() && pkgVarKwTs759(ts)) ||
+                 (ts->UhdmType() == UHDM::uhdmclass_typespec && up &&
+                  up->UhdmType() == UHDM::uhdmpackage)) &&
+                dt->getType().kind != SymbolKind::TypeAlias &&
+                pkgVarLastDecl759v(vs)) {
+                ts->VpiParent(v);
+                lawTrace(759, "§ pkgVarTsParent759", full);
+            }
         // § anonEnumPackedDimTs653 — compileTypespec parents the wrapper at
         // the declaration it compiles (`pats->VpiParent(pstmt)`): golden EP
         // ep10, the package variable in both package views.

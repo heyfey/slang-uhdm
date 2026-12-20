@@ -1,0 +1,7 @@
+package p;
+  typedef bit [1:0] m_t;
+  typedef enum m_t {A=2'b00, B=2'b01} m_e;
+  localparam m_t D = B;
+endpackage
+module top;
+endmodule

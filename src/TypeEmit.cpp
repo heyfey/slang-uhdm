@@ -24642,6 +24642,94 @@ void UhdmExporter::bareScalarTypedefVarTs() {
                 break;
         }
     }
+    // § clsScalarTdDeclCopy759 (r11u759, R11U759_CLSTDDECL_OFF; grid
+    // tools/probe/r11u759repro/cases/H, CLAUSES) — LAW S for a CLASS
+    // typedef: a subroutine's return variable, formal or local written with
+    // a bit or logic vector typedef of the subroutine's OWN class binds a
+    // per-declaration copy of the listing object (named by the typedef, at
+    // the listing's span, no parent) whose vpiTypedefAlias ref, named by the
+    // bare typedef, is bound to the listing (golden h01 h02 h04 h08 h09 h16;
+    // h10: two locals, two copies; BuildUVMPkg uvm_component::
+    // apply_config_settings_mode's `config_mode_t`); ours bound the listing
+    // object.  A class property (h07), a typedef of a base class (h12), a
+    // struct typedef (h14) and an alias of an alias bind the listing; an int
+    // typedef (h15) is minted per declaration already.  The comment above
+    // ("no golden says it takes this form") predates these cells.
+    if (lawOn(759, "R11U759_CLSTDDECL_OFF")) {
+        std::set<const UHDM::typespec*> cls759;
+        for (auto& [sym759, ts759] : typedefTs) {
+            if (!sym759 || !ts759 || sym759->kind != SymbolKind::TypeAlias ||
+                aliasOfAlias.count(ts759) || ts759->VpiName().empty() ||
+                !ts759->VpiParent() ||
+                ts759->VpiParent()->UhdmType() != UHDM::uhdmclass_defn)
+                continue;
+            auto& ta759 = sym759->as<TypeAliasType>();
+            if (ta759.targetType.getType().kind == SymbolKind::TypeAlias)
+                continue;
+            auto* sc759 = ta759.getParentScope();
+            if (!sc759 || sc759->asSymbol().kind != SymbolKind::ClassType)
+                continue;
+            if (ts759->UhdmType() == UHDM::uhdmbit_typespec ||
+                ts759->UhdmType() == UHDM::uhdmlogic_typespec)
+                cls759.insert(ts759);
+        }
+        // inside a function or task written in the body of the typedef's own
+        // class (an out-of-body definition binds the listing: h24's formal)
+        auto ownSub759 = [](const UHDM::any* o, const UHDM::any* cd) {
+            const UHDM::any* sub = nullptr;
+            for (const UHDM::any* p = o->VpiParent(); p; p = p->VpiParent()) {
+                if ((p->UhdmType() == UHDM::uhdmfunction || p->UhdmType() == UHDM::uhdmtask) &&
+                    !sub)
+                    sub = p;
+                else if (p->UhdmType() == UHDM::uhdmclass_defn)
+                    return sub && p == cd && sub->VpiFile() == cd->VpiFile() &&
+                           sub->VpiLineNo() >= cd->VpiLineNo() &&
+                           sub->VpiLineNo() <= cd->VpiEndLineNo();
+                else if (p->UhdmType() == UHDM::uhdmpackage ||
+                         p->UhdmType() == UHDM::uhdmmodule_inst ||
+                         p->UhdmType() == UHDM::uhdmdesign)
+                    return false;
+            }
+            return false;
+        };
+        if (!cls759.empty()) {
+            std::vector<UHDM::any*> v759;
+            for (auto& kv : s.AllObjects())
+                if (kv.first)
+                    v759.push_back((UHDM::any*)kv.first);
+            std::stable_sort(v759.begin(), v759.end(),
+                             [](const UHDM::any* a, const UHDM::any* b) {
+                                 return a->UhdmId() < b->UhdmId();
+                             });
+            for (auto* o : v759) {
+                UHDM::ref_typespec* rt759 = nullptr;
+                // a declaration Surelog resolved (bit_var / logic_var), not
+                // the ref_var or class_var it writes for a local or return of
+                // an out-of-body definition (h03, h01: no copy there)
+                if (o->UhdmType() == UHDM::uhdmbit_var || o->UhdmType() == UHDM::uhdmlogic_var)
+                    rt759 = ((UHDM::variables*)o)->Typespec();
+                else if (auto* io = dynamic_cast<UHDM::io_decl*>(o))
+                    rt759 = io->Typespec();
+                auto* at759 = rt759 ? rt759->Actual_typespec() : nullptr;
+                if (!at759 || !cls759.count(at759) || !ownSub759(o, at759->VpiParent()))
+                    continue;
+                auto* cp759 = bareScalarTdCopyOfFresh16(at759);
+                if (!cp759)
+                    continue;
+                cp759->VpiName(std::string(at759->VpiName()));
+                auto* al759 = s.MakeRef_typespec();
+                al759->VpiFullName(std::string(at759->VpiName()));
+                al759->VpiParent(cp759);
+                al759->Actual_typespec(at759);
+                if (cp759->UhdmType() == UHDM::uhdmbit_typespec)
+                    ((UHDM::bit_typespec*)cp759)->Typedef_alias(al759);
+                else
+                    ((UHDM::logic_typespec*)cp759)->Typedef_alias(al759);
+                rt759->Actual_typespec(cp759);
+                lawTrace(759, "§ clsScalarTdDeclCopy759", std::string(at759->VpiName()));
+            }
+        }
+    }
     pkgScalarTd16 = pkgScalarTd;
     if (pkgScalarTd.empty())
         return;
@@ -49018,6 +49106,29 @@ SourceRange UhdmExporter::scopedTdPrefixSpan11(const Symbol& declSym) {
     if (s0 == SourceLocation::NoLocation || s1 == SourceLocation::NoLocation)
         return SourceRange();
     return SourceRange(s0, s1);
+}
+
+// § scopedTdUnsupArrayElemInst759 (r11u759, R11U759_SCOPEDARRINST_OFF;
+// grid tools/probe/r11u759repro/cases/V x_*).  The element placeholder of an
+// UNPACKED-ARRAY local (associative, queue, fixed, dynamic) written with a
+// typedef reached through a class scope (`rt::rsrc_q_t all[string];`) takes
+// the same vpiInstance as the scalar local's placeholder
+// (§ scopedTdUnsupTsHomePkgInstance83): the home package in an out-of-body
+// method (x_oob_aa/q/fx, both views), nothing in an in-body one (x_inb_*,
+// where `tsInst` is null).  The four array sites of
+// § classScopedTdDeclTsUnsupported11 substituted the placeholder AFTER the
+// stamp and so dropped it.  BuildUVMPkg: uvm_component::apply_config_settings'
+// `uvm_resource_types::rsrc_q_t all[string]`, the `package uvm_pkg` head
+// (`RHS: <null>`, the instance pointer golden has and ours lacked).
+void UhdmExporter::scopedTdUnsupElemInst759(UHDM::typespec* uts,
+                                            UHDM::instance* tsInst) {
+    if (!uts || !tsInst || uts->Instance() ||
+        !lawOn(759, "R11U759_SCOPEDARRINST_OFF"))
+        return;
+    uts->Instance(importCopyTsInst ? importCopyTsInst : tsInst);
+    if (importCopyTsInst && importCopyTsCollect)
+        importCopyTsCollect->push_back(uts);
+    lawTrace(759, "§ scopedTdUnsupArrayElemInst759", std::string(uts->VpiName()));
 }
 
 UHDM::typespec* UhdmExporter::makeScopedTdUnsupTs11(const Symbol& declSym) {
