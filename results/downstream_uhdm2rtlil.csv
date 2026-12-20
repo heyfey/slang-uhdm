@@ -692,8 +692,8 @@ ibex_prefetch_buffer,IDENTICAL,OK,OK,620,620,,
 ibex_register_file_ff,IDENTICAL,OK,OK,3174,3174,,
 ibex_register_file_fpga,IDENTICAL,OK,OK,4589,4589,,
 ibex_register_file_latch,IDENTICAL,OK,OK,3697,3697,,
-ibex_top,EQUIVALENT,OK,OK,17438,17438,nohier il,✅ Formal equivalence check PASSED for <work>/ibex_top/equiv/ibex_top
-ibex_top_tracing,EQUIVALENT,OK,OK,18761,18761,nohier il,✅ Formal equivalence check PASSED for <work>/ibex_top_tracing/equiv/ibex_top_tracing
+ibex_top,IDENTICAL,OK,OK,17438,17438,,
+ibex_top_tracing,IDENTICAL,OK,OK,18761,18761,,
 ibex_tracer,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 ibex_wb_stage,IDENTICAL,OK,OK,101,101,,
 iface_2d_member_elem_select,IDENTICAL,OK,OK,32,32,,

@@ -2636,6 +2636,33 @@ inline const void*& connHome692() {
     return v;
 }
 
+// § hpReadElemRangeVarSel752 (r11u752) — the full name of the PORT whose
+// elaborated high connection is being written (`work@top.k.i`), empty
+// outside that window: golden names the var_select of a dotted read written
+// as the actual through the port (H h14), where the expression writer's
+// prefix is the instantiating scope.
+inline std::string& hpConnPortFull752() {
+    static std::string v;
+    return v;
+}
+
+// § genCaPkgParamReadFolds752 (r11u752) — true while the RIGHT side of a
+// definition-view generate continuous assignment is written from syntax
+// (ModuleEmit's emitDefGenStmts), the window where a `pkg::P` read is
+// handed to the expression writer's module-side package-parameter fold.
+inline bool& defGenCaRhs752() {
+    static bool v = false;
+    return v;
+}
+
+// § structLitFoldNotConcat752v (v11u752) — true while the operands of a
+// concatenation whose every operand is a parameter or a literal are
+// written (ExprEmit's Concatenation case), read by the package struct fold.
+inline bool& concatAllConst752v() {
+    static bool v = false;
+    return v;
+}
+
 // § castEnumCaCopy693 (r11u693, R11U693_CASTENUMCOPY_OFF) — each per-cast
 // copy of a module's enum typedef with the listing object it copies: the
 // listing's END (line, column, file) can still move after the copy is made

@@ -36796,8 +36796,64 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     setLoc(ref, expr.sourceRange);
                     return ref;
                 }
-                if (ckP == SymbolKind::PackedStructType ||
-                    ckP == SymbolKind::PackedUnionType) {
+                // § pkgStructLitParamFolds752 (r11u752,
+                // R11U752_STRUCTLITFOLD_OFF; grid
+                // tools/probe/r11u752repro/cases/Q) — a QUALIFIED read of a
+                // packed struct or union package parameter whose initializer
+                // is a LITERAL (`'0`, `4'h5`) is substituted by its value
+                // like a vector parameter's (golden q17 `assign o =
+                // pk::P;` 4'b0, q18 a `default:` value 4'h5, q21 in a
+                // generate block); a pattern initializer keeps the reference
+                // (q22, q23), and so does the bare spelling through an import
+                // (§ structParamBareImportRef below, unmeasured for a literal).
+                const bool structLit752 =
+                    (ckP == SymbolKind::PackedStructType ||
+                     ckP == SymbolKind::PackedUnionType) &&
+                    !inParamInit && expr.syntax &&
+                    expr.syntax->kind == syntax::SyntaxKind::ScopedName &&
+                    psym.getInitializer() &&
+                    (stripImplicitConv(*psym.getInitializer()).kind ==
+                         ExpressionKind::IntegerLiteral ||
+                     stripImplicitConv(*psym.getInitializer()).kind ==
+                         ExpressionKind::UnbasedUnsizedIntegerLiteral) &&
+                    // § structLitFoldKnownNarrow752v (v11u752,
+                    // R11V752_STRUCTLITLIM_OFF; grid
+                    // tools/probe/v11u752repro/cases/V, W) — an initializer
+                    // with unknown bits (`'x`, `'z`) abstains: golden folds
+                    // it to `8'bX` (V v_stx_m), the vector arm keeps a
+                    // reference renamed `P`; the base's `pk::P` reference
+                    // stays (v_stx against v_st0).  So does a struct wider
+                    // than 64 bits: golden keeps the reference (W w_st65z_p,
+                    // w_st65s_p, equal on the base) where the fold wrote a
+                    // constant (against w_st64z_p, which folds).
+                    !(((psym.getValue().isInteger() &&
+                        psym.getValue().integer().hasUnknown()) ||
+                       psym.getType().getBitWidth() > 64) &&
+                      fixOn(752, "R11V752_STRUCTLITLIM_OFF")) &&
+                    // § structLitFoldNotConcat752v (v11u752,
+                    // R11V752_STRUCTLITCAT_OFF; grid
+                    // tools/probe/v11u752repro/cases/X, Z) — nor as an
+                    // operand of a concatenation whose every operand is a
+                    // parameter or a literal: golden folds such a
+                    // concatenation WHOLE in the elaborated view (Z z18
+                    // `{pk::RSP, pk::RSP}`: one `2'b00`) where ours kept the
+                    // operation of folded operands and cloned its
+                    // cont_assign (a cont_assign, an operation and a
+                    // reference neither golden nor the base has); the base's
+                    // reference stays there.  A concatenation with a net
+                    // operand folds the parameter as any operator does
+                    // (X x14 `{a, pk::RSP}`, equal, against Z z18).
+                    !(parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                      ((const UHDM::operation*)parent)->VpiOpType() == vpiConcatOp &&
+                      concatAllConst752v() &&
+                      fixOn(752, "R11V752_STRUCTLITCAT_OFF")) &&
+                    lawOn(752, "R11U752_STRUCTLITFOLD_OFF");
+                if (structLit752)
+                    lawTrace(752, "§ pkgStructLitParamFolds752",
+                             std::string(psym.name));
+                if (!structLit752 &&
+                    (ckP == SymbolKind::PackedStructType ||
+                     ckP == SymbolKind::PackedUnionType)) {
                     // § structParamBareImportRef — the SAME written-spelling
                     // split § fcArgBareImportRef landed one arm above for
                     // func-call arguments.  A struct/union-typed package
@@ -38356,6 +38412,60 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // encoding in the fold (32'habcd -> HEX:abcd) — Surelog.
                     if (auto* pini8 = psym.getInitializer()) {
                         auto& lit8 = stripImplicitConv(*pini8);
+                        // § pkgUnbasedTypedFoldBin752 (r11u752,
+                        // R11U752_UNBASEDFOLD_OFF; grid
+                        // tools/probe/r11u752repro/cases/Q) — a TYPED package
+                        // parameter initialized by an unbased unsized literal
+                        // (`logic [3:0] V = '0`, a struct `'0`) folds to the
+                        // literal at the type's width in binary: golden q19
+                        // and q17 `4'b0` BIN:0 vpiBinaryConst, where ours
+                        // wrote the integer `0` UINT.  An untyped one is
+                        // § impUnbasedReadIsLit405's.  Only a QUALIFIED
+                        // read (`pk::V`, q17 q19 q34 q41): a bare read
+                        // through an import is the Rhs clone `'0` (golden
+                        // q35 q40), and the importing module's copy of the
+                        // parameter is `'0` when nothing reads it (ibex
+                        // prim_ram_1p's RAM_1P_CFG_REQ_DEFAULT, size 12) and
+                        // `4'b0` when it is read (q35 q40 q41): both stay
+                        // the base's (residue R6).
+                        if (lit8.kind ==
+                                ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                            !inParamInit && nv.syntax &&
+                            nv.syntax->kind == syntax::SyntaxKind::ScopedName &&
+                            !(parent && parent->UhdmType() == UHDM::uhdmparam_assign) &&
+                            psym.getDeclaredType() &&
+                            psym.getDeclaredType()->getTypeSyntax() &&
+                            psym.getDeclaredType()->getTypeSyntax()->kind !=
+                                syntax::SyntaxKind::ImplicitType &&
+                            psym.getType().getBitWidth() > 0 &&
+                            lawOn(752, "R11U752_UNBASEDFOLD_OFF")) {
+                            logic_t b752 =
+                                lit8.as<UnbasedUnsizedIntegerLiteral>()
+                                    .getLiteralValue();
+                            // § unbasedFoldZeroNarrow752v (v11u752,
+                            // R11V752_UNBASEDZERO_OFF; grid
+                            // tools/probe/v11u752repro/cases/V) — only `'0`
+                            // of at most 64 bits: `'1` is golden's decimal
+                            // value (`15` UINT:15, V v_vec1 against v_vec0;
+                            // the law wrote `4'b1`, the value 1), and a `'0`
+                            // wider than 64 bits keeps the reference and
+                            // the package's `'0` (V v_w65_0 against
+                            // v_w64_0 `64'b0`).
+                            const bool zero752v =
+                                !fixOn(752, "R11V752_UNBASEDZERO_OFF") ||
+                                (!b752.value && psym.getType().getBitWidth() <= 64);
+                            if (!b752.isUnknown() && zero752v) {
+                                const std::string d752 = b752.value ? "1" : "0";
+                                const uint32_t w752 =
+                                    (uint32_t)psym.getType().getBitWidth();
+                                c->VpiDecompile(std::to_string(w752) + "'b" + d752);
+                                c->VpiSize((int32_t)w752);
+                                c->VpiValue("BIN:" + d752);
+                                c->VpiConstType(vpiBinaryConst);
+                                lawTrace(752, "§ pkgUnbasedTypedFoldBin752",
+                                         std::string(psym.name));
+                            }
+                        }
                         if (lit8.kind == ExpressionKind::IntegerLiteral) {
                             std::string raw8(rawText(lit8.sourceRange));
                             auto tick8 = raw8.find('\'');
@@ -40993,6 +41103,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         fixOn(712, "R11V712_QUALPAR_OFF")) {
                         c->VpiParent(parent);
                         lawTrace(712, "§ qualFoldTakesConsumer712v", std::string(psym.name));
+                    }
+                    // § foldWholeRhsAtContAssign752v (v11u752,
+                    // R11V752_FOLDPARENT_OFF; grid
+                    // tools/probe/v11u752repro/cases/Z) — the value
+                    // § pkgStructLitParamFolds752 substitutes for the WHOLE
+                    // right side of a continuous assignment is parented at
+                    // the cont_assign (golden Z z03 `assign m = pk::RSP;`,
+                    // z11 in a generate loop, k03 22:20 25:20; a procedural
+                    // assignment keeps it parentless, z10), and as the value
+                    // of an assignment pattern's `default:` or keyed item it
+                    // is parentless (golden z04 z05 z09 z13 z16, the
+                    // definition view and the elaborated one; ours hung it at
+                    // the pattern operation).  The elaborated copy of a
+                    // pattern on a whole PACKED target hangs it at the
+                    // tagged_pattern in golden (z05 z15): residue.
+                    if (structLit752 && parent && fixOn(752, "R11V752_FOLDPARENT_OFF")) {
+                        if (parent->UhdmType() == UHDM::uhdmcont_assign && !c->VpiParent()) {
+                            c->VpiParent(parent);
+                            lawTrace(752, "§ foldWholeRhsAtContAssign752v", "rhs");
+                        }
+                        else if (parent->UhdmType() == UHDM::uhdmoperation &&
+                                 ((const UHDM::operation*)parent)->VpiOpType() == 75 &&
+                                 c->VpiParent() == parent) {
+                            c->VpiParent(nullptr);
+                            lawTrace(752, "§ foldWholeRhsAtContAssign752v", "pattern value");
+                        }
                     }
                     return c;
                 }
@@ -62669,6 +62805,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // call-argument binding: inside a class method `sink({f, loc})`
             // leaves both operands bare where `sink(f + loc)` binds both (t11).
             ClassArgBindOff12 cabOff12(classArgBindDepth12);
+            // § structLitFoldNotConcat752v — is every operand a parameter or
+            // a literal (read by the package struct fold of its operands)?
+            const bool savedCat752v = concatAllConst752v();
+            {
+                bool all752v = !ce.operands().empty();
+                for (auto* o : ce.operands()) {
+                    const Expression* x = o;
+                    while (x->kind == ExpressionKind::Conversion)
+                        x = &x->as<ConversionExpression>().operand();
+                    if (!(isLiteralExpr(*x) ||
+                          (x->kind == ExpressionKind::NamedValue &&
+                           x->as<NamedValueExpression>().symbol.kind ==
+                               SymbolKind::Parameter)))
+                        all752v = false;
+                }
+                concatAllConst752v() = all752v;
+            }
             // Direct literal operands of a concat are unparented in
             // module-compile context, parented in re-elaborated (instance)
             // context. Nested expressions keep the normal rules.
@@ -62698,6 +62851,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 suppressConstParent = saved;
                 forceConstParent = savedF;
             }
+            concatAllConst752v() = savedCat752v;
             op->Operands(operands);
             return op;
         }
@@ -67433,6 +67587,174 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             selLoc = SourceRange(rs.left().sourceRange.start(),
                                                  selLoc.end());
                             lawTrace(634, "§ lvBaseSelRangeTailSplit634", selText);
+                        }
+                        // § hpReadElemRangeVarSel752 (r11u752,
+                        // R11U752_HPRDELEMRANGEVS_OFF; grid
+                        // tools/probe/r11u752repro/cases/H) — a READ of a
+                        // dotted path whose last member carries element
+                        // selects and then a range select
+                        // (`u.arr[3][31:0]`, `u.a2[1][2][31:0]`,
+                        // `ifi.arr[3][8 +: 4]`, `u.s.f[3][7:0]`) is
+                        // Surelog's hier_path loop of compileExpression
+                        // (the same form the member-access arm above
+                        // builds for a struct path): the member is ONE
+                        // var_select named by the bare member, full name
+                        // `<scope>.<path text>.<member>`, spanning the
+                        // member's name to the end of the expression, whose
+                        // indices are the element selectors (named through
+                        // the var_select) and the range as a part_select /
+                        // indexed_part_select named and def-named by the
+                        // member, full name `<var_select>.<member>`, at the
+                        // range's span, its bounds unparented (H h01 h02 h04
+                        // h07 h08 h09 h10 h11 h13 h16 h21 h22; ours wrote one
+                        // part_select named `arr[3]`).  A WRITTEN path keeps
+                        // the base's builder (golden: a bit_select and an
+                        // unnamed part_select, H h06 against h02).
+                        if (!inLhs && !split634 && !vs687 && mac634.empty() &&
+                            !anyFold17 && !opIdx647 &&
+                            !sm->isMacroLoc(exprStart) &&
+                            !sm->isMacroLoc(expr.sourceRange.end()) &&
+                            lawOn(752, "R11U752_HPRDELEMRANGEVS_OFF")) {
+                            std::vector<const Expression*> esels752;
+                            const Expression* v752 = &stripImplicitConv(rs.value());
+                            while (v752->kind == ExpressionKind::ElementSelect) {
+                                esels752.push_back(
+                                    &v752->as<ElementSelectExpression>().selector());
+                                v752 = &stripImplicitConv(
+                                    v752->as<ElementSelectExpression>().value());
+                            }
+                            const size_t lb752 = lastName.find('[');
+                            size_t groups752 = 0;
+                            bool ok752 = lb752 != std::string::npos && lb752 > 0 &&
+                                         lastName.back() == ']';
+                            for (size_t q = lb752, d = 0; ok752 && q < lastName.size(); q++) {
+                                const char ch = lastName[q];
+                                if (ch == '[') {
+                                    if (d == 0)
+                                        groups752++;
+                                    d++;
+                                }
+                                else if (ch == ']')
+                                    d--;
+                                else if (d == 0)
+                                    ok752 = false;  // text between groups
+                                else if (ch == ':' && d == 1)
+                                    ok752 = false;  // a range select
+                            }
+                            if (ok752 && !esels752.empty() &&
+                                groups752 == esels752.size()) {
+                                const std::string mem752 = lastName.substr(0, lb752);
+                                lawTrace(752, "§ hpReadElemRangeVarSel752", selText);
+                                const char* sep752 = hpVsJoin220(prefix);
+                                // In an elaborated port connection's actual
+                                // the name runs through the port
+                                // (`work@top.k.i.u.arr[3][31:0].arr`, H h14;
+                                // the instantiating scope is `prefix`).
+                                const std::string& pfx752 =
+                                    (elabConnEmit21 && !hpConnPortFull752().empty())
+                                        ? hpConnPortFull752()
+                                        : prefix;
+                                const std::string vsFull752 =
+                                    joinRef(pfx752, selText) + sep752 + mem752;
+                                auto* vs752 = s.MakeVar_select();
+                                vs752->VpiName(mem752);
+                                vs752->VpiFullName(vsFull752);
+                                vs752->VpiParent(hp);
+                                setLoc(vs752, SourceRange(exprStart + lastOff,
+                                                          expr.sourceRange.end()));
+                                auto* idx752 = s.MakeExprVec();
+                                bool savedFCP752 = forceConstParent;
+                                const std::string& ixPfx752 =
+                                    hpVsRangeIdxPrefix220(prefix, vsFull752, esels752);
+                                for (auto it = esels752.rbegin(); it != esels752.rend(); ++it) {
+                                    forceConstParent = isLiteralExpr(**it);
+                                    if (auto* ix = emitExpr(**it, vs752, ixPfx752, netMap))
+                                        idx752->push_back((UHDM::expr*)ix);
+                                }
+                                forceConstParent = savedFCP752;
+                                const std::string dbl752 = vsFull752 + sep752 + mem752;
+                                const SourceRange rng752 = vsTrailSelRange453(rs);
+                                bool savedSup752 = suppressConstParent;
+                                // § hpElabOperandBoundsParented752 (r11u752,
+                                // R11U752_ELABOPBOUNDS_OFF; grid
+                                // tools/probe/r11u752repro/cases/R) — in the
+                                // ELABORATED copy of a continuous assignment
+                                // whose right side is an expression around
+                                // the path (`^` h18, `~` r03, a concatenation
+                                // r04, `+` r05, a ternary arm r08, indexed
+                                // ranges r10), Surelog's copy is a clone and
+                                // the range bounds hang at the part select;
+                                // the path as the whole right side (h02, r01,
+                                // r06) and the definition copy keep them
+                                // unparented, and so does a procedural
+                                // assignment (r07).
+                                const bool elabOpBounds752 =
+                                    contAssignView == 2 && parent &&
+                                    parent->UhdmType() != UHDM::uhdmcont_assign &&
+                                    lawOn(752, "R11U752_ELABOPBOUNDS_OFF");
+                                if (elabOpBounds752)
+                                    lawTrace(752, "§ hpElabOperandBoundsParented752", selText);
+                                bool savedFcpB752 = forceConstParent;
+                                // § hpBoundOperandParent752v (v11u752,
+                                // R11V752_HPBOUNDOP_OFF; grid
+                                // tools/probe/v11u752repro/cases/A) — only a
+                                // LITERAL bound is unparented: a bound that is
+                                // an operation (`[W-1:0]`) hangs at the part
+                                // select and its operands at it (golden A
+                                // a05 `1` ^operation; the law left the
+                                // operand bare), as the base's builder does.
+                                const bool litB752v = fixOn(752, "R11V752_HPBOUNDOP_OFF");
+                                auto supB752 = [&](const Expression& b) {
+                                    return !elabOpBounds752 && (!litB752v || isLiteralExpr(b));
+                                };
+                                suppressConstParent = !elabOpBounds752;
+                                if (elabOpBounds752)
+                                    forceConstParent = true;
+                                if (rs.getSelectionKind() == RangeSelectionKind::Simple) {
+                                    auto* ps = s.MakePart_select();
+                                    ps->VpiName(mem752);
+                                    ps->VpiDefName(mem752);
+                                    ps->VpiFullName(dbl752);
+                                    ps->VpiParent(vs752);
+                                    setLoc(ps, rng752);
+                                    ps->VpiConstantSelect(true);  // § everyPartSelIsConstSel78
+                                    suppressConstParent = supB752(rs.left());
+                                    if (auto* l = emitExpr(rs.left(), ps, dbl752, netMap))
+                                        ps->Left_range((UHDM::expr*)l);
+                                    suppressConstParent = supB752(rs.right());
+                                    if (auto* r = emitExpr(rs.right(), ps, dbl752, netMap))
+                                        ps->Right_range((UHDM::expr*)r);
+                                    idx752->push_back(ps);
+                                }
+                                else {
+                                    auto* ips = s.MakeIndexed_part_select();
+                                    ips->VpiName(mem752);
+                                    ips->VpiDefName(mem752);
+                                    ips->VpiFullName(dbl752);
+                                    ips->VpiParent(vs752);
+                                    setLoc(ips, rng752);
+                                    ips->VpiIndexedPartSelectType(
+                                        rs.getSelectionKind() == RangeSelectionKind::IndexedUp
+                                            ? 1
+                                            : 2);
+                                    ips->VpiConstantSelect(true);  // § everyPartSelIsConstSel78
+                                    suppressConstParent = supB752(rs.left());
+                                    if (auto* b = emitExpr(rs.left(), ips, dbl752, netMap))
+                                        ips->Base_expr((UHDM::expr*)b);
+                                    suppressConstParent = supB752(rs.right());
+                                    if (auto* w = emitExpr(rs.right(), ips, dbl752, netMap))
+                                        ips->Width_expr((UHDM::expr*)w);
+                                    idx752->push_back(ips);
+                                }
+                                suppressConstParent = savedSup752;
+                                forceConstParent = savedFcpB752;
+                                vs752->Exprs(idx752);
+                                elems->push_back(vs752);
+                                hp->Path_elems(elems);
+                                hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
+                                hpNameBareIdxFold69(hp);
+                                return hp;
+                            }
                         }
                         bool sup = suppressConstParent;
                         if (rs.getSelectionKind() == RangeSelectionKind::Simple) {

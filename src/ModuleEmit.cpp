@@ -4323,6 +4323,22 @@ bool rhsHasUnsized438(const UHDM::any* x, int depth = 0) {
                 if (rhsHasUnsized438(e, depth + 1))
                     return true;
         return false;
+    // § hpUnsizedIndexClones752 (r11u752, R11U752_HPUNSIZEDCLONE_OFF; grid
+    // tools/probe/r11u752repro/cases/R) — DetectUnsizedConstant listens over
+    // the whole right side, a hierarchical path's elements included: an
+    // unsized index (`u.arr['d3][31:0]` h28, `'h3` r02) makes the elaborated
+    // copy a clone (its own cont_assign, its range bounds parented), where
+    // a sized index (`3'd3` r01) and a parameter (r06) keep the shared one.
+    case UHDM::uhdmhier_path: {
+        static const bool on752 = lawOn(752, "R11U752_HPUNSIZEDCLONE_OFF");
+        if (!on752)
+            return false;
+        if (auto* pe = ((const UHDM::hier_path*)x)->Path_elems())
+            for (auto* e : *pe)
+                if (rhsHasUnsized438(e, depth + 1))
+                    return true;
+        return false;
+    }
     default:
         return false;
     }
@@ -4395,6 +4411,9 @@ void unsizedRhsCloneDrain193(UHDM::Serializer& s) {
     const bool ucRange193v = v11u193Law("R11V193_UCRANGE_OFF");
     const bool ucOwner199v = fixOn(199, "R11V199_UCOWNER_OFF");
     const bool ucVarSel199v = fixOn(199, "R11V199_UCVARSEL_OFF");
+    // § hpCloneElemRenamed752v (below, the hier_path arm of `unname`)
+    const bool hpRen752v = lawOn(752, "R11U752_HPUNSIZEDCLONE_OFF") &&
+                           fixOn(752, "R11V752_HPCLONENAME_OFF");
     for (auto& r : unsizedClone193) {
         if (r.idx >= r.cas->size() || (*r.cas)[r.idx] != r.def)
             continue;
@@ -4511,6 +4530,61 @@ void unsizedRhsCloneDrain193(UHDM::Serializer& s) {
                         if (e && e->UhdmType() == UHDM::uhdmref_obj &&
                             defNamed(((UHDM::ref_obj*)e)->VpiFullName()))
                             ((UHDM::ref_obj*)e)->VpiFullName("");
+                // § hpCloneElemRenamed752v (v11u752, R11V752_HPCLONENAME_OFF;
+                // grid tools/probe/v11u752repro/cases/T) — a path whose own
+                // index is unsized is cloned per instance
+                // (§ hpUnsizedIndexClones752), and its select elements
+                // (a member's bit_select, the var_select of
+                // § hpReadElemRangeVarSel752 with its part select) read
+                // the INSTANCE chain in golden: `work@top.u.s.f['h1].f`
+                // (T t02, v11u438repro VA/va09), `work@top.m.u.arr['d3][31:0].arr`
+                // (T t01); the clone kept the definition's `work@sub.` names.
+                if (hpRen752v && !dp193.empty() && r.m && rhsHasUnsized438(x)) {
+                    const std::string ip752 =
+                        std::string(((const UHDM::instance*)r.m)->VpiFullName()) + ".";
+                    auto ren1 = [&](auto* o) {
+                        std::string fn(o->VpiFullName());
+                        if (defNamed(fn))
+                            o->VpiFullName(ip752 + fn.substr(dp193.size()));
+                    };
+                    std::function<void(UHDM::any*)> ren752 = [&](UHDM::any* y) {
+                        if (!y)
+                            return;
+                        switch (y->UhdmType()) {
+                        case UHDM::uhdmref_obj:
+                            ren1((UHDM::ref_obj*)y);
+                            break;
+                        case UHDM::uhdmbit_select:
+                            ren1((UHDM::bit_select*)y);
+                            ren752((UHDM::any*)((UHDM::bit_select*)y)->VpiIndex());
+                            break;
+                        case UHDM::uhdmpart_select:
+                            ren1((UHDM::part_select*)y);
+                            ren752((UHDM::any*)((UHDM::part_select*)y)->Left_range());
+                            ren752((UHDM::any*)((UHDM::part_select*)y)->Right_range());
+                            break;
+                        case UHDM::uhdmindexed_part_select:
+                            ren1((UHDM::indexed_part_select*)y);
+                            ren752((UHDM::any*)((UHDM::indexed_part_select*)y)->Base_expr());
+                            ren752((UHDM::any*)((UHDM::indexed_part_select*)y)->Width_expr());
+                            break;
+                        case UHDM::uhdmvar_select:
+                            ren1((UHDM::var_select*)y);
+                            if (auto* es = ((UHDM::var_select*)y)->Exprs())
+                                for (auto* e : *es)
+                                    ren752(e);
+                            break;
+                        default:
+                            break;
+                        }
+                    };
+                    if (auto* pe = ((UHDM::hier_path*)x)->Path_elems())
+                        for (auto* e : *pe)
+                            if (e && e->UhdmType() != UHDM::uhdmref_obj) {
+                                ren752(e);
+                                lawTrace(752, "§ hpCloneElemRenamed752v", ip752);
+                            }
+                }
                 break;
             default:
                 break;
@@ -13420,6 +13494,28 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                             }
                         }
                     }
+        // § defOnlyAliasPortNoNetType752 (r11u752,
+        // R11U752_DEFONLYPORTNT_OFF; grid tools/probe/r11u752repro/cases/N)
+        // — the PORT half that § defOnlyAliasVarNoNetType440 left (`!it.port`):
+        // in a module that is never elaborated the net of a port declared
+        // with a type NAME (`input mubi_t a`, mubi_t a package vector typedef
+        // through an import or a `$unit` typedef; `input wire mubi_t a` too)
+        // prints no net type in golden, keyword or not (N n07 against n08,
+        // the same module instantiated: vpiLogicNet; n10, n11, n12; n09, a
+        // qualified name, n15, a type parameter, n16, a struct, were the
+        // base's already; against n13, `input logic [W-1:0] a`, which keeps
+        // vpiLogicNet).  ibex_top's
+        // ibex_lockstep, reached only from the untaken `gen_lockstep` branch,
+        // `fetch_enable_i`.
+        if (defOnly440 < 0 && it.port && defOnlyDefs.count(&inst.getDefinition()) &&
+            lawOn(752, "R11U752_DEFONLYPORTNT_OFF"))
+            if (auto* dt752 = it.sym->getDeclaredType())
+                if (auto* tsx752 = dt752->getTypeSyntax();
+                    tsx752 && tsx752->kind == syntax::SyntaxKind::NamedType) {
+                    defOnly440 = 0;
+                    lawTrace(752, "§ defOnlyAliasPortNoNetType752",
+                             std::string(it.sym->name));
+                }
         // v11u525 R11V525_PKGUNPKW_OFF (src/EmitHelpers.h
         // pkgStructUnpackedKw525v): `tri p::t m [2];` prints 1 on the
         // definition net, the keyword lost to bindStructInPackage's wire tag.
@@ -32617,6 +32713,17 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     const std::string& hcPrefix =
                         (!bindPath.empty() && !currentTopPrefix.empty()) ? hcBind188
                                                                          : parentPrefix;
+                    // § hpReadElemRangeVarSel752 — the port's full name for
+                    // the window of this actual (LawState.h).
+                    struct ConnPortFullGuard752 {
+                        std::string saved;
+                        explicit ConnPortFullGuard752(std::string v)
+                            : saved(hpConnPortFull752()) {
+                            hpConnPortFull752() = std::move(v);
+                        }
+                        ~ConnPortFullGuard752() { hpConnPortFull752() = saved; }
+                    } connPortFullGuard752(hcPrefix + "." + std::string(inst.name) +
+                                           "." + std::string(ps.name));
                     // An elab pattern HighConn folds to a based-decimal
                     // constant at the port width.
                     UHDM::any* h = nullptr;
@@ -72709,8 +72816,22 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 const bool ifc627v =
                     body.getDefinition().definitionKind == DefinitionKind::Interface &&
                     fixOn(627, "R11V627_FILLIFC_OFF");
+                // § uninstFillUnsized752 (r11u752, R11U752_UNINSTFILL_OFF;
+                // grid tools/probe/r11u752repro/cases/C) — nor in a module
+                // that has NO instance (a definition reached only through a
+                // generate branch that is not taken): no instance's
+                // adjustSize sizes the shared definition constant, so golden
+                // keeps `'0` at -1 (c07 against the taken branch c08 at 4;
+                // `'1` c09 already -1 on the base).
+                auto ic752 = defAllInstCount.find(&body.getDefinition());
+                const bool uninst752 =
+                    !ifc627v && !progFill593 &&
+                    (ic752 == defAllInstCount.end() || ic752->second == 0) &&
+                    lawOn(752, "R11U752_UNINSTFILL_OFF");
+                if (uninst752)
+                    lawTrace(752, "§ uninstFillUnsized752", prefix);
                 int32_t w627 = -2;
-                if (!progFill593 && !ifc627v) {
+                if (!progFill593 && !ifc627v && !uninst752) {
                     auto& lsym627 = stripImplicitConv(ae.left())
                                         .as<NamedValueExpression>()
                                         .symbol;
@@ -72726,7 +72847,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
                 if (w627 != -2)
                     ((UHDM::constant*)rhs)->VpiSize(w627);
-                else if (!raw43 && !progFill593)
+                else if (!raw43 && !progFill593 && !uninst752)
                     ((UHDM::constant*)rhs)
                         ->VpiSize((int32_t)ae.left().type->getBitWidth());
             }
@@ -92040,8 +92161,13 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                 r = vs112;
                             }
                         }
-                        if (!r)
+                        if (!r) {
+                            // § genCaPkgParamReadFolds752 (LawState.h)
+                            const bool savedRhs752 = defGenCaRhs752();
+                            defGenCaRhs752() = true;
                             r = emitSyntaxExpr(*be.right, ca);
+                            defGenCaRhs752() = savedRhs752;
+                        }
                         selBaseScopeIdx = false;
                         inDefGenCaExpr = savedDGC9;
                         noUnitParamActual = savedNUA2;

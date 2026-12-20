@@ -28423,6 +28423,54 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                         }
                         clD->Instance(aliasInst);
                     }
+                    // § modTdMemberPkgCloneInstance752 (r11u752,
+                    // R11U752_MEMPKGCLONEINST_OFF; grid
+                    // tools/probe/r11u752repro/cases/P; struct and union
+                    // builders) — outside a typedef definition build (a
+                    // module's own struct or union typedef) the member's
+                    // named clone of a PACKAGE vector typedef carries
+                    // vpiInstance = the typedef's home package, as the
+                    // package listing does (golden P p01 p07 p08 p09 p10:
+                    // `\_package: pk`, read by uhdm-cmp through typespec's
+                    // Instance; ibex_lockstep's
+                    // delayed_inputs_t.fetch_enable of ibex_mubi_t); the
+                    // clone of a MODULE typedef carries none (P p11 against
+                    // p01: the same member, the typedef declared in the
+                    // module).
+                    else if (auto asc752 = dta->getParentScope();
+                             asc752 &&
+                             asc752->asSymbol().kind == SymbolKind::Package &&
+                             !clD->Instance() &&
+                             // the aggregate's typedef is declared in a
+                             // design scope; in the compilation unit golden
+                             // has no clone (P p21: an unsupported_typespec;
+                             // uhdm2rtlil unit_struct_member_pkg_type)
+                             [&] {
+                                 for (auto h752 = fm.getParentScope(); h752;
+                                      h752 = h752->asSymbol().getParentScope()) {
+                                     auto k752 = h752->asSymbol().kind;
+                                     if (k752 == SymbolKind::CompilationUnit)
+                                         return false;
+                                     if (k752 == SymbolKind::InstanceBody ||
+                                         k752 == SymbolKind::GenerateBlock ||
+                                         k752 == SymbolKind::GenerateBlockArray ||
+                                         k752 == SymbolKind::Subroutine ||
+                                         k752 == SymbolKind::Package)
+                                         return true;
+                                 }
+                                 return false;
+                             }() &&
+                             lawOn(752, "R11U752_MEMPKGCLONEINST_OFF")) {
+                        // the ELABORATED package object, golden's binding
+                        // (P p01 p13: the typespec's Instance is the package
+                        // that design->TopPackages() lists)
+                        if (auto pit752 = pkgTopMap.find(&asc752->asSymbol());
+                            pit752 != pkgTopMap.end() && pit752->second) {
+                            clD->Instance((UHDM::instance*)pit752->second);
+                            lawTrace(752, "§ modTdMemberPkgCloneInstance752",
+                                     std::string(dta->name));
+                        }
+                    }
                     fts = clD;
                 }
             }
@@ -29980,6 +30028,54 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                                             : nullptr;
                         }
                         clD->Instance(aliasInst);
+                    }
+                    // § modTdMemberPkgCloneInstance752 (r11u752,
+                    // R11U752_MEMPKGCLONEINST_OFF; grid
+                    // tools/probe/r11u752repro/cases/P; struct and union
+                    // builders) — outside a typedef definition build (a
+                    // module's own struct or union typedef) the member's
+                    // named clone of a PACKAGE vector typedef carries
+                    // vpiInstance = the typedef's home package, as the
+                    // package listing does (golden P p01 p07 p08 p09 p10:
+                    // `\_package: pk`, read by uhdm-cmp through typespec's
+                    // Instance; ibex_lockstep's
+                    // delayed_inputs_t.fetch_enable of ibex_mubi_t); the
+                    // clone of a MODULE typedef carries none (P p11 against
+                    // p01: the same member, the typedef declared in the
+                    // module).
+                    else if (auto asc752 = dta->getParentScope();
+                             asc752 &&
+                             asc752->asSymbol().kind == SymbolKind::Package &&
+                             !clD->Instance() &&
+                             // the aggregate's typedef is declared in a
+                             // design scope; in the compilation unit golden
+                             // has no clone (P p21: an unsupported_typespec;
+                             // uhdm2rtlil unit_struct_member_pkg_type)
+                             [&] {
+                                 for (auto h752 = fm.getParentScope(); h752;
+                                      h752 = h752->asSymbol().getParentScope()) {
+                                     auto k752 = h752->asSymbol().kind;
+                                     if (k752 == SymbolKind::CompilationUnit)
+                                         return false;
+                                     if (k752 == SymbolKind::InstanceBody ||
+                                         k752 == SymbolKind::GenerateBlock ||
+                                         k752 == SymbolKind::GenerateBlockArray ||
+                                         k752 == SymbolKind::Subroutine ||
+                                         k752 == SymbolKind::Package)
+                                         return true;
+                                 }
+                                 return false;
+                             }() &&
+                             lawOn(752, "R11U752_MEMPKGCLONEINST_OFF")) {
+                        // the ELABORATED package object, golden's binding
+                        // (P p01 p13: the typespec's Instance is the package
+                        // that design->TopPackages() lists)
+                        if (auto pit752 = pkgTopMap.find(&asc752->asSymbol());
+                            pit752 != pkgTopMap.end() && pit752->second) {
+                            clD->Instance((UHDM::instance*)pit752->second);
+                            lawTrace(752, "§ modTdMemberPkgCloneInstance752",
+                                     std::string(dta->name));
+                        }
                     }
                     fts = clD;
                 }
@@ -39092,6 +39188,118 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 // carve-out's ref) IS the returned object, so this arm never
                 // mints a second node and never leaves one parented-but-unused
                 // in the arena.
+                // § genCaPkgParamReadFolds752 (r11u752,
+                // R11U752_GENCAPKGFOLD_OFF; grid
+                // tools/probe/r11u752repro/cases/Q) — the same delegation
+                // for every other position on the RIGHT side of a
+                // definition-view generate continuous assignment (a plain
+                // read, an operand, a pattern's `default:` value or member):
+                // golden folds a qualified package-parameter read there as
+                // the module-level continuous assignment folds it (Q q09
+                // against the module twin q16; q05 a `default:` value), and
+                // keeps the reference where the module side keeps it.
+                if (inDefGenCaExpr && defGenCaRhs752() && parent &&
+                    parent->UhdmType() != UHDM::uhdmfunc_call &&
+                    parent->UhdmType() != UHDM::uhdmtask_call &&
+                    lawOn(752, "R11U752_GENCAPKGFOLD_OFF")) {
+                    // § genFoldKnownNarrow752v (v11u752,
+                    // R11V752_GENFOLDLIM_OFF; grid
+                    // tools/probe/v11u752repro/cases/V) — the delegation
+                    // abstains for a parameter whose value has unknown bits
+                    // (golden folds `'x` to `4'bX`; the module side keeps a
+                    // reference renamed `P`, the base's `pk::P` stays: V
+                    // v_vecx_g against v_vec0_g) and for one wider than 64
+                    // bits (golden keeps the reference: v_w65_0_g against
+                    // v_w64_0_g `64'b0`).
+                    const ParameterSymbol* gpl752 = crossPkgBoundParam9(raw);
+                    if (gpl752 && fixOn(752, "R11V752_GENFOLDLIM_OFF") &&
+                        ((gpl752->getValue().isInteger() &&
+                          gpl752->getValue().integer().hasUnknown()) ||
+                         gpl752->getType().getBitWidth() > 64)) {
+                        lawTrace(752, "§ genFoldKnownNarrow752v", raw);
+                        gpl752 = nullptr;
+                    }
+                    if (const ParameterSymbol* gp752 = gpl752) {
+                        const Scope& gs752 =
+                            currentScope ? *currentScope
+                                         : (const Scope&)comp.getRoot();
+                        ASTContext gx752(gs752, LookupLocation::max);
+                        auto& ge752 = Expression::bind(
+                            syn.as<syntax::ExpressionSyntax>(), gx752);
+                        if (!ge752.bad()) {
+                            auto& g0752 = stripImplicitConv(ge752);
+                            if (g0752.kind == ExpressionKind::NamedValue &&
+                                &g0752.as<NamedValueExpression>().symbol ==
+                                    (const Symbol*)gp752) {
+                                NetMap gnm752;
+                                // Abstains under an assignment pattern key
+                                // when the parameter's initializer is a
+                                // pattern or a concatenation (q23 `'{default:
+                                // pk::P}` with a pattern-valued P: golden
+                                // folds to the pattern, the base keeps its
+                                // ref).
+                                bool patKey752 = false;
+                                if (syn.parent &&
+                                    syn.parent->kind ==
+                                        syntax::SyntaxKind::AssignmentPatternItem)
+                                    if (auto* in752 = gp752->getInitializer()) {
+                                        auto k752 = stripImplicitConv(*in752).kind;
+                                        patKey752 =
+                                            k752 == ExpressionKind::SimpleAssignmentPattern ||
+                                            k752 == ExpressionKind::StructuredAssignmentPattern ||
+                                            k752 == ExpressionKind::ReplicatedAssignmentPattern ||
+                                            k752 == ExpressionKind::Concatenation ||
+                                            k752 == ExpressionKind::Replication;
+                                    }
+                                auto* go752 =
+                                    patKey752 ? nullptr
+                                              : emitExpr(g0752, parent,
+                                                         syntaxRefPrefix, gnm752);
+                                if (go752) {
+                                    lawTrace(752, "§ genCaPkgParamReadFolds752",
+                                             raw);
+                                    // § foldWholeRhsAtContAssign752v (v11u752,
+                                    // R11V752_FOLDPARENT_OFF; ExprEmit.cpp): the
+                                    // definition view's fold of the WHOLE
+                                    // right side hangs at the cont_assign
+                                    // (golden Z z02 `assign m = pk::MASK;` in
+                                    // a generate block, k03 28:20), a
+                                    // pattern's `default:` value is
+                                    // parentless (z08, z12, k03 24:31).
+                                    if (go752->UhdmType() == UHDM::uhdmconstant &&
+                                        fixOn(752, "R11V752_FOLDPARENT_OFF")) {
+                                        if (parent->UhdmType() == UHDM::uhdmcont_assign &&
+                                            !go752->VpiParent())
+                                            go752->VpiParent(parent);
+                                        else if (parent->UhdmType() == UHDM::uhdmoperation &&
+                                                 ((const UHDM::operation*)parent)->VpiOpType() ==
+                                                     75 &&
+                                                 go752->VpiParent() == parent)
+                                            go752->VpiParent(nullptr);
+                                        // § genFoldConcatOperandBare752v (v11u752,
+                                        // R11V752_GENCATBARE_OFF; grid Z z26, z29,
+                                        // z30) — a folded operand of a
+                                        // concatenation is parentless in the
+                                        // definition view, as a written literal
+                                        // operand is there (golden z26
+                                        // `{pk::RSP, pk::RSP}` in a generate
+                                        // block: both constants without parent,
+                                        // ours at the operation).
+                                        else if (parent->UhdmType() == UHDM::uhdmoperation &&
+                                                 ((const UHDM::operation*)parent)->VpiOpType() ==
+                                                     vpiConcatOp &&
+                                                 go752->VpiParent() == parent &&
+                                                 fixOn(752, "R11V752_GENCATBARE_OFF")) {
+                                            lawTrace(752, "§ genFoldConcatOperandBare752v", raw);
+                                            go752->VpiParent(nullptr);
+                                        }
+                                    }
+                                    return go752;
+                                }
+                            }
+                        }
+                    }
+                }
                 if (inDefGenCaExpr && parent &&
                     (parent->UhdmType() == UHDM::uhdmfunc_call ||
                      parent->UhdmType() == UHDM::uhdmtask_call)) {
@@ -39600,6 +39808,102 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 }
                 auto lb = pname.find('[');
                 auto rb = pname.find(']');
+                // § hpReadElemRangeVarSel752 — SITE 2 of 2, the definition
+                // view of a generate block (its right side read through
+                // compileComplexFuncCall, route CFC): the read path's LAST
+                // member with element selects and a trailing range select
+                // (`u.arr[i][7:0]`, `u.arr[3][31:0]`) is the same one
+                // var_select as the expression writer's (H h10, h19: ours
+                // kept the first select as a bit_select and dropped the
+                // rest).  Indices are literals or bare names and the range
+                // bounds literals (an operator index abstains: residue H
+                // h23).
+                if (i > 0 && i + 1 == parts.size() && route161 == 2 && !macro183 &&
+                    !nameParts9.empty() && !syntaxRefPrefix.empty() &&
+                    nameParts9[i]->kind == syntax::SyntaxKind::IdentifierSelectName &&
+                    lawOn(752, "R11U752_HPRDELEMRANGEVS_OFF")) {
+                    auto& sl752 =
+                        nameParts9[i]->as<syntax::IdentifierSelectNameSyntax>().selectors;
+                    auto lit752 = [](const syntax::ExpressionSyntax* e) {
+                        return e && e->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+                    };
+                    bool ok752 = sl752.size() >= 2;
+                    for (size_t k = 0; ok752 && k < sl752.size(); k++) {
+                        auto* sel = sl752[k]->selector;
+                        if (!sel)
+                            ok752 = false;
+                        else if (k + 1 < sl752.size()) {
+                            auto* bs = sel->as_if<syntax::BitSelectSyntax>();
+                            ok752 = bs && (lit752(bs->expr) ||
+                                           bs->expr->kind == syntax::SyntaxKind::IdentifierName);
+                        }
+                        else {
+                            auto* rs = sel->as_if<syntax::RangeSelectSyntax>();
+                            ok752 = rs && lit752(rs->left) && lit752(rs->right);
+                        }
+                    }
+                    if (ok752 && lb != std::string::npos) {
+                        lawTrace(752, "§ hpReadElemRangeVarSel752", "defgen " + dispRaw);
+                        const std::string base752 = pname.substr(0, lb);
+                        const std::string vsFull752 =
+                            syntaxRefPrefix + "." + dispRaw + "." + base752;
+                        auto* vs752 = s.MakeVar_select();
+                        vs752->VpiName(base752);
+                        vs752->VpiFullName(vsFull752);
+                        vs752->VpiParent(hp);
+                        setLoc(vs752, SourceRange(at183(off), syn.sourceRange().end()));
+                        auto* idx752 = s.MakeExprVec();
+                        for (size_t k = 0; k + 1 < sl752.size(); k++) {
+                            const syntax::ExpressionSyntax* ex =
+                                sl752[k]->selector->as<syntax::BitSelectSyntax>().expr;
+                            if (auto* ix = emitSyntaxExpr(*ex, vs752)) {
+                                ((UHDM::any*)ix)->VpiParent(vs752);
+                                if (((UHDM::any*)ix)->UhdmType() == UHDM::uhdmref_obj) {
+                                    auto* r = (UHDM::ref_obj*)ix;
+                                    r->VpiFullName(vsFull752 + "." + std::string(r->VpiName()));
+                                }
+                                idx752->push_back((UHDM::expr*)ix);
+                            }
+                        }
+                        const std::string dbl752 = vsFull752 + "." + base752;
+                        auto& rs752 = sl752.back()->selector->as<syntax::RangeSelectSyntax>();
+                        UHDM::expr* l752 = (UHDM::expr*)emitSyntaxExpr(*rs752.left, vs752);
+                        UHDM::expr* r752 = (UHDM::expr*)emitSyntaxExpr(*rs752.right, vs752);
+                        if (l752)
+                            l752->VpiParent(nullptr);  // golden: the bounds are unparented
+                        if (r752)
+                            r752->VpiParent(nullptr);
+                        if (rs752.kind == syntax::SyntaxKind::SimpleRangeSelect) {
+                            auto* ps = s.MakePart_select();
+                            ps->VpiName(base752);
+                            ps->VpiDefName(base752);
+                            ps->VpiFullName(dbl752);
+                            ps->VpiParent(vs752);
+                            setLoc(ps, rs752.sourceRange());
+                            ps->VpiConstantSelect(true);  // § everyPartSelIsConstSel78
+                            ps->Left_range(l752);
+                            ps->Right_range(r752);
+                            idx752->push_back(ps);
+                        }
+                        else {
+                            auto* ips = s.MakeIndexed_part_select();
+                            ips->VpiName(base752);
+                            ips->VpiDefName(base752);
+                            ips->VpiFullName(dbl752);
+                            ips->VpiParent(vs752);
+                            setLoc(ips, rs752.sourceRange());
+                            ips->VpiIndexedPartSelectType(
+                                rs752.kind == syntax::SyntaxKind::AscendingRangeSelect ? 1 : 2);
+                            ips->VpiConstantSelect(true);  // § everyPartSelIsConstSel78
+                            ips->Base_expr(l752);
+                            ips->Width_expr(r752);
+                            idx752->push_back(ips);
+                        }
+                        vs752->Exprs(idx752);
+                        elems->push_back(vs752);
+                        continue;
+                    }
+                }
                 if (lb != std::string::npos && rb != std::string::npos &&
                     rb > lb + 1 &&
                     pname.find_first_not_of("0123456789", lb + 1) == rb) {
