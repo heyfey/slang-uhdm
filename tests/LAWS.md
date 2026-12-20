@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5045. Cases in the gate: 59180, tied to one law 57919, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4332;
+Laws with a commit on this branch: 4338;
 laws with cases in the gate: 3806.
 
 ## 1. Laws
@@ -13054,7 +13054,7 @@ laws with cases in the gate: 3806.
 - cases in the evidence (tools/probe/): r10uvm78repro/v11_bounds.sv? r10uvm78repro/v2_pkg.sv? r10uvm78repro/v3_clsinmod.sv? r10uvm78repro/v8_qual.sv? r10uvm78repro/v9_local.sv?
 
 ### `expImportTfSourceOrder757`
-- commits: none on this branch
+- commits: d50f3d423
 - pass: r11u757repro (verified by v11u757repro)
 - switches: R11U757_BAREREADFOLD_OFF R11U757_EXPIMPTFORDER_OFF R11U757_IMPDEFZERORAW_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -19886,7 +19886,7 @@ laws with cases in the gate: 3806.
 - also mentioned by: r11u263repro
 
 ### `impBareReadFoldMemberTs757v`
-- commits: none on this branch
+- commits: d50f3d423
 - pass: - (verified by v11u757repro)
 - switches: R11U757_BAREREADFOLD_OFF R11V757_FOLDMEMBERTS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -19894,7 +19894,7 @@ laws with cases in the gate: 3806.
 - cases in the evidence (tools/probe/): v11u757repro/cases/A/a01_wild_between/dut.sv? v11u757repro/cases/A/a01_wild_between_once/dut.sv? v11u757repro/cases/A/a05_gen_import_once/dut.sv? v11u757repro/cases/A/a06_func_import/dut.sv? v11u757repro/cases/A/a06_func_import_once/dut.sv? v11u757repro/cases/A/a07_iface/dut.sv? v11u757repro/cases/A/a08_program/dut.sv? v11u757repro/cases/A/a09_pkg_reexport/dut.sv? v11u757repro/cases/A/a10_class_method_once/dut.sv? v11u757repro/cases/A/a16_explicit_wild_after/dut.sv? v11u757repro/cases/A/a16_explicit_wild_after_once/dut.sv? v11u757repro/cases/A/a19_two_inst_once/dut.sv? v11u757repro/cases/A/a20_genfor_inst/dut.sv? v11u757repro/cases/B/b03_iface_nested/dut.sv? v11u757repro/cases/C/c04_z/dut.sv? v11u757repro/cases/C/c13_nested_struct/dut.sv? v11u757repro/cases/C/c14_member_typedef/dut.sv? v11u757repro/cases/C/c21_call_arg/dut.sv? v11u757repro/cases/C/c25_port_actual/dut.sv? v11u757repro/cases/C/c45_cu_import/dut.sv? v11u757repro/cases/C/c56_elab_and_never_both/dut.sv? v11u757repro/cases/C/c57_interface_never/dut.sv? v11u757repro/cases/C/c58_proc_always/dut.sv? v11u757repro/cases/C/c59_once_elab/dut.sv? v11u757repro/cases/D/d_arr_struct_once/dut.sv? v11u757repro/cases/D/d_struct_z_never/dut.sv? v11u757repro/cases/D/d_struct_z_once/dut.sv? v11u757repro/landing/z01/dut.sv? v11u757repro/landing/z02/dut.sv?
 
 ### `impBareReadNoInstFolds757`
-- commits: none on this branch
+- commits: d50f3d423
 - pass: r11u757repro (verified by v11u757repro)
 - switches: R11U757_BAREREADFOLD_OFF R11U757_IMPDEFZERORAW_OFF R11V757_FOLDMEMBERTS_OFF
 - source: src/ExprEmit.cpp(3) src/ModuleEmit.cpp(1)
@@ -19902,7 +19902,7 @@ laws with cases in the gate: 3806.
 - cases in the evidence (tools/probe/): r11u757repro/cases/N/n01_pkg_import_pattern/dut.sv? r11u757repro/cases/U/u_init_x_int/dut.sv? r11u757repro/cases/U/u_init_x_none/dut.sv? r11u757repro/cases/U/u_type_int_int/dut.sv? r11u757repro/cases/U/u_type_int_none/dut.sv? r11u757repro/cases/W/w2_ix_never/dut.sv r11u757repro/cases/W/w2_proc_never/dut.sv r11u757repro/cases/W/w2_tvec_ix_never/dut.sv? r11u757repro/cases/W/w2_twoinst/dut.sv? r11u757repro/cases/W/w2_w70_never/dut.sv r11u757repro/cases/W/w_ih_once/dut.sv? r11u757repro/cases/W/w_int_once_imp/dut.sv? r11u757repro/cases/W/w_int_once_q/dut.sv? r11u757repro/cases/W/w_io_once/dut.sv? r11u757repro/cases/W/w_none_once_imp/dut.sv? r11u757repro/cases/W/w_none_once_q/dut.sv? r11u757repro/cases/W/w_pcat_once/dut.sv? r11u757repro/cases/W/w_pop_once/dut.sv? r11u757repro/cases/W/w_tint_once/dut.sv? r11u757repro/cases/W/w_traw_once/dut.sv? v11u757repro/cases/A/a01_wild_between/dut.sv? v11u757repro/cases/A/a01_wild_between_once/dut.sv? v11u757repro/cases/A/a05_gen_import_once/dut.sv? v11u757repro/cases/A/a06_func_import/dut.sv? v11u757repro/cases/A/a06_func_import_once/dut.sv? v11u757repro/cases/A/a07_iface/dut.sv? v11u757repro/cases/A/a08_program/dut.sv? v11u757repro/cases/A/a09_pkg_reexport/dut.sv? v11u757repro/cases/A/a10_class_method_once/dut.sv? v11u757repro/cases/A/a16_explicit_wild_after/dut.sv? v11u757repro/cases/A/a16_explicit_wild_after_once/dut.sv? v11u757repro/cases/A/a19_two_inst_once/dut.sv? v11u757repro/cases/A/a20_genfor_inst/dut.sv? v11u757repro/cases/B/b03_iface_nested/dut.sv? v11u757repro/cases/C/c04_z/dut.sv? v11u757repro/cases/C/c13_nested_struct/dut.sv? v11u757repro/cases/C/c14_member_typedef/dut.sv? v11u757repro/cases/C/c21_call_arg/dut.sv? v11u757repro/cases/C/c25_port_actual/dut.sv? v11u757repro/cases/C/c45_cu_import/dut.sv? v11u757repro/cases/C/c56_elab_and_never_both/dut.sv? v11u757repro/cases/C/c57_interface_never/dut.sv? v11u757repro/cases/C/c58_proc_always/dut.sv? v11u757repro/cases/C/c59_once_elab/dut.sv? v11u757repro/cases/D/d_arr_struct_once/dut.sv? v11u757repro/cases/D/d_struct_z_never/dut.sv? v11u757repro/cases/D/d_struct_z_once/dut.sv? v11u757repro/landing/z01/dut.sv? v11u757repro/landing/z02/dut.sv?
 
 ### `impBareReadZeroRaw757`
-- commits: none on this branch
+- commits: d50f3d423
 - pass: r11u757repro (verified by v11u757repro)
 - switches: R11U757_BAREREADFOLD_OFF R11U757_BAREREADZERO_OFF R11U757_IMPDEFZERORAW_OFF R11U757_NESTDEFONLY_OFF
 - source: src/ExprEmit.cpp(2)
@@ -20076,7 +20076,7 @@ laws with cases in the gate: 3806.
 - cases in the evidence (tools/probe/): r11u649repro/residue/IC/e05_signcast_np/dut.sv? r11u649repro/residue/IC/e05_signcast_pl/dut.sv? r11u649repro/residue/IC/e08_unparr_np/dut.sv? r11u649repro/residue/IC/e14_untyped_castcat_np/dut.sv? r11u649repro/residue/IF/h01_ranged_cast_np/dut.sv? r11u649repro/residue/IF/h03_ranged_not_np/dut.sv? r11u649repro/residue/IF/h04_ranged_lit_np/dut.sv? r11u649repro/residue/OV/d04_ov_concat2d_noport/dut.sv? r11u649repro/residue/TD/c04_pkgtd_portparam_lit_default/dut.sv? r11u649repro/residue/TD/c06_pkgtd_var/dut.sv? r11u649repro/residue/TD/c07_pkgtd_bodylocalparam_lit/dut.sv? r11u649repro/residue/WC/w01_wild_inside/dut.sv? r11u649repro/residue/WC/w04_wildlit_inside/dut.sv? v11u649repro/landing/X_f1_operator_initializer/dut.sv? v11u649repro/landing/X_f2_literal_initializer/dut.sv? v11u649repro/landing/h01_package_localparam/dut.sv? v11u649repro/landing/h02_depends_on_same_package_parameter/dut.sv? v11u649repro/landing/h03_depends_on_other_package_parameter/dut.sv? v11u649repro/landing/h04_named_import_read_in_assign/dut.sv? v11u649repro/landing/h05_header_import_read_in_always_comb/dut.sv? v11u649repro/landing/h06_read_in_function_body/dut.sv? v11u649repro/landing/h07_read_in_port_range/dut.sv? v11u649repro/landing/h08_read_in_generate_if/dut.sv? v11u649repro/landing/h09_read_in_generate_for_bound/dut.sv? v11u649repro/landing/h10_read_in_module_localparam/dut.sv? v11u649repro/landing/h11_two_operator_parameters_both_read/dut.sv? v11u649repro/landing/h12_shift_initializer/dut.sv? v11u649repro/landing/h13_signed_vector_negative/dut.sv? v11u649repro/landing/h14_typed_by_package_typedef/dut.sv? v11u649repro/landing/h15_enum_typed_parameter/dut.sv? v11u649repro/landing/h16_clog2_in_variable_range/dut.sv? v11u649repro/landing/h17_bits_in_module_localparam/dut.sv? v11u649repro/landing/h18_bits_of_package_typedef/dut.sv? v11u649repro/landing/h19_no_ports_read_in_initial/dut.sv? v11u649repro/landing/h20_child_imports_instantiated_twice/dut.sv? v11u649repro/landing/h21_interface_importer_reads/dut.sv? v11u649repro/landing/h22_qualified_read_no_import/dut.sv? v11u649repro/landing/h23_ternary_initializer_read_in_concat/dut.sv? v11u649repro/landing/h24_replication_initializer/dut.sv? v11u649repro/landing/h25_fill_initializer_read/dut.sv? v11u649repro/landing/h26_minus_of_package_parameter/dut.sv? v11u649repro/residue/G/g03_plus/dut.sv? v11u649repro/residue/G/g05_bits_pk2_op/dut.sv? v11u649repro/residue/G/g07_bits_plus/dut.sv? v11u649repro/residue/G/g09_pk2_not_pl/dut.sv? v11u649repro/residue/L/l06_ranged_castcat_np/dut.sv? v11u649repro/residue/L/l07_castneg_np/dut.sv? v11u649repro/residue/N/n1_d_castref/dut.sv? v11u649repro/residue/N/n1_d_neg/dut.sv? v11u649repro/residue/N/n1_d_negneg/dut.sv? v11u649repro/residue/N/n1_d_paren_neg/dut.sv? v11u649repro/residue/N/n1_d_pattern/dut.sv? v11u649repro/residue/N/n1_d_plusu/dut.sv? v11u649repro/residue/N/n1_d_redand/dut.sv? v11u649repro/residue/N/n2_t_ranged/dut.sv? v11u649repro/residue/N/n2_t_real/dut.sv? v11u649repro/residue/N/n2_t_string/dut.sv? v11u649repro/residue/N/n2_t_untyped/dut.sv? v11u649repro/residue/N/n2_t_untyped_neg/dut.sv? v11u649repro/residue/P/p_sarr_pos_np/dut.sv? v11u649repro/residue/P/p_vec_dflt_np/dut.sv? v11u649repro/residue/Q/q01_high/dut.sv? v11u649repro/residue/Q/q1_f_high/dut.sv? v11u649repro/residue/Q/q1_f_size/dut.sv? v11u649repro/residue/Q/q3_d_plusu/dut.sv? v11u649repro/residue/Q/q4_t_pk2/dut.sv? v11u649repro/residue/Q/q4_t_ranged/dut.sv? v11u649repro/residue/Q/q5_p_genblk/dut.sv? v11u649repro/residue/Q/q6_lit_genblk/dut.sv?
 
 ### `impDefCopyUnbasedZeroRaw757`
-- commits: none on this branch
+- commits: d50f3d423
 - pass: r11u757repro (verified by v11u757repro)
 - switches: R11U757_IMPDEFZERORAW_OFF
 - source: src/ParamEmit.cpp(4)
@@ -25528,7 +25528,7 @@ laws with cases in the gate: 3806.
 - also mentioned by: r11u199verify r11u608repro v11u608repro
 
 ### `nestedDefOnlyNeverElab757`
-- commits: none on this branch
+- commits: d50f3d423
 - pass: r11u757repro (verified by v11u757repro)
 - switches: R11U757_BAREREADFOLD_OFF R11U757_BAREREADZERO_OFF R11U757_IMPDEFZERORAW_OFF R11U757_NESTDEFONLY_OFF
 - source: src/UhdmExporter.cpp(2)
