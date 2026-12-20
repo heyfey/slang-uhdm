@@ -24947,6 +24947,85 @@ UHDM::design* UhdmExporter::exportDesign() {
             ts && f616 != clsTdFresh616().end())
             ts = clsTdFreshCopy616(ts, *pc.sym, f616->second.first,
                                    (UHDM::variables*)pc.var);
+        // § clsPropOwnTdAliasCopy760 (r11u760, R11U760_CLSPROPTDCOPY_OFF;
+        // cases tests/probe/r11u760repro/cases/S) — a class PROPERTY whose
+        // type is written as the bare NAME of a typedef its own class body
+        // declares, the typedef's type a keyword integer type or a packed
+        // bit/logic vector, binds a COPY of the typedef's listing object:
+        // compileDatastructureTypespec walks the class's TypeDef (a class
+        // typedef holds no typespec of its own) down to its SimpleType and
+        // clone_trees that type, hanging a vpiTypedefAlias onto the listing
+        // (CompileType.cpp:907-955); the copy keeps the listing's name and
+        // span, is parented at the property, and its alias reference is
+        // named `<property full name>::<typedef>`.  Golden pairs: S/s05
+        // (`typedef int unsigned size_t; size_t m;`: the copy) against
+        // S/s17 (the same typedef in the PACKAGE: the listing itself) and
+        // S/s15 (a packed struct typedef: the Struct arm returns the
+        // listing).  Abstains: an enum, a string, a real, a typedef of a
+        // typedef, an inherited typedef, a scoped name.
+        if (ts && lawOn(760, "R11U760_CLSPROPTDCOPY_OFF"))
+            if (auto* dt760 = pc.sym->getDeclaredType();
+                dt760 && dt760->getTypeSyntax() &&
+                dt760->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                dt760->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::IdentifierName) {
+                auto& at760 = dt760->getType();
+                const Scope* ps760 = pc.sym->getParentScope();
+                bool ok760 = at760.kind == SymbolKind::TypeAlias && ps760 &&
+                             ps760->asSymbol().kind == SymbolKind::ClassType &&
+                             at760.getParentScope() == ps760;
+                if (ok760) {
+                    auto& ta760 = at760.as<TypeAliasType>();
+                    auto& tt760 = ta760.targetType.getType();
+                    auto* tsyn760 = ta760.targetType.getTypeSyntax();
+                    // § tdKindsTimeMultiDim760v (v11u760,
+                    // R11V760_TDKINDS_OFF; cases
+                    // tools/probe/v11u760repro/cases/T) — golden copies a
+                    // `time` typedef (T/t01) and a multi-dimensional packed
+                    // bit/logic/reg typedef (T/t03) for the property alike.
+                    const bool kinds760v = fixOn(760, "R11V760_TDKINDS_OFF");
+                    const Type* el760 = tt760.kind == SymbolKind::PackedArrayType
+                                            ? tt760.getCanonicalType().getArrayElementType()
+                                            : nullptr;
+                    while (kinds760v && el760 &&
+                           el760->getCanonicalType().kind == SymbolKind::PackedArrayType)
+                        el760 = el760->getCanonicalType().getArrayElementType();
+                    ok760 = (tt760.kind == SymbolKind::PredefinedIntegerType ||
+                             tt760.kind == SymbolKind::ScalarType ||
+                             (tt760.kind == SymbolKind::PackedArrayType && el760 &&
+                              el760->kind == SymbolKind::ScalarType)) &&
+                            tsyn760 &&
+                            ((kinds760v && tsyn760->kind == syntax::SyntaxKind::TimeType) ||
+                             tsyn760->kind == syntax::SyntaxKind::IntType ||
+                             tsyn760->kind == syntax::SyntaxKind::IntegerType ||
+                             tsyn760->kind == syntax::SyntaxKind::ByteType ||
+                             tsyn760->kind == syntax::SyntaxKind::ShortIntType ||
+                             tsyn760->kind == syntax::SyntaxKind::LongIntType ||
+                             tsyn760->kind == syntax::SyntaxKind::LogicType ||
+                             tsyn760->kind == syntax::SyntaxKind::BitType ||
+                             tsyn760->kind == syntax::SyntaxKind::RegType);
+                }
+                auto it760 = ok760 ? typedefTs.find(&at760) : typedefTs.end();
+                if (ok760 && it760 != typedefTs.end() && it760->second == ts &&
+                    ts->VpiParent() &&
+                    ts->VpiParent()->UhdmType() == UHDM::uhdmclass_defn &&
+                    !ts->Typedef_alias()) {
+                    UHDM::ElaboratorContext ctx760(&s, false, /*muteErrors=*/true);
+                    if (auto* cp760 = (UHDM::typespec*)UHDM::clone_tree(ts, &ctx760);
+                        cp760 && cp760 != ts) {
+                        auto* al760 = s.MakeRef_typespec();
+                        al760->VpiParent(cp760);
+                        al760->VpiFullName(std::string(pc.var->VpiFullName()) + "::" +
+                                           std::string(at760.name));
+                        al760->Actual_typespec(ts);
+                        cp760->Typedef_alias(al760);
+                        cp760->VpiParent(pc.var);
+                        ts = cp760;
+                        lawTrace(760, "§ clsPropOwnTdAliasCopy760",
+                                 std::string(pc.var->VpiFullName()));
+                    }
+                }
+            }
         pc.rt->Actual_typespec(ts);
         // NOTE § classPropNoStampShared50 — this stamp is unconditional today,
         // which is § sharedAliasNoStamp41's forbidden move the moment

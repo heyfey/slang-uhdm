@@ -31,6 +31,13 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § classSpecExprArgUnlocated202 (UhdmExporter.cpp), read by
+// § clsImpCopySpecPair760.
+void respanSpecArgs202(
+    UHDM::class_typespec* cts, const slang::ast::ClassType& cls,
+    const slang::syntax::ClassNameSyntax& cn,
+    const std::function<void(UHDM::BaseClass*, slang::SourceRange)>& loc,
+    const char* site);
 // § portParamKeptPatCopy732 — a deep copy of a kept assignment-pattern
 // operation (operations, tagged patterns and constants; nullptr on any other
 // node, the law then abstains): every field the comparators read, the
@@ -20441,6 +20448,269 @@ void UhdmExporter::classInheritsContainerImports23() {
         auto pos = n.rfind("::");
         return std::string(pos == std::string_view::npos ? n : n.substr(pos + 2));
     };
+    // § clsImpCopySpecPair760 (r11u760, R11U760_CLSIMPSPEC_OFF; cases
+    // tools/probe/r11u760repro/cases/C, the bare boundaries in
+    // tests/probe/r11u760repro/cases/C) — the copy a class of the
+    // COMPILATION UNIT or of a MODULE takes of an imported package variable
+    // (a package member or an out-of-body constructor local the package
+    // lists) whose type is written as an unscoped specialization
+    // `G #(...)` of a package generic G: Surelog binds the class's copy
+    // in TestbenchElaboration::bindProperties_ (:878) through
+    // compileTypespec in the CLASS's scope, whose `<class>::G` and
+    // `<class's parent scope>::G` probes (CompileType.cpp:2251-2266) miss
+    // for a $unit or module class, so compileDatastructureTypespec's
+    // ClassDefinition arm (:963) builds it: a class_typespec at the class
+    // NAME token (`populateCoreMembers(type, type, ref)`) with one
+    // type_parameter and param_assign per type argument, unparented
+    // (makeVar_'s ClassDefinition arm, ElaborationStep.cpp:2113, binds it
+    // without a parent).  Ours cloned the package listing's bare
+    // typespec.  Golden pairs: C/c03 (a $unit class: the pair) against
+    // C/c19 (the same class in the package: bare); C/c22 (`#(int)`)
+    // against C/c05 (`#(byte_t)`, a package item with no keyword type
+    // argument, which Surelog parses as a net declaration with a delay:
+    // bare everywhere; C/c08 `#(8)` alike); C/c03 against C/c20 (the
+    // generic written without `#(...)`); C/c01 against C/c06 (`#()`: no
+    // argument, no pair); C/c10 and C/c17 (a typedef or class NAME as the
+    // argument: an unlocated pair over a copy of the typedef) against
+    // C/c03 (a keyword: the pair at the formal).  A class of ANOTHER
+    // package misses the probes too (`q::G`) and takes the same object
+    // (C/c23, C/c24).  The PARENT: makeVar_ leaves it unparented when the
+    // variable's Signal was bound to its class before (a MODULE's copy of
+    // the variable, NetlistElaboration, binds it), and parents it at the
+    // variable otherwise: golden C/c24 (a module copies the variable
+    // through the $unit import: unparented) against C/c23 (no module
+    // copy: parented), C/c14 (no module at all: parented).
+    std::set<std::tuple<std::string, uint32_t, uint32_t>> modCopy760;
+    bool modCopyRead760 = false;
+    auto clsImpCopySpecPair760 = [&](UHDM::variables* cp, UHDM::variables* src,
+                                     const PackageSymbol& pkg, const Scope* cont) {
+        if (!cp || !src || cp == src || cp->UhdmType() != UHDM::uhdmclass_var || !cont)
+            return;
+        const auto ck = cont->asSymbol().kind;
+        if (ck != SymbolKind::CompilationUnit && ck != SymbolKind::InstanceBody &&
+            ck != SymbolKind::Package)
+            return;
+        auto* rt = cp->Typespec();
+        if (!rt || !rt->Actual_typespec() ||
+            rt->Actual_typespec()->UhdmType() != UHDM::uhdmclass_typespec ||
+            ((UHDM::class_typespec*)rt->Actual_typespec())->Parameters())
+            return;
+        if (!lawOn(760, "R11U760_CLSIMPSPEC_OFF"))
+            return;
+        std::vector<const Symbol*> cand;
+        for (auto& m : pkg.members())
+            if (m.kind == SymbolKind::Variable)
+                cand.push_back(&m);
+        collectOobCtorLocalsIn(pkg, cand);
+        const Symbol* hit = nullptr;
+        for (auto* c : cand) {
+            if (!c || c->kind != SymbolKind::Variable || c->name != src->VpiName())
+                continue;
+            std::string f;
+            uint32_t k[4];
+            locKey497(nameSpan(c->location, c->name), f, k);
+            if (k[0] != src->VpiLineNo() || k[1] != src->VpiColumnNo() || f != src->VpiFile())
+                continue;
+            if (hit)
+                return;  // two declarations at one place: abstain
+            hit = c;
+        }
+        if (!hit)
+            return;
+        auto* dt = hit->getDeclaredType();
+        if (!dt || !dt->getTypeSyntax())
+            return;
+        auto& ct = dt->getType().getCanonicalType();
+        if (ct.kind != SymbolKind::ClassType || !ct.as<ClassType>().genericClass)
+            return;
+        auto* gsc = ct.as<ClassType>().genericClass->getParentScope();
+        if (!gsc || gsc->asSymbol().kind != SymbolKind::Package)
+            return;
+        // a class of the generic's own package hits `<pkg>::G`: bare (C/c19)
+        if (ck == SymbolKind::Package && &cont->asSymbol() == &gsc->asSymbol())
+            return;
+        auto* nt = dt->getTypeSyntax()->as_if<syntax::NamedTypeSyntax>();
+        if (!nt || !nt->name || nt->name->kind != syntax::SyntaxKind::ClassName)
+            return;
+        auto& cn = nt->name->as<syntax::ClassNameSyntax>();
+        if (!cn.parameters)
+            return;
+        // ordered arguments only; a package item whose list could be a
+        // delay (one to three arguments, none a keyword type) is Surelog's
+        // net declaration: bare (C/c22 against C/c01).
+        std::vector<const syntax::ExpressionSyntax*> ord;
+        bool kw = false;
+        for (auto* pa : cn.parameters->parameters) {
+            if (!pa || pa->kind != syntax::SyntaxKind::OrderedParamAssignment)
+                return;
+            auto& e = *pa->as<syntax::OrderedParamAssignmentSyntax>().expr;
+            if (syntax::DataTypeSyntax::isKind(e.kind) && e.kind != syntax::SyntaxKind::NamedType)
+                kw = true;
+            ord.push_back(&e);
+        }
+        const bool pkgItem = hit->getParentScope() &&
+                             hit->getParentScope()->asSymbol().kind == SymbolKind::Package;
+        // § delayOneArg760v (v11u760, R11V760_DELAYONEARG_OFF; cases
+        // tools/probe/v11u760repro/cases/V) — Surelog's net-with-a-delay
+        // reading of a package item takes exactly ONE argument: golden V/v02
+        // (`#(byte_t)`: bare) against V/v03 (`#(byte_t, 8)`: the unlocated
+        // pair on every class copy), V/v07 against V/v06 (three arguments),
+        // V/v09 against V/v08 (two type arguments); two value arguments
+        // (V/v14) write no pair and an unparented copy, as the law does.
+        if (pkgItem && !ord.empty() && !kw &&
+            (fixOn(760, "R11V760_DELAYONEARG_OFF") ? ord.size() == 1 : ord.size() <= 3))
+            return;
+        // Surelog's loop pairs the WRITTEN ordered arguments with the
+        // formals in order (CompileType.cpp:985-1057): a type argument
+        // written as a typedef's NAME takes the compileExpression arm, an
+        // unlocated type_parameter and param_assign over a copy of the
+        // typedef (the SimpleType clone, :943-955, named by the typedef,
+        // its vpiTypedefAlias onto the listing); a value argument pushes
+        // nothing (C/c09).  Abstain on a scoped value argument
+        // (§ specValueArgRefObj470's ground) and on a typedef whose type is
+        // not a plain vector or keyword.
+        auto& cls = ct.as<ClassType>();
+        struct Td760 {
+            std::string formal;
+            UHDM::typespec* listing;
+            UHDM::any* parent;
+            std::string name;
+        };
+        std::vector<Td760> tds;
+        std::set<std::string> written;
+        {
+            size_t idx = 0;
+            for (auto& m : cls.members()) {
+                if (m.kind != SymbolKind::TypeParameter && m.kind != SymbolKind::Parameter)
+                    continue;
+                if (idx >= ord.size())
+                    break;
+                auto* a = ord[idx++];
+                if (m.kind == SymbolKind::Parameter) {
+                    if (a->kind == syntax::SyntaxKind::ScopedName)
+                        return;
+                    continue;
+                }
+                // § typeArgFormAbstain760v (v11u760, R11V760_TYPEARGFORM_OFF;
+                // cases tools/probe/v11u760repro/cases/V) — a type argument
+                // written neither as a keyword type nor as a bare name (a
+                // scoped `gp::byte_t`) gives golden an unlocated pair over an
+                // unsupported_typespec (V/v27, V/v26); the law abstains there
+                // instead of writing the located pair over the listing.
+                if (a->kind != syntax::SyntaxKind::IdentifierName &&
+                    !(syntax::DataTypeSyntax::isKind(a->kind) &&
+                      a->kind != syntax::SyntaxKind::NamedType) &&
+                    fixOn(760, "R11V760_TYPEARGFORM_OFF"))
+                    return;
+                written.insert(std::string(m.name));
+                auto& tpsym = m.as<TypeParameterSymbol>();
+                auto& raw = tpsym.targetType.getType();
+                if (a->kind != syntax::SyntaxKind::IdentifierName ||
+                    raw.kind != SymbolKind::TypeAlias)
+                    continue;
+                auto& c = raw.getCanonicalType();
+                if (c.kind != SymbolKind::PackedArrayType && c.kind != SymbolKind::ScalarType &&
+                    c.kind != SymbolKind::PredefinedIntegerType)
+                    return;
+                auto* l = makeTypespec(m, tpsym.targetType.getTypeSyntax());
+                if (!l)
+                    return;
+                tds.push_back({std::string(m.name), l, l->VpiParent(), std::string(raw.name)});
+            }
+        }
+        auto* cts = s.MakeClass_typespec();
+        const std::string gn(cn.identifier.valueText());
+        cts->VpiName(gn);
+        setLoc(cts, cn.identifier.range());
+        if (auto* bcd = classDefnFor(ct))
+            cts->Class_defn(bcd);
+        else
+            pendingClassTsLink.push_back({cts, &ct});
+        if (!written.empty())
+            emitClassTsParams(cts, cls, gn);
+        // only the formals an argument was written for (C/c06 `#()`)
+        if (cts->Parameters()) {
+            auto* np = s.MakeAnyVec();
+            auto* npa = s.MakeParam_assignVec();
+            for (auto* p : *cts->Parameters())
+                if (written.count(std::string(p->VpiName())))
+                    np->push_back(p);
+            if (cts->Param_assigns())
+                for (auto* q : *cts->Param_assigns())
+                    if (q->Rhs() && written.count(std::string(q->Rhs()->VpiName())))
+                        npa->push_back(q);
+            cts->Parameters(np->empty() ? nullptr : np);
+            cts->Param_assigns(npa->empty() ? nullptr : npa);
+        }
+        auto unloc = [](UHDM::BaseClass* o) {
+            o->VpiFile("");
+            o->VpiLineNo(0);
+            o->VpiColumnNo(0);
+            o->VpiEndLineNo(0);
+            o->VpiEndColumnNo(0);
+        };
+        if (cts->Parameters())
+            for (auto& td : tds)
+                for (auto* p : *cts->Parameters()) {
+                    if (p->VpiName() != td.formal || p->UhdmType() != UHDM::uhdmtype_parameter)
+                        continue;
+                    auto* tp = (UHDM::type_parameter*)p;
+                    auto* trt = tp->Typespec();
+                    if (!trt)
+                        continue;
+                    if (trt->Actual_typespec() == td.listing)
+                        td.listing->VpiParent(td.parent);
+                    UHDM::ElaboratorContext ctx760(&s, false, /*muteErrors=*/true);
+                    auto* cpy = (UHDM::typespec*)UHDM::clone_tree(td.listing, &ctx760);
+                    if (!cpy || cpy == td.listing)
+                        continue;
+                    cpy->VpiParent(tp);
+                    cpy->VpiName(td.name);
+                    auto* al = cpy->Typedef_alias();
+                    if (!al) {
+                        al = s.MakeRef_typespec();
+                        al->VpiParent(cpy);
+                        cpy->Typedef_alias(al);
+                    }
+                    al->Actual_typespec(td.listing);
+                    trt->Actual_typespec(cpy);
+                    unloc(tp);
+                    if (cts->Param_assigns())
+                        for (auto* q : *cts->Param_assigns())
+                            if (q->Rhs() == tp)
+                                unloc(q);
+                }
+        respanSpecArgs202(
+            cts, cls, cn, [this](UHDM::BaseClass* o, SourceRange sr) { setLoc(o, sr); },
+            "imp760");
+        if (!modCopyRead760) {
+            modCopyRead760 = true;
+            const UHDM::any* d760 = src->VpiParent();
+            while (d760 && d760->UhdmType() != UHDM::uhdmdesign)
+                d760 = d760->VpiParent();
+            auto addNets = [&](const UHDM::instance* m) {
+                if (m && m->Nets())
+                    for (auto* n : *m->Nets())
+                        modCopy760.insert({std::string(n->VpiName()), n->VpiLineNo(),
+                                           n->VpiColumnNo()});
+            };
+            if (d760) {
+                auto* dd = (const UHDM::design*)d760;
+                if (dd->AllModules())
+                    for (auto* m : *dd->AllModules())
+                        addNets(m);
+                if (dd->AllInterfaces())
+                    for (auto* m : *dd->AllInterfaces())
+                        addNets(m);
+            }
+        }
+        if (!modCopy760.count({std::string(src->VpiName()), src->VpiLineNo(),
+                               src->VpiColumnNo()}))
+            cts->VpiParent(cp);
+        rt->Actual_typespec(cts);
+        lawTrace(760, "§ clsImpCopySpecPair760",
+                 std::string(cp->VpiFullName()) + " " + gn);
+    };
     std::set<const UHDM::class_defn*> done23;
     // § classImportsIdOrder261 (r11u261, the determinism audit pass 259
     // left: a loop over a map keyed by slang Symbol pointers that MINTS) —
@@ -20693,7 +20963,9 @@ void UhdmExporter::classInheritsContainerImports23() {
                             vars23->push_back(lv751);
                             continue;
                         }
-                        vars23->push_back(importVarCopy5(s, x23, cd, pv23->VpiName()));
+                        auto* cp760 = importVarCopy5(s, x23, cd, pv23->VpiName());
+                        clsImpCopySpecPair760(cp760, x23, *p23, cont);
+                        vars23->push_back(cp760);
                     }
             // The PARAMETER arm walks `def->getParameterMap()`, a
             // std::map<name, Parameter*> — so an imported parameter batch is

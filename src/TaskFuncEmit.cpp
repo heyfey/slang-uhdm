@@ -4924,6 +4924,88 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                             prv->VpiFile(fullFilePath(prsyn->sourceRange().start()));
                             lawTrace(231, "pureVirtRetAtTypeToken231", std::string(mp.name));
                         }
+                        // § pureRetOwnTdAliasCopy760 (r11u760,
+                        // R11U760_PURERETTDCOPY_OFF; cases
+                        // tests/probe/r11u760repro/cases/P) — the PURE
+                        // VIRTUAL prototype's return, written as the bare
+                        // name of a typedef its own class declares of a
+                        // keyword integer type or a packed bit/logic
+                        // vector (P/p03), binds what
+                        // § tdAtomRetAliasTwin412 binds for a defined
+                        // function: compileDatastructureTypespec's SimpleType
+                        // clone of the listing (CompileType.cpp:907-955),
+                        // named and spanned as the listing, UNPARENTED, its
+                        // vpiTypedefAlias named by the typedef and bound to
+                        // the listing.  Pairs: P/p01 (the int typedef: the
+                        // copy) against P/p02 (a packed struct typedef: the
+                        // listing).  Abstains: an inherited typedef, a
+                        // typedef of a typedef, a string or a real.
+                        if (pk747 == 0 && prsyn &&
+                            prsyn->kind == syntax::SyntaxKind::NamedType &&
+                            prsyn->as<syntax::NamedTypeSyntax>().name->kind ==
+                                syntax::SyntaxKind::IdentifierName &&
+                            mp.getReturnType().kind == SymbolKind::TypeAlias &&
+                            mp.getReturnType().getParentScope() == mp.getParentScope() &&
+                            (mp.getReturnType().as<TypeAliasType>().targetType.getType().kind ==
+                                 SymbolKind::PredefinedIntegerType ||
+                             mp.getReturnType().as<TypeAliasType>().targetType.getType().kind ==
+                                 SymbolKind::ScalarType ||
+                             (mp.getReturnType().as<TypeAliasType>().targetType.getType().kind ==
+                                  SymbolKind::PackedArrayType &&
+                              mp.getReturnType().getCanonicalType().getArrayElementType() &&
+                              (mp.getReturnType().getCanonicalType().getArrayElementType()->kind ==
+                                   SymbolKind::ScalarType ||
+                               // § tdKindsTimeMultiDim760v (v11u760,
+                               // R11V760_TDKINDS_OFF): a multi-dimensional
+                               // packed typedef alike (T/t04)
+                               ([&] {
+                                   const Type* e = mp.getReturnType()
+                                                       .getCanonicalType()
+                                                       .getArrayElementType();
+                                   while (e && e->getCanonicalType().kind ==
+                                                   SymbolKind::PackedArrayType)
+                                       e = e->getCanonicalType().getArrayElementType();
+                                   return e && e->getCanonicalType().kind == SymbolKind::ScalarType;
+                               }() &&
+                                fixOn(760, "R11V760_TDKINDS_OFF"))) &&
+                              mp.getReturnType().as<TypeAliasType>().targetType.getTypeSyntax() &&
+                              (mp.getReturnType().as<TypeAliasType>().targetType.getTypeSyntax()->kind ==
+                                   syntax::SyntaxKind::LogicType ||
+                               mp.getReturnType().as<TypeAliasType>().targetType.getTypeSyntax()->kind ==
+                                   syntax::SyntaxKind::BitType ||
+                               mp.getReturnType().as<TypeAliasType>().targetType.getTypeSyntax()->kind ==
+                                   syntax::SyntaxKind::RegType))) &&
+                            (pts->UhdmType() == UHDM::uhdmint_typespec ||
+                             pts->UhdmType() == UHDM::uhdmlogic_typespec ||
+                             pts->UhdmType() == UHDM::uhdmbit_typespec ||
+                             pts->UhdmType() == UHDM::uhdminteger_typespec ||
+                             pts->UhdmType() == UHDM::uhdmbyte_typespec ||
+                             pts->UhdmType() == UHDM::uhdmshort_int_typespec ||
+                             pts->UhdmType() == UHDM::uhdmlong_int_typespec ||
+                             // § tdKindsTimeMultiDim760v: a `time` typedef
+                             // alike (T/t02)
+                             (pts->UhdmType() == UHDM::uhdmtime_typespec &&
+                              fixOn(760, "R11V760_TDKINDS_OFF"))) &&
+                            !pts->Typedef_alias() && pts->VpiParent() &&
+                            pts->VpiParent()->UhdmType() == UHDM::uhdmclass_defn &&
+                            lawOn(760, "R11U760_PURERETTDCOPY_OFF"))
+                            if (auto l760 = typedefTs.find(&mp.getReturnType());
+                                l760 != typedefTs.end() && l760->second == pts) {
+                                UHDM::ElaboratorContext ctx760(&s, false, true);
+                                if (auto* tw760 =
+                                        (UHDM::typespec*)UHDM::clone_tree(pts, &ctx760);
+                                    tw760 && tw760 != pts) {
+                                    tw760->VpiParent(nullptr);
+                                    auto* al760 = s.MakeRef_typespec();
+                                    al760->VpiFullName(std::string(mp.getReturnType().name));
+                                    al760->VpiParent(tw760);
+                                    al760->Actual_typespec(pts);
+                                    tw760->Typedef_alias(al760);
+                                    prt->Actual_typespec(tw760);
+                                    lawTrace(760, "§ pureRetOwnTdAliasCopy760",
+                                             std::string(mp.name));
+                                }
+                            }
                         // § pureProtoInlineAggSpans301 (r11u301, pass 299's
                         // residue 3: v11u299repro VR/vr08) — the pure virtual
                         // twin of § inlineAggReturnVarSpan299: Surelog compiles
@@ -6536,6 +6618,37 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     retShareTd729 = true;
                     lawTrace(754, "§ subTdThroughPortShares754v", "return " + std::string(rdt.name));
                 }
+                // § inheritedVecRetNoClone760v (v11u760,
+                // R11V760_INHVECRET_OFF; cases tools/probe/v11u760repro/cases/T)
+                // — the packed bit/logic face of § inheritedTdRetNoTwin760: a
+                // method returning a typedef its class INHERITS (declared in
+                // another class) binds the listing, not
+                // § modTdRetCloneSymbolic20's alias clone; the variable keeps
+                // the return type's span.  Golden T/t35 (inherited: the
+                // listing) against T/t36 (the class's own: the clone); T/t21
+                // (an in-body override of a pure prototype) alike.  The
+                // return written as the BARE name only: the class-scoped
+                // spelling `b::t_t` gives golden a nameless copy (T/t09,
+                // T/t10), left to the base.
+                else if (retBase && retAlias &&
+                         retBase->UhdmType() == UHDM::uhdmlogic_typespec &&
+                         retAlias->getParentScope() &&
+                         retAlias->getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+                         sub.getParentScope() &&
+                         sub.getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+                         sub.getParentScope() != retAlias->getParentScope() &&
+                         [&] {
+                             auto* rs760 = retTypeSyn175(sub);
+                             return rs760 && rs760->kind == syntax::SyntaxKind::NamedType &&
+                                    rs760->as<syntax::NamedTypeSyntax>().name->kind ==
+                                        syntax::SyntaxKind::IdentifierName;
+                         }() &&
+                         lawOn(760, "R11U760_INHERITTWIN_OFF") &&
+                         fixOn(760, "R11V760_INHVECRET_OFF")) {
+                    ts = retBase;
+                    retShareTd729 = true;
+                    lawTrace(760, "§ inheritedVecRetNoClone760v", std::string(rdt.name));
+                }
                 else if (retBase &&
                          retBase->UhdmType() == UHDM::uhdmlogic_typespec) {
                     const syntax::SyntaxNode* targetSyn = nullptr;
@@ -7357,7 +7470,32 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     if (auto* asc412 = sub.getReturnType().getParentScope();
                         asc412 && (asc412->asSymbol().kind == SymbolKind::ClassType ||
                                    asc412->asSymbol().kind == SymbolKind::InstanceBody) &&
-                        retIsTypedef412(sub)) {
+                        retIsTypedef412(sub) &&
+                        // § inheritedTdRetNoTwin760 (r11u760,
+                        // R11U760_INHERITTWIN_OFF; cases
+                        // tests/probe/r11u760repro/cases/P) — a typedef the
+                        // function's class INHERITS is not found in the
+                        // class's own DataTypes, so compileTypespec reaches
+                        // it through the base class's typespec, no
+                        // SimpleType clone: the return binds the listing
+                        // (golden P/p10, an extern virtual prototype of a
+                        // derived class, against S/s04, the class's own
+                        // typedef: the twin).  The binding is written here
+                        // because the reference may hold the definition's
+                        // placeholder by now (P/p12).
+                        !(asc412->asSymbol().kind == SymbolKind::ClassType &&
+                          sub.getParentScope() && sub.getParentScope() != asc412 &&
+                          lawOn(760, "R11U760_INHERITTWIN_OFF") &&
+                          [&] {
+                              // the first listing only (the class body's
+                              // prototype), the one the twin took
+                              static std::set<const void*> seen760;
+                              if (seen760.insert((const void*)&sub).second)
+                                  rt->Actual_typespec(ts);
+                              lawTrace(760, "§ inheritedTdRetNoTwin760",
+                                       std::string(sub.name));
+                              return true;
+                          }())) {
                         static std::set<const void*> seen412;
                         if (seen412.insert((const void*)&sub).second) {
                             UHDM::typespec* tw412 = nullptr;
