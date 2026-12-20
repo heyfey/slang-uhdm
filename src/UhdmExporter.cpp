@@ -20079,14 +20079,95 @@ UHDM::design* UhdmExporter::exportDesign() {
         // port and slang dereferences a null connection (exit 139 on tnoc's
         // tnoc_address_decoder_if, the one shape of the 2346 sv-tests).  The
         // definition is left out of the listing (a residue: golden lists it).
+        // § uninstIfaceTdPortConnected754 (r11u754, R11U754_IFTDCONN_OFF;
+        // golden tools/probe/r11u754repro/cases/W) — golden lists that
+        // interface, its `typedef types.t_t t_t` bound to the typedef of the
+        // port's interface definition (the default parameterization's), the
+        // interface port a logic_net with a direction-3 port, as for an
+        // interface with an interface port and no typedef through it (w3,
+        // equal on the base).  The default instance is connected the way
+        // § unrefIfaceDefaultConn532 connects an unreferenced module's: each
+        // interface port reads a default instance of its interface, so the
+        // typedef resolves.  Only when every port's interface has no port of
+        // its own (slang resolves a nested port from an unparented instance:
+        // the null scope § unrefIfaceDefaultConn532 abstains on).
+        bool conn754 = false;
         if (lawOn(402, "R11U402_UNINSTIFTD_OFF")) {
             bool tdThrough402 = ifaceTdThroughPort402(comp, d9);
-            if (tdThrough402) {
+            if (tdThrough402 && lawOn(754, "R11U754_IFTDCONN_OFF")) {
+                conn754 = true;
+                auto* md754 = d9.getSyntax()
+                                  ? d9.getSyntax()->as_if<syntax::ModuleDeclarationSyntax>()
+                                  : nullptr;
+                auto* pl754 = md754 && md754->header ? md754->header->ports : nullptr;
+                if (!pl754 || pl754->kind != syntax::SyntaxKind::AnsiPortList)
+                    conn754 = false;
+                else
+                    for (auto* ap : pl754->as<syntax::AnsiPortListSyntax>().ports) {
+                        if (ap->kind != syntax::SyntaxKind::ImplicitAnsiPort) {
+                            conn754 = false;
+                            break;
+                        }
+                        auto hd = ap->as<syntax::ImplicitAnsiPortSyntax>().header;
+                        std::string_view in754;
+                        if (hd->kind == syntax::SyntaxKind::InterfacePortHeader)
+                            in754 = hd->as<syntax::InterfacePortHeaderSyntax>()
+                                        .nameOrKeyword.valueText();
+                        else if (hd->kind == syntax::SyntaxKind::VariablePortHeader) {
+                            const syntax::DataTypeSyntax* dt754 =
+                                hd->as<syntax::VariablePortHeaderSyntax>().dataType;
+                            if (dt754 && dt754->kind == syntax::SyntaxKind::NamedType) {
+                                auto nm = dt754->as<syntax::NamedTypeSyntax>().name;
+                                if (nm->kind == syntax::SyntaxKind::IdentifierName)
+                                    in754 = nm->as<syntax::IdentifierNameSyntax>()
+                                                .identifier.valueText();
+                            }
+                        }
+                        if (in754.empty())
+                            continue;
+                        auto lk = comp.tryGetDefinition(in754, comp.getRoot());
+                        if (!lk.definition || lk.definition->kind != SymbolKind::Definition) {
+                            if (hd->kind == syntax::SyntaxKind::InterfacePortHeader) {
+                                conn754 = false;  // a generic `interface` port
+                                break;
+                            }
+                            continue;
+                        }
+                        auto& id754 = lk.definition->as<DefinitionSymbol>();
+                        if (id754.definitionKind != DefinitionKind::Interface)
+                            continue;
+                        auto* is754 = id754.getSyntax()
+                                          ? id754.getSyntax()
+                                                ->as_if<syntax::ModuleDeclarationSyntax>()
+                                          : nullptr;
+                        if (!is754 || !is754->header ||
+                            (is754->header->ports &&
+                             (is754->header->ports->kind != syntax::SyntaxKind::AnsiPortList ||
+                              !is754->header->ports->as<syntax::AnsiPortListSyntax>()
+                                   .ports.empty()))) {
+                            conn754 = false;
+                            break;
+                        }
+                    }
+            }
+            if (tdThrough402 && !conn754) {
                 lawTrace(402, "uninstIfaceTdThroughPortSkip402", std::string(d9.name));
                 continue;
             }
         }
         auto& di9 = InstanceSymbol::createDefault(comp, d9);
+        if (conn754) {
+            const_cast<InstanceSymbol&>(di9).setParent(comp.getRoot());
+            auto& opts754 = const_cast<CompilationOptions&>(comp.getOptions());
+            bool had754 = opts754.flags.has(CompilationFlags::AllowTopLevelIfacePorts);
+            opts754.flags |= CompilationFlags::AllowTopLevelIfacePorts;
+            (void)di9.getPortConnections();
+            if (!had754)
+                opts754.flags &= ~bitmask<CompilationFlags>(
+                    CompilationFlags::AllowTopLevelIfacePorts);
+            lawTrace(754, "§ uninstIfaceTdPortConnected754", std::string(d9.name));
+            connIfaceDefs754v().insert(&d9);  // § connIfaceSubNoStaleNet754v
+        }
         // § uninstIfacePortedRootParent536 (r11u536, crash fix, no switch:
         // tools/probe/r11u536repro/cases/CR) — a default instance of an
         // uninstantiated interface that has an interface port is parented

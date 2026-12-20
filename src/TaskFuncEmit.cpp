@@ -13,6 +13,7 @@
 #include "slang/ast/statements/ConditionalStatements.h"
 #include "slang/ast/statements/LoopStatements.h"
 #include "slang/ast/symbols/SubroutineSymbols.h"
+#include "slang/syntax/SyntaxFacts.h"
 
 #include <algorithm>
 #include <vector>
@@ -23,6 +24,41 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § subTdThroughPortShares754v (v11u754, R11V754_TDPORTSHARE_OFF; golden
+// tests/probe/v11u754repro/cases/P, W w5 w12) — a subroutine return, formal or local
+// declared with a typedef written over a name taken THROUGH an interface
+// port (`typedef types.t_t t_t;`) binds the object § ifacePortTdSharesIfaceTs633
+// shares (the port interface's typedef, 2:11 in the cells), never a clone at
+// the use: p1 (return), p2 (formal), p3 (local), p5 (task formal), p9 (two
+// ports), p10 / p11 (a module), each in an interface nothing instantiates and
+// (p1 to p3 _inst) one that is instantiated, against p4, p2 / p3 _localtd
+// (`typedef logic [3:0] t_t;`: the clone stays, equal on the base).  True
+// only when `shared` is not an object minted at this typedef's own type
+// (633 abstained there: a generic port, a non-ANSI one).
+static bool subTdThroughPortShares754v(const slang::ast::Type& t, const UHDM::typespec* shared,
+                                       const slang::SourceManager* sm) {
+    using namespace slang::ast;
+    if (!sm || !shared || t.kind != SymbolKind::TypeAlias)
+        return false;
+    auto* syn = t.as<TypeAliasType>().getSyntax();
+    if (!syn || syn->kind != slang::syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    auto* ty = syn->as<slang::syntax::TypedefDeclarationSyntax>().type.get();
+    if (!ty || ty->kind != slang::syntax::SyntaxKind::NamedType ||
+        !syn->as<slang::syntax::TypedefDeclarationSyntax>().dimensions.empty())
+        return false;
+    auto* nm = ty->as<slang::syntax::NamedTypeSyntax>().name.get();
+    if (!nm || nm->kind != slang::syntax::SyntaxKind::ScopedName ||
+        nm->as<slang::syntax::ScopedNameSyntax>().separator.kind !=
+            slang::parsing::TokenKind::Dot)
+        return false;
+    auto st = ty->sourceRange().start();
+    if (shared->VpiLineNo() == (int)sm->getLineNumber(st) &&
+        shared->VpiColumnNo() == (int)sm->getColumnNumber(st))
+        return false;
+    static const bool on = fixOn(754, "R11V754_TDPORTSHARE_OFF");
+    return on;
+}
 // § multiDimTdRetTwin733 — the listing shape of unitAssocTdMultiDim406
 // (TypeEmit.cpp).
 extern bool g406MultiDim;
@@ -6486,6 +6522,14 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     retShareTd729 = true;
                     lawTrace(729, "§ namedElemTdRetSharesTd729", std::string(rdt.name));
                 }
+                // § subTdThroughPortShares754v — the return face (P p1, p10)
+                else if (retBase && retAlias &&
+                         retBase->UhdmType() == UHDM::uhdmlogic_typespec &&
+                         subTdThroughPortShares754v(*retAlias, retBase, sm)) {
+                    ts = retBase;
+                    retShareTd729 = true;
+                    lawTrace(754, "§ subTdThroughPortShares754v", "return " + std::string(rdt.name));
+                }
                 else if (retBase &&
                          retBase->UhdmType() == UHDM::uhdmlogic_typespec) {
                     const syntax::SyntaxNode* targetSyn = nullptr;
@@ -8761,6 +8805,19 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 stampPkgFormalTs(ts);
                 rt->Actual_typespec(ts);
             }
+            // § subTdThroughPortShares754v — the formal face (P p2, p5, p9,
+            // p11): the formal binds the shared object, no clone
+            else if (arg->getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+                     typedefTs.count(&arg->getDeclaredType()->getType()) &&
+                     typedefTs[&arg->getDeclaredType()->getType()]->UhdmType() ==
+                         UHDM::uhdmlogic_typespec &&
+                     subTdThroughPortShares754v(arg->getDeclaredType()->getType(),
+                                                typedefTs[&arg->getDeclaredType()->getType()],
+                                                sm)) {
+                ts = typedefTs[&arg->getDeclaredType()->getType()];
+                rt->Actual_typespec(ts);
+                lawTrace(754, "§ subTdThroughPortShares754v", "formal " + std::string(arg->name));
+            }
             else if (arg->getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
                      typedefTs.count(&arg->getDeclaredType()->getType()) &&
                      typedefTs[&arg->getDeclaredType()->getType()]->UhdmType() ==
@@ -10875,6 +10932,16 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     if (vdt.kind == SymbolKind::TypeAlias) {
                         if (auto it0 = typedefTs.find(&vdt);
                             it0 != typedefTs.end() &&
+                            it0->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                            subTdThroughPortShares754v(vdt, it0->second, sm)) {
+                            // § subTdThroughPortShares754v — the local face
+                            // (P p3): the shared object, no clone
+                            vts = it0->second;
+                            lawTrace(754, "§ subTdThroughPortShares754v",
+                                     "local " + std::string(fmv.name));
+                        }
+                        else if (auto it0 = typedefTs.find(&vdt);
+                            it0 != typedefTs.end() &&
                             it0->second->UhdmType() == UHDM::uhdmlogic_typespec) {
                             const syntax::SyntaxNode* targetSyn = nullptr;
                             if (auto asyn = vdt.as<TypeAliasType>().getSyntax())
@@ -12942,6 +13009,26 @@ struct Emu497 {
                 v.visitDefault(hv);
             },
             [&](auto& v, const CallExpression& ce) {
+                // § sysBitsClog2KeepsRun754 (r11u754, R11U754_SYSFNRUN_OFF)
+                // — `$bits` (of a type or an expression) and `$clog2` are
+                // values reduceExpr folds (third_party/Surelog/third_party/
+                // UHDM/templates/ExprEval.cpp reduceExpr's sys_func_call
+                // arm), so a store that reads one goes on and the run
+                // reaches the statements after it.  Golden grid
+                // tools/probe/r11u754repro/cases/I: i2 `x += $bits(e_t)`
+                // (an enum typedef), i10 `$bits(cfg_t)` (a struct typedef),
+                // i7 `$bits(c)` (a formal), i6 `$clog2(16)` against i1 (the
+                // same body without the line): the callee's literals after
+                // the call are stamped in all five; the base stopped the
+                // run.  Every other system call still stops it.
+                if (ce.isSystemCall()) {
+                    static const bool on754 = lawOn(754, "R11U754_SYSFNRUN_OFF");
+                    const auto nm = ce.getSubroutineName();
+                    if (on754 && (nm == "$bits" || nm == "$clog2")) {
+                        v.visitDefault(ce);
+                        return;
+                    }
+                }
                 auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
                 if (!sp || !*sp ||
                     !(pureSub(**sp) || (callsRan710 && ranOk710.count(&ce))))
@@ -13015,6 +13102,17 @@ struct Emu497 {
                     v.visitDefault(hv);
                 },
                 [&](auto& v, const CallExpression& ce) {
+                    // § sysBitsClog2KeepsRun754: a body reading `$bits` or
+                    // `$clog2` is pure too (golden P p9: a caller's run goes
+                    // on past `w = hx(c)` whose body is `w += $bits(s_t)`)
+                    if (ce.isSystemCall()) {
+                        static const bool on754 = lawOn(754, "R11U754_SYSFNRUN_OFF");
+                        const auto nm = ce.getSubroutineName();
+                        if (on754 && (nm == "$bits" || nm == "$clog2")) {
+                            v.visitDefault(ce);
+                            return;
+                        }
+                    }
                     auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
                     if (!sp || !*sp || !pureSub(**sp))
                         ok = false;
@@ -13564,11 +13662,27 @@ struct Emu497 {
             if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine))
                 if (*sp && !ce.isSystemCall() &&
                     evalOpPathOk195(r, ce, assigned, false, true)) {
+                    // § evalRunOpArgFormalTs754: a call the run reaches
+                    // inside a body (its actuals meet evalFunc's "set args"
+                    // loop); the stamp is written after the runs.  A run
+                    // of a typedef's range that no variable or parameter
+                    // declares with, or of a body a defparam overrides
+                    // (condSkip575), is not Surelog's: golden D d8 / d9
+                    // leave the body bare
+                    static const bool on754 = lawOn(754, "R11U754_EVALOPARG_OFF");
+                    // each (call, body) once: a run repeats them (Tnoc's
+                    // width functions: millions of records)
+                    static std::set<std::pair<const void*, const void*>> rec754;
+                    if (on754 && !condSkip575 &&
+                        rec754.insert({(const void*)&ce, (const void*)f.sub}).second)
+                        evalRunCalls754().emplace_back(&ce, f.sub);
                     const bool fl = runCall(ce, &f);
                     // § storeCallValued710: the calls of this run that
                     // returned a value
                     if (!fl)
                         ranOk710.insert(&ce);
+                    if (on754 && !condSkip575 && !fl)
+                        evalRunValued754().insert(&ce);
                     failed = fl && callFailOn();
                 }
         }));
@@ -16338,6 +16452,335 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     lawTrace(718, "§ binNameFollows718", std::string(cp->name));
                 }
             }
+        }
+    }
+    // § evalRunOpArgFormalTs754 (r11u754, R11U754_EVALOPARG_OFF) — AN
+    // OPERATION ACTUAL OF A CALL THE RUN REACHES INSIDE A PACKAGE FUNCTION'S
+    // BODY, WHICH READS A STRUCT MEMBER, CARRIES THE FORMAL'S TYPESPEC IN THE
+    // PACKAGE'S ELABORATED LISTING, WHATEVER STARTED THE RUN.  evalFunc's "set
+    // args" loop (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp
+    // evalFunc: `if (expr* exparg = reduceExpr(ioexp, ...))
+    // exparg->Typespec(<the formal's typespec>)`) stamps the object
+    // reduceExpr hands back; an operation over a member of a struct (a
+    // hier_path, which reduceExpr does not reduce) comes back as the body's
+    // own operation, so the stamp lands on the elaborated package listing's
+    // statement tree.  The base stamps it only in a body called from a
+    // parameter initializer or a continuous assignment (§ pkgBodyArgTs's
+    // pkgBodyEvald9, ExprEmit.cpp); a run started by a declared range, a
+    // typedef's range that a variable uses, an interface's typedef, or one
+    // call deeper than the parameter's own callee stamps alike, where the
+    // call stands in a `return` or an `if` condition.  Golden grid
+    // tools/probe/r11u754repro/cases (CLAUSES): C c4 (interface typedef
+    // used by a variable), D d2 (module typedef used), d3 (a variable's
+    // range), d4 (one call under a localparam's callee), d7 (under an
+    // interface typedef's callee), E e3 (`f(f(c.m / 8) + 1)`: both
+    // operations), J j3 (an `if` condition) stamped; D d8 / d9 (the typedef
+    // no variable uses: the replay runs it with conditions off, Surelog does
+    // not run it), d6 (the interface never instantiated), d5 (an always_comb
+    // caller), E e6 (the `if` arm the run does not take) and J j1 j2 j4 j5
+    // (an assignment's right side) bare; E e1 / e4 (an operation over an int
+    // formal: reduceExpr folds it, the stamp dies on the temporary) bare.
+    // Abstains: a constant or reference actual (E e2's `f(7)`: golden stamps
+    // it, residue), a call in another statement (case, loop), a module,
+    // interface or class function, a call the base already stamped.  Tnoc
+    // tnoc_pkg get_byte_size_width
+    // `tnoc_clog2(tnoc_clog2(packet_config.max_data_width / 8) + 1)`.
+    if (lawOn(754, "R11U754_EVALOPARG_OFF") && !evalRunCalls754().empty() && d->TopPackages()) {
+        using CallAt754 = std::pair<const CallExpression*, const SubroutineSymbol*>;
+        std::map<Key, std::vector<CallAt754>> at754;
+        // the statement the call stands in: a `return` expression or an
+        // `if` condition (golden J j3, C c1 / c4); any assignment's right
+        // side (J j1 `w = f(..)`, j2 `w += f(..)`, j4 `w = f(..) + 1`, j5 a
+        // declaration's initializer) leaves the actual bare; other
+        // statements (case, loops) abstain
+        // ctx754: 1 a `return` or an `if` condition, 2 an assignment's right
+        // side or a declaration's initializer, 3 a `return` nested in the
+        // body (an `if` arm, a begin block), 0 any other statement
+        auto ctx754 = [](const CallExpression& ce) {
+            using SK = slang::syntax::SyntaxKind;
+            for (const slang::syntax::SyntaxNode* n =
+                     ce.syntax ? ce.syntax->parent.get() : nullptr;
+                 n; n = n->parent.get()) {
+                if (slang::syntax::SyntaxFacts::isAssignmentOperator(n->kind))
+                    return 2;
+                switch (n->kind) {
+                case SK::ReturnStatement: {
+                    auto* up = n->parent.get();
+                    return up && up->kind != SK::FunctionDeclaration &&
+                                   up->kind != SK::TaskDeclaration
+                               ? 3
+                               : 1;
+                }
+                case SK::ConditionalStatement:
+                    return 1;
+                case SK::DataDeclaration:
+                    return 2;
+                case SK::ExpressionStatement:
+                case SK::CaseStatement:
+                case SK::ForLoopStatement:
+                case SK::DoWhileStatement:
+                case SK::LoopStatement:
+                case SK::ForeverStatement:
+                case SK::ForeachLoopStatement:
+                case SK::SequentialBlockStatement:
+                case SK::FunctionDeclaration:
+                case SK::TaskDeclaration:
+                    return 0;
+                default:
+                    break;
+                }
+            }
+            return 0;
+        };
+        // § runOpArgBareByStatement754 (r11u754, R11U754_RUNOPARGBARE_OFF) —
+        // the other half of the same loop: where the run hands back a fresh
+        // object, the stamp the base writes on the body's operation (§
+        // pkgBodyArgTsCalledAsCaRhs, ExprEmit.cpp) is not golden's.  In a
+        // body the run reaches, golden leaves an operation actual bare
+        // (a) in an assignment's right side or a declaration's initializer,
+        // whatever it reads: V v2 `w = f(x - 1) + 1;` against v1
+        // `return f(x - 1) + 1;` stamped, v3 / v5 (a struct member), v7
+        // `w += f(..)`, v9 `w = f(f(x) - 1)`, T t2 / t4, S s1_lph;
+        // (b) in a `return` nested in the body, when the operation reads
+        // only formals, variables, parameters (a member or a select of a
+        // parameter included) and literals: Q q8 `if (x >= 2) return f(x -
+        // 1) + 1;` against q1 (the body's own `return`: stamped), q11, q12,
+        // q13 (`if (1)`), q15 (a begin block), q16 (a continuous assignment
+        // starts the run), T t1 t3 t5 t6, held-out n01 `return lg2(max_bytes
+        // - 1) + 1;`; a member or a select of a formal or a variable, or a
+        // call, keeps the stamp there (q9, q10, V v6).  Only calls the
+        // replay runs to a value: a call whose actuals read a signal (a body
+        // reached from a continuous assignment of a port) keeps the base's
+        // stamp (r11u666 M m32 `m.bytes = nbytes(c ^ 8'h01)`).  Abstains:
+        // an `if` condition, other statements (case, loops), a constant or
+        // reference actual.
+        static const bool bare754 = lawOn(754, "R11U754_RUNOPARGBARE_OFF");
+        std::map<const CallExpression*, int> ctxOf754;
+        // a call every run records again (UVM: millions): read each once
+        std::set<std::pair<const void*, const void*>> seen754;
+        std::set<std::pair<std::string, std::string>> encl754;
+        for (auto& [cv, sv] : evalRunCalls754()) {
+            if (!seen754.insert({cv, sv}).second)
+                continue;
+            auto* ce = (const CallExpression*)cv;
+            auto* os = (const SubroutineSymbol*)sv;
+            auto* ps = os ? os->getParentScope() : nullptr;
+            if (!ps || ps->asSymbol().kind != SymbolKind::Package)
+                continue;
+            int cx = ctx754(*ce);
+            // the bare half reads only a run that returned a value: a body
+            // reached from a continuous assignment of a signal does not
+            // (r11u666 M m32 `m.bytes = nbytes(c ^ 8'h01)`: stamped)
+            if (cx == 2 && !evalRunValued754().count(ce))
+                continue;
+            if (cx == 3 && !evalRunValued754().count(ce))
+                cx = 1;
+            if (cx == 0 || (cx == 2 && !bare754))
+                continue;
+            ctxOf754[ce] = cx;
+            encl754.emplace(std::string(ps->asSymbol().name), std::string(os->name));
+            std::string f;
+            uint32_t k[4];
+            locKey497(ce->sourceRange, f, k);
+            if (k[0])
+                at754[Key{f, k[0], k[1], k[2], k[3]}].emplace_back(ce, os);
+        }
+        auto pkgName754 = [](const UHDM::package* p) {
+            std::string n(!p->VpiDefName().empty() ? p->VpiDefName() : p->VpiName());
+            if (n.rfind("work@", 0) == 0)
+                n.erase(0, 5);
+            return n;
+        };
+        // the callee's formal typespec in the elaborated listing (the object
+        // the elaborated io_decl reads)
+        // (package name, function name) -> the elaborated task_func, built
+        // once (UVM's packages hold thousands)
+        std::map<std::pair<std::string, std::string>, const UHDM::task_func*> tfIdx754;
+        for (auto* p : *d->TopPackages())
+            if (p->Task_funcs())
+                for (auto* tf : *p->Task_funcs())
+                    tfIdx754.emplace(std::make_pair(pkgName754(p), std::string(tf->VpiName())),
+                                     tf);
+        auto formalTs754 = [&](const SubroutineSymbol& cs, size_t i) -> UHDM::typespec* {
+            auto* cps = cs.getParentScope();
+            if (!cps || cps->asSymbol().kind != SymbolKind::Package)
+                return nullptr;
+            auto it = tfIdx754.find(
+                std::make_pair(std::string(cps->asSymbol().name), std::string(cs.name)));
+            if (it == tfIdx754.end())
+                return nullptr;
+            auto* tf = it->second;
+            if (tf->Io_decls() && i < tf->Io_decls()->size())
+                if (auto* rt = (*tf->Io_decls())[i]->Typespec())
+                    return const_cast<UHDM::typespec*>(rt->Actual_typespec());
+            return nullptr;
+        };
+        auto readsMember754 = [](const Expression& e) {
+            bool m = false;
+            // a member of a parameter folds and is bare (golden S s4_lph
+            // `f(p::DEF.a + 1)`): only a member of a formal or a variable
+            e.visit(makeVisitor([&](auto& v, const slang::ast::MemberAccessExpression& ma) {
+                const Expression* r = &stripImplicitConv(ma.value());
+                while (r->kind == ExpressionKind::MemberAccess ||
+                       r->kind == ExpressionKind::ElementSelect)
+                    r = &stripImplicitConv(
+                        r->kind == ExpressionKind::MemberAccess
+                            ? r->as<slang::ast::MemberAccessExpression>().value()
+                            : r->as<slang::ast::ElementSelectExpression>().value());
+                if (!(r->kind == ExpressionKind::NamedValue &&
+                      r->as<slang::ast::NamedValueExpression>().symbol.kind ==
+                          slang::ast::SymbolKind::Parameter))
+                    m = true;
+                v.visitDefault(ma);
+            }));
+            return m;
+        };
+        // the stamp is the formal's: the same kind of typespec at the same
+        // place (the base's stamp may read another copy of it)
+        auto sameTs754 = [](const UHDM::typespec* a, const UHDM::typespec* b) {
+            return a && b && a->UhdmType() == b->UhdmType() &&
+                   a->VpiFile() == b->VpiFile() && a->VpiLineNo() == b->VpiLineNo() &&
+                   a->VpiColumnNo() == b->VpiColumnNo() &&
+                   a->VpiEndLineNo() == b->VpiEndLineNo() &&
+                   a->VpiEndColumnNo() == b->VpiEndColumnNo();
+        };
+        // (b)'s operation: formals, variables, parameters and literals only
+        auto folds754 = [](const Expression& e) {
+            bool keep = false;
+            auto sel = [&](const Expression& sx) {
+                const Expression* r = &stripImplicitConv(sx);
+                while (r->kind == ExpressionKind::MemberAccess ||
+                       r->kind == ExpressionKind::ElementSelect ||
+                       r->kind == ExpressionKind::RangeSelect)
+                    r = &stripImplicitConv(
+                        r->kind == ExpressionKind::MemberAccess
+                            ? r->as<slang::ast::MemberAccessExpression>().value()
+                        : r->kind == ExpressionKind::ElementSelect
+                            ? r->as<slang::ast::ElementSelectExpression>().value()
+                            : r->as<slang::ast::RangeSelectExpression>().value());
+                if (!(r->kind == ExpressionKind::NamedValue &&
+                      r->as<slang::ast::NamedValueExpression>().symbol.kind ==
+                          slang::ast::SymbolKind::Parameter))
+                    keep = true;
+            };
+            e.visit(makeVisitor(
+                [&](auto& v, const slang::ast::MemberAccessExpression& x) {
+                    sel(x);
+                    v.visitDefault(x);
+                },
+                [&](auto& v, const slang::ast::ElementSelectExpression& x) {
+                    sel(x);
+                    v.visitDefault(x);
+                },
+                [&](auto& v, const slang::ast::RangeSelectExpression& x) {
+                    sel(x);
+                    v.visitDefault(x);
+                },
+                [&](auto& v, const CallExpression& x) {
+                    keep = true;
+                    v.visitDefault(x);
+                },
+                [&](auto& v, const slang::ast::ConversionExpression& x) {
+                    if (!x.isImplicit())
+                        keep = true;
+                    v.visitDefault(x);
+                },
+                [&](auto& v, const slang::ast::NamedValueExpression& x) {
+                    auto k = x.symbol.kind;
+                    if (k != slang::ast::SymbolKind::FormalArgument &&
+                        k != slang::ast::SymbolKind::Variable &&
+                        k != slang::ast::SymbolKind::Parameter)
+                        keep = true;
+                    v.visitDefault(x);
+                }));
+            return !keep;
+        };
+        struct L754 final : public UHDM::UhdmListener {
+            std::function<void(const UHDM::func_call*)> on;
+            void enterFunc_call(const UHDM::func_call* const o) override { on(o); }
+        };
+        // only the bodies that hold a recorded call, walked by ONE listener
+        // (a walk per function reached the whole design each time: minutes
+        // on UVM and Tnoc)
+        std::map<const UHDM::any*, std::string> needTf754;
+        if (!at754.empty())
+            for (auto* p : *d->TopPackages())
+                if (p->Task_funcs())
+                    for (auto* tf : *p->Task_funcs())
+                        if (encl754.count(std::make_pair(pkgName754(p),
+                                                         std::string(tf->VpiName()))))
+                            needTf754.emplace(tf, pkgName754(p));
+        if (!needTf754.empty()) {
+            L754 l;
+            l.on = [&](const UHDM::func_call* fc) {
+                        auto it = at754.find(Key{std::string(fc->VpiFile()), fc->VpiLineNo(),
+                                                 fc->VpiColumnNo(), fc->VpiEndLineNo(),
+                                                 fc->VpiEndColumnNo()});
+                        if (it == at754.end() || !fc->Tf_call_args())
+                            return;
+                        // the function whose body holds the call
+                        const UHDM::any* encl = fc->VpiParent();
+                        while (encl && encl->UhdmType() != UHDM::uhdmfunction &&
+                               encl->UhdmType() != UHDM::uhdmtask)
+                            encl = encl->VpiParent();
+                        auto nt = needTf754.find(encl);
+                        if (nt == needTf754.end())
+                            return;
+                        auto* tf = (const UHDM::task_func*)encl;
+                        const std::string& pn = nt->second;
+                        for (auto& [ce, os] : it->second) {
+                            if (os->name != tf->VpiName() ||
+                                os->getParentScope()->asSymbol().name != pn)
+                                continue;
+                            auto* sp = std::get_if<const SubroutineSymbol*>(&ce->subroutine);
+                            if (!sp || !*sp)
+                                break;
+                            auto args = ce->arguments();
+                            auto* fa = fc->Tf_call_args();
+                            if (fa->size() != args.size())
+                                break;
+                            for (size_t i = 0; i < args.size(); i++) {
+                                auto* a = (*fa)[i];
+                                if (a->UhdmType() != UHDM::uhdmoperation)
+                                    continue;
+                                auto* op = (UHDM::operation*)a;
+                                const int cx = ctxOf754[ce];
+                                // only the formal's stamp (a cast keeps its
+                                // own typespec, and a cast actual keeps the
+                                // stamp: uhdm2rtlil const_func_case_chain
+                                // `fp_width(fp_format_e'(fmt))`, Z z2 z3)
+                                if (bare754 && op->Typespec() &&
+                                    op->VpiOpType() != vpiCastOp &&
+                                    sameTs754(op->Typespec()->Actual_typespec(),
+                                              formalTs754(**sp, i)) &&
+                                    (cx == 2 || (cx == 3 && folds754(*args[i])))) {
+                                    op->Typespec(nullptr);
+                                    lawTrace(754, "§ runOpArgBareByStatement754",
+                                             std::string(tf->VpiFullName()) + " " +
+                                                 std::to_string(op->VpiLineNo()) + ":" +
+                                                 std::to_string(op->VpiColumnNo()));
+                                    continue;
+                                }
+                                if (cx == 2 || op->Typespec() || !readsMember754(*args[i]))
+                                    continue;
+                                auto* ts = formalTs754(**sp, i);
+                                if (!ts)
+                                    continue;
+                                auto* rt = s.MakeRef_typespec();
+                                rt->VpiParent(op);
+                                rt->VpiFullName(tf->VpiFullName());
+                                rt->Actual_typespec(ts);
+                                op->Typespec(rt);
+                                lawTrace(754, "§ evalRunOpArgFormalTs754",
+                                         std::string(tf->VpiFullName()) + " " +
+                                             std::to_string(op->VpiLineNo()) + ":" +
+                                             std::to_string(op->VpiColumnNo()));
+                            }
+                            break;
+                        }
+                    };
+            for (auto& [tf, pn] : needTf754)
+                l.listenAny(tf);
         }
     }
     if (keys.empty() && folds.empty() && folds515.empty() && foldsT519.empty() &&

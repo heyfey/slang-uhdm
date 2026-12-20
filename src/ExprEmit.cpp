@@ -44725,8 +44725,11 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // half.  REMOVE-ONLY, and the shared `enum_const` in
                     // `enumConstMap` is only READ here, never re-parented, so
                     // declining orphans nothing and moves nothing.
+                    // § uninstIfaceParamEnumBare754 (ModuleEmit.cpp sets the
+                    // flag around an uninstantiated interface's parameters)
                     if (nv.symbol.kind == SymbolKind::EnumValue &&
                         !defGenProcessEmit && !uninstIfaceSubBody218 &&
+                        !uninstIfaceParam754() &&
                         !(inGenScopeCaRhs &&
                           (unitEnumSym9 ||
                            !(caEnumSelPos22 || genCaLhsSelect22 ||
@@ -45592,8 +45595,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ref->Actual_group(anonEnumCopy653(shared, ref));
                     lawTrace(653, "§ anonEnumDimRefCopy653", std::string(nv.symbol.name));
                 }
-                else if (auto eit = enumConstMap.find(&nv.symbol); eit != enumConstMap.end())
-                    ref->Actual_group(eit->second);
+                else if (auto eit = enumConstMap.find(&nv.symbol); eit != enumConstMap.end()) {
+                    // § uninstIfaceParamEnumBare754 (ModuleEmit.cpp)
+                    if (uninstIfaceParam754() && nv.symbol.kind == SymbolKind::EnumValue)
+                        lawTrace(754, "§ uninstIfaceParamEnumBare754", std::string(nv.symbol.name));
+                    else
+                        ref->Actual_group(eit->second);
+                }
                 else if (auto uit = unitParamMap.find(&nv.symbol);
                          uit != unitParamMap.end())
                     // $unit params bind the design-level parameter.

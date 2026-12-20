@@ -20,6 +20,47 @@
 #include <uhdm/clone_tree.h>
 
 namespace slang_uhdm {
+// § blockTdThroughPortRefVar754v (v11u754, R11V754_BLKTDPORT_OFF; golden
+// tests/probe/v11u754repro/cases/U u7 u8, tools/probe/v11u754repro/cases/U)
+// — a BLOCK-ITEM local (a `begin` of a subroutine body or of a process)
+// declared with a typedef written over a name taken through an interface
+// port of its module or interface (`typedef types.hdr_t hdr_t;`) is a
+// ref_var in golden, as the same local written at the top of the function
+// body already is on the base (u3): u8 (a module function's if arm), u7 (a
+// module always_comb), u2 (a struct typedef) and u4 (a vector typedef) in an
+// interface nothing instantiates, u2 _inst an instantiated one, against u5
+// (the same local of the interface's own struct typedef: struct_var stays).
+// Tnoc tnoc_packet_if pack_header's `tnoc_request_header_fields
+// request_fields;`.
+static bool blockTdThroughPort754v(const slang::ast::Symbol& bm) {
+    using namespace slang::ast;
+    auto* dt = bm.getDeclaredType();
+    if (!dt || dt->getType().kind != SymbolKind::TypeAlias)
+        return false;
+    auto& ta = dt->getType().as<TypeAliasType>();
+    auto* syn = ta.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration ||
+        !syn->as<syntax::TypedefDeclarationSyntax>().dimensions.empty())
+        return false;
+    auto* ty = syn->as<syntax::TypedefDeclarationSyntax>().type.get();
+    if (!ty || ty->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    auto* nm = ty->as<syntax::NamedTypeSyntax>().name.get();
+    if (!nm || nm->kind != syntax::SyntaxKind::ScopedName)
+        return false;
+    auto& sn = nm->as<syntax::ScopedNameSyntax>();
+    if (sn.separator.kind != parsing::TokenKind::Dot ||
+        sn.left->kind != syntax::SyntaxKind::IdentifierName)
+        return false;
+    auto* sc = ta.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto* port = sc->find(sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+    if (!port || port->kind != SymbolKind::InterfacePort)
+        return false;
+    static const bool on = fixOn(754, "R11V754_BLKTDPORT_OFF");
+    return on;
+}
 bool dimsTypeArg617(const syntax::SyntaxNode* n, const Scope* sc);  // TypeEmit.cpp, § copyAbstainsTypeArg617v
 extern std::vector<std::pair<UHDM::typespec*, UHDM::ref_typespec*>>
     g_cloneArrTs241; // § cloneLocalArrayTsParented241 (TaskFuncEmit.cpp)
@@ -4426,6 +4467,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // corpus head `__tmp_int_val__`.
                     else if (stmtScopeTdDegrades155(bm)) {
                         v = s.MakeRef_var();
+                    }
+                    // § blockTdThroughPortRefVar754v (above)
+                    else if (blockTdThroughPort754v(bm)) {
+                        v = s.MakeRef_var();
+                        lawTrace(754, "§ blockTdThroughPortRefVar754v", bfull);
                     }
                     // § vifTdLocalIsRefVar479 (R11U479_VIFLOCALREFVAR_OFF;
                     // cases tests/probe/r11u479repro/cases/PV pv18, pv20) — a

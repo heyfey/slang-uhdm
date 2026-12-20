@@ -3712,4 +3712,34 @@ inline std::unordered_map<const void*, bool>& catParamReadMemo748v() {
     return m;
 }
 
+// ---- pass 754 ----
+// § evalRunOpArgFormalTs754 (r11u754, R11U754_EVALOPARG_OFF): the calls the
+// replay of § evalFuncLocalLitTs497 reached inside a running body, with the
+// subroutine whose body holds the call (slang CallExpression and
+// SubroutineSymbol; TaskFuncEmit.cpp writes and reads them).
+inline std::vector<std::pair<const void*, const void*>>& evalRunCalls754() {
+    static std::vector<std::pair<const void*, const void*>> v;
+    return v;
+}
+// § runOpArgBareByStatement754 (r11u754, R11U754_RUNOPARGBARE_OFF): the
+// calls of evalRunCalls754 whose run returned a value (TaskFuncEmit.cpp).
+inline std::set<const void*>& evalRunValued754() {
+    static std::set<const void*> v;
+    return v;
+}
+// § uninstIfaceParamEnumBare754 (r11u754, R11U754_UNINSTPARAMENUM_OFF): set
+// while ModuleEmit.cpp emits the parameters of an interface no instance
+// elaborates (ExprEmit.cpp's enum-constant bind reads it).
+inline bool& uninstIfaceParam754() {
+    static bool v = false;
+    return v;
+}
+// § connIfaceSubNoStaleNet754v (v11u754, R11V754_CONNNONET_OFF): the
+// interface definitions § uninstIfaceTdPortConnected754 connected
+// (UhdmExporter.cpp writes them, ModuleEmit.cpp reads them).
+inline std::set<const void*>& connIfaceDefs754v() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

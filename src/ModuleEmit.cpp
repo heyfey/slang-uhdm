@@ -12811,6 +12811,91 @@ static std::span<const AttributeSymbol* const> ansiLeakAttrs640(
     return AttributeSymbol::fromSyntax(md.attributes, body, LookupLocation::max);
 }
 
+// § tpFormalSharesDefaultTs754 (r11u754, R11U754_TPFORMAL_OFF) — IN A MODULE
+// OR INTERFACE DEFINITION, A TASK OR FUNCTION FORMAL WRITTEN AS THE BARE NAME
+// OF A TYPE PARAMETER OF THE DEFINITION BINDS THAT PARAMETER'S OWN DEFAULT
+// TYPESPEC, AND THE OBJECT TAKES THE FORMAL'S TYPE-NAME SPAN; THE LAST SUCH
+// FORMAL IN SOURCE ORDER HOLDS IT.  Surelog compiles the definition with
+// every type parameter bound to its default, so compileTfPortList's typespec
+// for the name is the parameter's object and populateCoreMembers places it
+// at the name token (the class face is § tfArgTypeParamDefaultWriter231; the
+// type parameter's listing, the return type and every formal then read the
+// one moved object).  Golden grid tools/probe/r11u754repro/cases/N: n1
+// (one formal, `logic [WIDTH-1:0]` default), n5 (a module), n6 (an interface
+// never instantiated), n9 (a task), n14 (an `int` default) moved to the
+// formal; n7 (two functions) and n10 (two formals) to the last one; n11 (a
+// bare formal, then `DATA_TYPE [1:0] b`: the formal with dimensions keeps
+// its own array typespec) to the bare one; n4 (a variable only), n8 (a
+// return type only), n13 (a formal with dimensions only) leave it at the
+// default.  The elaborated instances keep their own objects (n1, n3).
+// Abstains: a default written as a type name (n12: golden moves the shared
+// typedef itself, residue), a subroutine below a generate block.  Tnoc
+// tbcm_selector `DATA_TYPE data` of demux (tbcm_selector.sv:52).
+static void tpFormalSharesDefaultTs754(const slang::ast::Scope& body, UHDM::instance* m) {
+    if (!m || !m->Task_funcs() || !m->Parameters())
+        return;
+    static const bool on = lawOn(754, "R11U754_TPFORMAL_OFF");
+    if (!on)
+        return;
+    for (auto& sm : body.members()) {
+        if (sm.kind != SymbolKind::Subroutine)
+            continue;
+        auto& sub = sm.as<SubroutineSymbol>();
+        UHDM::task_func* tf = nullptr;
+        for (auto* t : *m->Task_funcs())
+            if (t->VpiName() == sub.name) {
+                tf = t;
+                break;
+            }
+        if (!tf || !tf->Io_decls())
+            continue;
+        for (auto* fa : sub.getArguments()) {
+            const slang::syntax::DataTypeSyntax* ts = fa->getDeclaredType()->getTypeSyntax();
+            if (!ts || ts->kind != syntax::SyntaxKind::NamedType)
+                continue;
+            auto& nm = *ts->as<syntax::NamedTypeSyntax>().name;
+            if (nm.kind != syntax::SyntaxKind::IdentifierName)
+                continue;
+            auto tpName = nm.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+            auto* tp = body.find(tpName);
+            if (!tp || tp->kind != SymbolKind::TypeParameter)
+                continue;
+            auto* tsyn = tp->getSyntax();
+            if (!tsyn || tsyn->kind != syntax::SyntaxKind::TypeAssignment)
+                continue;
+            auto* asg = tsyn->as<syntax::TypeAssignmentSyntax>().assignment;
+            if (!asg || !asg->type || asg->type->kind == syntax::SyntaxKind::NamedType)
+                continue;
+            UHDM::typespec* x = nullptr;
+            for (auto* p : *m->Parameters())
+                if (p->UhdmType() == UHDM::uhdmtype_parameter && p->VpiName() == tpName) {
+                    auto* rt = ((UHDM::type_parameter*)p)->Typespec();
+                    x = rt ? const_cast<UHDM::typespec*>(rt->Actual_typespec()) : nullptr;
+                    break;
+                }
+            if (!x)
+                continue;
+            for (auto* io : *tf->Io_decls()) {
+                if (io->VpiName() != fa->name)
+                    continue;
+                auto* rt = io->Typespec();
+                auto* y = rt ? rt->Actual_typespec() : nullptr;
+                if (!y || y == x || y->UhdmType() != x->UhdmType())
+                    break;
+                x->VpiFile(y->VpiFile());
+                x->VpiLineNo(y->VpiLineNo());
+                x->VpiColumnNo(y->VpiColumnNo());
+                x->VpiEndLineNo(y->VpiEndLineNo());
+                x->VpiEndColumnNo(y->VpiEndColumnNo());
+                rt->Actual_typespec(x);
+                lawTrace(754, "§ tpFormalSharesDefaultTs754",
+                         std::string(sub.name) + "." + std::string(fa->name));
+                break;
+            }
+        }
+    }
+}
+
 UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool topDef) {
     auto& body = inst.body;
     auto& def = inst.getDefinition();
@@ -14479,6 +14564,7 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
     // Tasks/functions are module items; their typespecs (return, io_decls)
     // precede cont_assign and port typespecs.
     emitTaskFuncs(body, m, prefix, &info);
+    tpFormalSharesDefaultTs754(body, m);
     // § caProgramGenFlattensEveryKind95 — LAW A, the TASK/FUNC face: a task or
     // function written inside a PROGRAM's generate block is the program's own,
     // at its own span and under the PROGRAM's name (`work@prg.f_gen`), and the
@@ -77866,7 +77952,24 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
     if (blackboxedDef(prefix))
         return iface;
 
+    // § uninstIfaceParamEnumBare754 (r11u754, R11U754_UNINSTPARAMENUM_OFF) —
+    // the parameter half of § uninstIfaceEnumConstNoActual221: an enum
+    // constant read in a parameter's value (a header parameter's default, a
+    // body localparam, an operand of an operation over it) of an interface no
+    // instance elaborates has no vpiActual.  writeInterface never runs
+    // UhdmWriter::lateBinding (the enum-constant bind), and with no instance
+    // the elaborated writer never reaches it.  Golden grid
+    // tools/probe/r11u754repro/cases/K: k1 (`parameter q_t T = Q_B`, an
+    // imported package enum), k4 (a body localparam), k6 (the interface's own
+    // enum typedef), k7 (`Q_B + 1`) bare against k2 / k8 (the same interface
+    // instantiated once: bound); an uninstantiated MODULE binds (k3).
+    // Abstains: a package-qualified constant (k5: golden folds it, another
+    // cause).  Tnoc tbcm_crc `parameter tbcm_crc_type CRC_TYPE = TBCM_CRC_32`.
+    const bool savedUP754 = uninstIfaceParam754();
+    if (defAllInstCount[&def] == 0 && lawOn(754, "R11U754_UNINSTPARAMENUM_OFF"))
+        uninstIfaceParam754() = true;
     emitParameters(body, iface, prefix, info.nets, /*topView=*/false, &info, false);
+    uninstIfaceParam754() = savedUP754;
 
     // Interface-scope typedefs (typedef struct {...} req_t; INSIDE the
     // interface) list under the interface_inst's Typespecs, exactly like
@@ -77901,7 +78004,22 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
                 suppressRefActual = true;
                 uninstIfaceSubBody218 = true;
             }
+            // § connIfaceSubNoStaleNet754v (v11u754, R11V754_CONNNONET_OFF;
+            // golden tools/probe/v11u754repro/cases/U u6, Tnoc) — the
+            // listing § uninstIfaceTdPortConnected754 adds mints no implicit
+            // wire for its subroutines' ref_var locals (golden u6: no net in
+            // the definition; Tnoc: offset / burst_length only in the first
+            // u_utils instance).  The wire otherwise went to whatever module
+            // last set the mint target (Tnoc's tnoc_router definition).
+            auto* savedINM754v = implicitNetModule;
+            if (connIfaceDefs754v().count(&def) &&
+                fixOn(754, "R11V754_CONNNONET_OFF")) {
+                implicitNetModule = nullptr;
+                lawTrace(754, "§ connIfaceSubNoStaleNet754v", prefix);
+            }
             emitTaskFuncs(body, iface, prefix, &info);
+            implicitNetModule = savedINM754v;
+            tpFormalSharesDefaultTs754(body, iface);
             suppressRefActual = savedSRA9;
             uninstIfaceSubBody218 = savedUIS218;
             if (!uninst9 && iface->Task_funcs()) {
@@ -78471,6 +78589,46 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
                     }
                 }
         }
+        // § uninstIfaceAliasVarNoNetType754 (r11u754,
+        // R11U754_UNINSTIFNETTYPE_OFF; golden tools/probe/r11u754repro/cases
+        // W w11 `interface a_if; typedef logic [3:0] t_t; t_t a;` never
+        // instantiated, w1 w4 w5 w8 its type through an interface port) — an
+        // interface definition no instance elaborates is written like a
+        // module no instance elaborates (§ defOnlyAliasVarNoNetType440): a
+        // variable declared with a type name prints no net type.
+        // ...and on an instantiated one when the type name is a typedef
+        // through an interface port (`typedef types.t_t t_t;`, W w14
+        // against w13, a local typedef: 36): the definition's compile does
+        // not resolve it either.
+        auto viaPort754 = [&]() {
+            auto* dt = it.sym->getDeclaredType();
+            if (!dt || dt->getType().kind != SymbolKind::TypeAlias)
+                return false;
+            auto* sx = dt->getType().as<TypeAliasType>().getSyntax();
+            if (!sx || sx->kind != syntax::SyntaxKind::TypedefDeclaration)
+                return false;
+            auto* ty = sx->as<syntax::TypedefDeclarationSyntax>().type.get();
+            if (!ty || ty->kind != syntax::SyntaxKind::NamedType)
+                return false;
+            auto* nm = ty->as<syntax::NamedTypeSyntax>().name.get();
+            return nm && nm->kind == syntax::SyntaxKind::ScopedName &&
+                   nm->as<syntax::ScopedNameSyntax>().separator.kind ==
+                       parsing::TokenKind::Dot;
+        };
+        if (ifnt65 && !it.port && it.sym->kind == SymbolKind::Variable &&
+            (!ifaceInstantiated225 || viaPort754()))
+            if (auto* dt754 = it.sym->getDeclaredType())
+                if (auto* tsx754 = dt754->getTypeSyntax();
+                    tsx754 && tsx754->kind == syntax::SyntaxKind::NamedType)
+                    if (auto* ds754 = it.sym->getSyntax();
+                        ds754 && ds754->kind == syntax::SyntaxKind::Declarator &&
+                        ds754->parent &&
+                        ds754->parent->kind == syntax::SyntaxKind::DataDeclaration &&
+                        lawOn(754, "R11U754_UNINSTIFNETTYPE_OFF")) {
+                        ifnt65 = 0;
+                        lawTrace(754, "§ uninstIfaceAliasVarNoNetType754",
+                                 std::string(it.sym->name));
+                    }
         if (ifnt65)
             n->VpiNetType(ifnt65);
         // An EXPLICITLY package-qualified struct interface VARIABLE
