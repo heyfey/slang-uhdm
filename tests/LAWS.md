@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5039. Cases in the gate: 58984, tied to one law 57723, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4327;
+Laws with a commit on this branch: 4332;
 laws with cases in the gate: 3800.
 
 ## 1. Laws
@@ -8740,7 +8740,7 @@ laws with cases in the gate: 3800.
 - cases in the evidence (tools/probe/): v11u599repro/cases/landing/c01_macro_stmt/dut.sv v11u599repro/cases/landing/c02_macro_super/dut.sv v11u599repro/cases/landing/c03_ifdef_taken/dut.sv v11u599repro/cases/landing/c04_ifdef_decl_hidden/dut.sv v11u599repro/cases/landing/c05_macro_decl/dut.sv v11u599repro/cases/landing/c06_chain3/dut.sv v11u599repro/cases/landing/c07_stmt_then_decl_class/dut.sv v11u599repro/cases/landing/c08_decl_then_stmt_class/dut.sv v11u599repro/cases/landing/c09_pkg_and_unit/dut.sv v11u599repro/cases/landing/c10_if_block_local/dut.sv v11u599repro/cases/landing/c11_for_loop_var/dut.sv v11u599repro/cases/landing/c12_begin_local/dut.sv v11u599repro/cases/landing/c13_foreach_local/dut.sv v11u599repro/cases/landing/c14_cond_expr/dut.sv v11u599repro/cases/landing/c15_decl_init_new/dut.sv v11u599repro/cases/landing/c16_never_constructed/dut.sv v11u599repro/cases/landing/c17_base_only/dut.sv v11u599repro/cases/landing/c18_protected_ctor/dut.sv v11u599repro/cases/landing/c19_static_count/dut.sv v11u599repro/cases/landing/c20_base_other_pkg/dut.sv v11u599repro/cases/landing/c21_forward_typedef/dut.sv v11u599repro/cases/landing/c22_string_queue/dut.sv v11u599repro/cases/landing/c23_super_then_begin_local/dut.sv v11u599repro/cases/landing/c24_stmt_if_return/dut.sv v11u599repro/residue/attr_stmt/dut.sv v11u599repro/residue/d_lparam_3/dut.sv v11u599repro/residue/d_two_2/dut.sv v11u599repro/residue/modoob_ss/dut.sv v11u599repro/residue/s_fork_2/dut.sv v11u599repro/residue/xpp_ss/dut.sv
 
 ### `ctorLocalAbstain758v`
-- commits: none on this branch
+- commits: ae561dfeb
 - pass: - (verified by v11u758repro)
 - switches: R11U758_OFF R11V758_CTORLOCAL_OFF R11V758_OFF R11V758_SHADOWLOCAL_OFF
 - source: src/StmtEmit.cpp(2)
@@ -10575,7 +10575,7 @@ laws with cases in the gate: 3800.
 - cases in the evidence (tools/probe/): v11u263repro/cases/VU/vu30_var_lparr_read/dut.sv v11u263repro/cases/VU/vu45_iface_body/dut.sv
 
 ### `dottedLoopVarRootArrVarInt758`
-- commits: none on this branch
+- commits: ae561dfeb
 - pass: r11u758repro (verified by v11u758repro)
 - switches: R11U758_DOTLVROOT_OFF R11U758_FELOCALTD_OFF R11U758_FESCOPEDTD_OFF R11U758_OFF R11U758_REFVARDECL_OFF
 - source: src/StmtEmit.cpp(2)
@@ -22248,7 +22248,7 @@ laws with cases in the gate: 3800.
 - cases in the evidence (tools/probe/): r11u743repro/cases/L/l06_two_writes/dut.sv v11u743repro/cases/B/b1_fill_arm/dut.sv? v11u743repro/cases/B/b2_fill_plain/dut.sv? v11u743repro/cases/K/k01_case_local/dut.sv? v11u743repro/cases/K/k02_if_local/dut.sv? v11u743repro/cases/K/k03_case_after/dut.sv? v11u743repro/cases/K/k05_case_only/dut.sv? v11u743repro/cases/K/k06_ifelse_only/dut.sv? v11u743repro/cases/K/k07_case_before_tern/dut.sv? v11u743repro/cases/N/n02_wildcard/dut.sv? v11u743repro/cases/N/n03_explicit/dut.sv? v11u743repro/cases/N/n04_modparam/dut.sv? v11u743repro/cases/N/n05_cu_bare/dut.sv? v11u743repro/cases/N/n06_cu_unit/dut.sv? v11u743repro/cases/N/n08_bare_in_child/dut.sv? v11u743repro/cases/N/n10_wildcard_file_scope/dut.sv? v11u743repro/cases/W/w01_two_calls/dut.sv? v11u743repro/cases/W/w02_swapped/dut.sv? v11u743repro/cases/X/x01_local_assigned_later/dut.sv? v11u743repro/cases/X/x02_member_copies_member/dut.sv? v11u743repro/cases/X/x03_ifelse_holds_tern/dut.sv? v11u743repro/cases/X/x04_two_calls_plain_comp/dut.sv? v11u743repro/cases/X/x05_two_calls_plain_formal/dut.sv? v11u743repro/cases/Y/y01_arm_kinds/dut.sv? v11u743repro/cases/Y/y02_locals/dut.sv? v11u743repro/cases/Y/y03_if_else_and_case/dut.sv? v11u743repro/cases/Y/y04_two_callers/dut.sv? v11u743repro/cases/Y/y05_module_holders/dut.sv? v11u743repro/cases/Y/y06_loop_and_array_member/dut.sv? v11u743repro/cases/Y/y07_member_kinds/dut.sv? v11u743repro/landing/y01/dut.sv? v11u743repro/landing/y02/dut.sv? v11u743repro/landing/y06/dut.sv? v11u743repro/landing/y07/dut.sv?
 
 ### `localShadowsPropBinder758v`
-- commits: none on this branch
+- commits: ae561dfeb
 - pass: - (verified by v11u758repro)
 - switches: R11U758_OFF R11V758_CTORLOCAL_OFF R11V758_OFF R11V758_SHADOWLOCAL_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -26188,7 +26188,7 @@ laws with cases in the gate: 3800.
 - cases in the evidence (tools/probe/): r11u457repro/cases/OR/or05/dut.sv r11u457repro/cases/OR/or08/dut.sv r11u457repro/cases/OR/or09/dut.sv r11u457repro/cases/OR/or17/dut.sv r11u457repro/cases/OR/or18/dut.sv v11u457repro/cases/VO/vo11/dut.sv
 
 ### `oobClsTdArrLocalForeach758`
-- commits: none on this branch
+- commits: ae561dfeb
 - pass: r11u758repro (verified by v11u758repro)
 - switches: R11U758_DOTLVROOT_OFF R11U758_FELOCALTD_OFF R11U758_FESCOPEDTD_OFF R11U758_OFF R11U758_REFVARDECL_OFF R11V758_SHADOWLOCAL_OFF
 - source: src/StmtEmit.cpp(7) src/UhdmExporter.cpp(1)
@@ -33741,7 +33741,7 @@ laws with cases in the gate: 3800.
 - cases in the evidence (tools/probe/): v11u264repro/cases/VR/vr45_src_typedef_shortint/dut.sv v11u264repro/cases/VR/vr52_ternary_kinds/dut.sv v11u264repro/cases/VR/vr53_src_untyped_from_int/dut.sv
 
 ### `refVarDeclSkippedSelAssign758`
-- commits: none on this branch
+- commits: ae561dfeb
 - pass: r11u758repro (verified by v11u758repro)
 - switches: R11U758_DOTLVROOT_OFF R11U758_FELOCALTD_OFF R11U758_FESCOPEDTD_OFF R11U758_OFF R11U758_REFVARDECL_OFF
 - source: src/StmtEmit.cpp(2)
