@@ -25435,6 +25435,54 @@ UHDM::design* UhdmExporter::exportDesign() {
         }
     }
     drillDeclTs751v().clear();
+    // § oobClsTdArrPropLoopVarShares753 (r11u753, R11U753_FEPROPTD_OFF; law at
+    // src/StmtEmit.cpp): the loop variable binds its class property's own
+    // array_typespec.  Here, the object the property's variable binds now;
+    // oobPropLoopVarBind753 (uhdm_main, before the save) moves every loop
+    // variable still bound to it to the object the property's variable of
+    // the loop's own class listing binds after elaboration (golden v07: the
+    // copy of the typedef's object parented at that variable).
+    for (auto& [rt753, sym753] : oobPropLoopVarTs753()) {
+        const auto& ps753 = *(const slang::ast::Symbol*)sym753;
+        auto* pc753 = ps753.getParentScope();
+        if (!pc753 || pc753->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+            continue;
+        // the class listing the loop variable's own body sits in (the
+        // package's two views each hold one), when that is the property's
+        // class; else the class's first listing
+        const UHDM::class_defn* cd753 = nullptr;
+        for (const UHDM::any* up753 = rt753->VpiParent(); up753 && !cd753;
+             up753 = up753->VpiParent())
+            if (up753->UhdmType() == UHDM::uhdmclass_defn &&
+                up753->VpiName() == pc753->asSymbol().name)
+                cd753 = (const UHDM::class_defn*)up753;
+            else if (up753->UhdmType() == UHDM::uhdmpackage) {
+                if (auto* cds753 = ((const UHDM::package*)up753)->Class_defns())
+                    for (auto* c753 : *cds753)
+                        if (c753->VpiName() == pc753->asSymbol().name) {
+                            cd753 = c753;
+                            break;
+                        }
+                break;
+            }
+        if (!cd753)
+            cd753 = classDefnFor(pc753->asSymbol().as<slang::ast::ClassType>());
+        if (cd753 && cd753->Variables())
+            for (auto* v753 : *cd753->Variables())
+                if (v753 && v753->VpiName() == ps753.name && v753->Typespec()) {
+                    UHDM::typespec* a753 = v753->Typespec()->Actual_typespec();
+                    if (a753 && a753->UhdmType() == UHDM::uhdmarray_typespec) {
+                        rt753->Actual_typespec(a753);
+                        const UHDM::any* lv753 = rt753->VpiParent();
+                        oobPropLoopVarLate753().push_back(
+                            {std::string(lv753 ? lv753->VpiName() : std::string_view()),
+                             std::string(pc753->asSymbol().name), std::string(ps753.name),
+                             a753});
+                    }
+                    break;
+                }
+    }
+    oobPropLoopVarTs753().clear();
     // A shadowing foreach loop variable mirrors the declaration's typespec.
     for (auto& [dst9, src9] : pendingLoopVarTs9)
         if (!dst9->Actual_typespec() && src9->Actual_typespec())
@@ -43596,6 +43644,81 @@ void UhdmExporter::ifacePortReadMovesParamValue604(UHDM::design* d) {
     }
 }
 
+
+// § oobClsTdArrPropLoopVarShares753 (r11u753, R11U753_FEPROPTD_OFF; law at
+// src/StmtEmit.cpp), run before the save (uhdm_main.cpp): every loop
+// variable the law made, and every copy the elaborator or a second listing
+// made of it, still bound to the object exportDesign's drain gave it, takes
+// the object the property's variable binds in the class listing of the
+// loop's own package view (the copy the elaboration gives that variable).
+void oobPropLoopVarBind753(UHDM::Serializer& s) {
+    auto& late = oobPropLoopVarLate753();
+    if (late.empty())
+        return;
+    // § oobPropLoopVarElabCopy753v (v11u753, R11V753_FEPROPELAB_OFF; cases
+    // tests/probe/v11u753repro/cases/V) — the elaborated view's copy of a
+    // class method placed under the module instance that holds a handle of
+    // the class (`c h;` in `top`) has no class_defn and no package above
+    // its loop variable: golden binds there the same object as the class
+    // listing's loop variable (va01 va05 va13 elaborated: all three loop
+    // variables share the property's copy).  It took the typedef's listing.
+    std::map<const OobPropLoopVar753*, UHDM::typespec*> chosen753v;
+    std::vector<std::pair<UHDM::ref_typespec*, const OobPropLoopVar753*>> orphan753v;
+    const bool elab753v = fixOn(753, "R11V753_FEPROPELAB_OFF");
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (const UHDM::any*)kv.first;
+        if (!o || o->UhdmType() != UHDM::uhdmref_typespec)
+            continue;
+        auto* rt = (UHDM::ref_typespec*)o;
+        auto* lv = rt->VpiParent();
+        if (!lv || lv->UhdmType() != UHDM::uhdmarray_var || !lv->VpiParent() ||
+            lv->VpiParent()->UhdmType() != UHDM::uhdmforeach_stmt || !rt->Actual_typespec())
+            continue;
+        for (auto& e : late) {
+            if (rt->Actual_typespec() != e.from || lv->VpiName() != e.loopVar)
+                continue;
+            const UHDM::class_defn* cd = nullptr;
+            for (const UHDM::any* up = lv->VpiParent(); up && !cd; up = up->VpiParent())
+                if (up->UhdmType() == UHDM::uhdmclass_defn && up->VpiName() == e.cls)
+                    cd = (const UHDM::class_defn*)up;
+                else if (up->UhdmType() == UHDM::uhdmpackage) {
+                    if (auto* cds = ((const UHDM::package*)up)->Class_defns())
+                        for (auto* c : *cds)
+                            if (c->VpiName() == e.cls) {
+                                cd = c;
+                                break;
+                            }
+                    break;
+                }
+            if (!cd && elab753v)
+                orphan753v.push_back({rt, &e});
+            if (cd && cd->Variables())
+                for (auto* v : *cd->Variables())
+                    if (v && v->VpiName() == e.prop && v->Typespec()) {
+                        if (auto* a = v->Typespec()->Actual_typespec();
+                            a && a != e.from && a->UhdmType() == UHDM::uhdmarray_typespec) {
+                            rt->Actual_typespec(a);
+                            lawTrace(753, "§ oobClsTdArrPropLoopVarShares753",
+                                     "late " + e.loopVar);
+                            // one object per entry, or none when two
+                            // listings disagree
+                            auto [it753v, ins753v] = chosen753v.emplace(&e, a);
+                            if (!ins753v && it753v->second != a)
+                                it753v->second = nullptr;
+                        }
+                        break;
+                    }
+            break;
+        }
+    }
+    for (auto& [rt753v, e753v] : orphan753v)
+        if (auto c753v = chosen753v.find(e753v);
+            c753v != chosen753v.end() && c753v->second) {
+            rt753v->Actual_typespec(c753v->second);
+            lawTrace(753, "§ oobPropLoopVarElabCopy753v", e753v->loopVar);
+        }
+    late.clear();
+}
 
 // The drain of § paramTsCloneTakesStretchedEnd650, run before the save
 // (uhdm_main.cpp): the parameters' typespec copies are minted late (the

@@ -48943,7 +48943,42 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                     }
                 }
-                if ((defGenProcessEmit || dpiOwnTdCast170 || tpCast113) &&
+                // § stmtScopeTdCastUnsupported753 (r11u753,
+                // R11U753_BLKTDCAST_OFF; cases tests/probe/r11u753repro/cases/C)
+                // — a cast whose target is written as the bare NAME of a
+                // typedef declared in a statement scope (a `begin`, a
+                // subroutine body) is golden's placeholder: an
+                // unsupported_typespec named as written, at the name, stamped
+                // with the home package when there is one (c01 package task,
+                // c05 out-of-body class task: `p`; c06 module `initial`:
+                // none), for a typedef of any form (c01/c04 `bit q_t[$]`,
+                // c02 `int`, c03 `logic [3:0]`); ours bound the resolved type.
+                // The same degradation and the same two gates as
+                // blockLocalTdDeclIsRefVarUnsupported155's declarations
+                // (the name unique in the design; not a program's
+                // procedural block).  A package typedef keeps the resolved
+                // type (c07).  UVM: `bit_q_t'({<< {p}})` in
+                // uvm_reg_map::do_bus_access.
+                bool blkTdCast753 = false;
+                if (!defGenProcessEmit && !dpiOwnTdCast170 && !tpCast113 &&
+                    cesyn.left->kind == syntax::SyntaxKind::IdentifierName &&
+                    expr.type && expr.type->kind == SymbolKind::TypeAlias) {
+                    auto& ta753 = expr.type->as<TypeAliasType>();
+                    const Scope* ph753 = ta753.getParentScope();
+                    std::string_view nm753 =
+                        cesyn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                    if (ta753.name == nm753 && ph753 &&
+                        (ph753->asSymbol().kind == SymbolKind::StatementBlock ||
+                         ph753->asSymbol().kind == SymbolKind::Subroutine) &&
+                        !stmtScopeIsProgramProcedural155(*ph753) &&
+                        stmtScopeTdNameUnique155(nm753) &&
+                        lawOn(753, "R11U753_BLKTDCAST_OFF")) {
+                        blkTdCast753 = true;
+                        lawTrace(753, "§ stmtScopeTdCastUnsupported753", std::string(nm753));
+                    }
+                }
+                if ((defGenProcessEmit || dpiOwnTdCast170 || tpCast113 ||
+                     blkTdCast753) &&
                     cesyn.left->kind == syntax::SyntaxKind::IdentifierName) {
                     auto lrU = cesyn.left->sourceRange();
                     auto* utsU = s.MakeUnsupported_typespec();
@@ -48952,7 +48987,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // The placeholder carries the same `vpiInstance` the
                     // resolved typespec of this site carries — § 83's law, and
                     // the sibling size-cast rule below reads the same pointer.
-                    if (dpiOwnTdCast170) {
+                    if (dpiOwnTdCast170 || blkTdCast753) {
                         UHDM::instance* hi170 = pkgScopeInst;
                         if (!hi170)
                             hi170 = homePkgInstOf(*expr.type);

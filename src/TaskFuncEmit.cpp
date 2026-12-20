@@ -2253,6 +2253,60 @@ UHDM::typespec* UhdmExporter::tdArrUseCopy529(const slang::ast::Symbol& v, UHDM:
 // name and span alike (measured: grid166 `g166_a_core` `pqVal166` and the
 // corpus head both already read `array_typespec (<td>)` spanned AT THE
 // TYPEDEF, which is what golden binds).  Only the VARIABLE changes.
+// § stmtScopeArrTdLocalRefVar753 (r11u753, R11U753_BLKARRTDLOCAL_OFF; cases
+// tests/probe/r11u753repro/cases/S) — a local written with the bare name of
+// a typedef declared in a statement scope whose target is an unpacked array
+// (queue, dynamic, fixed, associative) is compileVariable's last arm exactly
+// like the scalar one (blockLocalTdDeclIsRefVarUnsupported155): a ref_var
+// named and spanned at the declarator, bound to the unsupported_typespec
+// named and spanned at the written type, instanced like the scalar one.
+// Ours wrote the array_var / element pair over an unnamed array_typespec.
+// Same gates as the scalar law (the name is unique in the design, the use
+// is not a program's procedural scope); a dimension written on the
+// declarator keeps the array pair with the placeholder on the element
+// (pass 155's declarator-array arm).
+UHDM::ref_var* UhdmExporter::makeStmtScopeArrTdRefVar753(
+    const Symbol& vs, const std::string& afull, UHDM::any* parent,
+    UHDM::instance* tsInst) {
+    auto* dt = vs.getDeclaredType();
+    if (!dt || !dt->getTypeSyntax() ||
+        dt->getTypeSyntax()->kind != syntax::SyntaxKind::NamedType ||
+        dt->getType().kind != SymbolKind::TypeAlias)
+        return nullptr;
+    if (auto* dsyn = vs.getSyntax())
+        if (dsyn->kind == syntax::SyntaxKind::Declarator &&
+            !dsyn->as<syntax::DeclaratorSyntax>().dimensions.empty())
+            return nullptr;
+    switch (dt->getType().getCanonicalType().kind) {
+        case SymbolKind::QueueType:
+        case SymbolKind::DynamicArrayType:
+        case SymbolKind::AssociativeArrayType:
+        case SymbolKind::FixedSizeUnpackedArrayType:
+            break;
+        default:
+            return nullptr;
+    }
+    if (!stmtScopeTdDegrades155(vs) || !lawOn(753, "R11U753_BLKARRTDLOCAL_OFF"))
+        return nullptr;
+    auto* uts = makeStmtScopeTdUnsupTs155(vs);
+    if (!uts)
+        return nullptr;
+    if (tsInst)
+        uts->Instance(tsInst);
+    auto* rv = s.MakeRef_var();
+    rv->VpiName(vs.name);
+    rv->VpiFullName(afull);
+    rv->VpiParent(parent);
+    setLoc(rv, nameSpan(vs.location, vs.name));
+    auto* rt = s.MakeRef_typespec();
+    rt->VpiFullName(afull);
+    rt->VpiParent(rv);
+    rt->Actual_typespec(uts);
+    rv->Typespec(rt);
+    lawTrace(753, "§ stmtScopeArrTdLocalRefVar753", afull);
+    return rv;
+}
+
 UHDM::ref_var* UhdmExporter::makeNameBasedArrayTdRefVar166(
     const Symbol& vs, const std::string& afull, UHDM::any* parent,
     UHDM::instance* tsInst) {
@@ -2477,6 +2531,293 @@ static void cloneLocalArrayTsParent241(bool importClone, UHDM::typespec* ats,
     g_cloneArrTs241.push_back({ats, art});
 }
 
+// § mixedDimLocalOneArrayVar753 (r11u753, R11U753_MIXEDDIM_OFF; cases
+// tests/probe/r11u753repro/cases/L) — a block-item local whose declarator
+// writes TWO OR MORE unpacked dimensions, at least one of them a queue or a
+// dynamic dimension (or associative dimensions mixed with fixed ones), is ONE
+// array_var: Surelog's compileStmt wraps compileVariable's scalar in one
+// array_var whose ONE array_typespec carries a range per written dimension in
+// written order, each in the form of its own kind (`[string]`: the whole
+// bracket, UINT:0 and STRING:associative carrying the index typespec; `[$]`:
+// the `$` token, UINT:0 and STRING:$; `[]`: the whole bracket, UINT:0 and
+// STRING:unsized, both at the `[`; `[N]`: the literal, UINT:0 and N - 1),
+// spanned from the name through the last range.  vpiArrayType is the LAST
+// dimension's kind, vpiIndexTypespec the LAST associative dimension's index,
+// the element typespec and the element variable the base type's (golden
+// l01-l16: `int a[string][$]` array_var 4 with an int_var, `[$][string]` 3,
+// `[2][$]` 4, `[$][2]` 1, `[$][]` 2, `[string][$][$]` three ranges; a class,
+// a typedef and a string element; function, task and out-of-body static
+// local).  Ours wrote a logic_var, or an array_var with only the outermost
+// range and a logic_var or array_var element.  Abstains (no golden measured):
+// an index written as a NAME, a `[*]` or bounded queue dimension, a fixed
+// dimension other than a decimal literal, an element that is itself an
+// unpacked array type.  UVM: uvm_reg_block::find_blocks'
+// `static uvm_reg_block find_blocks_cache[string][$];`.
+UHDM::array_var* UhdmExporter::makeMixedDimArrayVar753(const Symbol& vs,
+                                                       const std::string& afull,
+                                                       UHDM::any* parent,
+                                                       UHDM::instance* tsInst) {
+    auto* dsyn = vs.getSyntax();
+    if (!dsyn || dsyn->kind != syntax::SyntaxKind::Declarator)
+        return nullptr;
+    std::vector<const syntax::VariableDimensionSyntax*> dims;
+    for (auto d : dsyn->as<syntax::DeclaratorSyntax>().dimensions)
+        dims.push_back(d);
+    if (dims.size() < 2)
+        return nullptr;
+    auto* dt = vs.getDeclaredType();
+    if (!dt)
+        return nullptr;
+    enum class K { Fix, Assoc, Que, Dyn };
+    std::vector<K> kinds;
+    std::vector<const Type*> idx;
+    const Type* elem = &dt->getType();
+    for (size_t i = 0; i < dims.size(); i++) {
+        auto& c = elem->getCanonicalType();
+        switch (c.kind) {
+            case SymbolKind::FixedSizeUnpackedArrayType:
+                kinds.push_back(K::Fix);
+                idx.push_back(nullptr);
+                elem = &c.as<FixedSizeUnpackedArrayType>().elementType;
+                break;
+            case SymbolKind::AssociativeArrayType:
+                kinds.push_back(K::Assoc);
+                idx.push_back(c.as<AssociativeArrayType>().indexType);
+                elem = &c.as<AssociativeArrayType>().elementType;
+                break;
+            case SymbolKind::QueueType:
+                kinds.push_back(K::Que);
+                idx.push_back(nullptr);
+                elem = &c.as<QueueType>().elementType;
+                break;
+            case SymbolKind::DynamicArrayType:
+                kinds.push_back(K::Dyn);
+                idx.push_back(nullptr);
+                elem = &c.as<DynamicArrayType>().elementType;
+                break;
+            default:
+                return nullptr;
+        }
+    }
+    switch (elem->getCanonicalType().kind) {
+        case SymbolKind::FixedSizeUnpackedArrayType:
+        case SymbolKind::AssociativeArrayType:
+        case SymbolKind::QueueType:
+        case SymbolKind::DynamicArrayType:
+            return nullptr;
+        default:
+            break;
+    }
+    bool anyQD = false, anyA = false, anyF = false;
+    for (K k : kinds) {
+        anyQD |= k == K::Que || k == K::Dyn;
+        anyA |= k == K::Assoc;
+        anyF |= k == K::Fix;
+    }
+    if (!anyQD && !(anyA && anyF))
+        return nullptr;
+    // Each written dimension must be the spelling golden measured.
+    std::vector<const syntax::ExpressionSyntax*> sels(dims.size(), nullptr);
+    for (size_t i = 0; i < dims.size(); i++) {
+        auto* sp = dims[i]->specifier;
+        switch (kinds[i]) {
+            case K::Dyn:
+                if (sp)
+                    return nullptr;
+                break;
+            case K::Que:
+                if (!sp || sp->kind != syntax::SyntaxKind::QueueDimensionSpecifier ||
+                    sp->as<syntax::QueueDimensionSpecifierSyntax>().maxSizeClause)
+                    return nullptr;
+                break;
+            case K::Assoc:
+            case K::Fix: {
+                auto* rd = sp ? sp->as_if<syntax::RangeDimensionSpecifierSyntax>()
+                              : nullptr;
+                if (!rd || rd->selector->kind != syntax::SyntaxKind::BitSelect)
+                    return nullptr;
+                auto* e = rd->selector->as<syntax::BitSelectSyntax>().expr.get();
+                if (kinds[i] == K::Assoc &&
+                    (e->kind == syntax::SyntaxKind::IdentifierName ||
+                     e->kind == syntax::SyntaxKind::ScopedName || !idx[i]))
+                    return nullptr;
+                if (kinds[i] == K::Fix &&
+                    e->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                    return nullptr;
+                sels[i] = e;
+                break;
+            }
+        }
+    }
+    if (!lawOn(753, "R11U753_MIXEDDIM_OFF"))
+        return nullptr;
+    lawTrace(753, "§ mixedDimLocalOneArrayVar753", afull);
+    bool savedTf = tfContext;
+    tfContext = true;
+    UHDM::typespec* elemTs = makeTypespec(vs);
+    tfContext = savedTf;
+    // The element typespec's stamps and substitutions are the assoc arm's.
+    if (elemTs && tsInst && !elemTs->Instance() && !classHomedType4(elem))
+        elemTs->Instance(tsInst);
+    if (auto* uts11 = makeScopedTdUnsupTs11(vs))
+        elemTs = uts11;
+    else if (auto* uts155 = makeStmtScopeTdUnsupTs155(vs)) {
+        if (tsInst)
+            uts155->Instance(importCopyTsInst ? importCopyTsInst : tsInst);
+        elemTs = uts155;
+    }
+    auto* av = s.MakeArray_var();
+    av->VpiName(vs.name);
+    av->VpiFullName(afull);
+    av->VpiParent(parent);
+    switch (kinds.back()) {
+        case K::Fix: av->VpiArrayType(vpiStaticArray); break;
+        case K::Assoc: av->VpiArrayType(vpiAssocArray); break;
+        case K::Que: av->VpiArrayType(vpiQueueArray); break;
+        case K::Dyn: av->VpiArrayType(vpiDynamicArray); break;
+    }
+    setLoc(av, nameSpan(vs.location, vs.name));
+    auto* ats = s.MakeArray_typespec();
+    auto mkUint0 = [&](UHDM::any* par) {
+        auto* c = s.MakeConstant();
+        c->VpiParent(par);
+        c->VpiDecompile("0");
+        c->VpiSize(64);
+        c->VpiValue("UINT:0");
+        c->VpiConstType(vpiUIntConst);
+        return c;
+    };
+    auto* rs = s.MakeRangeVec();
+    UHDM::typespec* lastIdx = nullptr;
+    SourceLocation tsEnd = vs.location + vs.name.size();
+    for (size_t i = 0; i < dims.size(); i++) {
+        auto ds = dims[i]->sourceRange();
+        auto* r = s.MakeRange();
+        r->VpiParent(ats);
+        auto* lc = mkUint0(r);
+        r->Left_expr(lc);
+        SourceRange rr = ds;
+        switch (kinds[i]) {
+            case K::Assoc: {
+                auto* rc = s.MakeConstant();
+                rc->VpiParent(r);
+                rc->VpiDecompile("associative");
+                rc->VpiSize(0);
+                rc->VpiValue("STRING:associative");
+                rc->VpiConstType(vpiStringConst);
+                if (auto* its = assocIndexTs(*idx[i], vs)) {
+                    if (!isSharedAliasTs(*idx[i], its) && !isTdVecClone42(its)) {
+                        setLoc(its, sels[i]->sourceRange());
+                        if (tsInst && !its->Instance())
+                            its->Instance(tsInst);
+                        if (idx[i]->getCanonicalType().kind ==
+                                SymbolKind::PredefinedIntegerType &&
+                            idx[i]->isSigned() &&
+                            its->UhdmType() == UHDM::uhdmint_typespec)
+                            ((UHDM::int_typespec*)its)->VpiSigned(true);
+                    }
+                    auto* irt = s.MakeRef_typespec();
+                    irt->VpiParent(rc);
+                    irt->Actual_typespec(its);
+                    rc->Typespec(irt);
+                    lastIdx = its;
+                }
+                r->Right_expr(rc);
+                break;
+            }
+            case K::Que: {
+                rr = SourceRange(ds.start() + 1, ds.end() - 1);
+                auto* rc = s.MakeConstant();
+                rc->VpiParent(r);
+                rc->VpiDecompile("$");
+                rc->VpiSize(1);
+                rc->VpiValue("STRING:$");
+                rc->VpiConstType(vpiUnboundedConst);
+                setLoc(rc, rr);
+                r->Right_expr(rc);
+                break;
+            }
+            case K::Dyn: {
+                SourceRange at(ds.start(), ds.start() + 1);
+                setLoc(lc, at);
+                auto* rc = s.MakeConstant();
+                rc->VpiParent(r);
+                rc->VpiDecompile("unsized");
+                rc->VpiSize(0);
+                rc->VpiValue("STRING:unsized");
+                rc->VpiConstType(vpiStringConst);
+                setLoc(rc, at);
+                r->Right_expr(rc);
+                break;
+            }
+            case K::Fix: {
+                rr = sels[i]->sourceRange();
+                auto& lit = sels[i]->as<syntax::LiteralExpressionSyntax>().literal;
+                auto* op = s.MakeOperation();
+                op->VpiParent(r);
+                op->VpiOpType(vpiSubOp);
+                setLoc(op, rr);
+                auto* ops = s.MakeAnyVec();
+                auto* n = s.MakeConstant();
+                n->VpiParent(op);
+                n->VpiDecompile(std::string(lit.rawText()));
+                n->VpiSize(64);
+                n->VpiValue("UINT:" + std::to_string(
+                                          lit.intValue().as<uint64_t>().value_or(0)));
+                n->VpiConstType(vpiUIntConst);
+                setLoc(n, rr);
+                ops->push_back(n);
+                auto* one = s.MakeConstant();
+                one->VpiValue("INT:1");
+                one->VpiConstType(vpiIntConst);
+                one->VpiSize(64);
+                ops->push_back(one);
+                op->Operands(ops);
+                r->Right_expr(op);
+                break;
+            }
+        }
+        setLoc(r, rr);
+        tsEnd = rr.end();
+        rs->push_back(r);
+    }
+    setLoc(ats, SourceRange(vs.location, tsEnd));
+    ats->Ranges(rs);
+    if (lastIdx) {
+        auto* xrt = s.MakeRef_typespec();
+        xrt->VpiParent(ats);
+        xrt->Actual_typespec(lastIdx);
+        ats->Index_typespec(xrt);
+    }
+    auto* ert = s.MakeRef_typespec();
+    ert->VpiParent(ats);
+    ert->Actual_typespec(elemTs);
+    ats->Elem_typespec(ert);
+    auto* art = s.MakeRef_typespec();
+    art->VpiFullName(afull);
+    art->VpiParent(av);
+    art->Actual_typespec(ats);
+    av->Typespec(art);
+    cloneLocalArrayTsParent241(pkgImportCloneEmit, ats, art);
+    auto* reg = makeDeclArrayElemVar12(s, vs, *elem, stmtScopeTdDegrades155(vs));
+    reg->VpiParent(av);
+    reg->VpiFullName(afull);
+    setLoc(reg, nameSpan(vs.location, vs.name));
+    auto* rrt = s.MakeRef_typespec();
+    rrt->VpiFullName(afull);
+    rrt->VpiParent(reg);
+    rrt->Actual_typespec(elemTs);
+    reg->Typespec(rrt);
+    reg->VpiSigned(declArrayElemVarSigned129(vs, *elem) &&
+                   !typeParamVarIsRefVar58(*elem) &&
+                   declArrayElemVarKind12(vs, stmtScopeTdDegrades155(vs)) ==
+                       TdLocalVarKind10::Resolved);
+    auto* rv = s.MakeVariablesVec();
+    rv->push_back(reg);
+    av->Variables(rv);
+    return av;
+}
+
 UHDM::array_var* UhdmExporter::makeQueueDynArrayVar(const Symbol& vs,
                                                     const std::string& afull,
                                                     UHDM::any* parent,
@@ -2484,6 +2825,25 @@ UHDM::array_var* UhdmExporter::makeQueueDynArrayVar(const Symbol& vs,
     auto* dt0 = vs.getDeclaredType();
     if (!dt0)
         return nullptr;
+    // § mixedDimLocalOneArrayVar753 — both block-item sites call this arm
+    // first, so the mixed shape is taken here before any single-kind arm.
+    if (auto* mav753 = makeMixedDimArrayVar753(vs, afull, parent, tsInst)) {
+        // § mixedDimForeachSharesDeclTs753v (v11u753, R11V753_MIXEDFE_OFF;
+        // cases tests/probe/v11u753repro/cases/W) — a foreach over such a
+        // local binds the local's own array_typespec, as over the single-
+        // kind queue / dynamic local below: golden's reference shares it, a
+        // loop variable is an array_var sharing it when it carries no
+        // vpiIndexTypespec (wm01 `[$][2]`, wm05 `[2][$]`, wm09 `[$][$]`)
+        // and the index typespec's variable sharing that index object when
+        // it does (wm03 `[string][$]`, wm08 `[2][int]`).  Without the
+        // registration the reference took a fresh unlocated array_typespec
+        // and the loop variables the element's int_var, where the base
+        // wrote golden's array_var.
+        if (fixOn(753, "R11V753_MIXEDFE_OFF") && mav753->Typespec() &&
+            mav753->Typespec()->Actual_typespec())
+            arrayVarArrayTs[&vs] = mav753->Typespec()->Actual_typespec();
+        return mav753;
+    }
     auto& qct0 = dt0->getType().getCanonicalType();
     if (qct0.kind != SymbolKind::QueueType &&
         qct0.kind != SymbolKind::DynamicArrayType)
@@ -3065,11 +3425,30 @@ UHDM::array_var* UhdmExporter::makeAssocArrayVar(const Symbol& vs,
             r0->Right_expr(rc0);
         }
         // vpiIndexTypespec is the OUTERMOST dimension's index type only.
+        // § assocIndexTsLastDim753 (r11u753, R11U753_ASSOCLASTIDX_OFF; cases
+        // tests/probe/r11u753repro/cases/L) — no: with two or more
+        // associative dimensions golden's vpiIndexTypespec is the LAST
+        // dimension compiled associatively (golden l05 `int a[int][string]`
+        // and l22 `[string][int]`: the inner index).  Each later associative
+        // dimension replaces the earlier one's ref here.  The earlier text
+        // had only ever seen one associative dimension.  The later
+        // dimension re-points the one ref; none is minted twice.
         if (i0 == 0 && its0) {
             auto* xrt0 = s.MakeRef_typespec();
             xrt0->VpiParent(ats);
             xrt0->Actual_typespec(its0);
             ats->Index_typespec(xrt0);
+        }
+        else if (its0 && lawOn(753, "R11U753_ASSOCLASTIDX_OFF")) {
+            lawTrace(753, "§ assocIndexTsLastDim753", afull);
+            if (auto* xrt753 = ats->Index_typespec())
+                xrt753->Actual_typespec(its0);
+            else {
+                auto* xrt0 = s.MakeRef_typespec();
+                xrt0->VpiParent(ats);
+                xrt0->Actual_typespec(its0);
+                ats->Index_typespec(xrt0);
+            }
         }
         rs0->push_back(r0);
     }
@@ -9078,6 +9457,162 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                  "formal " + std::string(arg->name));
                     }
                 }
+            // § tdArrFormalUseCopy753 (r11u753, R11U753_TDARRFORMAL_OFF; cases
+            // tests/probe/r11u753repro/cases/F) — a formal written with the
+            // bare NAME of an unpacked-array typedef (queue, dynamic, fixed,
+            // associative) declared in the subroutine's own class or in a
+            // package binds golden's per-reference COPY of the typedef's
+            // array_typespec, the same copy a local of that name binds
+            // (tdArrLocalBareVar529's clone, named bare, the typedef alias
+            // bound to the listing object, the package stamp kept), spanned
+            // at the written name.  Golden f01-f05 and f09 f10: ref, input,
+            // output; function and task; the in-body method and the
+            // prototype of an out-of-body one; queue, fixed and associative;
+            // f06 f11 f13: a package typedef in a class method, in a package
+            // function and in an out-of-body definition.  Ours bound the
+            // typedef's own object.  Abstains where golden binds the typedef
+            // itself: the formal of an out-of-body DEFINITION typed by a
+            // class typedef (f01-f03: the definition is compiled outside the
+            // class, the name is bound late), a typedef inherited from a base
+            // class (f07), a scoped name.  The copy owns its fixed-dimension
+            // `INT:1` operand, parented at the copy's operation, and the
+            // listing's stays unparented (f09 f14).  UVM:
+            // uvm_phase's `ref edges_t predecessors` (`typedef bit
+            // edges_t[uvm_phase]`).
+            if (rt && rt->Actual_typespec() &&
+                rt->Actual_typespec()->UhdmType() == UHDM::uhdmarray_typespec)
+                if (auto* adt753 = static_cast<const Symbol*>(arg)->getDeclaredType();
+                    adt753 && adt753->getType().kind == SymbolKind::TypeAlias &&
+                    adt753->getTypeSyntax() &&
+                    adt753->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                    adt753->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name->kind ==
+                        syntax::SyntaxKind::IdentifierName) {
+                    auto& al753 = adt753->getType().as<TypeAliasType>();
+                    bool home753 = false;
+                    if (const Scope* ph753 = al753.getParentScope()) {
+                        auto k753 = ph753->asSymbol().kind;
+                        if (k753 == SymbolKind::Package)
+                            home753 = true;
+                        else if (k753 == SymbolKind::ClassType)
+                            for (const Scope* sc753 = sub.getParentScope(); sc753;
+                                 sc753 = sc753->asSymbol().getParentScope())
+                                if (sc753 == ph753) {
+                                    home753 = true;
+                                    break;
+                                }
+                        if (k753 == SymbolKind::ClassType)
+                            for (auto* q753 = static_cast<const Symbol*>(arg)->getSyntax();
+                                 q753; q753 = q753->parent)
+                                if (q753->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                    q753->kind == syntax::SyntaxKind::TaskDeclaration) {
+                                    auto& fd753 = q753->as<syntax::FunctionDeclarationSyntax>();
+                                    if (fd753.prototype && fd753.prototype->name &&
+                                        fd753.prototype->name->kind ==
+                                            syntax::SyntaxKind::ScopedName)
+                                        home753 = false;
+                                    break;
+                                }
+                    }
+                    switch (al753.getCanonicalType().kind) {
+                        case SymbolKind::QueueType:
+                        case SymbolKind::DynamicArrayType:
+                        case SymbolKind::AssociativeArrayType:
+                        case SymbolKind::FixedSizeUnpackedArrayType:
+                            break;
+                        default:
+                            home753 = false;
+                    }
+                    // A typedef whose element is written as a NAME (a type
+                    // parameter, a typedef) binds the typedef itself (g01
+                    // `typedef bit tab_t[string]` copies, g02 g03 g05
+                    // `typedef I tab_t[string]` / `typedef T tab_t[string]`
+                    // do not; UVM uvm_spell_chkr::check's `ref tab_t
+                    // strtab`).
+                    if (auto* as753 = al753.getSyntax();
+                        !as753 || as753->kind != syntax::SyntaxKind::TypedefDeclaration ||
+                        !as753->as<syntax::TypedefDeclarationSyntax>().type ||
+                        as753->as<syntax::TypedefDeclarationSyntax>().type->kind ==
+                            syntax::SyntaxKind::NamedType)
+                        home753 = false;
+                    // § tdArrFormalBoundedQueueAbstains753v (v11u753,
+                    // R11V753_BQFORMAL_OFF; residue
+                    // tools/probe/v11u753repro/cases/F/fa08_bque_in) — a
+                    // bounded queue dimension `[$:N]`: golden copies there
+                    // too, but the listing ours copies places its range at
+                    // the `$` where golden's starts at the `[` (the base's
+                    // listing difference), and the copy would repeat that
+                    // span on an object of its own.  The law abstains.
+                    if (home753 && fixOn(753, "R11V753_BQFORMAL_OFF"))
+                        if (auto* as753v = al753.getSyntax();
+                            as753v && as753v->kind == syntax::SyntaxKind::TypedefDeclaration)
+                            for (auto* d753v :
+                                 as753v->as<syntax::TypedefDeclarationSyntax>().dimensions)
+                                if (d753v->specifier &&
+                                    d753v->specifier->kind ==
+                                        syntax::SyntaxKind::QueueDimensionSpecifier &&
+                                    d753v->specifier->as<syntax::QueueDimensionSpecifierSyntax>()
+                                        .maxSizeClause) {
+                                    home753 = false;
+                                    lawTrace(753, "§ tdArrFormalBoundedQueueAbstains753v",
+                                             std::string(arg->name));
+                                }
+                    if (home753 && lawOn(753, "R11U753_TDARRFORMAL_OFF")) {
+                        // The operands of the listing's range bounds (the
+                        // fixed dimension's `N - 1`): the clone must leave
+                        // the listing's own operands as they were (golden
+                        // f09 f14: the listing's `INT:1` keeps no parent, the
+                        // copy's own `INT:1` is parented at the copy's
+                        // operation).
+                        auto opsOf753 = [](UHDM::typespec* t, size_t i, int side)
+                            -> UHDM::VectorOfany* {
+                            auto* rs = ((UHDM::array_typespec*)t)->Ranges();
+                            if (!rs || i >= rs->size())
+                                return nullptr;
+                            auto* e = side ? (*rs)[i]->Right_expr() : (*rs)[i]->Left_expr();
+                            if (!e || e->UhdmType() != UHDM::uhdmoperation)
+                                return nullptr;
+                            return ((UHDM::operation*)e)->Operands();
+                        };
+                        UHDM::typespec* lts753 = rt->Actual_typespec();
+                        auto* lr753 = ((UHDM::array_typespec*)lts753)->Ranges();
+                        size_t nr753 = lr753 ? lr753->size() : 0;
+                        std::vector<std::pair<UHDM::any*, UHDM::any*>> lp753;
+                        for (size_t i753 = 0; i753 < nr753; i753++)
+                            for (int side753 = 0; side753 < 2; side753++)
+                                if (auto* lo753 = opsOf753(lts753, i753, side753))
+                                    for (auto* o753 : *lo753)
+                                        lp753.emplace_back(o753, o753->VpiParent());
+                        if (auto* cp753 = tdArrUseCopy529(*arg, lts753)) {
+                            setLoc(cp753, adt753->getTypeSyntax()->sourceRange());
+                            for (auto& [o753, par753] : lp753)
+                                o753->VpiParent(par753);
+                            for (size_t i753 = 0; i753 < nr753; i753++)
+                                for (int side753 = 0; side753 < 2; side753++) {
+                                    auto* lo753 = opsOf753(lts753, i753, side753);
+                                    auto* co753 = opsOf753(cp753, i753, side753);
+                                    if (!lo753 || !co753 || lo753 == co753 ||
+                                        lo753->size() != co753->size())
+                                        continue;
+                                    auto* rs753 = ((UHDM::array_typespec*)cp753)->Ranges();
+                                    UHDM::any* cop753 =
+                                        side753 ? (*rs753)[i753]->Right_expr()
+                                                : (*rs753)[i753]->Left_expr();
+                                    for (size_t j753 = 0; j753 < co753->size(); j753++) {
+                                        if ((*co753)[j753] == (*lo753)[j753]) {
+                                            UHDM::ElaboratorContext ctx753(&s, false, true);
+                                            if (auto* nc753 =
+                                                    UHDM::clone_tree((*lo753)[j753], &ctx753))
+                                                (*co753)[j753] = nc753;
+                                        }
+                                        (*co753)[j753]->VpiParent(cop753);
+                                    }
+                                }
+                            rt->Actual_typespec(cp753);
+                            lawTrace(753, "§ tdArrFormalUseCopy753",
+                                     "formal " + std::string(arg->name));
+                        }
+                    }
+                }
             io->Typespec(rt);
             // § omittedDefaultTs607 (r11u607, R11U607_OMITDEFAULTTS_OFF) — a
             // formal's literal DEFAULT VALUE that a call Surelog's evaluator
@@ -9579,6 +10114,17 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 // question, asked before all three array factories; gated on
                 // `blockItems9` exactly like them, so a PAREN-LESS function
                 // header keeps the flat model it has today.
+                // § stmtScopeArrTdLocalRefVar753, the SUBROUTINE-BODY local.
+                if (auto* rv753 = !declArr502 ? nullptr
+                                              : makeStmtScopeArrTdRefVar753(
+                                                    fmv, fullName + sep + std::string(fmv.name),
+                                                    tf,
+                                                    importCopyTsInst ? importCopyTsInst
+                                                                     : tsInst)) {
+                    funcMap[&fmv] = rv753;
+                    fvars->push_back(rv753);
+                    continue;
+                }
                 if (auto* rv166 =
                         !declArr502
                             ? nullptr

@@ -49249,6 +49249,12 @@ UHDM::VectorOftypespec* UhdmExporter::makeStmtScopeTdListing157(const Scope& sc)
         if (m157.kind != SymbolKind::TypeAlias)
             continue;
         auto& ta157 = m157.as<TypeAliasType>();
+        // § stmtScopeArrTdListed753 — an unpacked-dimensioned typedef of a
+        // form this pass measured is built, not declined.
+        if (stmtScopeArrTdOk753(ta157)) {
+            build157.push_back(&ta157);
+            continue;
+        }
         switch (stmtScopeTdListForm157(ta157)) {
             case StmtTdList157::Skip:
                 continue;
@@ -49263,6 +49269,10 @@ UHDM::VectorOftypespec* UhdmExporter::makeStmtScopeTdListing157(const Scope& sc)
         return nullptr;
     auto* tds157 = s.MakeTypespecVec();
     for (const TypeAliasType* ta157 : build157) {
+        if (stmtScopeArrTdOk753(*ta157)) {
+            tds157->push_back(makeStmtScopeArrTd753(*ta157));
+            continue;
+        }
         const syntax::SyntaxNode* tsyn157 = nullptr;
         if (auto* syn157 = ta157->getSyntax())
             if (syn157->kind == syntax::SyntaxKind::TypedefDeclaration)
@@ -49289,6 +49299,203 @@ UHDM::VectorOftypespec* UhdmExporter::makeStmtScopeTdListing157(const Scope& sc)
         tds157->push_back(ts157);
     }
     return tds157;
+}
+
+// § stmtScopeArrTdListed753 (r11u753, R11U753_BLKARRTD_OFF; cases
+// tests/probe/r11u753repro/cases/T) — stmtScopeTdListedOnEnclosingScope157
+// declined every typedef with written unpacked dimensions (measured listed,
+// not built).  Golden lists it on the same scope (t01 `typedef bit
+// q_t[$];`, t03 `[2]`, t08 `[]`, t09 `[string]` in a task's `begin`; t10 a
+// named begin, t11 a task body, t12 a module `initial`, t13 an in-body
+// class task): ONE array_typespec named for the typedef, with no parent and
+// no vpiInstance, spanned from the written element type through the last
+// `]`; a range per written dimension in the form of its kind (as a
+// declarator's: `$` at the token, `[]` at the `[`, `[N]` as `0` and N - 1 at
+// the literal, `[string]` the whole bracket with the associative marker
+// whose ref_typespec carries the typedef's name as full name and binds the
+// index typespec at the keyword); no vpiIndexTypespec; the element
+// ref_typespec full-named for the typedef, bound to the element typespec at
+// the type, unparented and unstamped.  UVM: `typedef bit bit_q_t[$];` in the
+// `begin` of uvm_reg_map::do_bus_access (both BuildUVMPkg rows).
+// Abstains: an element other than the forms pass 157 builds (scalar, vector,
+// integer atom, string, real, chandle, event), a NAME index, a `[*]`, a
+// bounded queue, a fixed dimension other than a decimal literal, a range
+// `[a:b]`, and more than one dimension (t16 `[string][$]`: golden spans
+// the typedef only through the FIRST dimension; unmeasured further).
+bool UhdmExporter::stmtScopeArrTdOk753(const TypeAliasType& ta) {
+    auto* syn = ta.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    auto& td = syn->as<syntax::TypedefDeclarationSyntax>();
+    if (td.dimensions.size() != 1 || !td.type ||
+        td.type->kind == syntax::SyntaxKind::NamedType ||
+        td.type->kind == syntax::SyntaxKind::VirtualInterfaceType)
+        return false;
+    const Type* cur = &ta.targetType.getType();
+    for (auto* d : td.dimensions) {
+        auto& c = cur->getCanonicalType();
+        auto* sp = d->specifier;
+        if (c.kind == SymbolKind::DynamicArrayType) {
+            if (sp)
+                return false;
+            cur = &c.as<DynamicArrayType>().elementType;
+        }
+        else if (c.kind == SymbolKind::QueueType) {
+            if (!sp || sp->kind != syntax::SyntaxKind::QueueDimensionSpecifier ||
+                sp->as<syntax::QueueDimensionSpecifierSyntax>().maxSizeClause)
+                return false;
+            cur = &c.as<QueueType>().elementType;
+        }
+        else if (c.kind == SymbolKind::FixedSizeUnpackedArrayType ||
+                 c.kind == SymbolKind::AssociativeArrayType) {
+            auto* rd = sp ? sp->as_if<syntax::RangeDimensionSpecifierSyntax>() : nullptr;
+            if (!rd || rd->selector->kind != syntax::SyntaxKind::BitSelect)
+                return false;
+            auto* e = rd->selector->as<syntax::BitSelectSyntax>().expr.get();
+            if (c.kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                if (e->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                    return false;
+                cur = &c.as<FixedSizeUnpackedArrayType>().elementType;
+            }
+            else {
+                if (!syntax::DataTypeSyntax::isKind(e->kind) ||
+                    e->kind == syntax::SyntaxKind::NamedType ||
+                    !c.as<AssociativeArrayType>().indexType)
+                    return false;
+                cur = &c.as<AssociativeArrayType>().elementType;
+            }
+        }
+        else
+            return false;
+    }
+    switch (cur->getCanonicalType().kind) {
+        case SymbolKind::ScalarType:
+        case SymbolKind::PackedArrayType:
+        case SymbolKind::PredefinedIntegerType:
+        case SymbolKind::StringType:
+        case SymbolKind::FloatingType:
+        case SymbolKind::CHandleType:
+        case SymbolKind::EventType:
+            break;
+        default:
+            return false;
+    }
+    return lawOn(753, "R11U753_BLKARRTD_OFF");
+}
+
+UHDM::typespec* UhdmExporter::makeStmtScopeArrTd753(const TypeAliasType& ta) {
+    auto& td = ta.getSyntax()->as<syntax::TypedefDeclarationSyntax>();
+    std::string nm(ta.name);
+    lawTrace(753, "§ stmtScopeArrTdListed753", nm);
+    bool savedBTS = bypassTypedefShare;
+    bool savedTf = tfContext;
+    bypassTypedefShare = true;
+    tfContext = true;
+    UHDM::typespec* elemTs = makeTypespec(ta, td.type);
+    tfContext = savedTf;
+    bypassTypedefShare = savedBTS;
+    auto* ats = s.MakeArray_typespec();
+    ats->VpiName(nm);
+    setLoc(ats, SourceRange(td.type->sourceRange().start(),
+                            td.dimensions.back()->sourceRange().end()));
+    auto* rs = s.MakeRangeVec();
+    const Type* cur = &ta.targetType.getType();
+    for (auto* d : td.dimensions) {
+        auto& c = cur->getCanonicalType();
+        auto ds = d->sourceRange();
+        auto* r = s.MakeRange();
+        r->VpiParent(ats);
+        auto* lc = s.MakeConstant();
+        lc->VpiParent(r);
+        lc->VpiDecompile("0");
+        lc->VpiSize(64);
+        lc->VpiValue("UINT:0");
+        lc->VpiConstType(vpiUIntConst);
+        r->Left_expr(lc);
+        SourceRange rr = ds;
+        if (c.kind == SymbolKind::QueueType) {
+            rr = SourceRange(ds.start() + 1, ds.end() - 1);
+            auto* rc = s.MakeConstant();
+            rc->VpiParent(r);
+            rc->VpiDecompile("$");
+            rc->VpiSize(1);
+            rc->VpiValue("STRING:$");
+            rc->VpiConstType(vpiUnboundedConst);
+            setLoc(rc, rr);
+            r->Right_expr(rc);
+            cur = &c.as<QueueType>().elementType;
+        }
+        else if (c.kind == SymbolKind::DynamicArrayType) {
+            SourceRange at(ds.start(), ds.start() + 1);
+            setLoc(lc, at);
+            auto* rc = s.MakeConstant();
+            rc->VpiParent(r);
+            rc->VpiDecompile("unsized");
+            rc->VpiSize(0);
+            rc->VpiValue("STRING:unsized");
+            rc->VpiConstType(vpiStringConst);
+            setLoc(rc, at);
+            r->Right_expr(rc);
+            cur = &c.as<DynamicArrayType>().elementType;
+        }
+        else {
+            auto* e = d->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                          .selector->as<syntax::BitSelectSyntax>().expr.get();
+            if (c.kind == SymbolKind::AssociativeArrayType) {
+                auto* rc = s.MakeConstant();
+                rc->VpiParent(r);
+                rc->VpiDecompile("associative");
+                rc->VpiSize(0);
+                rc->VpiValue("STRING:associative");
+                rc->VpiConstType(vpiStringConst);
+                if (auto* its = assocIndexTs(*c.as<AssociativeArrayType>().indexType, ta)) {
+                    setLoc(its, e->sourceRange());
+                    auto* irt = s.MakeRef_typespec();
+                    irt->VpiParent(rc);
+                    irt->VpiFullName(nm);
+                    irt->Actual_typespec(its);
+                    rc->Typespec(irt);
+                }
+                r->Right_expr(rc);
+                cur = &c.as<AssociativeArrayType>().elementType;
+            }
+            else {
+                rr = e->sourceRange();
+                auto& lit = e->as<syntax::LiteralExpressionSyntax>().literal;
+                auto* op = s.MakeOperation();
+                op->VpiParent(r);
+                op->VpiOpType(vpiSubOp);
+                setLoc(op, rr);
+                auto* ops = s.MakeAnyVec();
+                auto* n = s.MakeConstant();
+                n->VpiParent(op);
+                n->VpiDecompile(std::string(lit.rawText()));
+                n->VpiSize(64);
+                n->VpiValue("UINT:" + std::to_string(
+                                          lit.intValue().as<uint64_t>().value_or(0)));
+                n->VpiConstType(vpiUIntConst);
+                setLoc(n, rr);
+                ops->push_back(n);
+                auto* one = s.MakeConstant();
+                one->VpiValue("INT:1");
+                one->VpiConstType(vpiIntConst);
+                one->VpiSize(64);
+                ops->push_back(one);
+                op->Operands(ops);
+                r->Right_expr(op);
+                cur = &c.as<FixedSizeUnpackedArrayType>().elementType;
+            }
+        }
+        setLoc(r, rr);
+        rs->push_back(r);
+    }
+    ats->Ranges(rs);
+    auto* ert = s.MakeRef_typespec();
+    ert->VpiParent(ats);
+    ert->VpiFullName(nm);
+    ert->Actual_typespec(elemTs);
+    ats->Elem_typespec(ert);
+    return ats;
 }
 
 // § r11u117 kill switches: R11U117_OFF drops every law of the pass;

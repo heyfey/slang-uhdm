@@ -1,0 +1,93 @@
+# verifier of pass 753: the minimal pairs that replace the implementer's pairs of two or more properties
+# (tools/probe/r11u753repro/CLAUSES keeps its minimal ones), and the clauses of the verifier's four fixes.
+# Every pair below differs in the named property alone (one or two lines of its dut.sv); both modes measured.
+mixedDimLocalOneArrayVar753 | B | a second dimension written after an associative one makes one array_var with both ranges where the single associative dimension was already one | tests/probe/v11u753repro/cases/M/md01_str_que | tests/probe/v11u753repro/cases/M/md02_str
+mixedDimLocalOneArrayVar753 | B | a queue of queues where the single queue was already equal | tests/probe/v11u753repro/cases/M/md04_que_que | tests/probe/v11u753repro/cases/M/md05_que
+mixedDimLocalOneArrayVar753 | B | an associative dimension mixed with a fixed one is taken where two fixed dimensions are not (the law is silent, the base equal) | tests/probe/v11u753repro/cases/M/md10_str_fix | tests/probe/v11u753repro/cases/M/md11_fix_fix
+mixedDimLocalOneArrayVar753 | B | the last dimension's kind in either order | tests/probe/v11u753repro/cases/M/md01_str_que | tests/probe/v11u753repro/cases/M/md03_que_str
+mixedDimLocalOneArrayVar753 | B | a fixed dimension before and after a queue alike | tests/probe/v11u753repro/cases/M/md06_fix_que | tests/probe/v11u753repro/cases/M/md07_que_fix
+mixedDimLocalOneArrayVar753 | B | a dynamic dimension before and after a queue alike | tests/probe/v11u753repro/cases/M/md08_dyn_que | tests/probe/v11u753repro/cases/M/md09_que_dyn
+mixedDimLocalOneArrayVar753 | B | three dimensions alike | tests/probe/v11u753repro/cases/M/md12_str_que_que | tests/probe/v11u753repro/cases/M/md01_str_que
+mixedDimLocalOneArrayVar753 | B | a string element alike | tests/probe/v11u753repro/cases/M/md13_string_elem | tests/probe/v11u753repro/cases/M/md01_str_que
+mixedDimLocalOneArrayVar753 | B | a vector element alike | tests/probe/v11u753repro/cases/M/md14_vec_elem | tests/probe/v11u753repro/cases/M/md01_str_que
+mixedDimLocalOneArrayVar753 | B | a task local and a function local alike | tests/probe/v11u753repro/cases/M/mp01_mod_task | tests/probe/v11u753repro/cases/M/md01_str_que
+mixedDimLocalOneArrayVar753 | B | a package function local and a module function local alike | tests/probe/v11u753repro/cases/M/mp02_pkg_func | tests/probe/v11u753repro/cases/M/md01_str_que
+mixedDimLocalOneArrayVar753 | B | an in-body and an out-of-body class method local alike | tests/probe/v11u753repro/cases/M/mp03_cls_inbody | tests/probe/v11u753repro/cases/M/mp04_cls_oob
+mixedDimLocalOneArrayVar753 | B | an automatic and a static out-of-body local alike | tests/probe/v11u753repro/cases/M/mp04_cls_oob | tests/probe/v11u753repro/cases/M/mp05_cls_oob_static
+mixedDimLocalOneArrayVar753 | B | a local of a procedural block and a subroutine local alike | tests/probe/v11u753repro/cases/M/mp06_initial | tests/probe/v11u753repro/cases/M/md01_str_que
+mixedDimLocalOneArrayVar753 | A | a bounded queue and a range dimension: the law is silent and the base's bytes stand | tools/probe/v11u753repro/cases/M/md15_bque_que | tools/probe/v11u753repro/cases/M/md16_range_que
+mixedDimLocalOneArrayVar753 | A | a module variable is no block item and the law is silent | tools/probe/v11u753repro/cases/M/mp07_module_var
+assocIndexTsLastDim753 | B | with two associative dimensions the index typespec is the inner one in either order | tests/probe/v11u753repro/cases/M/da01_int_str | tests/probe/v11u753repro/cases/M/da02_str_int
+assocIndexTsLastDim753 | B | a second associative dimension re-points the index where the single dimension was already equal | tests/probe/v11u753repro/cases/M/da01_int_str | tests/probe/v11u753repro/cases/M/da03_int
+assocIndexTsLastDim753 | B | a byte index alike | tests/probe/v11u753repro/cases/M/da04_str_byte | tests/probe/v11u753repro/cases/M/da02_str_int
+stmtScopeArrTdListed753 | B | a queue typedef in a begin is listed on the begin where a scalar typedef was already listed | tests/probe/v11u753repro/cases/T/ta01_queue | tests/probe/v11u753repro/cases/T/ta02_scalar
+stmtScopeArrTdListed753 | B | a statement-scope typedef is listed where the same typedef at module scope was already equal | tests/probe/v11u753repro/cases/T/ta01_queue | tests/probe/v11u753repro/cases/T/tp06_module_scope
+stmtScopeArrTdListed753 | B | a fixed and a dynamic dimension alike | tests/probe/v11u753repro/cases/T/ta03_fixed | tests/probe/v11u753repro/cases/T/ta04_dyn
+stmtScopeArrTdListed753 | B | an associative dimension alike | tests/probe/v11u753repro/cases/T/ta05_assoc | tests/probe/v11u753repro/cases/T/ta01_queue
+stmtScopeArrTdListed753 | B | a vector and a string element alike | tests/probe/v11u753repro/cases/T/ta06_vec_elem | tests/probe/v11u753repro/cases/T/ta07_string_elem
+stmtScopeArrTdListed753 | B | a named begin alike | tests/probe/v11u753repro/cases/T/tp01_named_begin | tests/probe/v11u753repro/cases/T/ta01_queue
+stmtScopeArrTdListed753 | B | a fork block alike | tests/probe/v11u753repro/cases/T/tp07_fork | tests/probe/v11u753repro/cases/T/ta01_queue
+stmtScopeArrTdListed753 | B | a task body and a function body alike | tests/probe/v11u753repro/cases/T/tp02_task_body | tests/probe/v11u753repro/cases/T/tp03_func_body
+stmtScopeArrTdListed753 | B | an in-body and an out-of-body class task alike | tests/probe/v11u753repro/cases/T/tp04_cls_task | tests/probe/v11u753repro/cases/T/tp05_cls_oob_task
+stmtScopeArrTdListed753 | A | two dimensions, a range dimension, a bounded queue: the law abstains and the base's bytes stand | tools/probe/v11u753repro/cases/T/ta08_two_dims | tools/probe/v11u753repro/cases/T/ta09_range | tools/probe/v11u753repro/cases/T/ta10_bque
+stmtScopeArrTdListed753 | A | an enum typedef stays declined by the older law | tools/probe/v11u753repro/cases/T/ta11_enum
+stmtScopeTdCastUnsupported753 | B | a cast to a typedef of a statement scope is the placeholder where the same typedef at module scope stays resolved | tests/probe/v11u753repro/cases/C/ca01_begin | tools/probe/v11u753repro/cases/C/ca02_module_scope
+stmtScopeTdCastUnsupported753 | B | in a package task the begin typedef is the placeholder stamped with the package where a package typedef stays resolved | tests/probe/v11u753repro/cases/C/cp01_pkg_task | tools/probe/v11u753repro/cases/C/cp02_pkg_td
+stmtScopeTdCastUnsupported753 | B | an int and a vector typedef alike | tests/probe/v11u753repro/cases/C/ca03_int | tests/probe/v11u753repro/cases/C/ca04_vec
+stmtScopeTdCastUnsupported753 | B | a signed vector typedef alike | tests/probe/v11u753repro/cases/C/ca06_signed | tests/probe/v11u753repro/cases/C/ca03_int
+stmtScopeTdCastUnsupported753 | B | an in-body and an out-of-body class task alike | tests/probe/v11u753repro/cases/C/cc01_cls_inbody | tests/probe/v11u753repro/cases/C/cc02_cls_oob
+stmtScopeTdCastUnsupported753 | A | an enum typedef: nearer golden, other differences of the cast remain | tools/probe/v11u753repro/cases/C/ca05_enum | tools/probe/v11u753repro/cases/S/sc01_cast_enum_td
+stmtScopeArrTdLocalRefVar753 | B | a local of a statement-scope queue typedef is the ref_var on the placeholder where a scalar one already was | tests/probe/v11u753repro/cases/S/sl01_queue | tests/probe/v11u753repro/cases/S/sl02_scalar
+stmtScopeArrTdLocalRefVar753 | B | a statement-scope typedef where the same typedef at module scope keeps the array_var | tests/probe/v11u753repro/cases/S/sl01_queue | tools/probe/v11u753repro/cases/S/sl09_module_scope_td
+stmtScopeArrTdLocalRefVar753 | B | a dynamic target alike | tests/probe/v11u753repro/cases/S/sl03_dyn | tests/probe/v11u753repro/cases/S/sl01_queue
+stmtScopeArrTdLocalRefVar753 | B | fixed and associative targets alike | tests/probe/v11u753repro/cases/S/sl04_fixed | tests/probe/v11u753repro/cases/S/sl05_assoc
+stmtScopeArrTdLocalRefVar753 | B | a string element alike | tests/probe/v11u753repro/cases/S/sl08_class_elem_none | tests/probe/v11u753repro/cases/S/sl01_queue
+stmtScopeArrTdLocalRefVar753 | B | a dimension written on the declarator keeps the array pair with the placeholder on the element | tests/probe/v11u753repro/cases/S/sl06_decl_dim | tests/probe/v11u753repro/cases/S/sl01_queue
+stmtScopeArrTdLocalRefVar753 | B | a module function and a module task alike | tests/probe/v11u753repro/cases/S/sp01_mod_func | tests/probe/v11u753repro/cases/S/sp02_mod_task
+stmtScopeArrTdLocalRefVar753 | B | a package function (stamped with the package) and a module function alike | tests/probe/v11u753repro/cases/S/sp03_pkg_func | tests/probe/v11u753repro/cases/S/sp01_mod_func
+stmtScopeArrTdLocalRefVar753 | B | an in-body and an out-of-body class task alike | tests/probe/v11u753repro/cases/S/sp04_cls_task | tests/probe/v11u753repro/cases/S/sp06_cls_oob_task
+stmtScopeArrTdLocalRefVar753 | B | a named begin alike | tests/probe/v11u753repro/cases/S/sp07_named_begin | tests/probe/v11u753repro/cases/S/sl01_queue
+stmtScopeArrTdLocalRefVar753 | A | a typedef with two fixed dimensions: nearer golden, the base's other differences remain | tools/probe/v11u753repro/cases/S/sl07_two_dims
+stmtScopeArrTdLocalRefVar753 | A | a class FUNCTION body: Surelog reports [ERR:CP0317] Undefined type for the local and its database is no golden (unmeasured; a task, an out-of-body definition and a package function are accepted) | tools/probe/v11u753repro/cases/S/sp05_cls_func_SURELOG_ERR
+tdArrFormalUseCopy753 | B | a keyword element copies where an element written as a class name binds the typedef itself | tests/probe/v11u753repro/cases/F/fa04_que_in | tests/probe/v11u753repro/cases/F/fd02_cls_elem
+tdArrFormalUseCopy753 | B | a typedef of the method's own class copies where the same typedef in a base class binds the typedef itself | tests/probe/v11u753repro/cases/F/fa04_que_in | tests/probe/v11u753repro/cases/F/fc10_base_td
+tdArrFormalUseCopy753 | B | a keyword element copies where a type-parameter element binds the typedef itself | tests/probe/v11u753repro/cases/F/fc09_param_cls_default | tests/probe/v11u753repro/cases/F/fd03_typeparam_elem
+tdArrFormalUseCopy753 | B | a parameterized class with its default and an override alike | tests/probe/v11u753repro/cases/F/fc04_param_cls | tests/probe/v11u753repro/cases/F/fc09_param_cls_default
+tdArrFormalUseCopy753 | B | string and class keys alike | tests/probe/v11u753repro/cases/F/fa01_str_in | tests/probe/v11u753repro/cases/F/fa02_cls_in
+tdArrFormalUseCopy753 | B | an int key and a queue alike | tests/probe/v11u753repro/cases/F/fa03_int_in | tests/probe/v11u753repro/cases/F/fa04_que_in
+tdArrFormalUseCopy753 | B | a dynamic and a fixed dimension alike | tests/probe/v11u753repro/cases/F/fa05_dyn_in | tests/probe/v11u753repro/cases/F/fa06_fix_in
+tdArrFormalUseCopy753 | B | a range dimension alike | tests/probe/v11u753repro/cases/F/fa07_rng_in | tests/probe/v11u753repro/cases/F/fa06_fix_in
+tdArrFormalUseCopy753 | B | ref and input alike | tests/probe/v11u753repro/cases/F/fb01_que_ref | tests/probe/v11u753repro/cases/F/fa04_que_in
+tdArrFormalUseCopy753 | B | output and inout alike | tests/probe/v11u753repro/cases/F/fb02_que_out | tests/probe/v11u753repro/cases/F/fb03_que_inout
+tdArrFormalUseCopy753 | B | const ref and a formal with no direction alike | tests/probe/v11u753repro/cases/F/fb04_que_cref | tests/probe/v11u753repro/cases/F/fb05_que_plain
+tdArrFormalUseCopy753 | B | an out-of-body prototype alike | tests/probe/v11u753repro/cases/F/fc01_oob_in | tests/probe/v11u753repro/cases/F/fa04_que_in
+tdArrFormalUseCopy753 | B | a task alike | tests/probe/v11u753repro/cases/F/fc02_task_in | tests/probe/v11u753repro/cases/F/fa04_que_in
+tdArrFormalUseCopy753 | B | a constructor with a default alike | tests/probe/v11u753repro/cases/F/fc03_ctor | tests/probe/v11u753repro/cases/F/fa04_que_in
+tdArrFormalUseCopy753 | B | a static and a virtual method alike | tests/probe/v11u753repro/cases/F/fc05_static | tests/probe/v11u753repro/cases/F/fc06_virtual
+tdArrFormalUseCopy753 | B | a vector and an unsigned int element alike | tests/probe/v11u753repro/cases/F/fd04_vec_elem | tests/probe/v11u753repro/cases/F/fd06_uint_elem
+tdArrFormalUseCopy753 | B | two formals of one typedef in one method each take a copy | tests/probe/v11u753repro/cases/F/fe01_two_formals | tests/probe/v11u753repro/cases/F/fa04_que_in
+tdArrFormalUseCopy753 | B | formals of one typedef in two methods each take a copy | tests/probe/v11u753repro/cases/F/fe02_two_methods | tests/probe/v11u753repro/cases/F/fe01_two_formals
+tdArrFormalUseCopy753 | B | a formal beside a property of the typedef alike | tests/probe/v11u753repro/cases/F/fe03_formal_and_prop | tests/probe/v11u753repro/cases/F/fa04_que_in
+tdArrFormalUseCopy753 | B | a package typedef in a module function copies where a module typedef is left to the base (the law is silent) | tests/probe/v11u753repro/cases/F/ff01_mod_func_pkg_td | tools/probe/v11u753repro/cases/F/ff05_mod_td_mod_func
+tdArrFormalUseCopy753 | B | a wildcard and an explicit import alike | tests/probe/v11u753repro/cases/F/ff01_mod_func_pkg_td | tests/probe/v11u753repro/cases/F/ff02_mod_func_pkg_td_explicit
+tdArrFormalUseCopy753 | A | a scoped name (a base class's typedef, a package typedef) is left to the base | tools/probe/v11u753repro/cases/F/fc11_scoped_td | tools/probe/v11u753repro/cases/F/ff10_mod_func_pkg_td_scoped
+tdArrFormalUseCopy753 | A | an enum element is written as a name and binds the typedef itself in golden; the law abstains | tools/probe/v11u753repro/cases/F/fd01_enum_elem
+tdArrFormalUseCopy753 | A | two dimensions, a forward-declared typedef, a string element, a typedef of another package: nearer golden, other differences remain | tools/probe/v11u753repro/cases/F/fa09_two_dim_in | tools/probe/v11u753repro/cases/F/fc07_fwd | tools/probe/v11u753repro/cases/F/fd05_str_elem | tools/probe/v11u753repro/cases/F/ff04_pkg_func_other_pkg_td
+tdArrFormalBoundedQueueAbstains753v | A | a bounded queue dimension: golden copies too, but the copy would repeat the listing's range span (at the dollar where golden's starts at the bracket, the base's difference); the law abstains | tools/probe/v11u753repro/cases/F/fa08_bque_in
+oobClsTdArrPropLoopVarShares753 | B | the out-of-body method's loop variable shares the property's object where the in-body method resolves the class index | tests/probe/v11u753repro/cases/V/va01_oob_own_classkey | tests/probe/v11u753repro/cases/V/va02_inbody_only
+oobClsTdArrPropLoopVarShares753 | B | a property of the typedef where a property with the dimension written on it resolves the index | tests/probe/v11u753repro/cases/V/va01_oob_own_classkey | tests/probe/v11u753repro/cases/V/va04_oob_nontd_prop
+oobClsTdArrPropLoopVarShares753 | B | a string key alike | tests/probe/v11u753repro/cases/V/va05_oob_strkey | tests/probe/v11u753repro/cases/V/va01_oob_own_classkey
+oobClsTdArrPropLoopVarShares753 | B | a fixed and a dynamic typedef alike | tests/probe/v11u753repro/cases/V/va10_fixed_td | tests/probe/v11u753repro/cases/V/va11_dyn_td
+oobClsTdArrPropLoopVarShares753 | B | a task alike | tests/probe/v11u753repro/cases/V/va13_oob_task | tests/probe/v11u753repro/cases/V/va01_oob_own_classkey
+oobClsTdArrPropLoopVarShares753 | B | a parameterized class alike | tests/probe/v11u753repro/cases/V/va07_param_cls | tests/probe/v11u753repro/cases/V/va01_oob_own_classkey
+oobClsTdArrPropLoopVarShares753 | B | a property inherited from a base class alike | tests/probe/v11u753repro/cases/V/va06_derived_inherited | tests/probe/v11u753repro/cases/V/va01_oob_own_classkey
+oobClsTdArrPropLoopVarShares753 | A | a foreach in a module over a handle's property, and two loop variables over a two-dimensional typedef: the law is silent and the base's bytes stand | tools/probe/v11u753repro/cases/V/va03_module_foreach | tools/probe/v11u753repro/cases/V/va09_two_loopvars
+oobClsTdArrPropLoopVarShares753 | A | a class declared in a module: the law is silent, the base's full-name difference stands | tools/probe/v11u753repro/cases/V/va15_mod_class
+oobPropLoopVarElabCopy753v | B | the elaborated copy of the method under the module instance that holds a handle binds the property's copy as the class listing's loop variable does, where without a handle there is no such copy | tests/probe/v11u753repro/cases/V/va01_oob_own_classkey | tests/probe/v11u753repro/cases/V/va19_no_handle
+stmtScopeArrTdLocalForeachUnres753v | B | a foreach over a local of a statement-scope array typedef is unresolved (placeholder reference, ref_var loop variable) where a module-scope typedef's local is left to the base | tests/probe/v11u753repro/cases/W/wf01_initial_queue | tools/probe/v11u753repro/cases/W/wf09_module_scope_td
+stmtScopeArrTdLocalForeachUnres753v | B | the loop in a nested begin alike | tests/probe/v11u753repro/cases/W/wf07_initial_queue_nested_begin | tests/probe/v11u753repro/cases/W/wf01_initial_queue
+stmtScopeArrTdLocalForeachUnres753v | A | a typedef with two fixed dimensions: nearer golden, the base's other differences remain | tools/probe/v11u753repro/cases/W/wf06_initial_two_dim_td
+mixedDimForeachSharesDeclTs753v | B | the loop variable over a local of two queues is an array_var sharing the local's array_typespec where the single queue was already equal | tests/probe/v11u753repro/cases/W/wm09_que_que_i | tests/probe/v11u753repro/cases/W/wm15_que_i
+mixedDimForeachSharesDeclTs753v | B | without an index typespec the loop variables are array_vars sharing the local's object, with one they are the index's variables sharing the index object | tests/probe/v11u753repro/cases/W/wm01_que_fix_ij | tests/probe/v11u753repro/cases/W/wm03_str_que_ij
+mixedDimForeachSharesDeclTs753v | B | the index typespec last alike | tests/probe/v11u753repro/cases/W/wm04_que_str_ij | tests/probe/v11u753repro/cases/W/wm03_str_que_ij
+mixedDimForeachSharesDeclTs753v | A | a local of a procedural block keeps the base's int_var loop variable (the subroutine-local rule of § foreachLocalArrayVar20 does not reach it) | tools/probe/v11u753repro/cases/W/wm13_initial_que_fix

@@ -62,6 +62,7 @@ void unsizedRefUnbind722();  // § genCaUnsizedCloneOwnRefsUnbound722 (ModuleEmi
 void genPatCastUnparent727v(UHDM::design*);  // § genPatCastNoParent727v (ExprEmit.cpp, v11u727)
 void moduleCopyArmSpan743(UHDM::Serializer&, UHDM::design*);  // § moduleCopyKeepsArmSpan743 (ParamEmit.cpp, r11u743)
 void phantomFoldTs750v();  // § phantomFoldReadTs750v (ParamEmit.cpp, v11u750)
+void oobPropLoopVarBind753(UHDM::Serializer&);  // § oobClsTdArrPropLoopVarShares753 (UhdmExporter.cpp, r11u753)
 }
 
 using namespace slang;
@@ -3375,6 +3376,10 @@ static int realMain(int argc, char** argv) {
     // § phantomFoldReadTs750v (src/ParamEmit.cpp): a self-read phantom that
     // no fold retyped takes the package typespec back, after every pass.
     slang_uhdm::phantomFoldTs750v();
+    // § oobClsTdArrPropLoopVarShares753 (src/StmtEmit.cpp): a foreach loop
+    // variable sharing its class property's array_typespec takes the object
+    // that property's variable binds after elaboration.
+    slang_uhdm::oobPropLoopVarBind753(serializer);
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

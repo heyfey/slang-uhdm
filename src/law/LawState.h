@@ -3588,6 +3588,29 @@ inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& drillDeclTs751v
     return v;
 }
 
+// § oobClsTdArrPropLoopVarShares753 (r11u753, R11U753_FEPROPTD_OFF): the
+// loop variables that share their class property's array_typespec, with that
+// property's symbol (a slang::ast::Symbol); StmtEmit.cpp fills it,
+// UhdmExporter.cpp exportDesign binds each once every class is listed.
+inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& oobPropLoopVarTs753() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const void*>> v;
+    return v;
+}
+// ...and, from exportDesign's drain to uhdm_main's last step before the
+// save (oobPropLoopVarBind753, UhdmExporter.cpp): the loop variable's name,
+// the property's class and name, and the object the loop variable was bound
+// to at the drain.
+struct OobPropLoopVar753 {
+    std::string loopVar;
+    std::string cls;
+    std::string prop;
+    const UHDM::typespec* from;
+};
+inline std::vector<OobPropLoopVar753>& oobPropLoopVarLate753() {
+    static std::vector<OobPropLoopVar753> v;
+    return v;
+}
+
 // ---- pass 750 ----
 // § ancestorLhsRebind750 (r11u750, R11U750_ANCLHSBIND_OFF): the gen-scope
 // cont_assign Lhs refs whose name an ancestor module instance declares

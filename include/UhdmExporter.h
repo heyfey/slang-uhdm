@@ -2995,6 +2995,26 @@ private:
                                           const std::string& afull,
                                           UHDM::any* parent,
                                           UHDM::instance* tsInst);
+    // § mixedDimLocalOneArrayVar753 — the ONE array_var a block-item local
+    // with two or more written unpacked dimensions, at least one of them a
+    // queue or dynamic dimension or a mix of associative and fixed, takes;
+    // null when the law abstains.  Law at the definition (TaskFuncEmit.cpp).
+    UHDM::array_var* makeMixedDimArrayVar753(const slang::ast::Symbol& vs,
+                                             const std::string& afull,
+                                             UHDM::any* parent,
+                                             UHDM::instance* tsInst);
+    // § stmtScopeArrTdListed753 — the listed array_typespec of a statement-
+    // scope typedef with written unpacked dimensions; null when the law
+    // abstains.  Law at the definition (TypeEmit.cpp).
+    bool stmtScopeArrTdOk753(const slang::ast::TypeAliasType& ta);
+    UHDM::typespec* makeStmtScopeArrTd753(const slang::ast::TypeAliasType& ta);
+    // § stmtScopeArrTdLocalRefVar753 — the ref_var a local written with the
+    // bare name of a statement-scope unpacked-array typedef takes; null when
+    // the law abstains.  Law at the definition (TaskFuncEmit.cpp).
+    UHDM::ref_var* makeStmtScopeArrTdRefVar753(const slang::ast::Symbol& vs,
+                                               const std::string& afull,
+                                               UHDM::any* parent,
+                                               UHDM::instance* tsInst);
     // § nameBasedArrayTdDeclIsRefVar166 — the COLLAPSED `ref_var` a
     // declaration takes when it NAMES an unpacked-array typedef whose base is
     // written as a NAME and whose home is a class / module / interface /
