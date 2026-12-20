@@ -25111,6 +25111,183 @@ UHDM::design* UhdmExporter::exportDesign() {
         b692.rt->Actual_typespec(c692);
     }
     hpPsParamBinds692().clear();
+    // § wideImpDefaultKeepsPkgTs761 (r11u761, ibex_top under
+    // ibex_top_tracing: `parameter logic [SCRAMBLE_KEY_W-1:0] RndCnstIbexKey
+    // = RndCnstIbexKeyDefault` with ibex_pkg's 128-bit default) — an
+    // instance's parameter left at its default, the default a bare read of a
+    // package parameter whose value is WIDER than 64 bits, takes that
+    // package parameter's constant as Surelog elaborates it: no 64-bit Value
+    // holds it, so the elaborated param_assign's Rhs is the importer copy's
+    // constant, typed by a clone of the package parameter's own typespec
+    // (instanced at the definition package), not by the instance
+    // parameter's declared type (golden grid tests/probe/r11u761repro/cases/K:
+    // k15 `logic [127:0] P = K` reads K's 2:13 typespec under `pk`, k16 a
+    // width parameter, k17 the module as the top, k20 two instances, k22 a
+    // generate scope, k23 passed down, k24 an interface, k26 65 bits; k18 the
+    // same at 8 bits and k27 at 64 keep the declared type, k21 an override
+    // stays, k14 a constant a continuous assignment reads whole is that
+    // assignment's and stays).  Applied design-final (sync587), after
+    // every later binder of the parameter typespecs.  Switch
+    // R11U761_WIDEIMPDEFTS_OFF.
+    auto wideImpDefault761 = [&](UHDM::design* d) {
+    if (lawOn(761, "R11U761_WIDEIMPDEFTS_OFF") && d && d->AllPackages())
+        for (auto& [sym761, pa761] : elabParamPa) {
+            if (!sym761 || !pa761 || sym761->kind != SymbolKind::Parameter)
+                continue;
+            auto* sc761 = sym761->getParentScope();
+            if (!sc761 || sc761->asSymbol().kind != SymbolKind::InstanceBody)
+                continue;
+            auto& ps761 = sym761->as<ParameterSymbol>();
+            if (ps761.isOverridden())
+                continue;
+            auto* syn761 = ps761.getSyntax();
+            const syntax::ParameterDeclarationSyntax* pd761 = nullptr;
+            for (const syntax::SyntaxNode* q =
+                     syn761 ? (const syntax::SyntaxNode*)syn761->parent : nullptr;
+                 q; q = q->parent)
+                if (q->kind == syntax::SyntaxKind::ParameterDeclaration) {
+                    pd761 = &q->as<syntax::ParameterDeclarationSyntax>();
+                    break;
+                }
+            if (!pd761 || !pd761->type || pd761->type->kind == syntax::SyntaxKind::ImplicitType)
+                continue;
+            auto& cv761 = ps761.getValue();
+            if (!cv761.isInteger() || cv761.integer().getBitWidth() <= 64)
+                continue;
+            auto* ie761 = ps761.getDeclaredType() ? ps761.getDeclaredType()->getInitializer()
+                                                  : nullptr;
+            if (!ie761)
+                continue;
+            auto& se761 = stripImplicitConv(*ie761);
+            if (se761.kind != ExpressionKind::NamedValue)
+                continue;
+            auto& src761 = se761.as<NamedValueExpression>().symbol;
+            if (src761.kind != SymbolKind::Parameter || !src761.getParentScope() ||
+                src761.getParentScope()->asSymbol().kind != SymbolKind::Package)
+                continue;
+            auto* c761 = pa761->Rhs();
+            if (!c761 || c761->UhdmType() != UHDM::uhdmconstant || c761->VpiParent() != pa761)
+                continue;
+            auto* rt761 = (UHDM::ref_typespec*)((UHDM::constant*)c761)->Typespec();
+            // A Rhs already typed by a package typespec copy (a qualified
+            // `pk::K` default, k19) is the earlier rule's and stays.
+            if (!rt761 || (rt761->Actual_typespec() && rt761->Actual_typespec()->Instance()))
+                continue;
+            // § wideDefOpReadKeeps761v (v11u761, the master's held-out cell
+            // s02 `leaf.Key` under `top.u_l`) — a parameter the instance
+            // reads as the operand of an operation (`assign o = P ^ 128'h1`)
+            // is typed in golden by the nameless typespec without a location
+            // that the reduction of that operation writes, not by the package
+            // typespec's copy (golden grid tools/probe/v11u761repro/cases/W:
+            // w05 against w01, the read alone differs; w09 w10 w11 w13 the same
+            // under typedef-typed declarations).  The base writes that
+            // typespec already; the law leaves it.  Switch
+            // R11V761_WIDEOPREAD_OFF.
+            if (rt761->Actual_typespec() && !rt761->Actual_typespec()->VpiLineNo() &&
+                rt761->Actual_typespec()->VpiName().empty() &&
+                fixOn(761, "R11V761_WIDEOPREAD_OFF")) {
+                lawTrace(761, "§ wideDefOpReadKeeps761v", std::string(ps761.name));
+                continue;
+            }
+            // § wideDefKeywordSrc761v (v11u761) — the package parameter's
+            // type is written with the `logic` or `bit` keyword: golden copies
+            // that typespec (w01, w12 `bit`, w14 `bit [W-1:0]`).  A package
+            // parameter typed by a typedef name (`parameter k_t K`) is typed in
+            // golden by a copy named `k_t` (the typedef alias form), not by
+            // the package object `pk::k_t` the clone below copies (w02 against
+            // w01, the source's type alone differs; w08 with `[W-1:0]`): the
+            // law abstains there, a named residue.  Switch
+            // R11V761_WIDEKEYWORDSRC_OFF.
+            const bool kw761v = fixOn(761, "R11V761_WIDEKEYWORDSRC_OFF");
+            if (kw761v) {
+                const DeclaredType* dk761 =
+                    src761.as<ParameterSymbol>().getDeclaredType().get();
+                auto* tk761 = dk761 ? dk761->getTypeSyntax() : nullptr;
+                if (!tk761 || (tk761->kind != syntax::SyntaxKind::LogicType &&
+                               tk761->kind != syntax::SyntaxKind::BitType)) {
+                    lawTrace(761, "§ wideDefKeywordSrc761v", std::string(ps761.name));
+                    continue;
+                }
+            }
+            const UHDM::typespec* pts761 = nullptr;
+            const std::string_view pkn761 = src761.getParentScope()->asSymbol().name;
+            for (auto* pk761 : *d->AllPackages())
+                if (pk761 && pk761->VpiName() == pkn761 && pk761->Parameters())
+                    for (auto* pp761 : *pk761->Parameters())
+                        if (pp761 && pp761->UhdmType() == UHDM::uhdmparameter &&
+                            pp761->VpiName() == src761.name)
+                            if (auto* r = ((UHDM::parameter*)pp761)->Typespec())
+                                pts761 = r->Actual_typespec();
+            if (!pts761 || !pts761->Instance())
+                continue;
+            UHDM::ElaboratorContext ctx761(&s, false, true);
+            auto* cl761 = (UHDM::typespec*)UHDM::clone_tree(pts761, &ctx761);
+            if (!cl761)
+                continue;
+            // The copy is elaborated against the instance: an expression
+            // bound of its packed range (`[W-1:0]`) is reduced, with
+            // reduceExpr's encoding at the LEFT operand's span
+            // (§ rangeBoundReduceEnc33, § dimExprBoundFold79); a literal
+            // bound stays as written (k16 `[W-1:0]`: INT:127 at `W`).
+            // § wideDefKeywordSrc761v — a `bit` source's copy is a
+            // bit_typespec whose expression bound golden reduces the same way
+            // (w14 `bit [W-1:0]`; w15 the `logic` twin).
+            UHDM::VectorOfrange* rgsAny761 =
+                cl761->UhdmType() == UHDM::uhdmlogic_typespec
+                    ? ((UHDM::logic_typespec*)cl761)->Ranges()
+                : (kw761v && cl761->UhdmType() == UHDM::uhdmbit_typespec)
+                    ? ((UHDM::bit_typespec*)cl761)->Ranges()
+                    : nullptr;
+            if (rgsAny761)
+                if (const DeclaredType* dt761 = src761.as<ParameterSymbol>().getDeclaredType().get();
+                    dt761 && dt761->getTypeSyntax() &&
+                    (dt761->getTypeSyntax()->kind == syntax::SyntaxKind::LogicType ||
+                     (kw761v && dt761->getTypeSyntax()->kind == syntax::SyntaxKind::BitType))) {
+                    auto& its761 = dt761->getTypeSyntax()->as<syntax::IntegerTypeSyntax>();
+                    auto& sty761 = src761.as<ParameterSymbol>().getType();
+                    auto* rgs761 = rgsAny761;
+                    if (its761.dimensions.size() == 1 && rgs761->size() == 1 &&
+                        sty761.hasFixedRange() &&
+                        its761.dimensions[0]->specifier &&
+                        its761.dimensions[0]->specifier->kind ==
+                            syntax::SyntaxKind::RangeDimensionSpecifier) {
+                        auto& sel761 = its761.dimensions[0]
+                                           ->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                                           .selector;
+                        if (sel761->kind == syntax::SyntaxKind::SimpleRangeSelect) {
+                            auto& rs761 = sel761->as<syntax::RangeSelectSyntax>();
+                            auto* rg761 = (*rgs761)[0];
+                            auto fr761 = sty761.getFixedRange();
+                            auto fold761 = [&](const syntax::ExpressionSyntax& bx, int64_t v,
+                                               UHDM::expr* old) -> UHDM::expr* {
+                                if (!old || old->UhdmType() != UHDM::uhdmoperation)
+                                    return old;
+                                int32_t ct = 0, sz = 0;
+                                if (!boundReduceEnc33(bx, src761.getParentScope(), v, ct, sz))
+                                    return old;
+                                auto* k = s.MakeConstant();
+                                std::string dv = std::to_string(v);
+                                k->VpiValue((ct == vpiIntConst ? "INT:" : "UINT:") + dv);
+                                k->VpiConstType(ct);
+                                k->VpiSize(sz);
+                                k->VpiDecompile(dv);
+                                k->VpiParent(rg761);
+                                setLoc(k, dimFoldSpan79(bx));
+                                return k;
+                            };
+                            rg761->Left_expr(fold761(*rs761.left, fr761.left, rg761->Left_expr()));
+                            rg761->Right_expr(
+                                fold761(*rs761.right, fr761.right, rg761->Right_expr()));
+                        }
+                    }
+                }
+            cl761->VpiParent(rt761);
+            rt761->Actual_typespec(cl761);
+            lawTrace(761, "§ wideImpDefaultKeepsPkgTs761",
+                     std::string(ps761.name) + " <- " + std::string(pkn761) + "::" +
+                         std::string(src761.name));
+        }
+    };
     topPendings.clear();
     pendingParamTs.clear();
     pendingParamTsRebind.clear(); // indices into the queue just cleared
@@ -38891,6 +39068,7 @@ UHDM::design* UhdmExporter::exportDesign() {
     // declaration reads `p::data_t` in the written database while the drain
     // saw the type parameter's local `data_t` wrapper).
     auto sync587 = [&](UHDM::design* d587) -> UHDM::design* {
+        wideImpDefault761(d587);  // § wideImpDefaultKeepsPkgTs761
         for (auto& [rt587, decl587] : foreachElabDeclSync587())
             if (decl587->Actual_typespec() &&
                 decl587->Actual_typespec() != rt587->Actual_typespec())
@@ -40121,6 +40299,55 @@ UHDM::design* UhdmExporter::exportDesign() {
                  }()) {
             last = c719;
             cls719sel = true;
+        }
+        // § modWritersNameOrder761 (r11u761, ibex_pmp / ibex_cs_registers
+        // `ibex_pkg::pmp_cfg_t`) — a package typedef written by the
+        // subroutine formals of SEVERAL modules or interfaces outside its
+        // package (bare imported or package-qualified names alike) is moved
+        // by each of them in compile order: Surelog compiles the packages,
+        // then the definitions in its definition map's NAME order
+        // (CompileDesign::compilation_), each definition's subroutines in
+        // source order, and compileTfPortList's populateCoreMembers(type,
+        // type, ts) moves the elaborated package's shared object every time,
+        // so the formal of the definition whose name sorts LAST wins, the
+        // last one in source order inside it (golden grid
+        // tests/probe/r11u761repro/cases/G: g01 `mb` over `ma`, g06 the same
+        // with the file order reversed, g07 three writers, g08 a bare and a
+        // qualified writer, g05 / g12 an interface writer in the same name
+        // order, g04 an enum).  Where the one-container rule declined the
+        // whole typedef.  A class writer, a program, a writer inside the
+        // typedef's package or an out-of-body definition beside them
+        // declines as before.  Switch R11U761_MODWRITERORDER_OFF.
+        else if (const Writer* m761 = [&]() -> const Writer* {
+                     if (!pkgSyn176 || !w0seq176(ws) ||
+                         !lawOn(761, "R11U761_MODWRITERORDER_OFF"))
+                         return nullptr;
+                     bool multi = false;
+                     const Writer* best = nullptr;
+                     std::string_view bestName;
+                     for (auto& w : ws) {
+                         if (w.cls176 || w.oob299 || !w.unit176 || w.container != w.unit176 ||
+                             w.unit176 == pkgSyn176 ||
+                             (w.unit176->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                              w.unit176->kind != syntax::SyntaxKind::InterfaceDeclaration))
+                             return nullptr;
+                         if (w.container != ws.front().container)
+                             multi = true;
+                         auto nm = w.unit176->as<syntax::ModuleDeclarationSyntax>()
+                                       .header->name.valueText();
+                         if (!best || bestName < nm ||
+                             (bestName == nm && best->seq176 < w.seq176)) {
+                             best = &w;
+                             bestName = nm;
+                         }
+                     }
+                     if (!multi)
+                         return nullptr;
+                     lawTrace(761, "§ modWritersNameOrder761",
+                              std::string(td->name) + " " + std::string(bestName));
+                     return best;
+                 }()) {
+            last = m761;
         }
         else {
             for (auto& w : ws)

@@ -66689,6 +66689,31 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             if (share0) {
                 pkgTopTypedefTs[&ta] = share0;
                 pkgTdByName.emplace_back(std::string(ta.name), share0);
+                // § pkgImportedTopStretch761 (r11u761, ibex_top_tracing
+                // `ibex_pkg::pmp_cfg_t` / `irqs_t`, ibex_tracer_pkg importing
+                // ibex_pkg) — the elaborated listing of a package another
+                // package imports is the importer's clone (above), and that
+                // object is the one writeNets' end-only populate reaches: a
+                // module signal `pk::s_t v [2]` stretches its end as it does
+                // for a package nobody imports (golden grid
+                // tests/probe/r11u761repro/cases/H: h01 `s_t` 2:11-13:16 in
+                // every listing that holds the clone, h05 two importers, h06
+                // an explicit import, h08 a bare imported name, h09 two
+                // instances; h02 the package alone, the landed stretch).  A
+                // struct written in place, as the fresh build registers it
+                // (a union and a typedef of a typedef stay; an enum already
+                // reads the stretch here, h03).  The definition object (no
+                // clone) is not registered: the definition listing keeps the
+                // typedef's span.  Switch R11U761_IMPTOPSTRETCH_OFF.
+                if (auto cIt761 = pkgImportCloneTs.find(&member);
+                    cIt761 != pkgImportCloneTs.end() && cIt761->second == share0 &&
+                    ta.targetType.getType().kind != SymbolKind::TypeAlias &&
+                    share0->UhdmType() == UHDM::uhdmstruct_typespec &&
+                    lawOn(761, "R11U761_IMPTOPSTRETCH_OFF")) {
+                    pendingPkgTsStretch.push_back({share0, (const Type*)&ta});
+                    lawTrace(761, "§ pkgImportedTopStretch761",
+                             std::string(pkg.name) + "::" + std::string(ta.name));
+                }
                 continue;
             }
         }

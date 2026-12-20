@@ -41765,6 +41765,33 @@ int32_t UhdmExporter::dimRedCtExpr79(const slang::ast::Expression& e0,
         }
         case ExpressionKind::Call:
             return e.as<CallExpression>().isSystemCall() ? vpiUIntConst : 0;
+        // § dimBoundTernLeafEnc761 (r11u761, ibex_core `logic
+        // rvfi_ext_stage_nmi [RVFI_STAGES+1]` with `localparam int
+        // RVFI_STAGES = WritebackStage ? 2 : 1`) — a name leaf whose
+        // initializer is a `?:` contributes the encoding of the arm reduceExpr
+        // keeps (ExprEval reduces the condition and hands back the arm's
+        // constant), so the fold of `[S+1]` is UINT at the left operand's
+        // span, size 64, as any other `[N+1]` (golden grid
+        // tests/probe/r11u761repro/cases/D: d01 default, d03 the condition
+        // overridden, d04 untyped, d07 the array unread; d06 `[S-1+1]` INT
+        // by the subtract arm; d02 a literal initializer, the control; d12
+        // `WB ? 2 : 3 - 2` with WB 0 is INT, the PICKED arm's, not the
+        // other's).  A condition that does not evaluate to a known value, or
+        // a pattern condition, abstains.  Switch R11U761_TERNLEAFENC_OFF.
+        case ExpressionKind::ConditionalOp: {
+            if (!lawOn(761, "R11U761_TERNLEAFENC_OFF"))
+                return 0;
+            auto& c761 = e.as<ConditionalExpression>();
+            if (c761.conditions.size() != 1 || c761.conditions[0].pattern)
+                return 0;
+            EvalContext ec761(comp.getRoot());
+            ConstantValue cv761 = c761.conditions[0].expr->eval(ec761);
+            if (!cv761 || (cv761.isInteger() && cv761.integer().hasUnknown()))
+                return 0;
+            int32_t r761 = dimRedCtExpr79(cv761.isTrue() ? c761.left() : c761.right(), depth + 1);
+            lawTrace(761, "§ dimBoundTernLeafEnc761", std::to_string(r761));
+            return r761;
+        }
         default:
             return 0;
     }
