@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5162. Cases in the gate: 60825, tied to one law 59564, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4450;
+Laws with a commit on this branch: 4454;
 laws with cases in the gate: 3907.
 
 ## 1. Laws
@@ -6492,7 +6492,7 @@ laws with cases in the gate: 3907.
 - also mentioned by: r10uvm191repro r10uvm193repro r10uvm194repro r10v186repro r10v193repro r11u476repro
 
 ### `cloneClsScopedFormalWritten774`
-- commits: none on this branch
+- commits: 24e18efba
 - pass: r11u774repro (verified by v11u774repro)
 - switches: R11U774_CLONESCOPEDFML_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -6627,7 +6627,7 @@ laws with cases in the gate: 3907.
 - cases in the evidence (tools/probe/): v11u482repro/cases/VM/vm04/dut.sv v11u482repro/cases/VM/vm05/dut.sv v11u482repro/cases/VM/vm07/dut.sv
 
 ### `cloneHomeLoopVarClsListing774`
-- commits: none on this branch
+- commits: 24e18efba
 - pass: r11u774repro (verified by v11u774repro)
 - switches: R11U774_CLONEHOMELV_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -6672,7 +6672,7 @@ laws with cases in the gate: 3907.
 - cases in the evidence (tools/probe/): r11u220repro/cases/IA/i05/dut.sv r11u220repro/cases/NW/w02/dut.sv? r11u220repro/cases/NW/w03/dut.sv? r11u220repro/cases/NW/w04/dut.sv? r11u220repro/cases/SL/s37/dut.sv? r11u220repro/cases/TN/n04/dut.sv? r11u220repro/cases/TN/n08/dut.sv? r11u220repro/cases/TN/n10/dut.sv? r11u226verify/cases/E/e21_clone_idx_two_pkgs/dut.sv
 
 ### `cloneInsideSetKeepsParent774v`
-- commits: none on this branch
+- commits: 24e18efba
 - pass: - (verified by v11u774repro)
 - switches: R11V774_CLONEINSIDEPAR_OFF R11V774_OFF
 - source: src/StmtEmit.cpp(2)
@@ -20224,7 +20224,7 @@ laws with cases in the gate: 3907.
 - cases in the evidence (tools/probe/): r11u730repro/cases/C/g2/dut.sv r11u730repro/cases/C/h1/dut.sv r11u730repro/cases/C/l5/dut.sv r11u730repro/cases/C/l6/dut.sv? r11u730repro/cases/C/l7/dut.sv? r11u730repro/cases/C/l8/dut.sv? r11u730repro/cases/D/da4/dut.sv? r11u730repro/cases/D/da6/dut.sv? r11u730repro/cases/D/da7/dut.sv? r11u730repro/cases/D/da9/dut.sv? r11u730repro/cases/D/h1/dut.sv r11u730repro/cases/K/k1/dut.sv r11u730repro/cases/K/k2/dut.sv? r11u730repro/cases/K/k3/dut.sv? r11u730repro/cases/K/k4/dut.sv? r11u730repro/cases/K/k5/dut.sv? r11u730repro/cases/K/k6/dut.sv? r11u730repro/cases/M/mb6/dut.sv? r11u730repro/cases/P/b5/dut.sv? r11u730repro/cases/P/e2/dut.sv? r11u730repro/cases/P/pa6/dut.sv? r11u730repro/cases/P/pa7/dut.sv? r11u730repro/cases/P/pb5/dut.sv? r11u730repro/cases/P/pb8/dut.sv? r11u730repro/cases/P/pb9/dut.sv? r11u730repro/cases/S/t7/dut.sv? r11u730repro/cases/S/t8/dut.sv? r11u730repro/cases/S/t9/dut.sv? v11u730repro/cases/A/a05/dut.sv? v11u730repro/cases/A/a07/dut.sv? v11u730repro/cases/A/a10/dut.sv? v11u730repro/cases/A/a12/dut.sv? v11u730repro/cases/A/a14/dut.sv? v11u730repro/cases/A/a15/dut.sv? v11u730repro/cases/A3/a19/dut.sv? v11u730repro/cases/A3/a20/dut.sv? v11u730repro/cases/B/b4/dut.sv? v11u730repro/cases/B/b4u/dut.sv? v11u730repro/cases/Q/q1/dut.sv? v11u730repro/cases/Q/q2v/dut.sv? v11u730repro/cases/Q/q3/dut.sv? v11u730repro/cases/Q/q4/dut.sv? v11u730repro/cases/R/pc2/dut.sv? v11u730repro/cases/R/pd1/dut.sv? v11u730repro/cases/R/pd2/dut.sv? v11u730repro/cases/R/pd3/dut.sv? v11u730repro/cases/R/pd4/dut.sv? v11u730repro/cases/R/pi1/dut.sv? v11u730repro/cases/R/pi2/dut.sv? v11u730repro/cases/R/pp1/dut.sv? v11u730repro/cases/R/pp3/dut.sv? v11u730repro/cases/R/pp4/dut.sv? v11u730repro/cases/R/pp5/dut.sv? v11u730repro/cases/R/pp6/dut.sv? v11u730repro/cases/R/pp7/dut.sv? v11u730repro/cases/R/ps1/dut.sv? v11u730repro/cases/X/m02/dut.sv? v11u730repro/cases/X/m03/dut.sv? v11u730repro/cases/X/m04/dut.sv? v11u730repro/landing/m01_pattern_forms_and_dims/dut.sv? v11u730repro/landing/m02_readers_and_instances/dut.sv? v11u730repro/landing/m03_struct_copies_per_reader/dut.sv? v11u730repro/landing/m04_positional_and_default_operands/dut.sv?
 
 ### `impCloneRetEnumOperandFold774`
-- commits: none on this branch
+- commits: 24e18efba
 - pass: r11u774repro (verified by v11u774repro)
 - switches: R11U774_IMPCLONEENUM_OFF R11U774_OFF
 - source: src/StmtEmit.cpp(2)
