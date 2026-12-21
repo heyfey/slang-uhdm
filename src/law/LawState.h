@@ -3765,5 +3765,27 @@ inline std::set<const void*>& qualFoldNoParent768v() {
     static std::set<const void*> v;
     return v;
 }
+// § impCopyVarSpecShared769v (v11u769, R11V769_VARSHARE_OFF): the class_typespec
+// § impCopySpecSpanByView769 built for an importing instance's elaborated
+// variable copy, keyed by (the declaration's written type node, the
+// importing instance): every other copy of the same written type in the same
+// instance (a second declarator, a second import path) shares it
+// (src/ParamEmit.cpp emitPackageVar).
+inline std::map<std::pair<const void*, const void*>, void*>& impCopyVarSpec769v() {
+    static std::map<std::pair<const void*, const void*>, void*> v;
+    return v;
+}
+// § impCopyVarSpecShared769v's chain abstention (R11V769_VARCHAIN_OFF): the
+// instance body whose imported-package copies ModuleEmit.cpp is emitting
+// (an InstanceBodySymbol, set around its emitPackageVar call; null outside).
+inline const void*& impCopyBody769v() {
+    static const void* v = nullptr;
+    return v;
+}
+// ... and the shares a chain instance made per key of impCopyVarSpec769v().
+inline std::map<std::pair<const void*, const void*>, int>& impCopyVarShareCount769v() {
+    static std::map<std::pair<const void*, const void*>, int> v;
+    return v;
+}
 
 }  // namespace slang_uhdm

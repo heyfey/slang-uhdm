@@ -12437,6 +12437,294 @@ static bool pkgVarTdUnseen635(const InstanceBodySymbol& body, const Symbol& v635
     return true;
 }
 
+// § impCopySpecSpanByView769 (r11u769, R11U769_IMPSPECSPAN_OFF; grid
+// tools/probe/r11u769repro/cases/M) — an importing MODULE's, INTERFACE's or
+// PROGRAM's two copies of a package declaration (a hoisted out-of-body
+// constructor local or a package variable) written as a specialization
+// `G #(...)`: golden's definition-view NET is typed by a class_typespec
+// spanned over the whole `G #(...)` text and the elaborated VARIABLE by one
+// spanned at the class name, both unparented and without an instance
+// (the net's type is compiled from the written type node, the variable's
+// by the class binding of the elaborated Signal).  Ours had the two spans
+// the other way round.  Golden M/m01 (a typedef argument), m03 (a keyword),
+// m05 (`#()`), m06 (two arguments), m17 (a value argument), m18 (a class
+// name), m20 (a named argument), m02/m11 (no begin block), m08 (an
+// interface), m09 (a program), m10 (the class not used), m12/m26 (generate
+// blocks), m13 (two importing modules), m14/m15 (package variables), m23 (a
+// macro), m24 (a do-while), both views; against m04 (no parameter list: the
+// base's, equal).  m09, m14 and m15 hold these typespecs and differ
+// elsewhere (residues).  Abstains: a package variable whose list Surelog
+// reads as a delay (one argument, no keyword type: M/m16, bare in golden as
+// in the base; § delayOneArg760v's rule; an initializer lifts it, see
+// impCopySpecInitSpan769v) and a package variable with a named argument
+// (measured by v11u769: A/a06 golden spans the net, residue; D/d08 with an
+// initializer the base is equal).
+//
+// § impCopySpecPair769 (r11u769, R11U769_IMPSPECPAIR_OFF; same grid) — both
+// copies' class_typespecs carry clsImpCopySpecPair760's pair: one
+// type_parameter and param_assign per written type argument, a keyword
+// argument's located at the formal over the keyword typespec at the
+// argument, a typedef name's unlocated over a copy of the typedef whose
+// vpiTypedefAlias is the listing; the copy is named `<package>::<typedef>`
+// on the net and `<typedef>` on the variable (golden M/m01, m06).  In the
+// elaborated view UHDM's elaborator moves the variable's param_assign under
+// the class_defn, as in golden (m01, m03, m06 under -elabuhdm; building the
+// pair in the parse view only left those cells unequal).  No pair: `#()`
+// (m05), a value argument (m17), a named argument (m20).  Abstains (the
+// span alone): a class name as an argument (m18: golden an unlocated pair
+// over a class_typespec, unmeasured further), a scoped argument (m19:
+// golden an unsupported_typespec), a typedef that is not a vector or a
+// keyword type.
+UHDM::class_typespec* UhdmExporter::impCopySpec769(const Symbol& decl, bool net) {
+    auto* dt = decl.getDeclaredType();
+    if (!dt || !dt->getTypeSyntax())
+        return nullptr;
+    auto& ct = dt->getType().getCanonicalType();
+    if (ct.kind != SymbolKind::ClassType || !ct.as<ClassType>().genericClass)
+        return nullptr;
+    auto* nt = dt->getTypeSyntax()->as_if<syntax::NamedTypeSyntax>();
+    if (!nt || !nt->name || nt->name->kind != syntax::SyntaxKind::ClassName)
+        return nullptr;
+    auto& cn = nt->name->as<syntax::ClassNameSyntax>();
+    if (!cn.parameters)
+        return nullptr;
+    std::vector<const syntax::ExpressionSyntax*> ord;
+    bool kw = false, named = false;
+    for (auto* pa : cn.parameters->parameters) {
+        if (!pa)
+            return nullptr;
+        if (pa->kind == syntax::SyntaxKind::NamedParamAssignment) {
+            named = true;
+            continue;
+        }
+        if (pa->kind != syntax::SyntaxKind::OrderedParamAssignment)
+            return nullptr;
+        auto& e = *pa->as<syntax::OrderedParamAssignmentSyntax>().expr;
+        if (syntax::DataTypeSyntax::isKind(e.kind) && e.kind != syntax::SyntaxKind::NamedType)
+            kw = true;
+        ord.push_back(&e);
+    }
+    const bool pkgItem = decl.getParentScope() &&
+                         decl.getParentScope()->asSymbol().kind == SymbolKind::Package;
+    // § impCopySpecInitSpan769v (v11u769, R11V769_INITSPAN_OFF, and
+    // R11V769_PKGVARINIT_OFF for the abstention; cases
+    // tests/probe/v11u769repro/cases) — a declarator WITH an initializer:
+    // golden's net typespec runs from the type to the initializer's end
+    // (B/b01 `q#(int) tr = new` 10:7-10:23 against b02 `q#(int) tr` 10:7-10:14;
+    // D/d06 per declarator: `tr = new` to its end, `ts` to the type's end;
+    // package variables A/a02 against a01, D/d04 an interface importer), and
+    // a package variable with one non-keyword argument is no delay any more:
+    // golden writes the copies (A/a03 `q#(it_t) pv = new` 5:3-5:20 with the
+    // pair, against a04 `q#(it_t) pv` bare; D/d10 a value argument).
+    const syntax::DeclaratorSyntax* dsx769 =
+        decl.getSyntax() && decl.getSyntax()->kind == syntax::SyntaxKind::Declarator
+            ? &decl.getSyntax()->as<syntax::DeclaratorSyntax>()
+            : nullptr;
+    const bool init769 = dsx769 && dsx769->initializer;
+    // § impCopyUnitImportAbstain769v (v11u769, R11V769_UNITABSTAIN_OFF; residue
+    // tools/probe/r11u769repro/cases/M/m07_unit_import) — the declaration's
+    // package imported at `$unit` scope, in the ELABORATED view: the classes
+    // of the unit hold a copy of the declaration (760's class copy), the
+    // generic class's own among them, so a pair here makes UHDM's
+    // elaborator recurse without end (class_typespec -> class_defn -> its
+    // copy's class_typespec -> the same class_defn): our binary died with a
+    // stack overflow under --elabuhdm on m07, and Surelog dies on the same
+    // cell in -elabuhdm, so golden has no elaborated view to follow: abstain
+    // there (the base's bytes).  The parse view keeps the laws (sv-tests'
+    // UVM rows import uvm_pkg at `$unit`).
+    // Any `$unit` wildcard import counts: the package's own (M/m07,
+    // v11u769 D/d12), the generic class in a third package (D/d13), the unit
+    // importing an importing package (D/d14) all died the same way.
+    if (elabUhdmView121 && fixOn(769, "R11V769_UNITABSTAIN_OFF") &&
+        !unitScopeWildcardImports().empty()) {
+        lawTrace(769, "§ impCopyUnitImportAbstain769v", std::string(decl.name));
+        return nullptr;
+    }
+    // § impCopyElabCycleAbstain769v (v11u769, R11V769_ELABCYCLE_OFF; residue
+    // tools/probe/v11u769repro/cases/D/d15_selfref_generic) — the same
+    // recursion without `$unit`: the generic class reaches itself through a
+    // class-typed property or its base class (`q#(T,U) next;` in q).  UHDM's
+    // elaborator follows class_typespec -> class_defn -> class_var ->
+    // class_typespec without a visited set, so the pair's param_assign sends
+    // it round for ever (our binary and Surelog both died under -elabuhdm on
+    // D/d15; the base dies the same way on a module's own `q#(int) x`, D/d16,
+    // not this pass's).  Elaborated view only: abstain (the base's bytes).
+    if (elabUhdmView121 && ct.kind == SymbolKind::ClassType &&
+        fixOn(769, "R11V769_ELABCYCLE_OFF")) {
+        std::vector<const Symbol*> path769;
+        std::set<const Symbol*> done769;
+        std::function<bool(const ClassType&)> cyc769 = [&](const ClassType& c) -> bool {
+            const Symbol* k = c.genericClass ? (const Symbol*)c.genericClass : (const Symbol*)&c;
+            if (std::find(path769.begin(), path769.end(), k) != path769.end())
+                return true;
+            if (!done769.insert(k).second)
+                return false;
+            path769.push_back(k);
+            bool r = false;
+            if (auto* b = c.getBaseClass();
+                b && b->getCanonicalType().kind == SymbolKind::ClassType)
+                r = cyc769(b->getCanonicalType().as<ClassType>());
+            for (auto& p : c.membersOfType<ClassPropertySymbol>()) {
+                if (r)
+                    break;
+                auto& pt = p.getType().getCanonicalType();
+                if (pt.kind == SymbolKind::ClassType)
+                    r = cyc769(pt.as<ClassType>());
+            }
+            path769.pop_back();
+            return r;
+        };
+        if (cyc769(ct.as<ClassType>())) {
+            lawTrace(769, "§ impCopyElabCycleAbstain769v", std::string(decl.name));
+            return nullptr;
+        }
+    }
+    if (pkgItem &&
+        (named || (!kw && ord.size() == 1 && !(init769 && fixOn(769, "R11V769_PKGVARINIT_OFF")))))
+        return nullptr;
+    if (!lawOn(769, "R11U769_IMPSPECSPAN_OFF"))
+        return nullptr;
+    auto& cls = ct.as<ClassType>();
+    const std::string gn(cn.identifier.valueText());
+    auto* cts = s.MakeClass_typespec();
+    cts->VpiName(gn);
+    if (net && init769 && fixOn(769, "R11V769_INITSPAN_OFF")) {
+        setLoc(cts, SourceRange(cn.sourceRange().start(), dsx769->sourceRange().end()));
+        lawTrace(769, "§ impCopySpecInitSpan769v", std::string(decl.name));
+    } else if (net)
+        setLoc(cts, cn.sourceRange());
+    else
+        setLoc(cts, cn.identifier.range());
+    if (auto* bcd = classDefnFor(ct))
+        cts->Class_defn(bcd);
+    else
+        pendingClassTsLink.push_back({cts, &ct});
+    bool pair = !named && !ord.empty();
+    struct Td769 {
+        std::string formal;
+        UHDM::typespec* listing;
+        UHDM::any* parent;
+        std::string name;
+    };
+    std::vector<Td769> tds;
+    std::set<std::string> written;
+    if (pair) {
+        size_t idx = 0;
+        for (auto& m : cls.members()) {
+            if (!pair)
+                break;
+            if (m.kind != SymbolKind::TypeParameter && m.kind != SymbolKind::Parameter)
+                continue;
+            if (idx >= ord.size())
+                break;
+            auto* a = ord[idx++];
+            if (m.kind == SymbolKind::Parameter) {
+                if (a->kind == syntax::SyntaxKind::ScopedName)
+                    pair = false;
+                continue;
+            }
+            const bool kwArg = syntax::DataTypeSyntax::isKind(a->kind) &&
+                               a->kind != syntax::SyntaxKind::NamedType;
+            if (a->kind != syntax::SyntaxKind::IdentifierName && !kwArg) {
+                pair = false;
+                break;
+            }
+            written.insert(std::string(m.name));
+            if (kwArg)
+                continue;
+            auto& tpsym = m.as<TypeParameterSymbol>();
+            auto& raw = tpsym.targetType.getType();
+            if (raw.kind != SymbolKind::TypeAlias || !raw.getParentScope() ||
+                raw.getParentScope()->asSymbol().kind != SymbolKind::Package) {
+                pair = false;
+                break;
+            }
+            auto& c = raw.getCanonicalType();
+            if (c.kind != SymbolKind::PackedArrayType && c.kind != SymbolKind::ScalarType &&
+                c.kind != SymbolKind::PredefinedIntegerType) {
+                pair = false;
+                break;
+            }
+            tds.push_back({std::string(m.name), nullptr, nullptr,
+                           net ? std::string(raw.getParentScope()->asSymbol().name) + "::" +
+                                     std::string(raw.name)
+                               : std::string(raw.name)});
+        }
+        if (pair)
+            pair = !written.empty() && lawOn(769, "R11U769_IMPSPECPAIR_OFF");
+    }
+    if (pair) {
+        for (auto& td : tds)
+            for (auto& m : cls.members())
+                if (m.kind == SymbolKind::TypeParameter && m.name == td.formal) {
+                    auto& tpsym = m.as<TypeParameterSymbol>();
+                    td.listing = makeTypespec(m, tpsym.targetType.getTypeSyntax());
+                    td.parent = td.listing ? td.listing->VpiParent() : nullptr;
+                }
+        emitClassTsParams(cts, cls, gn);
+        if (cts->Parameters()) {
+            auto* np = s.MakeAnyVec();
+            auto* npa = s.MakeParam_assignVec();
+            for (auto* p : *cts->Parameters())
+                if (written.count(std::string(p->VpiName())))
+                    np->push_back(p);
+            if (cts->Param_assigns())
+                for (auto* q : *cts->Param_assigns())
+                    if (q->Rhs() && written.count(std::string(q->Rhs()->VpiName())))
+                        npa->push_back(q);
+            cts->Parameters(np->empty() ? nullptr : np);
+            cts->Param_assigns(npa->empty() ? nullptr : npa);
+        }
+        auto unloc = [](UHDM::BaseClass* o) {
+            o->VpiFile("");
+            o->VpiLineNo(0);
+            o->VpiColumnNo(0);
+            o->VpiEndLineNo(0);
+            o->VpiEndColumnNo(0);
+        };
+        if (cts->Parameters())
+            for (auto& td : tds)
+                for (auto* p : *cts->Parameters()) {
+                    if (!td.listing || p->VpiName() != td.formal ||
+                        p->UhdmType() != UHDM::uhdmtype_parameter)
+                        continue;
+                    auto* tp = (UHDM::type_parameter*)p;
+                    auto* trt = tp->Typespec();
+                    if (!trt)
+                        continue;
+                    if (trt->Actual_typespec() == td.listing)
+                        td.listing->VpiParent(td.parent);
+                    UHDM::ElaboratorContext ctx769(&s, false, /*muteErrors=*/true);
+                    auto* cpy = (UHDM::typespec*)UHDM::clone_tree(td.listing, &ctx769);
+                    if (!cpy || cpy == td.listing)
+                        continue;
+                    cpy->VpiParent(tp);
+                    cpy->VpiName(td.name);
+                    auto* al = cpy->Typedef_alias();
+                    if (!al) {
+                        al = s.MakeRef_typespec();
+                        al->VpiParent(cpy);
+                        cpy->Typedef_alias(al);
+                    }
+                    al->Actual_typespec(td.listing);
+                    trt->Actual_typespec(cpy);
+                    unloc(tp);
+                    if (cts->Param_assigns())
+                        for (auto* q : *cts->Param_assigns())
+                            if (q->Rhs() == tp)
+                                unloc(q);
+                }
+        respanSpecArgs202(
+            cts, cls, cn, [this](UHDM::BaseClass* o, SourceRange sr) { setLoc(o, sr); },
+            "imp769");
+        lawTrace(769, "§ impCopySpecPair769",
+                 std::string(decl.name) + (net ? " net" : " var"));
+    }
+    lawTrace(769, "§ impCopySpecSpanByView769",
+             std::string(decl.name) + (net ? " net" : " var"));
+    return cts;
+}
+
 // This is `emitModuleDef`'s own hoist loop, moved out verbatim so the
 // interface definition writer can run it too.  It stays the module road's
 // only producer — the extraction changes no module byte.
@@ -12731,6 +13019,11 @@ void UhdmExporter::emitImportedPkgVarNets(const InstanceBodySymbol& body,
                 else
                     lawTrace(432, "impNetEnumSlotEnd432", "abstain " + std::string(iv9->name));
             }
+            // § impCopySpecSpanByView769 / § impCopySpecPair769 — the net's
+            // class_typespec of a specialization (decode at impCopySpec769).
+            if (ts9 && ts9->UhdmType() == UHDM::uhdmclass_typespec)
+                if (auto* c769 = impCopySpec769(*iv9, /*net=*/true))
+                    ts9 = c769;
             if (ts9) {
                 auto* rt9 = s.MakeRef_typespec();
                 rt9->VpiFullName(prefix + "." + std::string(iv9->name));
@@ -21179,6 +21472,60 @@ void UhdmExporter::classInheritsContainerImports23() {
                         }
                     if (src762)
                         clsImpCopySpecPair760(cp762, src762, *h762, p762, u762);
+                    // § impPkgPairFullName769 (r11u769, R11U769_IMPPKGPAIRNAME_OFF;
+                    // grid tools/probe/r11u769repro/cases/P) — the pair of
+                    // that copy, parented at the copy, takes its full name
+                    // through the copy: golden names each type_parameter and
+                    // its ref_typespec `<importer>::<var>::<G>::<formal>`
+                    // (P/p03, p04, p05; 760's C/c23 `q::x::res::T`), where an
+                    // unparented copy's pair keeps `<G>.<formal>` (a module's
+                    // copy, M/m01; § impCopySpecPair769).
+                    if (src762 && lawOn(769, "R11U769_IMPPKGPAIRNAME_OFF"))
+                        if (auto* rt769 = cp762->Typespec())
+                            if (auto* a769 = rt769->Actual_typespec();
+                                a769 && a769->UhdmType() == UHDM::uhdmclass_typespec &&
+                                a769->VpiParent() == cp762) {
+                                auto* c769 = (UHDM::class_typespec*)a769;
+                                if (c769->Instance() == u762 && c769->Parameters())
+                                    for (auto* p769 : *c769->Parameters()) {
+                                        if (p769->UhdmType() != UHDM::uhdmtype_parameter)
+                                            continue;
+                                        auto* tp769 = (UHDM::type_parameter*)p769;
+                                        const std::string fn769 =
+                                            std::string(cp762->VpiFullName()) + "::" +
+                                            std::string(c769->VpiName()) + "::" +
+                                            std::string(tp769->VpiName());
+                                        tp769->VpiFullName(fn769);
+                                        auto* tr769 = tp769->Typespec();
+                                        if (tr769)
+                                            tr769->VpiFullName(fn769);
+                                        lawTrace(769, "§ impPkgPairFullName769", fn769);
+                                        // § impPkgPairArgInstance769 (same grid,
+                                        // R11U769_IMPPKGPAIRINST_OFF) — the
+                                        // argument's typespec is compiled in the
+                                        // importer: a keyword type carries the
+                                        // importing package as vpiInstance
+                                        // (P/p03); a typedef name's copy carries
+                                        // the home package, where the typedef is
+                                        // declared (P/p04, p05; S/s01, s02).
+                                        auto* at769 = tr769 ? tr769->Actual_typespec() : nullptr;
+                                        if (!at769 || at769->VpiParent() != tp769 ||
+                                            !lawOn(769, "R11U769_IMPPKGPAIRINST_OFF"))
+                                            continue;
+                                        if (!at769->Typedef_alias()) {
+                                            if (!at769->Instance())
+                                                at769->Instance(u762);
+                                            continue;
+                                        }
+                                        auto ht769 = pkgTopMap.find((const void*)h762);
+                                        const bool top769 =
+                                            ht769 != pkgTopMap.end() && ht769->second;
+                                        at769->Instance(top769 ? ht769->second : hit762->second);
+                                        lawTrace(769, "§ impPkgPairArgInstance769",
+                                                 fn769 + " " + std::string(at769->VpiName()) +
+                                                     (top769 ? " top" : " def"));
+                                    }
+                            }
                 }
             }
         }
@@ -24826,8 +25173,10 @@ void UhdmExporter::emitHoistedPkgListing83(
                                !dt9->getType().getCanonicalType().isEnum();
             if (!intTypedef9) {
                 size_t at9 = mvars9->size();
+                impCopyBody769v() = &body;
                 emitPackageVar(*iv9, m, prefix + ".", mvars9,
                                /*stampTsInstance=*/false);
+                impCopyBody769v() = nullptr;
                 if (mvars9->size() > at9 && !topNets.count(iv9)) {
                     topNets[iv9] = (*mvars9)[at9];
                     if (sigOrder) sigOrder->emplace_back(iv9, (*mvars9)[at9]);

@@ -929,6 +929,12 @@ private:
                                 UHDM::instance* m, const std::string& prefix,
                                 DefInfo& info, UHDM::VectorOfnet* nets,
                                 bool bindRefs);
+    /// § impCopySpecSpanByView769 / § impCopySpecPair769 (ModuleEmit.cpp) —
+    /// the class_typespec of an importing component's copy (its def-view
+    /// net when `net`, its elaborated variable otherwise) of a package
+    /// declaration written as a specialization `G #(...)`; nullptr when the
+    /// laws abstain.
+    UHDM::class_typespec* impCopySpec769(const slang::ast::Symbol& decl, bool net);
     // § caImportedPkgHoistKindTable77 / § caImportedPkgNetHoist77 — the
     // ELABORATED holder for one hoisted import entry whose kind golden does
     // not read off the declaration (a packed struct, an unpacked array, a

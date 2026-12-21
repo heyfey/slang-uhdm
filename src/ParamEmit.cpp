@@ -72079,6 +72079,117 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
                 setLoc(ts, nt762->name->as<syntax::ClassNameSyntax>().identifier.range());
                 lawTrace(762, "§ hoistedLocalSpecAtName762", full);
             }
+        // § impCopySpecSpanByView769 / § impCopySpecPair769 — an importing
+        // component's elaborated copy (decode at impCopySpec769, ModuleEmit).
+        // § impCopyVarSpecShared769v (v11u769, R11V769_VARSHARE_OFF; cases
+        // tests/probe/v11u769repro/cases/B b15, b19, D d06, d07) — golden's
+        // elaborated variable copies of ONE written type in one importing
+        // instance share one class_typespec (and its pair): the second
+        // declarator of `q#(int) tr, ts;` (b15 against b14, two
+        // declarations), the same local reached through a second import path
+        // (b19); the nets keep one each.
+        // Not in a TOP instance where a `$unit` wildcard import stands in the
+        // declaration's own file: golden keeps the two copies apart there
+        // (v11u769 D/d12, E/e05, e07, e08, 760's C/c06) while every instance
+        // below the top still shares (E/e09 an interface, e10 a module, e11
+        // two modules: one copy fewer per child; 760's B/b01 three children);
+        // with the import in another file the top shares too (the sv-tests
+        // UVM rows: uvm_pkg.sv and the test; E/e05's package `up` alone in
+        // one file, `import up::*;` and a top holding a `comp` in the
+        // other: STRICT_EQUAL only shared).
+        if (!stampTsInstance && ts->UhdmType() == UHDM::uhdmclass_typespec) {
+            bool unitSameFile769 = false;
+            const bool top769 = up && (!up->VpiParent() ||
+                                       up->VpiParent()->UhdmType() == UHDM::uhdmdesign);
+            if (auto* sm769 = top769 ? comp.getSourceManager() : nullptr) {
+                const auto vb769 = sm769->getFullyOriginalLoc(vs.location).buffer();
+                for (auto* cu769 : comp.getCompilationUnits())
+                    for (auto& mem769 : cu769->members())
+                        if (mem769.kind == SymbolKind::WildcardImport &&
+                            sm769->getFullyOriginalLoc(mem769.location).buffer() == vb769)
+                            unitSameFile769 = true;
+            }
+            // Where the instance imports a package that imports another
+            // package importing the declaration's home (a chain of two
+            // importing packages), the copy that arrives through the chain
+            // keeps its own typespec while the copies through the instance's
+            // own import and through one importing package share one:
+            // E/e16 (top imports tp only, tp imports up and ap, ap imports
+            // up: two copies, none shared), E/e13 (the same plus a direct
+            // `import up::*`: three copies, golden shares one), against flat
+            // importers that share every copy (E/e15: up, ap, bp each
+            // importing up; B/b19, E/e14).  So a chain instance shares at
+            // most (shallow paths - 1) times per written type.  The sv-tests
+            // rows with a user package chain (uvm_ac_config_db: hvl_top
+            // imports sfr_test_pkg, which imports sfr_agent_pkg, which
+            // imports uvm_pkg) have still more copies in golden (pass 771's
+            // chain).
+            bool chain769 = false;
+            int shallow769 = 0;
+            if (!unitSameFile769 && impCopyBody769v() &&
+                fixOn(769, "R11V769_VARCHAIN_OFF")) {
+                const Symbol* home769 = &vs;
+                while (home769 && home769->kind != SymbolKind::Package)
+                    home769 = home769->getParentScope()
+                                  ? &home769->getParentScope()->asSymbol()
+                                  : nullptr;
+                auto importedPkg769 = [](const Symbol& m) -> const Symbol* {
+                    if (m.kind == SymbolKind::WildcardImport)
+                        return m.as<WildcardImportSymbol>().getPackage();
+                    if (m.kind == SymbolKind::ExplicitImport)
+                        return m.as<ExplicitImportSymbol>().package();
+                    return nullptr;
+                };
+                auto importsPkg769 = [&](const Symbol& pkg, const Symbol* target) {
+                    for (auto& m : pkg.as<PackageSymbol>().members())
+                        if (importedPkg769(m) == target)
+                            return true;
+                    return false;
+                };
+                const auto* body769 =
+                    static_cast<const InstanceBodySymbol*>(impCopyBody769v());
+                if (home769)
+                    for (auto& m : body769->members()) {
+                        const Symbol* p769 = importedPkg769(m);
+                        if (!p769)
+                            continue;
+                        if (p769 == home769) {
+                            ++shallow769;
+                            continue;
+                        }
+                        if (importsPkg769(*p769, home769))
+                            ++shallow769;
+                        for (auto& pm : p769->as<PackageSymbol>().members()) {
+                            const Symbol* q769 = importedPkg769(pm);
+                            if (q769 && q769 != home769 && q769 != p769 &&
+                                importsPkg769(*q769, home769))
+                                chain769 = true;
+                        }
+                    }
+            }
+            const std::pair<const void*, const void*> k769(
+                unitSameFile769 ? nullptr : dt->getTypeSyntax(), up);
+            auto& memo769 = impCopyVarSpec769v();
+            auto it769 = k769.first ? memo769.find(k769) : memo769.end();
+            bool chainFull769 = false;
+            if (chain769 && it769 != memo769.end()) {
+                int& n769 = impCopyVarShareCount769v()[k769];
+                chainFull769 = n769 >= shallow769 - 1;
+                if (chainFull769)
+                    lawTrace(769, "§ impCopyVarSpecShared769v chain copy apart", full);
+                else
+                    ++n769;
+            }
+            if (it769 != memo769.end() && !chainFull769 &&
+                fixOn(769, "R11V769_VARSHARE_OFF")) {
+                ts = (UHDM::typespec*)it769->second;
+                lawTrace(769, "§ impCopyVarSpecShared769v", full);
+            } else if (auto* c769 = impCopySpec769(vs, /*net=*/false)) {
+                ts = c769;
+                if (k769.first)
+                    memo769[k769] = c769;
+            }
+        }
         auto* rt = s.MakeRef_typespec();
         rt->VpiFullName(full);
         rt->VpiParent(v);
