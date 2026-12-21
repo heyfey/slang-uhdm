@@ -15685,6 +15685,22 @@ void respanSpecArgs202(
             return;
         ord.push_back(&*pa->as<syntax::OrderedParamAssignmentSyntax>().expr);
     }
+    // § respanArgFileFollows770 (r11u770, R11U770_RESPANFILE_OFF; cases
+    // tests/probe/r11u770repro/cases/H) -- the actual this re-locates was
+    // first located at the specialization's FIRST spelling, and setLoc keeps
+    // a file once one is set (§ vpiFileOnEveryLocated117), so the new span
+    // kept the first spelling's file.  Golden writes the file of the span:
+    // H/h01 (`typedef G#(int)` in an included file, `G#(int) m;` in dut.sv:
+    // golden files the int at dut.sv 4:6) against H/h02 (both in one file).
+    // The data-type arm here; the class-name arm (an unlocated pair over a
+    // class_typespec at the whole `#(...)`) by the verifier's
+    // § respanClassArgFileFollows770v below (tools/probe/r11u770repro/cases/H/h03
+    // `G#(E) m;` is Surelog's net reading); H/h04 (a class property) is untouched.  The UVM rows'
+    // `uvm_resource#(TYPE) __tmp_rsrc__` copy (first spelling in
+    // uvm_resource_specializations.svh, span in uvm_resource_defines.svh).
+    const bool fileFollows770 = lawOn(770, "R11U770_RESPANFILE_OFF");
+    if (fileFollows770)
+        lawTrace(770, "§ respanArgFileFollows770", site);
     size_t idx = 0;
     for (auto& m : cls.members()) {
         if (m.kind != SymbolKind::TypeParameter && m.kind != SymbolKind::Parameter)
@@ -15725,6 +15741,16 @@ void respanSpecArgs202(
             clear(tp);
             if (pa)
                 clear(pa);
+            // § respanClassArgFileFollows770v (v11u770,
+            // R11V770_CLASSARGFILE_OFF; cases
+            // tools/probe/v11u770repro/cases/N) -- the class-name arm alike:
+            // golden locates the actual class_typespec at the `#(...)` text
+            // in the file of that text.  N/n01 (`typedef res#(item)` in an
+            // included file, `res#(item) x;` in dut.sv: golden dut.sv
+            // 13:8-13:15, ours spec.svh) against N/n02 (both in dut.sv);
+            // the cell of pass 771 (r11u771repro F/f10).
+            if (fileFollows770 && fixOn(770, "R11V770_CLASSARGFILE_OFF"))
+                act->VpiFile("");
             loc(act, cn.parameters->sourceRange());
             lawTrace(202, "classSpecExprArgUnlocated202",
                      std::string(site) + " expr " + std::string(m.name));
@@ -15732,6 +15758,8 @@ void respanSpecArgs202(
         else if (a->kind != syntax::SyntaxKind::ScopedName &&
                  a->kind != syntax::SyntaxKind::ClassName &&
                  act->UhdmType() != UHDM::uhdmclass_typespec) {
+            if (fileFollows770)
+                act->VpiFile("");
             loc(act, a->sourceRange());
             lawTrace(202, "classSpecExprArgUnlocated202",
                      std::string(site) + " data " + std::string(m.name));
@@ -36915,7 +36943,28 @@ UHDM::design* UhdmExporter::exportDesign() {
                                  "abstain-no-module " + key);
                         continue;
                     }
-                    if (!bind) {
+                    // § lvCaptureBodyUnboundParse770 (r11u770,
+                    // R11U770_LVCAPUNBOUND_OFF; cases
+                    // tests/probe/r11u770repro/cases/E) — golden's
+                    // default (parse) view leaves the body's
+                    // references to a captured loop variable UNBOUND and
+                    // mints no net: golden E/e09 (fn13's shape: the module's
+                    // net exists), e10 (fn06's: none exists, no mint), e07 (a
+                    // string-keyed local) in the parse view (and the evidence
+                    // cells tools/probe/r11u770repro/cases/E e03, e04, e08,
+                    // whose other differences are not this law's); the
+                    // probe rows r11u420repro FN/fn06, fn13, fn14 convert;
+                    // e06 (no capture) is untouched; the elaborated view binds and mints
+                    // as § pkgLateTsLoopVarCapture420 says (e09, e07 equal
+                    // there before and after).  The loop variable's capture
+                    // itself holds in both views.  sv-tests
+                    // chapter-16/16.2--assert-uvm and 16.2--assume-uvm
+                    // (uvm_component::m_set_full_name's `m_children[c]`).
+                    const bool unb770 =
+                        !elabUhdmView121 && lawOn(770, "R11U770_LVCAPUNBOUND_OFF");
+                    if (unb770)
+                        lawTrace(770, "§ lvCaptureBodyUnboundParse770", key);
+                    if (!bind && !unb770) {
                         // the late binder's mint (UhdmWriter::lateBinding):
                         // a bare wire in that module at the first reference,
                         // no file (§ implicitNetNoFile119), every reference
@@ -36974,7 +37023,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                         rt->Actual_typespec((UHDM::typespec*)ts);
                         nrv->Typespec(rt);
                         (*fe->VpiLoopVars())[li] = nrv;
-                        lvRebind420[old] = bind;
+                        lvRebind420[old] = unb770 ? nullptr : bind;
                         lawTrace(420, "pkgLateTsLoopVarCapture420",
                                  key + " " + std::string(old->VpiFullName()));
                     }
@@ -41652,6 +41701,123 @@ UHDM::design* UhdmExporter::exportDesign() {
                 lawTrace(704, "§ ovBitsSelectMemberUnvalued704", "root " + root704);
             }
         }
+    // § pkgTopTdVarDimEnd770 (r11u770, R11U770_PKGTOPVARDIMEND_OFF; cases
+    // tests/probe/r11u770repro/cases/J) -- the ELABORATED package's shared
+    // typedef object (the one its last writer parents: a $unit class, a
+    // module) takes UhdmWriter::writeNets' end-only stretch from the
+    // package's VARIABLES too: a package variable declared with a typedef of
+    // the package as its element and an unpacked dimension on the declarator
+    // (`st_e m_st[$];`, `st_e m_st[3];`) moves the object's end to the end
+    // of its first unpacked dimension, the last such variable winning;
+    // the definition listing keeps the typedef's span, and with no top
+    // module (no elaboration) nothing moves.  Golden J/j01 (a $unit class
+    // writer: 2:3-6:15) and j03 (a module writer) against j02 (a scalar
+    // variable) and j04 (no module: 2:3-5:10); the evidence cells
+    // tools/probe/r11u770repro/cases/J j05 (two such variables: the later
+    // one), j06 (a fixed array), j08 (a struct typedef), whose other
+    // differences are not this law's.  The UVM rows
+    // (uvm_object_globals.svh `uvm_core_state m_uvm_core_state[$];`:
+    // golden 693:1-714:35).  § pkgNetNamedTsDimEnd280's net road is left
+    // as it is (a variable the listing makes a net, j07).
+    if (lawOn(770, "R11U770_PKGTOPVARDIMEND_OFF") &&
+        !comp.getRoot().topInstances.empty()) {
+        for (auto* pkg770 : comp.getPackages()) {
+            if (!pkg770)
+                continue;
+            for (auto& m : pkg770->members()) {
+                if (m.kind != SymbolKind::Variable)
+                    continue;
+                auto& vs = m.as<VariableSymbol>();
+                auto* ds = vs.getSyntax();
+                if (!ds || ds->kind != syntax::SyntaxKind::Declarator)
+                    continue;
+                auto& dd = ds->as<syntax::DeclaratorSyntax>();
+                const Type& t = vs.getDeclaredType()->getType();
+                if (dd.dimensions.empty() || !t.isUnpackedArray())
+                    continue;
+                const Type* et = t.getArrayElementType();
+                if (!et || et->kind != SymbolKind::TypeAlias)
+                    continue;
+                // § pkgTopTdVarDimSharedKind770v (v11u770, R11V770_TDKIND_OFF;
+                // cases tests/probe/v11u770repro/cases/K) -- writeNets
+                // stretches the typespec compileTypespec hands back for the
+                // variable's type (UhdmWriter.cpp:882-893), and that is the
+                // typedef's SHARED object only for an enum, a struct or a
+                // union (CompileType.cpp:914-940); a typedef of a simple type
+                // (a vector, an int) comes back as a fresh clone with a
+                // typedef alias (CompileType.cpp:943-957), so the listed
+                // object keeps the typedef's span.  Golden K/k39 (`typedef
+                // logic [7:0] byte_t; byte_t mem[$];` beside an enum: the
+                // module's listing 6:11-6:22, ours went to 7:16) against
+                // K/k43 (`typedef enum {B0, B1} byte_t;`: 6:3-7:16); the
+                // master's t01 (byte_t, cnt_t).
+                if (fixOn(770, "R11V770_TDKIND_OFF")) {
+                    const auto ck = et->getCanonicalType().kind;
+                    if (ck != SymbolKind::EnumType && ck != SymbolKind::PackedStructType &&
+                        ck != SymbolKind::UnpackedStructType &&
+                        ck != SymbolKind::PackedUnionType &&
+                        ck != SymbolKind::UnpackedUnionType)
+                        continue;
+                }
+                auto* eps = et->getParentScope();
+                if (!eps || &eps->asSymbol() != (const Symbol*)pkg770)
+                    continue;
+                auto it = pkgTopTypedefTs.find((const void*)et);
+                if (it == pkgTopTypedefTs.end() || !it->second)
+                    continue;
+                auto dit = typedefTs.find((const Symbol*)et);
+                if (dit != typedefTs.end() && dit->second == it->second)
+                    continue;  // one object for both listings: abstain
+                // § pkgTopTdVarDimWriter770v (v11u770, R11V770_TDWRITER_OFF;
+                // cases tests/probe/v11u770repro/cases/K) -- the stretched
+                // shared object is the one an importer's compile re-parents
+                // and lists (a module instance, a class); the package's own
+                // listing is not it.  With no importer golden moves nothing
+                // reached: K/k23 (the module does not import p: 2:3-5:10,
+                // ours went to 6:12) against K/k23b (`import p::*;` alone:
+                // the module's listing 2:3-6:12).  Where our shared object
+                // stays at the package although golden has a writer (a
+                // program, an interface: tools/probe/v11u770repro/cases/K
+                // k22, k35, k21) the law abstains (base bytes).
+                if (fixOn(770, "R11V770_TDWRITER_OFF") && it->second->VpiParent() &&
+                    it->second->VpiParent()->UhdmType() == UHDM::uhdmpackage)
+                    continue;
+                SourceLocation de = dd.dimensions[0]->sourceRange().end();
+                if (sm->isMacroLoc(de))
+                    continue;
+                // § pkgTopTdVarDimEndAsSetLoc770v (v11u770, R11V770_TDENDLOC_OFF;
+                // cases tests/probe/v11u770repro/cases/K) -- the stretch is
+                // populateCoreMembers(InvalidNodeId, dims, ts): Surelog's end
+                // of the dimension node (the column of the preprocessed
+                // line, as setLoc computes every end) and the end node's
+                // FILE (the rule of § tdEndStretchKeepsFile766 at this
+                // holder).  Golden K/k33 (`` `T m[3]; ``: 7:12, raw 7:10) and
+                // K/k26 (`` m[`N] ``: 7:12, raw 7:13) against K/k12
+                // (`m[3]`: 6:12); K/k41 (the typedef in an included file,
+                // the variable in dut.sv: dut.sv 1:3-3:12) and K/k42 (the
+                // reverse: var.svh 2:3-1:12) against K/k01 (one file).
+                if (fixOn(770, "R11V770_TDENDLOC_OFF")) {
+                    std::string f770;
+                    uint32_t k770[4];
+                    locKey497(dd.dimensions[0]->sourceRange(), f770, k770);
+                    if (!k770[2])
+                        continue;
+                    it->second->VpiEndLineNo(k770[2]);
+                    it->second->VpiEndColumnNo(k770[3]);
+                    const std::string ef770 = fullFilePath(de);
+                    if (!ef770.empty())
+                        it->second->VpiFile(ef770);
+                    lawTrace(770, "§ pkgTopTdVarDimEndAsSetLoc770v",
+                             std::string(pkg770->name) + "::" + std::string(vs.name));
+                    continue;
+                }
+                it->second->VpiEndLineNo(sm->getLineNumber(de));
+                it->second->VpiEndColumnNo(sm->getColumnNumber(de));
+                lawTrace(770, "§ pkgTopTdVarDimEnd770",
+                         std::string(pkg770->name) + "::" + std::string(vs.name));
+            }
+        }
+    }
     // § pkgArrTdElemClone209 — last, before the elaborator (law and decode
     // at the function).
     pkgArrTdElemClone209(s, d);

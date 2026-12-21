@@ -44632,7 +44632,81 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 if (concatOperandNoBind744)
                     lawTrace(744, "§ classMethodConcatOperandBare744",
                              std::string(nv.symbol.name));
+                // § delayBodyCutsEagerBind770 (r11u770, R11U770_DELAYCUT_OFF;
+                // cases tests/probe/r11u770repro/cases/G) -- the same eager
+                // walk is cut by a DELAY control: compileProceduralTimingControlStmt
+                // compiles the statement under `#N` with the delay_control as
+                // pstmt (CompileHelper.cpp:3369-3371) and the delay_control is
+                // parented only when its caller gets it back, so in the parse
+                // view a formal or a local of an in-body class method read in
+                // an eager window (a statement call's argument, an if
+                // condition) under `#N` stays bare: golden G g01 `#10
+                // pp.done(r);`, g04 (a plain task call), g06 (a formal), g10
+                // (under an operation), g11 (`#10 begin pp.done(r); end`), g12
+                // (in a forever body), g17 (`#10 if (r > 0) ...`), g18 (a
+                // $unit class), g19 (a class in a module), g24 (`#1 #2`),
+                // g25 (a block local declared OUTSIDE the delay), g21 (the
+                // body of a `wait (c)`, cut the same way) against g02 (no
+                // delay), g09 (`@(ev)`: parented first), g14 (a local of a
+                // block INSIDE the delayed statement, which the walk reaches
+                // before the cut), g07 (a class property) and g13 (a package
+                // variable), g23 (a named block inside the delay), which
+                // bind.  An out-of-body method binds late (g20: untouched).
+                // The elaborated view binds all of them (every cell's elab
+                // twin).
+                const bool delayCut770 =
+                    !elabUhdmView121 && curSubClassScope9 && !curSubOob9 &&
+                    (methodWindowDepth161v > 0 || condMethodWindowDepth164 > 0 ||
+                     argWin594v) &&
+                    (nv.symbol.kind == SymbolKind::Variable ||
+                     nv.symbol.kind == SymbolKind::FormalArgument) &&
+                    [&]() {
+                        bool inSub = false;
+                        for (auto* sc = nv.symbol.getParentScope(); sc;
+                             sc = sc->asSymbol().getParentScope()) {
+                            auto k = sc->asSymbol().kind;
+                            if (k == SymbolKind::Subroutine) {
+                                inSub = true;
+                                break;
+                            }
+                            if (k != SymbolKind::StatementBlock)
+                                break;
+                        }
+                        if (!inSub)
+                            return false;
+                        const syntax::SyntaxNode* prev = expr.syntax;
+                        for (const syntax::SyntaxNode* a = expr.syntax ? expr.syntax->parent : nullptr;
+                             a; prev = a, a = a->parent) {
+                            if (a->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                a->kind == syntax::SyntaxKind::TaskDeclaration)
+                                return false;
+                            // `wait (c) stmt` compiles stmt under the
+                            // not yet parented wait_stmt (CompileStmt.cpp
+                            // :757-762): G g21
+                            const bool waitBody =
+                                a->kind == syntax::SyntaxKind::WaitStatement &&
+                                prev == (const syntax::SyntaxNode*)a->template as<
+                                            syntax::WaitStatementSyntax>().statement.get();
+                            if (!waitBody &&
+                                (a->kind != syntax::SyntaxKind::TimingControlStatement ||
+                                 a->template as<syntax::TimingControlStatementSyntax>()
+                                         .timingControl->kind != syntax::SyntaxKind::DelayControl))
+                                continue;
+                            // declared inside the delayed statement: reached first
+                            auto r = a->sourceRange();
+                            auto l = nv.symbol.location;
+                            if (l.buffer() == r.start().buffer() && l.offset() >= r.start().offset() &&
+                                l.offset() < r.end().offset())
+                                return false;
+                            return true;
+                        }
+                        return false;
+                    }() &&
+                    lawOn(770, "R11U770_DELAYCUT_OFF");
+                if (delayCut770)
+                    lawTrace(770, "§ delayBodyCutsEagerBind770", std::string(nv.symbol.name));
                 if (((((classMethodNoBind && classArgBindDepth12 == 0) ||
+                       delayCut770 ||
                        ctrlBodyNoBind28) &&
                       !evCtrlOperandBind108) ||
                      (unitSubNoBind9 && !unitCondWindow542 && !unitCallArgWin673) ||
