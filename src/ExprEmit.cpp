@@ -59054,6 +59054,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 calleeDeclFirst8v =
                                     !(currentSubSym->getIndex() < sub.getIndex());
                         }
+                        // § pkgRetLaterDpiCalleeStamped763 (r11u763,
+                        // R11U763_LATERDPI_OFF; cases tests/probe/
+                        // r11u763repro/cases/R) — the forward-callee half
+                        // above holds for a SUBROUTINE body only: a DPI
+                        // IMPORT declared later in the same package is
+                        // known to the evaluator, and the actuals are
+                        // stamped.  Golden R/r08 (`return re_comp(regex,
+                        // 0)`, re_comp imported after rc), r09 (a named
+                        // actual), r11 (two references), r14 (an operation)
+                        // against r10 (the callee a function declared
+                        // later: bare).  UVM: uvm_dpi_regcomp's `return
+                        // uvm_re_comp(regex, .deglob(0))` and
+                        // uvm_dpi_regexec's (uvm_svcmd_dpi.svh is included
+                        // before uvm_regex.svh).
+                        if (!calleeDeclFirst8v &&
+                            sub.flags.has(MethodFlags::DPIImport) &&
+                            lawOn(763, "R11U763_LATERDPI_OFF")) {
+                            calleeDeclFirst8v = true;
+                            lawTrace(763, "§ pkgRetLaterDpiCalleeStamped763",
+                                     std::string(sub.name));
+                        }
                         // § pkgRetOobClassAndImportCloneTs127 (r10uvm127) —
                         // `pkgRetTsListing127()` in place of `pkgTopEmit`, the
                         // same widening the window's opener took in StmtEmit.

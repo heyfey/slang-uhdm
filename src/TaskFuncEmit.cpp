@@ -3982,6 +3982,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
     // does not share `use46::b_scq`'s).  Reach: 21 rows,
     // `uvm_resource_types::rsrc_q_t` (`typedef uvm_queue#(uvm_resource_base)
     // rsrc_q_t;`) on all four UVM-4 tests.
+    bool reach763 = false;
     auto classScopedUnsupName34 =
         [&](const syntax::DataTypeSyntax* tsyn) -> std::string {
         if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
@@ -4039,6 +4040,24 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         }
         if (!leaf34 || leaf34->kind != SymbolKind::TypeAlias)
             return {};
+        // § clsScopedTdFormalReach763 (r11u763, R11U763_FORMALREACH_OFF;
+        // cases tests/probe/r11u763repro/cases/U) — REACH, the question
+        // § classScopedTdDeclTsUnsupported11 asks of a local (vsd11): Surelog
+        // repairs a class-scoped name only under the key `<declaring
+        // class>::<typedef>`, so a formal written through a class that
+        // INHERITS the typedef (`lru::size_t`, size_t declared in lru's base)
+        // keeps the placeholder whatever the typedef's target, with no
+        // message (golden U/u01 u03 u06 u07 u09 against U/u05, the same
+        // formal written `base::size_t`: the typedef).
+        reach763 = false;
+        if (segs34.size() == 2 && leaf34->getParentScope() &&
+            leaf34->getParentScope() != cur34 &&
+            lawOn(763, "R11U763_FORMALREACH_OFF")) {
+            reach763 = true;
+            lawTrace(763, "§ clsScopedTdFormalReach763",
+                     std::string(segs34.front()) + "::" + std::string(segs34.back()));
+            return std::string(segs34.front()) + "::" + std::string(segs34.back());
+        }
         // The predicate is on the typedef's WRITTEN TARGET, not on the
         // resolved type: a class-scope typedef of ANOTHER NAME cannot be
         // re-resolved from outside the class, while one whose target is
@@ -8828,6 +8847,11 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                                   sn234.separator.range().end()));
                         lawTrace(234, "clsScopeFormalQualSpan234", csn34);
                     }
+                // § clsScopedTdFormalReach763: the home package of an
+                // out-of-body method (golden U/u01 u03 u06 u07), none in-body
+                // (U/u09: `tsInst` is null there).
+                if (reach763 && tsInst)
+                    uts34->Instance(tsInst);
                 ts = uts34;
                 rt->Actual_typespec(ts);
             }

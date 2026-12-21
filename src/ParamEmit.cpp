@@ -71318,6 +71318,69 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
     // writes nothing on a miss, and a holder minted on an unmeasured road is
     // the same class of invention.
     const bool pkgOwn79 = stampTsInstance;
+    // § impCopyClsTdVarIsBareLogic763 (r11u763, R11U763_IMPCLSTDVAR_OFF;
+    // cases tests/probe/r11u763repro/cases/K) — § clsTdImpVarIsBareLogic751's
+    // rule for the two other importers: the copy an IMPORTING PACKAGE's
+    // listing (a wildcard-import clone) or an importing MODULE's hoist makes
+    // of a package variable or a hoisted out-of-body constructor local whose
+    // declared type is a typedef of a CLASS is a logic_var with no typespec,
+    // spanned at the name: importPackage re-elaborates the declaration where
+    // the class-scope typedef does not resolve.  Golden K/k01 (a package
+    // importing the constructor local, its class deriving from the
+    // constructor's), k02 (a package with no class), k03 (the typedef of an
+    // int), k06 (of a plain class), k08 (a package variable), k05 (a module
+    // importing it) against k10 (a typedef of another package: the typed
+    // copy) and the home package's own entry (typed).  Abstains: a dimension
+    // on the declarator (751's abstention), an unpacked typedef (K/k07:
+    // golden logic_var where ours writes an array_var; residue).  UVM:
+    // uvm_component::new's `uvm_resource_types::rsrc_q_t rq` in every user
+    // package importing uvm_pkg.
+    struct BareLogic763 {
+        UhdmExporter* ex;
+        UHDM::VectorOfvariables* out;
+        size_t before;
+        std::string name, full;
+        bool on;
+        ~BareLogic763() {
+            if (!on || !out || out->size() != before + 1)
+                return;
+            UHDM::variables* v = out->back();
+            if (!v || v->UhdmType() == UHDM::uhdmarray_var ||
+                v->UhdmType() == UHDM::uhdmlogic_var || v->VpiName() != name)
+                return;
+            auto* lv = ex->s.MakeLogic_var();
+            lv->VpiName(name);
+            lv->VpiFullName(v->VpiFullName().empty() ? full : std::string(v->VpiFullName()));
+            lv->VpiParent(v->VpiParent());
+            lv->VpiFile(v->VpiFile());
+            lv->VpiLineNo(v->VpiLineNo());
+            lv->VpiColumnNo(v->VpiColumnNo());
+            lv->VpiEndLineNo(v->VpiLineNo());
+            lv->VpiEndColumnNo(v->VpiColumnNo() + (uint32_t)name.size());
+            lv->VpiAutomatic(v->VpiAutomatic());
+            lv->VpiVisibility(v->VpiVisibility());
+            out->back() = lv;
+            lawTrace(763, "§ impCopyClsTdVarIsBareLogic763", full);
+        }
+    } bare763{this, out, out ? out->size() : 0, std::string(vs.name),
+              prefix + std::string(vs.name), false};
+    {
+        const Symbol* home763 = &vs;
+        while (home763 && home763->kind != SymbolKind::Package)
+            home763 = home763->getParentScope() ? &home763->getParentScope()->asSymbol()
+                                                : nullptr;
+        const bool copy763 = home763 && (!stampTsInstance || home763 != curPkgEmitSym);
+        bool decDim763 = false;
+        if (auto* vsy763 = vs.getSyntax();
+            vsy763 && vsy763->kind == syntax::SyntaxKind::Declarator)
+            decDim763 = !vsy763->as<syntax::DeclaratorSyntax>().dimensions.empty();
+        const Type& t763 = dt->getType();
+        if (copy763 && !decDim763 && t763.kind == SymbolKind::TypeAlias &&
+            !t763.getCanonicalType().isUnpackedArray() && t763.getParentScope() &&
+            t763.getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+            lawOn(763, "R11U763_IMPCLSTDVAR_OFF"))
+            bare763.on = true;
+    }
     // THE SECOND CENSUS ROW, and it closes this pass's one blind spot: an
     // entry that reaches the listing WITHOUT passing `emitOne9` — a hoisted
     // out-of-body constructor local and every entry of a wildcard-import

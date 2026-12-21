@@ -8524,6 +8524,48 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                      std::string(name));
                         }
                     }
+                // § assocTypeParamKeyLoopVarArr763 (r11u763,
+                // R11U763_TPKEYPROP_OFF; cases tests/probe/r11u763repro/cases/F)
+                // — a class property that is an associative array keyed by a
+                // TYPE PARAMETER of its class (`node_type m_hash[KEY_T]`) is
+                // listed with an array_typespec that has no Index_typespec
+                // (Surelog cannot compile the parameter's type at the class's
+                // definition): getSimpleVarFromTypespec of it is an array_var
+                // SHARING the property's object (the arm of pass 753's law).
+                // Golden F/f02 (`int m_hash[K]`) against F/f03 (`[int]`: the
+                // int_var on the index typespec).  UVM:
+                // uvm_lru_cache::keys' `foreach (m_hash[key])`.
+                if (!lv && arrSym && classPropRes21 && !propRoot753 &&
+                    arrSym->kind == SymbolKind::ClassProperty &&
+                    arrSym->getParentScope() &&
+                    arrSym->getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+                    lvScope9 && lvScope9->asSymbol().kind == SymbolKind::Subroutine &&
+                    lawOn(763, "R11U763_TPKEYPROP_OFF"))
+                    if (auto* vsyn763 = arrSym->getSyntax();
+                        vsyn763 && vsyn763->kind == syntax::SyntaxKind::Declarator) {
+                        auto& dcl763 = vsyn763->as<syntax::DeclaratorSyntax>();
+                        if (dcl763.dimensions.size() == 1)
+                            if (auto* dsp763 = dcl763.dimensions[0]->specifier;
+                                dsp763 && dsp763->kind == syntax::SyntaxKind::RangeDimensionSpecifier)
+                                if (const syntax::SelectorSyntax* sel763 =
+                                        dsp763->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+                                    sel763 && sel763->kind == syntax::SyntaxKind::BitSelect)
+                                    if (const syntax::ExpressionSyntax* ex763 =
+                                            sel763->as<syntax::BitSelectSyntax>().expr.get();
+                                        ex763 && ex763->kind == syntax::SyntaxKind::IdentifierName) {
+                                        auto id763 = ex763->as<syntax::IdentifierNameSyntax>()
+                                                         .identifier.valueText();
+                                        const Symbol* f763 =
+                                            arrSym->getParentScope()->find(id763);
+                                        if (f763 && f763->kind == SymbolKind::TypeParameter) {
+                                            lv = s.MakeArray_var();
+                                            lts = nullptr;
+                                            feProp753 = true;
+                                            lawTrace(763, "§ assocTypeParamKeyLoopVarArr763",
+                                                     std::string(name));
+                                        }
+                                    }
+                    }
                 // § oobClsTdArrLocalForeach758 (the law at oobTd758): the loop
                 // variable is an array_var bound to the typedef's listing.
                 if (!lv && oobTd758)
