@@ -23,6 +23,15 @@
 # read against golden before the change lands (land-change, step 3). A pair
 # whose comparator run ended without a verdict is read a second time alone.
 #
+# PATH_ONLY is a pair that is byte-identical once the name of each sweep's
+# own directory is masked: an sv-tests row's database holds the path of a
+# file the harness writes into the row's work directory, so two sweeps of one
+# binary differ in those bytes on every such row. It is not content and no
+# comparator runs on it. The mask replaces `/<name of the sweep directory>/`
+# in the stored bytes, so the two names must have one length (a database is
+# a packed stream: a longer string shifts everything behind it); a pair the
+# mask does not make identical goes to the comparator as before.
+#
 # Both arguments are --workdir directories of tests/sweep.sh runs that kept
 # their databases (probe, surelog, uhdm2rtlil, svtests). The scan is a
 # harness run over every row: start it through scripts/sweep_lock.sh. Fenced
@@ -37,6 +46,14 @@ one() {
     r=$1
     [ -f "$B/$r" ] || { echo "ONLY_SWEEP $r"; return; }
     cmp -s "$A/$r" "$B/$r" && return
+    if [ ${#NA} = ${#NB} ] && python3 -c '
+import sys
+a, b, na, nb = sys.argv[1:5]
+x = open(a, "rb").read().replace(("/" + na + "/").encode(), b"/" + b"#" * len(na) + b"/")
+y = open(b, "rb").read().replace(("/" + nb + "/").encode(), b"/" + b"#" * len(nb) + b"/")
+sys.exit(0 if x == y else 1)' "$A/$r" "$B/$r" "$NA" "$NB"; then
+        echo "PATH_ONLY $r"; return
+    fi
     v=$(timeout 1800 "$S" --canon-fullname 2 "$B/$r" "$A/$r" 2>&1 | tail -n 1 | cut -c1-60)
     case "$v" in *"canon overflow"*)
         # Too large for the re-expanded walk: the raw walk still reads it.
@@ -45,7 +62,8 @@ one() {
     esac
     echo "${v:-NO_VERDICT} $r"
 }
-export -f one; export A B S
+NA=$(basename "$A"); NB=$(basename "$B")
+export -f one; export A B S NA NB
 stages=$(cd "$A" && ls -d probe surelog uhdm2rtlil svtests 2>/dev/null)
 (cd "$A" && find $stages -name '*.uhdm' ! -path '*/slpp_all/*' ! -name 'surelog.uhdm' ! -name 'golden.uhdm') \
     | python3 "$ROOT/scripts/fence.py" | xargs -P "$JOBS" -I{} bash -c 'one "$1"' _ {} > "$OUT"
@@ -62,6 +80,6 @@ if grep -qE '^(RAW_)?NO_VERDICT ' "$OUT"; then
 fi
 echo "pairs with different bytes: $(wc -l < "$OUT")"
 awk '{print $1}' "$OUT" | sort | uniq -c
-n=$(grep -cvE '^(RAW_)?STRICT_EQUAL' "$OUT")
+n=$(grep -cvE '^((RAW_)?STRICT_EQUAL|PATH_ONLY) ' "$OUT")
 echo "content moved: $n"
 [ "$n" = 0 ]
