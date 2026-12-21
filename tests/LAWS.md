@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5081. Cases in the gate: 59692, tied to one law 58431, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4369;
+Laws with a commit on this branch: 4373;
 laws with cases in the gate: 3835.
 
 ## 1. Laws
@@ -1174,7 +1174,7 @@ laws with cases in the gate: 3835.
 - also mentioned by: r10buvm11repro
 
 ### `assocTypeParamKeyLoopVarArr763`
-- commits: none on this branch
+- commits: 3d599fcb7
 - pass: r11u763repro (verified by v11u763repro)
 - switches: R11U763_OFF R11U763_TPKEYPROP_OFF
 - source: src/StmtEmit.cpp(2)
@@ -7627,7 +7627,7 @@ laws with cases in the gate: 3835.
 - cases in the evidence (tools/probe/): r11u474repro/cases/CS/cs05/dut.sv r11u474repro/cases/CS/cs06/dut.sv r11u474repro/cases/CS/cs08/dut.sv r11u474repro/cases/CS/cs09/dut.sv v11u474repro/cases/NC/nc01/dut.sv v11u474repro/cases/VR/vr04/dut.sv v11u474repro/cases/VR/vr11/dut.sv v11u474repro/cases/VR/vr12/dut.sv v11u474repro/cases/VR/vr17/dut.sv v11u474repro/cases/VR/vr18/dut.sv
 
 ### `clsScopedTdFormalReach763`
-- commits: none on this branch
+- commits: 3d599fcb7
 - pass: r11u763repro (verified by v11u763repro)
 - switches: R11U763_FORMALREACH_OFF R11U763_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -20113,7 +20113,7 @@ laws with cases in the gate: 3835.
 - also mentioned by: r11u496repro
 
 ### `impCopyClsTdVarIsBareLogic763`
-- commits: none on this branch
+- commits: 3d599fcb7
 - pass: r11u763repro (verified by v11u763repro)
 - switches: R11U763_FORMALREACH_OFF R11U763_IMPCLSTDVAR_OFF R11U763_LATERDPI_OFF R11U763_OFF R11U763_TPKEYPROP_OFF
 - source: src/ParamEmit.cpp(2)
@@ -31132,7 +31132,7 @@ laws with cases in the gate: 3835.
 - also mentioned by: r10buvm30repro r10uvm120repro r10uvm138repro
 
 ### `pkgRetLaterDpiCalleeStamped763`
-- commits: none on this branch
+- commits: 3d599fcb7
 - pass: r11u763repro (verified by v11u763repro)
 - switches: R11U763_FORMALREACH_OFF R11U763_IMPCLSTDVAR_OFF R11U763_LATERDPI_OFF R11U763_OFF
 - source: src/ExprEmit.cpp(2)
