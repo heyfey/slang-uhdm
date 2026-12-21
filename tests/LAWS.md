@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5158. Cases in the gate: 60772, tied to one law 59511, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4446;
+Laws with a commit on this branch: 4450;
 laws with cases in the gate: 3903.
 
 ## 1. Laws
@@ -26618,7 +26618,7 @@ laws with cases in the gate: 3903.
 - cases in the evidence (tools/probe/): r11u660repro/cases/F/f06_omit_middle/dut.sv? r11u660repro/cases/F/f07_omit_named/dut.sv? r11u660repro/cases/F/f08_omit_param_default/dut.sv? r11u660repro/cases/F/f09_omit_genif/dut.sv? r11u660repro/cases/F/f10_omit_genfor/dut.sv? r11u660repro/cases/F/f16_omit_branch/dut.sv? r11u660repro/cases/F/f17_omit_localparam/dut.sv? r11u660repro/cases/F/f20_omit_paramdefault_ov/dut.sv? r11u660repro/cases/F/f22_omit_unsized_tick/dut.sv? r11u660repro/cases/F/f24_omit_var_default/dut.sv? r11u660repro/cases/F/f28_branch_explicit/dut.sv? r11u660repro/cases/F/f29_empty_trailing/dut.sv? r11u660repro/cases/F/f30_omit_logic_formal/dut.sv? r11u660repro/cases/F/f31_omit_logic_given/dut.sv? r11u660repro/cases/F/f32_omit_enum_formal/dut.sv? r11u660repro/cases/F/f34_omit_bit_formal/dut.sv? r11u660repro/cases/F/f35_omit_logic12_formal/dut.sv? r11u660repro/cases/G/g14_genfor/dut.sv? r11u660repro/cases/G/g21_genfor_genvar/dut.sv? r11u660repro/cases/G/g23_unsized_tick/dut.sv? r11u660repro/cases/G/g24_logicformal/dut.sv? r11u660repro/cases/G/g26_write_formal/dut.sv? r11u660repro/cases/G/g32_ret_formal_hex/dut.sv? r11u660repro/cases/G/g41_add_param_override/dut.sv? r11u660repro/cases/G/g42_add_pkgparam/dut.sv? r11u660repro/cases/G/g43_add_enum/dut.sv? r11u660repro/cases/G/g44_add_call_arg/dut.sv? r11u660repro/cases/G/g55_class_static/dut.sv? r11u660repro/cases/H/h05_tdret_int/dut.sv? r11u660repro/cases/H/h06_tdret_uint/dut.sv? r11u660repro/cases/H/h15_genfor_int/dut.sv? v11u660repro/cases/A/a13_unsized_d/dut.sv? v11u660repro/cases/B/b01_localparam_int/dut.sv? v11u660repro/cases/D/d08_bit8/dut.sv? v11u660repro/cases/D/d09_byte_uns/dut.sv? v11u660repro/cases/D/d10_shortint_uns/dut.sv? v11u660repro/cases/D/d13_bit/dut.sv? v11u660repro/cases/D/d15_typedef_ret_sub/dut.sv? v11u660repro/cases/E/e16_lt/dut.sv? v11u660repro/cases/E/e21_nested/dut.sv? v11u660repro/cases/E/e35_recursion/dut.sv? v11u660repro/cases/G/g04_for_neg/dut.sv? v11u660repro/cases/G/g05_for_sub/dut.sv? v11u660repro/cases/G/g09_if_neg_sub/dut.sv? v11u660repro/cases/G/g10_if_sizeddec/dut.sv? v11u660repro/cases/G/g11_case_gen/dut.sv? v11u660repro/cases/G/g21_nested_if_in_for/dut.sv? v11u660repro/cases/I/i10_genif_qual_omit_sub/dut.sv? v11u660repro/cases/I/i11_genfor_omit_sub/dut.sv? v11u660repro/cases/I/i12_unit_fn/dut.sv? v11u660repro/cases/I/i14_iface_fn/dut.sv? v11u660repro/cases/I/i16_iface_explicit_sub/dut.sv? v11u660repro/cases/I/i18_iface_omit_add/dut.sv? v11u660repro/cases/I/i19_iface_port_omit/dut.sv? v11u660repro/cases/I/i20_iface_port_explicit/dut.sv? v11u660repro/cases/I/i23_hier_mod_fn_omit/dut.sv? v11u660repro/cases/I/i24_hier_mod_fn_explicit/dut.sv? v11u660repro/cases/K/k17_dflt_ssized/dut.sv? v11u660repro/cases/K/k17_dflt_ssized_sub/dut.sv? v11u660repro/cases/K/k37_omit_if/dut.sv? v11u660repro/cases/K/k46_omit_genif/dut.sv? v11u660repro/cases/K/k47_omit_genif_sizeddflt/dut.sv? v11u660repro/cases/K/k48_omit_genfor/dut.sv? v11u660repro/cases/K/k49_omit_genfor_hexdflt/dut.sv? v11u660repro/cases/K/k59_omit_case/dut.sv? v11u660repro/cases/K/k60_omit_if_expr/dut.sv? v11u660repro/cases/K/k63_omit_if_local/dut.sv? v11u660repro/cases/K/k68_omit_fname_if/dut.sv? v11u660repro/cases/K/k72_omit_if_untaken_bare/dut.sv? v11u660repro/cases/K/k75_omit_ret_formal_sized/dut.sv? v11u660repro/cases/K/k81_omit_ret_formal_ssized/dut.sv? v11u660repro/cases/K/k82_omit_ret_formal_32d/dut.sv? v11u660repro/cases/Q/q02_lhs_fullsel/dut.sv? v11u660repro/cases/Q/q03_lhs_concat1/dut.sv? v11u660repro/cases/Q/q04_lhs_logic1/dut.sv? v11u660repro/cases/Q/q06_call_upward/dut.sv? v11u660repro/cases/Q/q08_call_upward_explicit/dut.sv? v11u660repro/cases/Q/q09_genif_omit/dut.sv? v11u660repro/cases/Q/q12_ret_bare_sized/dut.sv? v11u660repro/cases/Q/q13_ret_bare_branch/dut.sv? v11u660repro/cases/X/x05_cast_omit/dut.sv? v11u660repro/cases/X/x10_lhs_concat/dut.sv? v11u660repro/cases/X/x11_lhs_concat_explicit/dut.sv? v11u660repro/cases/X/x12_lhs_concat_omit_add/dut.sv? v11u660repro/cases/X/x14_lhs_partsel_omit/dut.sv? v11u660repro/cases/X/x15_lhs_partsel_explicit/dut.sv? v11u660repro/cases/X/x16_lhs_bitsel_omit/dut.sv? v11u660repro/cases/X/x18_lhs_scalar_omit/dut.sv? v11u660repro/cases/X/x20_lhs_concat_omit_bit_ret/dut.sv? v11u660repro/cases/X/x29_lhs_partsel_omit_add/dut.sv? v11u660repro/landing/c01_assign_and_localparam/dut.sv? v11u660repro/landing/c02_omitted_and_explicit_same_function/dut.sv? v11u660repro/landing/c03_two_defaults_one_omitted/dut.sv? v11u660repro/landing/c04_sized_and_hex_defaults/dut.sv? v11u660repro/landing/c05_unsized_hex_actual/dut.sv? v11u660repro/landing/c06_logic_vector_return/dut.sv? v11u660repro/landing/c07_package_function_wildcard_bare/dut.sv? v11u660repro/landing/c08_package_function_qualified_no_import/dut.sv? v11u660repro/landing/c09_package_function_qualified_with_import/dut.sv? v11u660repro/landing/c10_child_twice_and_in_loop/dut.sv? v11u660repro/landing/c11_generate_if_call/dut.sv? v11u660repro/landing/c12_generate_for_three_unsized/dut.sv? v11u660repro/landing/c13_branch_returns_formal_bare/dut.sv? v11u660repro/landing/c14_left_side_select_and_concat/dut.sv? v11u660repro/landing/c15_operand_and_nested_call/dut.sv? v11u660repro/landing/c16_port_actual_and_override/dut.sv? v11u660repro/landing/c17_negative_actual/dut.sv? v11u660repro/landing/c18_localparam_chain/dut.sv? v11u660repro/landing/c19_procedural_call/dut.sv? v11u660repro/landing/c20_bit_vector_return_binary_actual/dut.sv? v11u660repro/landing/c21_static_function_declared_after_use/dut.sv? v11u660repro/landing/c22_unit_scope_function/dut.sv? v11u660repro/landing/c23_interface_call/dut.sv? v11u660repro/landing/c24_net_initializer/dut.sv? v11u660repro/landing/c25_unsized_based_default/dut.sv? v11u660repro/landing/c26_function_calls_function_omitting/dut.sv? v11u660repro/landing/c27_range_bound/dut.sv? v11u660repro/landing/c28_generate_condition/dut.sv? v11u660repro/landing/c29_all_defaults_no_arguments/dut.sv? v11u660repro/landing/c30_one_bit_four_state_left_side/dut.sv?
 
 ### `omittedDefaultTs607`
-- commits: 6890c48d6 b794eb417
+- commits: c73fd50aa 6890c48d6 b794eb417
 - pass: r11u607repro (verified by v11u607repro)
 - switches: R11U607_OMITDEFAULTTS_OFF R11V607_OPERANDS_OFF R11V607_SUBBODY_OFF R11V607_UNINST_OFF R11V607_VARINIT_OFF
 - source: src/TaskFuncEmit.cpp(4)
@@ -28217,7 +28217,7 @@ laws with cases in the gate: 3903.
 - cases in the evidence (tools/probe/): r11u479repro/cases/PC/pc16/dut.sv r11u479repro/cases/PC/pc16u/dut.sv v11u479repro/cases/VC/vc21/dut.sv
 
 ### `parenCallReadsAsCall776`
-- commits: none on this branch
+- commits: c73fd50aa
 - pass: r11u776repro (verified by v11u776repro)
 - switches: R11U776_OFF R11U776_PARENCALL_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -29528,7 +29528,7 @@ laws with cases in the gate: 3903.
 - cases in the evidence (tools/probe/): r11u20repro/b8/dut.sv r11u20repro/t7/dut.sv
 
 ### `pkgBodyReturnDefaultTs776`
-- commits: none on this branch
+- commits: c73fd50aa
 - pass: r11u776repro (verified by v11u776repro)
 - switches: R11U776_PKGRETDEFAULT_OFF
 - source: src/TaskFuncEmit.cpp(4)
@@ -31533,7 +31533,7 @@ laws with cases in the gate: 3903.
 - also mentioned by: r11u300repro
 
 ### `pkgRetCalleeDeclaredFirst776v`
-- commits: none on this branch
+- commits: c73fd50aa
 - pass: - (verified by v11u776repro)
 - switches: R11U776_OFF R11U776_PARENCALL_OFF R11U776_PKGRETDEFAULT_OFF R11V776_DECLORDER_OFF R11V776_OFF R11V776_TICK01_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -38802,7 +38802,7 @@ laws with cases in the gate: 3903.
 - cases in the evidence (tools/probe/): none
 
 ### `tickZeroOneDefaultReplaced776v`
-- commits: none on this branch
+- commits: c73fd50aa
 - pass: - (verified by v11u776repro)
 - switches: R11V776_TICK01_OFF
 - source: src/TaskFuncEmit.cpp(2)
