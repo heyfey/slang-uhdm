@@ -154,6 +154,26 @@ static bool ifaceTdModHome749(const slang::ast::Scope* ic) {
 static bool ifaceTdModFix749v(const slang::ast::Scope* ic) {
     return ifaceTdModHome749(ic) && fixOn(749, "R11V749_MODHOME_OFF");
 }
+// § inheritedTdRetRefVar762: a return type written as the bare name of a
+// TYPEDEF (not a type parameter: V v10, SimpleUVM's `pure virtual function
+// T get();`; not a typedef of a class: R r20) declared in ANOTHER class than
+// the method's (a base class, at any depth).
+static bool inhTdRet762(const slang::ast::Type& rt, const slang::ast::Scope* ssc,
+                        const slang::syntax::SyntaxNode* rsyn, bool bare) {
+    auto* syn = rt.getSyntax();
+    if (rt.kind != slang::ast::SymbolKind::TypeAlias || !syn ||
+        syn->kind != slang::syntax::SyntaxKind::TypedefDeclaration ||
+        rt.getCanonicalType().isClass() || !rsyn ||
+        rsyn->kind != slang::syntax::SyntaxKind::NamedType)
+        return false;
+    const auto& nts = rsyn->as<slang::syntax::NamedTypeSyntax>();
+    if (!nts.name || (bare && nts.name->kind != slang::syntax::SyntaxKind::IdentifierName))
+        return false;
+    auto* tsc = rt.as<slang::ast::TypeAliasType>().getParentScope();
+    return tsc && ssc && tsc != ssc &&
+           tsc->asSymbol().kind == slang::ast::SymbolKind::ClassType &&
+           ssc->asSymbol().kind == slang::ast::SymbolKind::ClassType;
+}
 // The written qualifier of `q::T` names the typedef's own class.
 static bool ifaceTdOwnQual749v(const slang::syntax::NameSyntax* left,
                                const slang::ast::Scope* ic) {
@@ -4885,6 +4905,15 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                      : (UHDM::variables*)s.MakeArray_var();
                     lawTrace(747, "§ externProtoBareTdRet747", "pure " + std::string(mp.name));
                 }
+                // § inheritedTdRetRefVar762 at the PURE VIRTUAL prototype
+                // (cases tests/probe/r11u762repro/cases/V v06): a base
+                // class's typedef by its bare name is a ref_var; the typespec
+                // is the base's (the listing).
+                if (!pk747 && inhTdRet762(mp.getReturnType(), mp.getParentScope(), prsyn, true) &&
+                    lawOn(762, "R11U762_INHTDRET_OFF")) {
+                    prv = s.MakeRef_var();
+                    lawTrace(762, "§ inheritedTdRetRefVar762", "pure " + std::string(mp.name));
+                }
                 // § atomVarSignedWritten68, site 1 of 7 — a PURE VIRTUAL
                 // prototype's synthesized return var (arm a5 cell 18:25).
                 clearNamedAtomSigned68(prv, mp.getReturnType());
@@ -6307,6 +6336,61 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // is `uvm_sequencer_base::get_arbitration` returning
             // `UVM_SEQ_ARB_TYPE` in the package's DEF listing.  Law, the
             // listing axis and the cells that must NOT move: src/EmitHelpers.h.
+            // § inheritedTdRetRefVar762 (r11u762, R11U762_INHTDRET_OFF; cases
+            // tests/probe/r11u762repro/cases/R and V) — the variable beside
+            // § inheritedTdRetNoTwin760's binding.  An IN-BODY method whose
+            // return type is the bare name of a typedef of a BASE class is
+            // compiled before the name resolves: the Return is the ref_var of
+            // compileVariable's last arm (golden R r01-r06 int, int unsigned,
+            // bit, logic, struct, enum; r12 two levels up; r13 a
+            // parameterized base; r14 a module's class; r18 not
+            // instantiated; V v01-v08 an override of a pure prototype), at
+            // the written name; its typespec stays the listing pass 760
+            // binds.  The class's own typedef resolves (r11), so do formals
+            // (r08, r10) and a typedef of a class (r20).  Residues: string
+            // (tools/probe/r11u762repro/cases/R/r07_inb_ret_string) and a
+            // LOCAL of such a type (golden a ref_var too: r09_inb_local,
+            // r17_inb_ret_ctor).  BuildUVMPkg uvm_lru_cache's `size_t`.
+            bool inhRet762 = false;
+            if (!crossImplicitRet && !lateRv10 && !protoOf && !oob && classScope &&
+                inhTdRet762(sub.getReturnType(), sub.getParentScope(), retTypeSyn175(sub),
+                            true) &&
+                lawOn(762, "R11U762_INHTDRET_OFF")) {
+                inhRet762 = true;
+                lateRv10 = s.MakeRef_var();
+                lawTrace(762, "§ inheritedTdRetRefVar762", fullName);
+            }
+            // § inheritedTdRetSpan762v (v11u762, R11V762_INHTDSPAN_OFF; cases
+            // tests/probe/v11u762repro/cases/I) — the same Return when the
+            // DERIVED class's name sorts before the base's: § 10's compile
+            // order already answers the ref_var (the base class is not
+            // compiled yet), but at the typedef's own span; golden sits it at
+            // the written name as in the other order.  Golden I/i02 (`ader`
+            // over `zbase`) against i01 (`zder` over `abase`, the 762 arm),
+            // i04 i06 i08 i14 i16 i28 i29 i30 i31 (longint unsigned, byte
+            // signed, logic signed, int, bit vector, a typedef of a typedef,
+            // two and three levels, a parameterized base); the master's h04
+            // (`comp` over `root`).
+            if (!crossImplicitRet && !inhRet762 && lateRv10 &&
+                lateRv10->UhdmType() == UHDM::uhdmref_var && !protoOf && !oob &&
+                classScope &&
+                inhTdRet762(sub.getReturnType(), sub.getParentScope(), retTypeSyn175(sub),
+                            true) &&
+                lawOn(762, "R11U762_INHTDRET_OFF") &&
+                lawFixOn(762, "R11V762_INHTDSPAN_OFF")) {
+                inhRet762 = true;
+                lawTrace(762, "§ inheritedTdRetSpan762v", fullName);
+            }
+            // ... an `extern` prototype's return and its out-of-body
+            // definition's (`function d::td d::f();`) keep their kinds and
+            // sit at the written type (R r15, r16; Q q04).
+            if (!crossImplicitRet && !inhRet762 && classScope && (protoOf || oob) &&
+                inhTdRet762(sub.getReturnType(), sub.getParentScope(), retTypeSyn175(sub),
+                            false) &&
+                lawOn(762, "R11U762_INHTDRET_OFF")) {
+                inhRet762 = true;
+                lawTrace(762, "§ inheritedTdRetRefVar762", "extern " + fullName);
+            }
             if (!crossImplicitRet && !lateRv10 &&
                 ownNamedAliasRetIsRefVar177(
                     sub, sub.getReturnType(), curPkgEmitSym && !pkgEmitTopView,
@@ -7627,6 +7711,19 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             // definition in $unit, where the class typedef is not in scope,
             // and the design-level function is never repaired; a package home
             // resolves it (or02).
+            // § inheritedTdRetRefVar762: the return variable sits at the
+            // written type, trailing blanks off (R r01, r15, r16).
+            if (inhRet762)
+                if (auto* rsyn762 = retTypeSyn175(sub)) {
+                    auto rr762 = rsyn762->sourceRange();
+                    std::string rw762 = rawText(rr762);
+                    auto re762 = rr762.end();
+                    while (!rw762.empty() && (rw762.back() == ' ' || rw762.back() == '\t')) {
+                        rw762.pop_back();
+                        re762 = re762 - 1;
+                    }
+                    setLoc(rv, SourceRange(rr762.start(), re762));
+                }
             if (!protoOf && !crossImplicitRet && rv->Typespec() &&
                 sub.getReturnType().kind == SymbolKind::TypeAlias &&
                 lawOn(412, "R11U412_OOBSCOPEDRET_OFF"))
@@ -8815,6 +8912,88 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     setLoc(uts34, argTsyn->sourceRange());
                 ts = uts34;
                 rt->Actual_typespec(ts);
+            }
+            // § oobFormalClsTdListing762 (r11u762, R11U762_OOBFORMALTD_OFF;
+            // cases tests/probe/r11u762repro/cases/T, residues in
+            // tools/probe/r11u762repro/cases/T) — the formal of an
+            // OUT-OF-BODY definition written `<A>::<td>`, A the method's own
+            // class and `td` declared in A itself, binds the typedef's listing
+            // whatever its target: golden T/t01 (a generic class, a
+            // specialization target), t02 (a plain class), t03 (a plain class
+            // target), t04 (not virtual) against 763's U/u01 (`td` INHERITED
+            // by A: the placeholder, § clsScopedTdFormalReach763).  Residues:
+            // A another class (T/t05, t09: golden the listing at the extern
+            // prototype and the definition, ours the placeholder); in-body
+            // formals and prototypes written `<A>::<td>` (T/t06, t11, t12:
+            // golden a class_typespec of the target at the qualifier; t10:
+            // the listing).
+            // BuildUVMPkg: `uvm_lru_cache::m_update(uvm_lru_cache::node_type
+            // node)`.
+            else if (const UHDM::typespec* otd762 =
+                         [&]() -> const UHDM::typespec* {
+                    if (!oob || !argTsyn || argTsyn->kind != syntax::SyntaxKind::NamedType)
+                        return nullptr;
+                    auto& nm762 = *argTsyn->as<syntax::NamedTypeSyntax>().name;
+                    if (nm762.kind != syntax::SyntaxKind::ScopedName)
+                        return nullptr;
+                    auto& sn762 = nm762.as<syntax::ScopedNameSyntax>();
+                    if (sn762.left->kind != syntax::SyntaxKind::IdentifierName ||
+                        sn762.right->kind != syntax::SyntaxKind::IdentifierName)
+                        return nullptr;
+                    const Type& at762 = arg->getType();
+                    if (at762.kind != SymbolKind::TypeAlias)
+                        return nullptr;
+                    auto* tsc762 = at762.as<TypeAliasType>().getParentScope();
+                    if (!tsc762 || tsc762->asSymbol().kind != SymbolKind::ClassType ||
+                        tsc762 != sub.getParentScope())
+                        return nullptr;
+                    // declared in the class the qualifier names, not inherited
+                    const auto& cls762 = tsc762->asSymbol().as<ClassType>();
+                    std::string_view qn762 =
+                        sn762.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                    if (cls762.name != qn762 &&
+                        !(cls762.genericClass && cls762.genericClass->name == qn762))
+                        return nullptr;
+                    // § oobFormalTargetSelfTdAbstain762v (v11u762,
+                    // R11V762_TARGETSELFTD_OFF; cases {tests,tools}/probe/
+                    // v11u762repro/cases/Y, CLAUSES) — the typedef's
+                    // target CLASS declares a typedef of itself (`typedef
+                    // pg#(T) this_type;`, `typedef pg this_type;`): golden
+                    // keeps the definition's placeholder there (Y/y10 against
+                    // y08, an empty target; y14 an int argument, y21 a plain
+                    // class, y22 a member of the type, and pass 751's
+                    // G/g02_oob_formal_selfscoped), while an int typedef
+                    // (y15), a handle of itself (y16), a typedef of another
+                    // specialization (y17) or class (y18), and the own
+                    // class's self typedef (y19) bind the listing.
+                    if (const Type& tc762 = at762.getCanonicalType();
+                        tc762.isClass() && fixOn(762, "R11V762_TARGETSELFTD_OFF")) {
+                        const auto& tct762 = tc762.as<ClassType>();
+                        for (auto& m762 : tct762.members()) {
+                            if (m762.kind != SymbolKind::TypeAlias)
+                                continue;
+                            const Type& mc762 =
+                                m762.as<TypeAliasType>().getCanonicalType();
+                            if (!mc762.isClass())
+                                continue;
+                            const auto& mct762 = mc762.as<ClassType>();
+                            if (&mct762 == &tct762 ||
+                                (mct762.genericClass &&
+                                 mct762.genericClass == tct762.genericClass)) {
+                                lawTrace(762, "§ oobFormalTargetSelfTdAbstain762v",
+                                         std::string(arg->name));
+                                return nullptr;
+                            }
+                        }
+                    }
+                    if (!lawOn(762, "R11U762_OOBFORMALTD_OFF"))
+                        return nullptr;
+                    auto l762 = typedefTs.find(&at762);
+                    return l762 != typedefTs.end() ? l762->second : nullptr;
+                }()) {
+                ts = (UHDM::typespec*)otd762;
+                rt->Actual_typespec(ts);
+                lawTrace(762, "§ oobFormalClsTdListing762", std::string(arg->name));
             }
             else if (auto csn34 = classScopedUnsupName34(argTsyn);
                      !csn34.empty()) {

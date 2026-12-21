@@ -71965,6 +71965,33 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
         if (ct.kind == SymbolKind::ClassType &&
             ts->UhdmType() == UHDM::uhdmclass_typespec && ts->VpiName().empty())
             ts->VpiName(ct.name);
+        // § hoistedLocalSpecAtName762 (r11u762, R11U762_HOISTSPECNAME_OFF;
+        // cases tests/probe/r11u762repro/cases/S, residues in
+        // tools/probe/r11u762repro/cases/S) — the listing copy of a
+        // HOISTED out-of-body constructor local written as a specialization
+        // `G #(...)` is compiled in the package's scope like a package
+        // member (whose class_typespec the base already spans at the name):
+        // golden spans it at the class NAME token, in the home package's
+        // listing and in an importing package's, while the method's own
+        // local keeps the whole text.  An importing MODULE's copies abstain
+        // (S/s07: golden gives them the pair, the net's whole and the
+        // variable's at the name: residue).  Golden S/s08 (home
+        // only), s01-s04 (a typedef, a keyword, a two-argument list, with
+        // and without a begin block), s09 (a scoped argument), s11 (two
+        // arguments) against the package member `G#(byte) pv` (s06: already
+        // the name) and the method's own local (whole, every cell).
+        // BuildUVMPkg: the four `uvm_resource#(T) __tmp_rsrc__` of
+        // uvm_component::new.
+        if (stampTsInstance && ts->UhdmType() == UHDM::uhdmclass_typespec &&
+            !ts->VpiName().empty() && vs.getParentScope() &&
+            vs.getParentScope()->asSymbol().kind != SymbolKind::Package &&
+            dt->getTypeSyntax() && lawOn(762, "R11U762_HOISTSPECNAME_OFF"))
+            if (auto* nt762 = dt->getTypeSyntax()->as_if<syntax::NamedTypeSyntax>();
+                nt762 && nt762->name && nt762->name->kind == syntax::SyntaxKind::ClassName &&
+                nt762->name->as<syntax::ClassNameSyntax>().parameters) {
+                setLoc(ts, nt762->name->as<syntax::ClassNameSyntax>().identifier.range());
+                lawTrace(762, "§ hoistedLocalSpecAtName762", full);
+            }
         auto* rt = s.MakeRef_typespec();
         rt->VpiFullName(full);
         rt->VpiParent(v);

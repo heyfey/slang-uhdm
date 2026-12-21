@@ -29236,7 +29236,81 @@ static bool condPredEarlyBound81(const slang::syntax::SyntaxNode* n) {
     // `compileRandcaseStmt` (CompileStmt.cpp:1531-1566) compiles every item
     // statement under a case_stmt that is not parented yet.
     const bool rc605v = on605 && fixOn(605, "R11V605_RANDCASE_OFF");
+    // § stmtCallArgEarlyBound762 (r11u762, R11U762_STMTCALLARG_OFF; cases
+    // tests/probe/r11u762repro/cases/B, pair sides b03 b04 b09 b10 in
+    // tools/probe/r11u762repro/cases/B) — a reference written as a whole
+    // ARGUMENT of a subroutine-call STATEMENT (`f(a, x);`, `h.m(a, x);`) is
+    // compiled against the call object its statement already parented, like
+    // a predicate: it binds early and keeps the formal.  Golden B/b02 (a
+    // package function called as a statement), b01 (a method of a local
+    // handle, in an else arm's nested begin), b05 b06 (the hoisted local
+    // declared before, without a begin), b07 (a real package variable), b08
+    // (a package function's own formal) against b09 (`k = pget(x)`: the
+    // call inside an assignment, the package variable), b03 (an assignment)
+    // and b10 (a return).  A SYSTEM call statement (`$display(x);`) abstains:
+    // its argument binds late, the package variable (golden B/b11, and
+    // tests/probe/r10uvm148repro g148_a_prod g148_b_scope, whose tf-item
+    // locals shadowed by package variables are read by `$display`).  The
+    // walk above the statement is the predicate's
+    // (blocks and, per § 605, if / while arms stand; for, foreach, case
+    // items, wait and delays break).  BuildUVMPkg: `op.set(UVM_SET, null,
+    // rsrc)` in uvm_object::set_local and uvm_component::set_local.
+    // (slang wraps an argument in SimplePropertyExpr / SimpleSequenceExpr.)
+    // § stmtCallArgTree762v (v11u762, R11V762_STMTCALLTREE_OFF; cases
+    // tests/probe/v11u762repro/cases/A, pair sides in
+    // tools/probe/v11u762repro/cases/A) — golden's boundary is the whole
+    // ARGUMENT TREE of the statement's user call, not the whole argument:
+    // a reference under an operation (A/a06 `pset(rsrc == null, null)`), a
+    // ternary (a33), a named argument (a20) or a nested user call (a07,
+    // a36) keeps the formal too, and so does the argument tree of a user
+    // call written as a `void'` cast statement (slang's
+    // VoidCastedCallStatement: a02 a03 a18 a25 a34 a35 a38 a45; the
+    // master's h01 `void'(op.cnt(rsrc))`).  The walk then goes on as from a
+    // predicate (a22 a40-a44 stand, a39 a case item breaks).  Bind late as
+    // before: a CAST operand inside the argument (a32 `rb'(rsrc)`, a46,
+    // § predLateExprOperand605v's rule), a user call inside a SYSTEM call
+    // statement (a31 `$display(pget(rsrc))`), a call inside an assignment
+    // (a04, a13) and the statements § 605 breaks at (a11 wait, a23 for, a28
+    // delay).  A member read `rsrc.v` (a05) is not an identifier and keeps
+    // the base.  Residue: a parenthesized argument `(rsrc)` (a21, a37):
+    // slang re-parses it as a sequence expression whose syntax does not
+    // lead back to the argument list; golden keeps the formal.
+    const bool tree762v =
+        lawOn(762, "R11U762_STMTCALLARG_OFF") && fixOn(762, "R11V762_STMTCALLTREE_OFF");
+    bool viaUserArgs762v = false;
+    auto stmtUserCall762v = [](const slang::syntax::SyntaxNode* e) {
+        while (e && e->kind == SyntaxKind::ParenthesizedExpression)
+            e = &*e->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+        return e && e->kind == SyntaxKind::InvocationExpression &&
+               e->as<slang::syntax::InvocationExpressionSyntax>().left->kind !=
+                   SyntaxKind::SystemName;
+    };
+    if (!tree762v && prev->kind == SyntaxKind::IdentifierName) {
+        const slang::syntax::SyntaxNode* a762 = p;
+        while (a762 && (a762->kind == SyntaxKind::SimpleSequenceExpr ||
+                        a762->kind == SyntaxKind::SimplePropertyExpr))
+            a762 = a762->parent;
+        if (a762 && a762->kind == SyntaxKind::OrderedArgument && a762->parent &&
+            a762->parent->kind == SyntaxKind::ArgumentList && a762->parent->parent &&
+            a762->parent->parent->kind == SyntaxKind::InvocationExpression &&
+            a762->parent->parent->as<slang::syntax::InvocationExpressionSyntax>().left->kind !=
+                SyntaxKind::SystemName &&
+            a762->parent->parent->parent &&
+            a762->parent->parent->parent->kind == SyntaxKind::ExpressionStatement &&
+            lawOn(762, "R11U762_STMTCALLARG_OFF")) {
+            lawTrace(762, "§ stmtCallArgEarlyBound762", "statement call argument");
+            prev = a762->parent->parent->parent;
+            p = prev->parent;
+            inPred = true;
+        }
+    }
     while (p) {
+        if (tree762v && !inPred && n->kind == SyntaxKind::IdentifierName &&
+            p->kind == SyntaxKind::ArgumentList && p->parent &&
+            p->parent->kind == SyntaxKind::InvocationExpression &&
+            p->parent->as<slang::syntax::InvocationExpressionSyntax>().left->kind !=
+                SyntaxKind::SystemName)
+            viaUserArgs762v = true;
         if (!inPred && late605v &&
             (p->kind == SyntaxKind::CastExpression ||
              p->kind == SyntaxKind::SignedCastExpression ||
@@ -29322,6 +29396,17 @@ static bool condPredEarlyBound81(const slang::syntax::SyntaxNode* n) {
                                 &*p->as<slang::syntax::ImmediateAssertionStatementSyntax>()
                                       .expr)
                     return false;  // the ACTION BLOCK, not the expression
+                inPred = true;
+            }
+            else if (tree762v && viaUserArgs762v &&
+                     ((p->kind == SyntaxKind::ExpressionStatement &&
+                       prev == (const slang::syntax::SyntaxNode*)&*p->as<
+                                   slang::syntax::ExpressionStatementSyntax>().expr) ||
+                      (p->kind == SyntaxKind::VoidCastedCallStatement &&
+                       prev == (const slang::syntax::SyntaxNode*)&*p->as<
+                                   slang::syntax::VoidCastedCallStatementSyntax>().expr)) &&
+                     stmtUserCall762v(prev)) {
+                lawTrace(762, "§ stmtCallArgTree762v", "statement call argument tree");
                 inPred = true;
             }
         }

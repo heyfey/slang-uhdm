@@ -7183,6 +7183,9 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // implicit declaration from the array, not from the index use); a
             // vpiNullOp operation stands in for each SKIPPED dimension.
             std::vector<std::string> declaredHere;
+            // § nestedForeachShadowFreshVar762: the enclosing loop's variables
+            // a nested loop of the same name shadows, restored at its end.
+            std::vector<std::pair<std::string, UHDM::variables*>> shadowed762;
             auto* lvars = s.MakeAnyVec();
             // The scope the loop-variable names are resolved AGAINST: the one
             // enclosing the foreach, skipping the implicit blocks slang wraps
@@ -7385,9 +7388,27 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                 // A NESTED foreach re-lists the enclosing loop's variable
                 // OBJECT rather than declaring a second one.
+                // § nestedForeachShadowFreshVar762 (r11u762,
+                // R11U762_FOREACHSHADOW_OFF; cases
+                // tests/probe/r11u762repro/cases/F, pair side f02 in
+                // tools/probe/r11u762repro/cases/F) — ...except in a class
+                // method compiled in the class body, where the nested loop's
+                // variable is unresolved like any other: golden mints a fresh
+                // ref_var over its own placeholder at the inner name, whatever
+                // the inner array (F/f01 the UVM shape `foreach
+                // (setting.used[i])` inside `foreach (settings[i])`, f03 an
+                // int key, f04 a queue, f05 another local array, f06 the same
+                // two-dimensional array `foreach (m[i][j])`, f07 a handle's
+                // member, f08 `this.`) against f02 (another name: the base's
+                // fresh variable already).  BuildUVMPkg:
+                // uvm_cmdline_set_verbosity::check.
                 if (auto oit = openForeachVars.find(lvn); oit != openForeachVars.end()) {
-                    lvars->push_back(oit->second);
-                    return nullptr;
+                    if (!(classMethodNoBind && lawOn(762, "R11U762_FOREACHSHADOW_OFF"))) {
+                        lvars->push_back(oit->second);
+                        return nullptr;
+                    }
+                    shadowed762.push_back({lvn, oit->second});
+                    lawTrace(762, "§ nestedForeachShadowFreshVar762", lvn);
                 }
                 // Class-method foreach: the loop variable is unresolved the
                 // same way the array reference is — a ref_var over a
@@ -9639,6 +9660,8 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 openForeachVars.erase(n);
                 foreachElemDrilledLV137.erase(n);
             }
+            for (auto& [n762, v762] : shadowed762)
+                openForeachVars[n762] = v762;
             for (auto& [sy9, prev9] : lvSaved9) {
                 if (prev9)
                     foreachLoopVarObjs9[sy9] = prev9;
@@ -12051,6 +12074,154 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 };
                             walk407((UHDM::operation*)e);
                         }
+                    // § oobClsRetEnumOperandFold762 (r11u762,
+                    // R11U762_OOBRETENUM_OFF; cases tests/probe/r11u762repro/
+                    // cases/E; BuildUVMPkg uvm_component::get_recording_enabled
+                    // `return (uvm_verbosity'(recording_detail) != UVM_NONE);`).
+                    // The class_defn's copy of an OUT-OF-BODY class method is
+                    // compiled with the package's Reduce::Yes (the window of
+                    // pkgRetOobClassAndImportCloneTs127), so a direct `return`
+                    // of an operation replaces every enum-constant operand
+                    // (nested operations and casts included) by a constant of
+                    // the enum_const's value, size and decompile (UINT/INT
+                    // digits, no typespec, at the reference's span), in both
+                    // views: `!=`, `==`, `<`, `+`, the constant on either side,
+                    // a cast operand, a bit or signed base (E e01-e06, e09,
+                    // e10, e12, e14, e20).  The constant is the name the home
+                    // package resolves (its own or an imported package's, e21)
+                    // to an enum TYPEDEF of a package: an enum typedef of the
+                    // class (e18), an anonymous enum of a class member (e11)
+                    // or of a package variable (e22) keeps the reference.  An
+                    // in-body method (e15), an assignment (e07), a return
+                    // inside an `if` (e08) and the package's own `C::m` listing
+                    // keep the reference.  An operation of constants only folds
+                    // whole in golden (e13) and the law abstains there.
+                    if (retTop407 && inClassBodyEmit && classBodyHomePkg75 &&
+                        currentSubSym && e->UhdmType() == UHDM::uhdmoperation &&
+                        classBodyHomePkg75->kind == SymbolKind::Package &&
+                        lawOn(762, "R11U762_OOBRETENUM_OFF")) {
+                        auto& hp762 = classBodyHomePkg75->as<PackageSymbol>();
+                        // An operand that is neither an enum-constant reference
+                        // nor a constant makes the operation non-constant.
+                        std::function<bool(const UHDM::any*)> live762 =
+                            [&](const UHDM::any* a762) -> bool {
+                            if (!a762)
+                                return false;
+                            if (a762->UhdmType() == UHDM::uhdmconstant)
+                                return false;
+                            if (a762->UhdmType() == UHDM::uhdmref_obj) {
+                                auto* ac762 = ((const UHDM::ref_obj*)a762)->Actual_group();
+                                return !ac762 || ac762->UhdmType() != UHDM::uhdmenum_const;
+                            }
+                            if (a762->UhdmType() == UHDM::uhdmoperation) {
+                                if (auto* ov762 = ((const UHDM::operation*)a762)->Operands())
+                                    for (auto* o762 : *ov762)
+                                        if (live762(o762))
+                                            return true;
+                                return false;
+                            }
+                            return true;
+                        };
+                        std::function<void(UHDM::operation*)> walk762 =
+                            [&](UHDM::operation* op762) {
+                                auto* ov762 = op762->Operands();
+                                if (!ov762)
+                                    return;
+                                for (auto& o762 : *ov762) {
+                                    if (o762->UhdmType() == UHDM::uhdmoperation) {
+                                        walk762((UHDM::operation*)o762);
+                                        continue;
+                                    }
+                                    if (o762->UhdmType() != UHDM::uhdmref_obj)
+                                        continue;
+                                    auto* ro762 = (UHDM::ref_obj*)o762;
+                                    auto* ac762 = ro762->Actual_group();
+                                    if (!ac762 || ac762->UhdmType() != UHDM::uhdmenum_const)
+                                        continue;
+                                    std::string nm762(ro762->VpiName());
+                                    if (nm762.empty() || nm762.find(':') != std::string::npos)
+                                        continue;
+                                    // The name as the home package sees it
+                                    // (its own members and its imports), an
+                                    // enum of a TYPEDEF declared in a package.
+                                    auto* fs762 = hp762.lookupName(nm762);
+                                    if (!fs762 || fs762->kind != SymbolKind::EnumValue)
+                                        continue;
+                                    auto* et762 = fs762->getParentScope();
+                                    if (!et762 || et762->asSymbol().kind != SymbolKind::EnumType)
+                                        continue;
+                                    auto& es762 = et762->asSymbol();
+                                    auto* eh762 = es762.getParentScope();
+                                    auto* ey762 = es762.getSyntax();
+                                    if (!eh762 || eh762->asSymbol().kind != SymbolKind::Package ||
+                                        !ey762 || !ey762->parent ||
+                                        ey762->parent->kind != syntax::SyntaxKind::TypedefDeclaration)
+                                        continue;
+                                    auto* ec762 = (const UHDM::enum_const*)ac762;
+                                    std::string v762(ec762->VpiValue());
+                                    auto p762 = v762.find(':');
+                                    if (p762 == std::string::npos)
+                                        continue;
+                                    std::string k762 = v762.substr(0, p762);
+                                    int32_t ct762 = 0;
+                                    if (k762 == "INT")
+                                        ct762 = vpiIntConst;
+                                    else if (k762 == "UINT")
+                                        ct762 = vpiUIntConst;
+                                    // § oobClsRetEnumBasedFold762v (v11u762,
+                                    // R11V762_ENUMBASED_OFF; cases
+                                    // tests/probe/v11u762repro/cases/G) — an
+                                    // enum constant written as a BASED literal
+                                    // (a `logic [7:0]` enum `8'h64`, G/g12; a
+                                    // `longint unsigned` enum `64'hFFFF_..._FFF0`,
+                                    // g13) folds the same way: golden's constant
+                                    // carries the enum_const's own value, size
+                                    // and decompile, typed by the value's radix.
+                                    else if ((k762 == "HEX" || k762 == "BIN" ||
+                                              k762 == "OCT") &&
+                                             !ec762->VpiDecompile().empty() &&
+                                             fixOn(762, "R11V762_ENUMBASED_OFF"))
+                                        ct762 = k762 == "HEX"   ? vpiHexConst
+                                                : k762 == "BIN" ? vpiBinaryConst
+                                                                : vpiOctConst;
+                                    else
+                                        continue;
+                                    auto* c762 = s.MakeConstant();
+                                    // § oobClsRetEnumInsideSetNoParent762v
+                                    // (v11u762, R11V762_INSIDESET_OFF; case
+                                    // tests/probe/v11u762repro/cases/G/g03_inside) —
+                                    // a folded member of an `inside` SET
+                                    // (`detail inside {LOW, NONE}`) has no
+                                    // parent in golden; the left operand and
+                                    // every other operation's constant keep
+                                    // it (E e01-e27, G g06 g14).
+                                    if (!(op762->VpiOpType() == vpiInsideOp &&
+                                          &o762 != &ov762->front() &&
+                                          fixOn(762, "R11V762_INSIDESET_OFF")))
+                                        c762->VpiParent(op762);
+                                    else
+                                        lawTrace(762, "§ oobClsRetEnumInsideSetNoParent762v",
+                                                 nm762);
+                                    c762->VpiFile(ro762->VpiFile());
+                                    c762->VpiLineNo(ro762->VpiLineNo());
+                                    c762->VpiColumnNo(ro762->VpiColumnNo());
+                                    c762->VpiEndLineNo(ro762->VpiEndLineNo());
+                                    c762->VpiEndColumnNo(ro762->VpiEndColumnNo());
+                                    c762->VpiValue(v762);
+                                    c762->VpiSize(ec762->VpiSize());
+                                    c762->VpiDecompile(ct762 == vpiIntConst ||
+                                                               ct762 == vpiUIntConst
+                                                           ? v762.substr(p762 + 1)
+                                                           : std::string(ec762->VpiDecompile()));
+                                    c762->VpiConstType(ct762);
+                                    lawTrace(762, "§ oobClsRetEnumOperandFold762", nm762);
+                                    o762 = c762;
+                                    s.Erase(ro762);
+                                }
+                            };
+                        if (live762(e))
+                            walk762((UHDM::operation*)e);
+                    }
                     // § pkgRetCallFoldSharesCalleeRet300 (r11u300) — THE
                     // REGISTRY.  A direct `return` of a package function in an
                     // ELABORATED package listing records the object its

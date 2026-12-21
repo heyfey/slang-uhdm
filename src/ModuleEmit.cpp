@@ -20483,7 +20483,8 @@ void UhdmExporter::classInheritsContainerImports23() {
     std::set<std::tuple<std::string, uint32_t, uint32_t>> modCopy760;
     bool modCopyRead760 = false;
     auto clsImpCopySpecPair760 = [&](UHDM::variables* cp, UHDM::variables* src,
-                                     const PackageSymbol& pkg, const Scope* cont) {
+                                     const PackageSymbol& pkg, const Scope* cont,
+                                     UHDM::package* impPkg762 = nullptr) {
         if (!cp || !src || cp == src || cp->UhdmType() != UHDM::uhdmclass_var || !cont)
             return;
         const auto ck = cont->asSymbol().kind;
@@ -20683,6 +20684,16 @@ void UhdmExporter::classInheritsContainerImports23() {
         respanSpecArgs202(
             cts, cls, cn, [this](UHDM::BaseClass* o, SourceRange sr) { setLoc(o, sr); },
             "imp760");
+        // § impPkgCopySpecPair762: an importing PACKAGE's copy is parented at
+        // the copy whether or not a module copies the variable too (S/s07),
+        // and carries the importing package as its vpiInstance (s01).
+        if (impPkg762) {
+            cts->VpiParent(cp);
+            cts->Instance(impPkg762);
+            rt->Actual_typespec(cts);
+            lawTrace(762, "§ impPkgCopySpecPair762", std::string(cp->VpiFullName()) + " " + gn);
+            return;
+        }
         if (!modCopyRead760) {
             modCopyRead760 = true;
             const UHDM::any* d760 = src->VpiParent();
@@ -21061,6 +21072,67 @@ void UhdmExporter::classInheritsContainerImports23() {
             cd->Parameters(pars23);
         if (!pas23->empty())
             cd->Param_assigns(pas23);
+    }
+    // § impPkgCopySpecPair762 (r11u762, R11U762_IMPPKGSPEC_OFF; cases
+    // tools/probe/r11u762repro/cases/S) — § clsImpCopySpecPair760 for the
+    // copy an IMPORTING PACKAGE's listing (a wildcard import, both views)
+    // takes of the imported package's variable: importPackage compiles the
+    // declaration in the importing package's scope, where the `<pkg>::G`
+    // probe misses, so golden writes the specialization's class_typespec at
+    // the class NAME token with the type_parameter / param_assign pair of
+    // the 760 law, parented at the copy, vpiInstance the importing package.
+    // Golden S/s01 (a constructor local in a begin block, a typedef
+    // argument), s02 (an importing package with no class), s03 (a keyword
+    // argument), s04 (no begin block), s06 (a package member `G#(byte)`),
+    // s07 (a module importing the home too: still parented) against the
+    // home package's own entry (bare) and s10 (no `#(...)`: bare).  The 760
+    // law's abstentions hold: a package member with one non-keyword argument
+    // (s05, Surelog's net with a delay: no copy), a scoped argument (s09:
+    // golden an unlocated pair over the placeholder; residue).  UVM: every
+    // user package importing uvm_pkg copies uvm_component::new's four
+    // `uvm_resource#(T) __tmp_rsrc__`.
+    if (lawOn(762, "R11U762_IMPPKGSPEC_OFF")) {
+        std::vector<std::pair<UHDM::package*, const PackageSymbol*>> pk762;
+        for (auto* mp762 : {&pkgDefMap, &pkgTopMap})
+            for (auto& [k762, u762] : *mp762)
+                if (k762 && u762)
+                    pk762.push_back({u762, (const PackageSymbol*)k762});
+        std::stable_sort(pk762.begin(), pk762.end(), [](const auto& a, const auto& b) {
+            return a.first->UhdmId() < b.first->UhdmId();
+        });
+        for (auto& [u762, p762] : pk762) {
+            if (!u762->Variables())
+                continue;
+            const bool top762 = pkgTopMap.count((const void*)p762) &&
+                                pkgTopMap.at((const void*)p762) == u762;
+            for (auto& m762 : p762->members()) {
+                if (m762.kind != SymbolKind::WildcardImport)
+                    continue;
+                auto* h762 = m762.as<WildcardImportSymbol>().getPackage();
+                if (!h762 || h762 == p762)
+                    continue;
+                auto& hm762 = top762 ? pkgTopMap : pkgDefMap;
+                auto hit762 = hm762.find((const void*)h762);
+                if (hit762 == hm762.end() || !hit762->second ||
+                    !hit762->second->Variables())
+                    continue;
+                for (auto* cp762 : *u762->Variables()) {
+                    if (!cp762 || cp762->UhdmType() != UHDM::uhdmclass_var)
+                        continue;
+                    UHDM::variables* src762 = nullptr;
+                    for (auto* x762 : *hit762->second->Variables())
+                        if (x762 && x762 != cp762 && x762->VpiName() == cp762->VpiName() &&
+                            x762->VpiLineNo() == cp762->VpiLineNo() &&
+                            x762->VpiColumnNo() == cp762->VpiColumnNo() &&
+                            x762->VpiFile() == cp762->VpiFile()) {
+                            src762 = x762;
+                            break;
+                        }
+                    if (src762)
+                        clsImpCopySpecPair760(cp762, src762, *h762, p762, u762);
+                }
+            }
+        }
     }
 }
 
