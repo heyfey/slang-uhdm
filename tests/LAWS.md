@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5147. Cases in the gate: 60555, tied to one law 59294, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4435;
+Laws with a commit on this branch: 4439;
 laws with cases in the gate: 3893.
 
 ## 1. Laws
@@ -4254,7 +4254,7 @@ laws with cases in the gate: 3893.
 - cases in the evidence (tools/probe/): none
 
 ### `caseItemLateAnyInit772`
-- commits: none on this branch
+- commits: c70276b94
 - pass: r11u772repro (verified by v11u772repro)
 - switches: R11U772_CILATEANYINIT_OFF R11U772_CLONEEVALLOCAL_OFF R11U772_CLSARRTDLOCAL_OFF R11U772_CLSSCOPEDARRTDLOCAL_OFF R11U772_OFF
 - source: src/ExprEmit.cpp(2)
@@ -7132,7 +7132,7 @@ laws with cases in the gate: 3893.
 - cases in the evidence (tools/probe/): v11u430repro/cases/VA/va09/dut.sv v11u430repro/cases/VA/va19/dut.sv
 
 ### `clsArrTdLocalCloneUnsupported772`
-- commits: none on this branch
+- commits: c70276b94
 - pass: r11u772repro (verified by v11u772repro)
 - switches: R11U772_CILATEANYINIT_OFF R11U772_CLONEEVALLOCAL_OFF R11U772_CLSARRTDLOCAL_OFF R11U772_CLSSCOPEDARRTDLOCAL_OFF R11U772_OFF
 - source: include/UhdmExporter.h(1) src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(5)
@@ -7608,7 +7608,7 @@ laws with cases in the gate: 3893.
 - cases in the evidence (tools/probe/): r11u692repro/cases/CA/a02_alias_after/dut.sv? r11u692repro/cases/CA/a08_param_target_unit/dut.sv? r11u692repro/cases/CA/a09_struct_target/dut.sv? r11u692repro/cases/CA/a10_no_alias/dut.sv? r11u692repro/cases/CA/a14_alias_name_before_target/dut.sv? r11u692repro/cases/CA/a15_plain_td_later/dut.sv? r11u692repro/cases/CA/a16_param_target_unit_noalias/dut.sv? r11u692repro/cases/CA/a17_alias_chain/dut.sv? r11u692repro/cases/CA/a18_plain_td_earlier/dut.sv? r11u692repro/cases/HP/p05_lp_bare_bound/dut.sv? r11u692repro/cases/HP/p08_lp_indexed/dut.sv? r11u692repro/cases/HP/p11_genfor3/dut.sv? r11u692repro/cases/HP/p12_genif/dut.sv? r11u692repro/cases/HP/p13_three_inst/dut.sv? r11u692repro/cases/HP/p16_gen_localparam/dut.sv? r11u692repro/cases/HP/p20_bitsel/dut.sv? r11u692repro/cases/HP/p21_typeparam_relay/dut.sv? r11u692repro/cases/HP/p23_three_inst_ops/dut.sv? r11u692repro/cases/HP/p24_genfor_own_lp/dut.sv? r11u692repro/cases/SP/s01_unit_queue_arg/dut.sv? r11u692repro/cases/SP/s02_unit_int_td_arg/dut.sv? r11u692repro/cases/SP/s03_unit_queue_arg_alias/dut.sv? r11u692repro/cases/SP/s04_unit_int_arg/dut.sv? r11u692repro/cases/SP/s05_unit_queue_plain/dut.sv? r11u692repro/cases/SP/s06_pkg_queue/dut.sv? r11u692repro/cases/SP/s07_cls_dyn/dut.sv? r11u692repro/cases/SP/s08_cls_assoc/dut.sv? r11u692repro/cases/SP/s09_cls_queue_logic/dut.sv? r11u692repro/cases/SP/s10_cls_queue_named/dut.sv? r11u692repro/cases/SP/s11_cls_queue_nouse/dut.sv? r11u692repro/cases/SP/s12_pkgcls_queue/dut.sv? v11u692repro/cases/K/k01_pkg_td_first/dut.sv? v11u692repro/cases/K/k02_unit_td_first/dut.sv? v11u692repro/cases/K/k03_mod_td_first/dut.sv? v11u692repro/cases/K/k13_classes_in_module/dut.sv? v11u692repro/cases/K/k14_nested_alias_class/dut.sv? v11u692repro/cases/K/k16_mod_var_of_target/dut.sv? v11u692repro/cases/K/k17_generic_alias_class/dut.sv? v11u692repro/cases/K/k19_genif_use/dut.sv? v11u692repro/cases/K/k20_task_local/dut.sv? v11u692repro/cases/Q/q03_hex_untyped/dut.sv? v11u692repro/cases/Q/q04_nested_op/dut.sv? v11u692repro/cases/Q/q05_twice_one_bound/dut.sv? v11u692repro/cases/Q/q06_mixed_direct/dut.sv? v11u692repro/cases/Q/q07_cast_operand/dut.sv? v11u692repro/cases/Q/q09_mul/dut.sv? v11u692repro/cases/Q/q12_two_params/dut.sv? v11u692repro/cases/Q/q15_inst_array/dut.sv? v11u692repro/cases/Q/q16_unconn_next/dut.sv? v11u692repro/cases/Q/q17_inst_in_genfor_parent_param/dut.sv? v11u692repro/cases/Q/q19_prim_terminal/dut.sv? v11u692repro/cases/Q/q21_clog2_arg/dut.sv? v11u692repro/cases/Q/q22_unpacked_elem_root/dut.sv? v11u692repro/landing/c01_alias_orders_and_users/dut.sv? v11u692repro/landing/c02_name_order_forms/dut.sv? v11u692repro/landing/c03_other_targets_and_homes/dut.sv? v11u692repro/landing/h01_part_select_bound_forms/dut.sv? v11u692repro/landing/h02_bound_owners_and_select_kinds/dut.sv? v11u692repro/landing/z02_bare_and_nested_bounds/dut.sv?
 
 ### `clsScopedArrTdLocalCloneUnsupported772`
-- commits: none on this branch
+- commits: c70276b94
 - pass: r11u772repro (verified by v11u772repro)
 - switches: R11U772_CILATEANYINIT_OFF R11U772_CLONEEVALLOCAL_OFF R11U772_CLSARRTDLOCAL_OFF R11U772_CLSSCOPEDARRTDLOCAL_OFF R11U772_OFF
 - source: src/TaskFuncEmit.cpp(1)
@@ -20910,7 +20910,7 @@ laws with cases in the gate: 3893.
 - also mentioned by: r11u178repro r11u185verify r11u244repro r11u264repro r11u265repro r11u269repro r11u478repro r11u482repro r11u484repro r11u507repro r11v178repro v11u478repro v11u482repro
 
 ### `importCloneEvalLocalArgTs772`
-- commits: none on this branch
+- commits: c70276b94
 - pass: r11u772repro (verified by v11u772repro)
 - switches: R11U772_CILATEANYINIT_OFF R11U772_CLONEEVALLOCAL_OFF R11U772_CLSARRTDLOCAL_OFF R11U772_CLSSCOPEDARRTDLOCAL_OFF
 - source: src/ExprEmit.cpp(2)
