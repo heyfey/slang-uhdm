@@ -12239,11 +12239,50 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // inside an `if` (e08) and the package's own `C::m` listing
                     // keep the reference.  An operation of constants only folds
                     // whole in golden (e13) and the law abstains there.
-                    if (retTop407 && inClassBodyEmit && classBodyHomePkg75 &&
-                        currentSubSym && e->UhdmType() == UHDM::uhdmoperation &&
-                        classBodyHomePkg75->kind == SymbolKind::Package &&
-                        lawOn(762, "R11U762_OOBRETENUM_OFF")) {
-                        auto& hp762 = classBodyHomePkg75->as<PackageSymbol>();
+                    // § impCloneRetEnumOperandFold774 (r11u774,
+                    // R11U774_IMPCLONEENUM_OFF; cases tests/probe/r11u774repro/
+                    // cases/P; sv-tests UVM rows: the importing packages' copies
+                    // of `uvm_component::get_recording_enabled`
+                    // `return (uvm_verbosity'(recording_detail) != UVM_NONE);`,
+                    // golden `constant` 0 at uvm_component.svh 3426:48 where
+                    // ours kept `ref_obj UVM_NONE`).  An importing package's
+                    // clone of the home package's subroutines
+                    // (CompileHelper::importPackage) is compiled in the same
+                    // Reduce::Yes window as the elaborated home listing
+                    // (§ pkgRetOobClassAndImportCloneTs127), so the fold
+                    // above reaches it: in both of the importer's listings, a
+                    // direct `return` of an operation replaces each operand
+                    // that names an enum constant of a package enum typedef
+                    // (the name as the HOME package resolves it, its own or
+                    // an imported package's) by the constant, for an
+                    // out-of-body class method (P p01, p09 a cast, p10 `+`,
+                    // p05 two importers, p07 a third package's enum) and for
+                    // a package function (p08).  The boundaries are the fold
+                    // above's: a return inside an `if` (p02), an assignment
+                    // (p03) and a class-scoped enum (p04) keep the reference;
+                    // a module importer holds no clone (p06); the qualified
+                    // spelling is already equal (p11).  A package PARAMETER
+                    // operand folds in golden too, with a typespec copy (p12):
+                    // not reached here.
+                    const Symbol* hp774 = nullptr;
+                    if (retTop407 && pkgImportCloneEmit && !inClassBodyEmit && currentSubSym &&
+                        e->UhdmType() == UHDM::uhdmoperation &&
+                        lawOn(774, "R11U774_IMPCLONEENUM_OFF")) {
+                        const Scope* ps774 = currentSubSym->getParentScope();
+                        if (ps774 && ps774->asSymbol().kind == SymbolKind::ClassType)
+                            ps774 = ps774->asSymbol().getParentScope();
+                        if (ps774 && ps774->asSymbol().kind == SymbolKind::Package)
+                            hp774 = &ps774->asSymbol();
+                    }
+                    if (hp774 ||
+                        (retTop407 && inClassBodyEmit && classBodyHomePkg75 &&
+                         currentSubSym && e->UhdmType() == UHDM::uhdmoperation &&
+                         classBodyHomePkg75->kind == SymbolKind::Package &&
+                         lawOn(762, "R11U762_OOBRETENUM_OFF"))) {
+                        if (hp774)
+                            lawTrace(774, "§ impCloneRetEnumOperandFold774",
+                                     std::string(currentSubSym->name));
+                        auto& hp762 = (hp774 ? hp774 : classBodyHomePkg75)->as<PackageSymbol>();
                         // An operand that is neither an enum-constant reference
                         // nor a constant makes the operation non-constant.
                         std::function<bool(const UHDM::any*)> live762 =
@@ -12254,6 +12293,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 return false;
                             if (a762->UhdmType() == UHDM::uhdmref_obj) {
                                 auto* ac762 = ((const UHDM::ref_obj*)a762)->Actual_group();
+                                // an import clone's reference is unbound: the
+                                // name as the home package resolves it
+                                if (!ac762 && hp774) {
+                                    std::string n774(((const UHDM::ref_obj*)a762)->VpiName());
+                                    auto* f774 = n774.empty() || n774.find(':') != std::string::npos
+                                                     ? nullptr
+                                                     : hp774->as<PackageSymbol>().lookupName(n774);
+                                    return !f774 || f774->kind != SymbolKind::EnumValue;
+                                }
                                 return !ac762 || ac762->UhdmType() != UHDM::uhdmenum_const;
                             }
                             if (a762->UhdmType() == UHDM::uhdmoperation) {
@@ -12278,8 +12326,10 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                     if (o762->UhdmType() != UHDM::uhdmref_obj)
                                         continue;
                                     auto* ro762 = (UHDM::ref_obj*)o762;
-                                    auto* ac762 = ro762->Actual_group();
-                                    if (!ac762 || ac762->UhdmType() != UHDM::uhdmenum_const)
+                                    const UHDM::any* ac762 = ro762->Actual_group();
+                                    if (ac762 && ac762->UhdmType() != UHDM::uhdmenum_const)
+                                        continue;
+                                    if (!ac762 && !hp774)
                                         continue;
                                     std::string nm762(ro762->VpiName());
                                     if (nm762.empty() || nm762.find(':') != std::string::npos)
@@ -12300,6 +12350,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                         !ey762 || !ey762->parent ||
                                         ey762->parent->kind != syntax::SyntaxKind::TypedefDeclaration)
                                         continue;
+                                    // the import clone's unbound reference: the
+                                    // home's enum_const of the resolved name
+                                    if (!ac762) {
+                                        auto it774 = enumConstMap.find(fs762);
+                                        if (it774 == enumConstMap.end() || !it774->second ||
+                                            it774->second->UhdmType() != UHDM::uhdmenum_const)
+                                            continue;
+                                        ac762 = it774->second;
+                                    }
                                     auto* ec762 = (const UHDM::enum_const*)ac762;
                                     std::string v762(ec762->VpiValue());
                                     auto p762 = v762.find(':');
@@ -12338,7 +12397,25 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                     // parent in golden; the left operand and
                                     // every other operation's constant keep
                                     // it (E e01-e27, G g06 g14).
-                                    if (!(op762->VpiOpType() == vpiInsideOp &&
+                                    // § cloneInsideSetKeepsParent774v (v11u774,
+                                    // R11V774_CLONEINSIDEPAR_OFF; cases
+                                    // tests/probe/v11u774repro/cases/A) — the
+                                    // rule above is the CLASS listing's: in
+                                    // an importing package's copy (law
+                                    // impCloneRetEnumOperandFold774) golden's
+                                    // folded member of the `inside` set keeps
+                                    // its parent operation (A/a11 against
+                                    // A/a21, the same source without the
+                                    // importing package's import: no copy,
+                                    // the class listing's member has none).
+                                    const bool keep774v =
+                                        hp774 && op762->VpiOpType() == vpiInsideOp &&
+                                        &o762 != &ov762->front() &&
+                                        fixOn(774, "R11V774_CLONEINSIDEPAR_OFF");
+                                    if (keep774v)
+                                        lawTrace(774, "§ cloneInsideSetKeepsParent774v", nm762);
+                                    if (keep774v ||
+                                        !(op762->VpiOpType() == vpiInsideOp &&
                                           &o762 != &ov762->front() &&
                                           fixOn(762, "R11V762_INSIDESET_OFF")))
                                         c762->VpiParent(op762);

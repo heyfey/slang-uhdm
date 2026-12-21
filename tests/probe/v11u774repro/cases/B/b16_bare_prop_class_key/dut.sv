@@ -1,0 +1,24 @@
+package up;
+  class ph;
+    typedef bit edges_t[ph];
+    protected edges_t m_pred;
+    extern function void add();
+  endclass
+  function void ph::add();
+    foreach (m_pred[p]) begin
+      p.m_pred[this] = 1;
+    end
+  endfunction
+endpackage
+package ap;
+  import up::*;
+  int k;
+endpackage
+module top;
+  up::ph o;
+  initial begin
+    o = new;
+    o.add();
+    $display(ap::k);
+  end
+endmodule

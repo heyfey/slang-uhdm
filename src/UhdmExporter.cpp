@@ -45322,10 +45322,13 @@ void UhdmExporter::ifacePortReadMovesParamValue604(UHDM::design* d) {
 // made of it, still bound to the object exportDesign's drain gave it, takes
 // the object the property's variable binds in the class listing of the
 // loop's own package view (the copy the elaboration gives that variable).
+void cloneHomeLoopVarBind774(UHDM::Serializer& s);
 void oobPropLoopVarBind753(UHDM::Serializer& s) {
     auto& late = oobPropLoopVarLate753();
-    if (late.empty())
+    if (late.empty()) {
+        cloneHomeLoopVarBind774(s);
         return;
+    }
     // § oobPropLoopVarElabCopy753v (v11u753, R11V753_FEPROPELAB_OFF; cases
     // tests/probe/v11u753repro/cases/V) — the elaborated view's copy of a
     // class method placed under the module instance that holds a handle of
@@ -45456,6 +45459,135 @@ void oobPropLoopVarBind753(UHDM::Serializer& s) {
             lawTrace(753, "§ oobPropLoopVarElabCopy753v", e753v->loopVar);
         }
     late.clear();
+    cloneHomeLoopVarBind774(s);
+}
+
+// § cloneHomeLoopVarClsListing774 (r11u774, R11U774_CLONEHOMELV_OFF; cases
+// tests/probe/r11u774repro/cases/Q; sv-tests UVM rows: the importing
+// packages' copies of the out-of-body `uvm_phase::add`, `foreach
+// (with_phase.m_predecessors[pred])` over `edges_t m_predecessors`, golden
+// array_typespec `edges_t` uvm_phase.svh 443:11 where ours wrote the
+// placeholder `pred` 917:40, then `foreach (m_end_node.m_successors[succ])`,
+// golden class_typespec `uvm_phase` 485:13 where ours wrote `succ` 938:40)
+// — an importer's copy of a subroutine binds its loop variable to the HOME's
+// object of that variable (§ cloneLoopVarHomeObject183: the home name, a
+// ref_var listed by no foreach).  When the class listing's copy of the
+// out-of-body method lists that loop variable as an array_var or a
+// class_var with a resolved typespec (a variable that shares the decoded
+// typespec), golden types the home object with the SAME object (the
+// lateTypedefBinding of the class listing) and lists no placeholder under
+// it; ours kept the placeholder named for the variable, or (a loop over a
+// formal of the class's array typedef, Q/q11 against q12) the clone's
+// degraded object of that formal.  A scalar loop
+// variable abstains (r11u248 S/s03, r11u244 N/n12: golden the iterated
+// array's own typespec there, a separate rule).  Q/q01 (the array_var sharing the
+// property's array_typespec, § oobClsTdArrPropLoopVarShares753) and q03 (the
+// class_var of a loop rooted at a class property, typed with that
+// property's class_typespec) against q02 and q04 (no importer: no home
+// object, equal on the base).  Run before the save, after 753's binder.
+void cloneHomeLoopVarBind774(UHDM::Serializer& s) {
+    if (!lawOn(774, "R11U774_CLONEHOMELV_OFF"))
+        return;
+    struct Home774 {
+        std::string file;
+        uint32_t line, col;
+        std::string loopVar;
+        const UHDM::typespec* ts;
+    };
+    std::vector<Home774> homes774;
+    std::vector<UHDM::ref_var*> rv774;
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (UHDM::any*)kv.first;
+        if (!o)
+            continue;
+        if (o->UhdmType() == UHDM::uhdmref_var)
+            rv774.push_back((UHDM::ref_var*)o);
+        if (o->UhdmType() != UHDM::uhdmforeach_stmt)
+            continue;
+        auto* fe = (const UHDM::foreach_stmt*)o;
+        // the class listing's copy: a class_defn above, before any package
+        bool inCls = false;
+        for (const UHDM::any* up = fe->VpiParent(); up; up = up->VpiParent()) {
+            if (up->UhdmType() == UHDM::uhdmclass_defn) {
+                inCls = true;
+                break;
+            }
+            if (up->UhdmType() == UHDM::uhdmpackage || up->UhdmType() == UHDM::uhdmdesign)
+                break;
+        }
+        if (!inCls || !fe->VpiLoopVars())
+            continue;
+        for (auto* x : *fe->VpiLoopVars()) {
+            // golden's class listing variable is getSimpleVarFromTypespec of
+            // the decoded typespec and shares it; ours does for an array_var
+            // or a class_var, and for a scalar one over a DOTTED reference
+            // (v11u265 VB/vb02 `rw.byte_en[i]`, UVM uvm_phase.svh 1465
+            // `p.m_predecessors[next_p]`).  A scalar loop variable over a
+            // bare name abstains: our class listing writes the index or
+            // element typespec there where golden's variable shares the
+            // iterated array's (r11u248 S/s03, r11u244 N/n12, v11u238 D/d02,
+            // v11u244 E/e07: golden an array_var or the array's own type).
+            if (!x)
+                continue;
+            if (x->UhdmType() != UHDM::uhdmarray_var &&
+                x->UhdmType() != UHDM::uhdmclass_var &&
+                !(fe->Variable() && fe->Variable()->UhdmType() == UHDM::uhdmhier_path))
+                continue;
+            auto* v = dynamic_cast<const UHDM::variables*>(x);
+            if (!v || !v->Typespec() || !v->Typespec()->Actual_typespec() ||
+                v->Typespec()->Actual_typespec()->UhdmType() ==
+                    UHDM::uhdmunsupported_typespec)
+                continue;
+            homes774.push_back({std::string(fe->VpiFile()), fe->VpiLineNo(),
+                                fe->VpiColumnNo(), std::string(v->VpiName()),
+                                v->Typespec()->Actual_typespec()});
+        }
+    }
+    if (homes774.empty())
+        return;
+    {
+        for (auto* rv : rv774) {
+            auto* fe = rv->VpiParent();
+            if (!fe || fe->UhdmType() != UHDM::uhdmforeach_stmt)
+                continue;
+            // listed by no foreach: the clone's home object
+            bool listed = false;
+            if (auto* lvs = ((const UHDM::foreach_stmt*)fe)->VpiLoopVars())
+                for (auto* x : *lvs)
+                    if (x == rv)
+                        listed = true;
+            if (listed)
+                continue;
+            auto* rt = rv->Typespec();
+            auto* ph = rt ? rt->Actual_typespec() : nullptr;
+            // the placeholder named for the variable, or the clone's own
+            // degraded object of the iterated formal (§ 36: an
+            // unsupported_typespec owned elsewhere; Q/q11 `foreach (pos[p])`
+            // over `output edges_t pos`, golden the typedef's listing the
+            // class listing's array_var shares; UVM
+            // get_predecessors_for_successors' `foreach (pred_of_succ[pred])`)
+            const bool own774 = ph && (ph->VpiParent() == rv || ph->VpiParent() == rt);
+            if (!ph || ph->UhdmType() != UHDM::uhdmunsupported_typespec ||
+                (ph->VpiName() != rv->VpiName() && own774))
+                continue;
+            // one object across the class listings, or none
+            const UHDM::typespec* to = nullptr;
+            int n = 0;
+            for (auto& h : homes774)
+                if (h.file == fe->VpiFile() && h.line == fe->VpiLineNo() &&
+                    h.col == fe->VpiColumnNo() && h.loopVar == rv->VpiName() &&
+                    to != h.ts) {
+                    to = h.ts;
+                    ++n;
+                }
+            if (n != 1 || !to)
+                continue;
+            rt->Actual_typespec((UHDM::typespec*)to);
+            if (own774)
+                s.Erase(ph);
+            lawTrace(774, "§ cloneHomeLoopVarClsListing774", std::string(rv->VpiFullName()));
+        }
+    }
 }
 
 // The drain of § paramTsCloneTakesStretchedEnd650, run before the save

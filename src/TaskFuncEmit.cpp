@@ -9095,6 +9095,64 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                               : clsTdCopyUnsup36->name);
                 if (argTsyn)
                     setLoc(uts33, argTsyn->sourceRange());
+                // § cloneClsScopedFormalWritten774 (r11u774,
+                // R11U774_CLONESCOPEDFML_OFF; cases tests/probe/r11u774repro/
+                // cases/R; sv-tests UVM rows: the importing packages' copies of
+                // `uvm_cache::set_max_size(uvm_cache::size_t max_size=256)`,
+                // golden `uvm_cache::size_t` 206:39-206:50 where ours wrote
+                // `size_t` to 206:56) — the importer's copy of an out-of-body
+                // method whose formal is written `<C>::<td>` (C the method's
+                // class) degrades like the bare name (§ 36) but keeps the
+                // name AS WRITTEN, and without a direction keyword spans the
+                // qualifier `C::` alone (compileTfPortList's placement,
+                // § clsScopeFormalQualSpan234).  Golden R/r01 (no direction:
+                // the qualifier) and r06 (two such formals) against r04
+                // (`input`: the whole type), r07 and r08 (the target another
+                // class, plain or a specialization of a generic one inside a
+                // generic class: BuildUVMPkg's `uvm_lru_cache::m_update(
+                // uvm_lru_cache::node_type node)`) and r02 (no importer: no
+                // copy).  A typedef of the method's OWN class abstains (R/r05
+                // `typedef cache this_t`: golden a class_typespec, a separate
+                // rule).
+                if (!dpiCopyUnsup33 && argTsyn &&
+                    argTsyn->kind == syntax::SyntaxKind::NamedType &&
+                    [&] {
+                        const Type& ct774 = clsTdCopyUnsup36->getCanonicalType();
+                        if (!ct774.isClass())
+                            return true;
+                        const auto& cc774 = ct774.as<ClassType>();
+                        const Scope* ps774 = clsTdCopyUnsup36->getParentScope();
+                        if (!ps774 || ps774->asSymbol().kind != SymbolKind::ClassType)
+                            return true;
+                        const auto& oc774 = ps774->asSymbol().as<ClassType>();
+                        return &cc774 != &oc774 &&
+                               !(cc774.genericClass &&
+                                 cc774.genericClass == oc774.genericClass);
+                    }() &&
+                    lawOn(774, "R11U774_CLONESCOPEDFML_OFF"))
+                    if (auto& qn774 = *argTsyn->as<syntax::NamedTypeSyntax>().name;
+                        qn774.kind == syntax::SyntaxKind::ScopedName &&
+                        qn774.as<syntax::ScopedNameSyntax>().separator.kind ==
+                            parsing::TokenKind::DoubleColon) {
+                        auto& sn774 = qn774.as<syntax::ScopedNameSyntax>();
+                        if (sn774.left->kind == syntax::SyntaxKind::IdentifierName &&
+                            sn774.right->kind == syntax::SyntaxKind::IdentifierName) {
+                            uts33->VpiName(
+                                std::string(sn774.left->as<syntax::IdentifierNameSyntax>()
+                                                .identifier.valueText()) +
+                                "::" +
+                                std::string(sn774.right->as<syntax::IdentifierNameSyntax>()
+                                                .identifier.valueText()));
+                            if (argTsyn->parent &&
+                                argTsyn->parent->kind == syntax::SyntaxKind::FunctionPort &&
+                                !argTsyn->parent->as<syntax::FunctionPortSyntax>()
+                                     .direction.valid())
+                                setLoc(uts33, SourceRange(sn774.left->sourceRange().start(),
+                                                          sn774.separator.range().end()));
+                            lawTrace(774, "§ cloneClsScopedFormalWritten774",
+                                     std::string(uts33->VpiName()));
+                        }
+                    }
                 ts = uts33;
                 stampPkgFormalTs(ts);
                 // ...and, like every other clone typespec, it re-points at the

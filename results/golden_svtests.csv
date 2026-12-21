@@ -2080,11 +2080,11 @@ generated/uvm-examples/uvm_interrupts_parallel_processing.sv,SURELOG_ONLY,sv-tes
 generated/uvm-examples/uvm_interrupts_prioritized.sv,SURELOG_ONLY,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_prioritized/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking funct,
 generated/uvm-examples/uvm_interrupts_simple.sv,SURELOG_ONLY,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_simple/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking function ',
 generated/uvm-examples/uvm_many_to_one.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_messaging_example.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_messaging_example.sv,STRICT_NOTEQUAL,differ:actual(3),differ:actual(3)
 generated/uvm-examples/uvm_overriding.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_param_vif_config_db.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_priority_arbitration.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_priority_grab_lock.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_priority_arbitration.sv,STRICT_NOTEQUAL,differ:actual(3),differ:actual(3)
+generated/uvm-examples/uvm_priority_grab_lock.sv,STRICT_NOTEQUAL,differ:actual(3),differ:actual(3)
 generated/uvm-examples/uvm_register_mem_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_register_spi_bl_tb.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_slave_agent.sv,DIFFERENT,decompile:,
