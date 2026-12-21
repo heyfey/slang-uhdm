@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5127. Cases in the gate: 60351, tied to one law 59090, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4414;
+Laws with a commit on this branch: 4419;
 laws with cases in the gate: 3876.
 
 ## 1. Laws
@@ -20382,7 +20382,7 @@ laws with cases in the gate: 3876.
 - also mentioned by: r10earl46repro
 
 ### `impNetClsScopedTdUnsupported768`
-- commits: none on this branch
+- commits: b922cd704
 - pass: r11u768repro (verified by v11u768repro)
 - switches: R11U768_IMPNETCLSTD_OFF R11U768_UNITHOISTREF_OFF R11V768_FOLDPARENT_OFF R11V768_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -33562,7 +33562,7 @@ laws with cases in the gate: 3876.
 - cases in the evidence (tools/probe/): none
 
 ### `qualEnumFoldConsumerParent768`
-- commits: none on this branch
+- commits: b922cd704
 - pass: r11u768repro (verified by v11u768repro)
 - switches: R11U768_IMPNETCLSTD_OFF R11U768_OFF R11U768_QUALENUMFOLD_OFF R11U768_QUALENUMPAR_OFF R11U768_UNITHOISTREF_OFF R11V768_FOLDPARENT_OFF R11V768_OFF
 - source: src/ExprEmit.cpp(2)
@@ -33570,7 +33570,7 @@ laws with cases in the gate: 3876.
 - cases in the evidence (tools/probe/): r11u768repro/cases/A/a19_param_asgn_bare/dut.sv? r11u768repro/cases/B/b05_program_initial/dut.sv? r11u768repro/cases/B/b15_unitcls_property_init/dut.sv? r11u768repro/cases/C/prg_c07_task_asgn/dut.sv? r11u768repro/cases/D/d08_ifc_genfor/dut.sv? r11u768repro/cases/D/d09_ifc_two_inst/dut.sv? r11u768repro/cases/H/h01_unit_import_module/dut.sv? r11u768repro/cases/H/h02_module_import/dut.sv? r11u768repro/cases/H/h03_unit_import_iface/dut.sv? r11u768repro/cases/H/h04_unit_import_plain_td/dut.sv? r11u768repro/cases/H/h05_unit_import_pkg_td/dut.sv? r11u768repro/cases/H/h06_module_import_pkg_cls_scope/dut.sv? r11u768repro/cases/H/h07_module_import_pkgvar/dut.sv? r11u768repro/cases/H/h08_module_import_two_modules/dut.sv? r11u768repro/cases/H/h09_module_import_genblk/dut.sv? r11u768repro/cases/H/h10_pair_pkg_td/dut.sv? r11u768repro/cases/H/h11_pair_cls_scoped_td/dut.sv? r11u768repro/cases/U/u01_unitcls_reads_imported_param/dut.sv? r11u768repro/cases/U/u02_unitcls_no_read/dut.sv? r11u768repro/cases/U/u03_unitcls_reads_lit_param/dut.sv? r11u768repro/cases/U/u04_unit_import_chain3/dut.sv? r11u768repro/cases/U/u06_unit_import_chain4/dut.sv? r11u768repro/cases/U/u07_unit_import_pkgfunc_read/dut.sv? r11u768repro/cases/U/u09_module_import_chain3/dut.sv? r11u768repro/cases/U/u10_unit_import_operand/dut.sv? r11u768repro/cases/X/x01_ctor_nested_local_param_spec/dut.sv? v11u768repro/cases/H/enum_ctor_oob_mod/dut.sv? v11u768repro/cases/H/spec_ctor_oob_mod_paramscope/dut.sv? v11u768repro/cases/H/spec_ctor_oob_mod_pkgq/dut.sv? v11u768repro/cases/H/spec_ctor_oob_pkg/dut.sv? v11u768repro/cases/H/spec_ctor_oob_prog/dut.sv? v11u768repro/cases/H/spec_ctor_oob_two/dut.sv? v11u768repro/cases/H/spec_formal_ctor_mod/dut.sv? v11u768repro/cases/H/spec_func_oob_mod/dut.sv? v11u768repro/cases/H/two_locals_mod/dut.sv? v11u768repro/cases/H/vec_ctor_oob_mod/dut.sv?
 
 ### `qualEnumFoldOutsideModule768`
-- commits: none on this branch
+- commits: b922cd704
 - pass: r11u768repro (verified by v11u768repro)
 - switches: R11U768_IMPNETCLSTD_OFF R11U768_OFF R11U768_QUALENUMFOLD_OFF R11U768_QUALENUMPAR_OFF R11U768_UNITHOISTREF_OFF R11V768_FOLDPARENT_OFF R11V768_OFF
 - source: src/ExprEmit.cpp(3)
@@ -33578,7 +33578,7 @@ laws with cases in the gate: 3876.
 - cases in the evidence (tools/probe/): r11u768repro/cases/A/a19_param_asgn_bare/dut.sv? r11u768repro/cases/B/b05_program_initial/dut.sv? r11u768repro/cases/B/b15_unitcls_property_init/dut.sv? r11u768repro/cases/C/prg_c07_task_asgn/dut.sv? r11u768repro/cases/D/d08_ifc_genfor/dut.sv? r11u768repro/cases/D/d09_ifc_two_inst/dut.sv? r11u768repro/cases/H/h01_unit_import_module/dut.sv? r11u768repro/cases/H/h02_module_import/dut.sv? r11u768repro/cases/H/h03_unit_import_iface/dut.sv? r11u768repro/cases/H/h04_unit_import_plain_td/dut.sv? r11u768repro/cases/H/h05_unit_import_pkg_td/dut.sv? r11u768repro/cases/H/h06_module_import_pkg_cls_scope/dut.sv? r11u768repro/cases/H/h07_module_import_pkgvar/dut.sv? r11u768repro/cases/H/h08_module_import_two_modules/dut.sv? r11u768repro/cases/H/h09_module_import_genblk/dut.sv? r11u768repro/cases/H/h10_pair_pkg_td/dut.sv? r11u768repro/cases/H/h11_pair_cls_scoped_td/dut.sv? r11u768repro/cases/U/u01_unitcls_reads_imported_param/dut.sv? r11u768repro/cases/U/u02_unitcls_no_read/dut.sv? r11u768repro/cases/U/u03_unitcls_reads_lit_param/dut.sv? r11u768repro/cases/U/u04_unit_import_chain3/dut.sv? r11u768repro/cases/U/u06_unit_import_chain4/dut.sv? r11u768repro/cases/U/u07_unit_import_pkgfunc_read/dut.sv? r11u768repro/cases/U/u09_module_import_chain3/dut.sv? r11u768repro/cases/U/u10_unit_import_operand/dut.sv? r11u768repro/cases/X/x01_ctor_nested_local_param_spec/dut.sv? v11u768repro/cases/H/enum_ctor_oob_mod/dut.sv? v11u768repro/cases/H/spec_ctor_oob_mod_paramscope/dut.sv? v11u768repro/cases/H/spec_ctor_oob_mod_pkgq/dut.sv? v11u768repro/cases/H/spec_ctor_oob_pkg/dut.sv? v11u768repro/cases/H/spec_ctor_oob_prog/dut.sv? v11u768repro/cases/H/spec_ctor_oob_two/dut.sv? v11u768repro/cases/H/spec_formal_ctor_mod/dut.sv? v11u768repro/cases/H/spec_func_oob_mod/dut.sv? v11u768repro/cases/H/two_locals_mod/dut.sv? v11u768repro/cases/H/vec_ctor_oob_mod/dut.sv?
 
 ### `qualFoldConsumerParent768v`
-- commits: none on this branch
+- commits: b922cd704
 - pass: - (verified by v11u768repro)
 - switches: R11V768_FOLDPARENT_OFF R11V768_OFF
 - source: src/ExprEmit.cpp(3) src/StmtEmit.cpp(4)
@@ -41609,7 +41609,7 @@ laws with cases in the gate: 3876.
 - also mentioned by: r11u472repro
 
 ### `unitHoistBindsRefRhs768`
-- commits: none on this branch
+- commits: b922cd704
 - pass: r11u768repro (verified by v11u768repro)
 - switches: R11U768_IMPNETCLSTD_OFF R11U768_QUALENUMPAR_OFF R11U768_UNITHOISTREF_OFF R11V768_FOLDPARENT_OFF R11V768_OFF
 - source: src/UhdmExporter.cpp(2)
