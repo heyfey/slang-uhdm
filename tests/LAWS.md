@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5135. Cases in the gate: 60419, tied to one law 59158, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4419;
+Laws with a commit on this branch: 4427;
 laws with cases in the gate: 3883.
 
 ## 1. Laws
@@ -10212,7 +10212,7 @@ laws with cases in the gate: 3883.
 - cases in the evidence (tools/probe/): r11u538repro/cases/uar/u04_struct_elem/dut.sv? r11u538repro/cases/uar/u05_ibex_shape/dut.sv? r11u538repro/cases/uar/u07_default_key/dut.sv? r11u538repro/cases/uar/u08_import_bare/dut.sv? r11u538repro/cases/uar/u10_two_level/dut.sv? v11u538repro/cases/dp/e10_neg_int_unsigned/dut.sv? v11u538repro/cases/dp/e11_neg_logic8/dut.sv? v11u538repro/cases/dp/e22_neg_width/dut.sv? v11u538repro/cases/dp/e24_neg_unsigned_sized/dut.sv? v11u538repro/cases/dp/e29_neg_big/dut.sv? v11u538repro/cases/dp/e30_neg_untyped_big/dut.sv? v11u538repro/cases/dp/e31_double_neg/dut.sv? v11u538repro/cases/dp/e33_neg_hex/dut.sv? v11u538repro/cases/dp/e36_dp_and_ov/dut.sv? v11u538repro/cases/dp/e39_neg_top_param/dut.sv? v11u538repro/cases/pk/a02_arr_struct_named/dut.sv? v11u538repro/cases/pk/a04_packed_elem/dut.sv? v11u538repro/cases/pk/a05_unp2d/dut.sv? v11u538repro/cases/pk/a06_index_keys/dut.sv? v11u538repro/cases/pk/a07_int_elems/dut.sv? v11u538repro/cases/pk/a11_pkg_alias/dut.sv? v11u538repro/cases/pk/a12_pkg_expr_elems/dut.sv? v11u538repro/cases/pk/a18_struct_nested/dut.sv? v11u538repro/cases/pk/a23_enum_arr/dut.sv? v11u538repro/cases/pk/a24_two_modules/dut.sv? v11u538repro/cases/pk/a25_direct_and_param/dut.sv? v11u538repro/cases/pk/a28_unsized_elems/dut.sv? v11u538repro/cases/pk/a29_ov_pkgref_arr_struct/dut.sv? v11u538repro/cases/pk/a30_iface_param/dut.sv? v11u538repro/cases/pk/a32_gen_shadow/dut.sv? v11u538repro/cases/pk/a35_struct_gen_lit/dut.sv?
 
 ### `delayBodyCutsEagerBind770`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: r11u770repro (verified by v11u770repro)
 - switches: R11U770_DELAYCUT_OFF R11U770_LVCAPUNBOUND_OFF R11U770_RESPANFILE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -22795,7 +22795,7 @@ laws with cases in the gate: 3883.
 - cases in the evidence (tools/probe/): none
 
 ### `lvCaptureBodyUnboundParse770`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: r11u770repro (verified by v11u770repro)
 - switches: R11U770_DELAYCUT_OFF R11U770_LVCAPUNBOUND_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -32051,7 +32051,7 @@ laws with cases in the gate: 3883.
 - also mentioned by: r11u146repro r11u153verify
 
 ### `pkgTopTdVarDimEnd770`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: r11u770repro (verified by v11u770repro)
 - switches: R11U770_PKGTOPVARDIMEND_OFF R11U770_RESPANFILE_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -32059,7 +32059,7 @@ laws with cases in the gate: 3883.
 - cases in the evidence (tools/probe/): r11u770repro/cases/E/e01_out_reg_unit_import/dut.sv? r11u770repro/cases/E/e02_out_reg_plain/dut.sv? r11u770repro/cases/E/e03_loopvar_index_module_net/dut.sv? r11u770repro/cases/E/e04_oob_int_assoc/dut.sv? r11u770repro/cases/E/e05_pkg_func/dut.sv? r11u770repro/cases/E/e08_oob_local_fixed/dut.sv? r11u770repro/cases/F/f01_macro_file_spec_arg/dut.sv? r11u770repro/cases/F/f02_uvm_int_read/dut.sv? r11u770repro/cases/H/h03_class_arg_other_file/dut.sv? r11u770repro/cases/I/i01_case_sel_call_with_module/dut.sv? r11u770repro/cases/I/i02_case_sel_call_no_module/dut.sv? r11u770repro/cases/I/i03_assign_with_module/dut.sv? r11u770repro/cases/I/i04_if_with_module/dut.sv? r11u770repro/cases/I/i05_case_no_import_module/dut.sv? r11u770repro/cases/I/i06_case_module_imports_inside/dut.sv? r11u770repro/cases/I/i07_case_inbody_with_module/dut.sv? r11u770repro/cases/I/i08_case_member_with_module/dut.sv? r11u770repro/cases/J/j05_two_queue_vars/dut.sv? r11u770repro/cases/J/j06_fixed_array/dut.sv? r11u770repro/cases/J/j07_two_dims/dut.sv? r11u770repro/cases/J/j08_struct_td_queue/dut.sv? v11u770repro/cases/K/k03_vec_queue/dut.sv? v11u770repro/cases/K/k04_int_queue/dut.sv? v11u770repro/cases/K/k05_spacked_queue/dut.sv? v11u770repro/cases/K/k08_td_of_td/dut.sv? v11u770repro/cases/K/k09_class_td/dut.sv? v11u770repro/cases/K/k12_enum_fixed/dut.sv? v11u770repro/cases/K/k13_two_queue_then_fixed/dut.sv? v11u770repro/cases/K/k14_two_fixed_then_queue/dut.sv? v11u770repro/cases/K/k15_two_dims/dut.sv? v11u770repro/cases/K/k16_packed_dim/dut.sv? v11u770repro/cases/K/k18_func_local/dut.sv? v11u770repro/cases/K/k19_other_pkg_var_import/dut.sv? v11u770repro/cases/K/k20_other_pkg_var_scoped/dut.sv? v11u770repro/cases/K/k21_interface_only/dut.sv? v11u770repro/cases/K/k22_program_only/dut.sv? v11u770repro/cases/K/k24_init_value/dut.sv? v11u770repro/cases/K/k25_two_declarators/dut.sv? v11u770repro/cases/K/k26_macro_dim/dut.sv? v11u770repro/cases/K/k29_bounded_queue/dut.sv? v11u770repro/cases/K/k30_vec_packed_dim/dut.sv? v11u770repro/cases/K/k31_vec_queue_pkg_class/dut.sv? v11u770repro/cases/K/k33_macro_type/dut.sv? v11u770repro/cases/K/k34_int_queue_pkg_class/dut.sv? v11u770repro/cases/K/k35_program_pkg_class/dut.sv? v11u770repro/cases/K/k36_vec_queue_and_scalar/dut.sv? v11u770repro/cases/K/k37_vec_queue_module_read/dut.sv? v11u770repro/cases/K/k39_vec_queue_beside_enum/dut.sv? v11u770repro/cases/K/k40_vec_queue_beside_class_fn/dut.sv? v11u770repro/cases/K/k44_macro_dim_end/dut.sv? v11u770repro/cases/L/l02_task_generate_net/dut.sv? v11u770repro/cases/N/n01_classarg_first_in_include/dut.sv? v11u770repro/cases/N/n02_classarg_first_same_file/dut.sv? v11u770repro/cases/N/n03_dataarg_first_in_main/dut.sv? v11u770repro/cases/N/n04_dataarg_first_in_include/dut.sv? v11u770repro/cases/N/n05_dataarg_macro_body/dut.sv? v11u770repro/cases/N/n08_classarg_classfunc_include/dut.sv?
 
 ### `pkgTopTdVarDimEndAsSetLoc770v`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: - (verified by v11u770repro)
 - switches: R11U770_OFF R11V770_CLASSARGFILE_OFF R11V770_OFF R11V770_TDENDLOC_OFF R11V770_TDKIND_OFF R11V770_TDWRITER_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -32067,7 +32067,7 @@ laws with cases in the gate: 3883.
 - cases in the evidence (tools/probe/): v11u770repro/cases/K/k03_vec_queue/dut.sv? v11u770repro/cases/K/k04_int_queue/dut.sv? v11u770repro/cases/K/k05_spacked_queue/dut.sv? v11u770repro/cases/K/k08_td_of_td/dut.sv? v11u770repro/cases/K/k09_class_td/dut.sv? v11u770repro/cases/K/k12_enum_fixed/dut.sv? v11u770repro/cases/K/k13_two_queue_then_fixed/dut.sv? v11u770repro/cases/K/k14_two_fixed_then_queue/dut.sv? v11u770repro/cases/K/k15_two_dims/dut.sv? v11u770repro/cases/K/k16_packed_dim/dut.sv? v11u770repro/cases/K/k18_func_local/dut.sv? v11u770repro/cases/K/k19_other_pkg_var_import/dut.sv? v11u770repro/cases/K/k20_other_pkg_var_scoped/dut.sv? v11u770repro/cases/K/k21_interface_only/dut.sv? v11u770repro/cases/K/k22_program_only/dut.sv? v11u770repro/cases/K/k24_init_value/dut.sv? v11u770repro/cases/K/k25_two_declarators/dut.sv? v11u770repro/cases/K/k26_macro_dim/dut.sv? v11u770repro/cases/K/k29_bounded_queue/dut.sv? v11u770repro/cases/K/k30_vec_packed_dim/dut.sv? v11u770repro/cases/K/k31_vec_queue_pkg_class/dut.sv? v11u770repro/cases/K/k33_macro_type/dut.sv? v11u770repro/cases/K/k34_int_queue_pkg_class/dut.sv? v11u770repro/cases/K/k35_program_pkg_class/dut.sv? v11u770repro/cases/K/k36_vec_queue_and_scalar/dut.sv? v11u770repro/cases/K/k37_vec_queue_module_read/dut.sv? v11u770repro/cases/K/k39_vec_queue_beside_enum/dut.sv? v11u770repro/cases/K/k40_vec_queue_beside_class_fn/dut.sv? v11u770repro/cases/K/k44_macro_dim_end/dut.sv? v11u770repro/cases/L/l02_task_generate_net/dut.sv? v11u770repro/cases/N/n01_classarg_first_in_include/dut.sv? v11u770repro/cases/N/n02_classarg_first_same_file/dut.sv? v11u770repro/cases/N/n03_dataarg_first_in_main/dut.sv? v11u770repro/cases/N/n04_dataarg_first_in_include/dut.sv? v11u770repro/cases/N/n05_dataarg_macro_body/dut.sv? v11u770repro/cases/N/n08_classarg_classfunc_include/dut.sv?
 
 ### `pkgTopTdVarDimSharedKind770v`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: - (verified by v11u770repro)
 - switches: R11U770_OFF R11V770_CLASSARGFILE_OFF R11V770_OFF R11V770_TDENDLOC_OFF R11V770_TDKIND_OFF R11V770_TDWRITER_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -32075,7 +32075,7 @@ laws with cases in the gate: 3883.
 - cases in the evidence (tools/probe/): v11u770repro/cases/K/k03_vec_queue/dut.sv? v11u770repro/cases/K/k04_int_queue/dut.sv? v11u770repro/cases/K/k05_spacked_queue/dut.sv? v11u770repro/cases/K/k08_td_of_td/dut.sv? v11u770repro/cases/K/k09_class_td/dut.sv? v11u770repro/cases/K/k12_enum_fixed/dut.sv? v11u770repro/cases/K/k13_two_queue_then_fixed/dut.sv? v11u770repro/cases/K/k14_two_fixed_then_queue/dut.sv? v11u770repro/cases/K/k15_two_dims/dut.sv? v11u770repro/cases/K/k16_packed_dim/dut.sv? v11u770repro/cases/K/k18_func_local/dut.sv? v11u770repro/cases/K/k19_other_pkg_var_import/dut.sv? v11u770repro/cases/K/k20_other_pkg_var_scoped/dut.sv? v11u770repro/cases/K/k21_interface_only/dut.sv? v11u770repro/cases/K/k22_program_only/dut.sv? v11u770repro/cases/K/k24_init_value/dut.sv? v11u770repro/cases/K/k25_two_declarators/dut.sv? v11u770repro/cases/K/k26_macro_dim/dut.sv? v11u770repro/cases/K/k29_bounded_queue/dut.sv? v11u770repro/cases/K/k30_vec_packed_dim/dut.sv? v11u770repro/cases/K/k31_vec_queue_pkg_class/dut.sv? v11u770repro/cases/K/k33_macro_type/dut.sv? v11u770repro/cases/K/k34_int_queue_pkg_class/dut.sv? v11u770repro/cases/K/k35_program_pkg_class/dut.sv? v11u770repro/cases/K/k36_vec_queue_and_scalar/dut.sv? v11u770repro/cases/K/k37_vec_queue_module_read/dut.sv? v11u770repro/cases/K/k39_vec_queue_beside_enum/dut.sv? v11u770repro/cases/K/k40_vec_queue_beside_class_fn/dut.sv? v11u770repro/cases/K/k44_macro_dim_end/dut.sv? v11u770repro/cases/L/l02_task_generate_net/dut.sv? v11u770repro/cases/N/n01_classarg_first_in_include/dut.sv? v11u770repro/cases/N/n02_classarg_first_same_file/dut.sv? v11u770repro/cases/N/n03_dataarg_first_in_main/dut.sv? v11u770repro/cases/N/n04_dataarg_first_in_include/dut.sv? v11u770repro/cases/N/n05_dataarg_macro_body/dut.sv? v11u770repro/cases/N/n08_classarg_classfunc_include/dut.sv?
 
 ### `pkgTopTdVarDimWriter770v`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: - (verified by v11u770repro)
 - switches: R11U770_OFF R11V770_CLASSARGFILE_OFF R11V770_OFF R11V770_TDENDLOC_OFF R11V770_TDKIND_OFF R11V770_TDWRITER_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -34585,7 +34585,7 @@ laws with cases in the gate: 3883.
 - cases in the evidence (tools/probe/): r11u557repro/cases/S/s03_static_local_init/dut.sv v11u557repro/cases/B/q05_func_bad_in_loop_named/dut.sv? v11u557repro/cases/B/q07_module_class_bad_last/dut.sv? v11u557repro/cases/B/q08_interface_task/dut.sv? v11u557repro/cases/R/p01_nested_struct_rep/dut.sv? v11u557repro/cases/R/p02_inner_rep_in_outer/dut.sv? v11u557repro/cases/R/p03_count_expr/dut.sv? v11u557repro/cases/R/p04_count_sized/dut.sv? v11u557repro/cases/R/p05_typed_pattern/dut.sv? v11u557repro/cases/R/p06_array_of_struct/dut.sv? v11u557repro/cases/R/p07_packed_struct_var/dut.sv? v11u557repro/cases/R/p08_param_struct/dut.sv? v11u557repro/cases/R/p14_package_struct/dut.sv? v11u557repro/cases/R/p16_generate_scope/dut.sv? v11u557repro/cases/S/a01_static_int_init/dut.sv? v11u557repro/cases/S/a04_static_initial/dut.sv? v11u557repro/cases/S/a05_function_static_kw/dut.sv? v11u557repro/cases/S/a06_static_var_arg/dut.sv? v11u557repro/cases/S/a07_pkg_static_param_arg/dut.sv? v11u557repro/cases/S/a08_static_genif/dut.sv? v11u557repro/cases/S/a10_static_in_class/dut.sv? v11u557repro/cases/S/a11_static_bitvec_local/dut.sv? v11u557repro/cases/S/a12_static_wire_init/dut.sv? v11u557repro/cases/S/a13_pkg_cat_static/dut.sv? v11u557repro/cases/S/a14_static_return_only/dut.sv? v11u557repro/cases/S/a15_auto_uninit_read/dut.sv? v11u557repro/cases/S/a18_static_uninit_unused/dut.sv? v11u557repro/cases/S/a21_static_index_unset/dut.sv? v11u557repro/cases/S/a22_static_if_both_arms/dut.sv? v11u557repro/cases/S/a23_static_if_one_arm/dut.sv? v11u557repro/cases/S/a24_static_case_all_arms/dut.sv? v11u557repro/cases/S/a25_static_assigned_in_loop_read_after/dut.sv? v11u557repro/cases/S/x01_auto_twin_a05/dut.sv? v11u557repro/cases/S/x02_static_noreturnstmt/dut.sv?
 
 ### `respanArgFileFollows770`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: r11u770repro (verified by v11u770repro)
 - switches: R11U770_DELAYCUT_OFF R11U770_PKGTOPVARDIMEND_OFF R11U770_RESPANFILE_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -34593,7 +34593,7 @@ laws with cases in the gate: 3883.
 - cases in the evidence (tools/probe/): r11u770repro/cases/E/e01_out_reg_unit_import/dut.sv? r11u770repro/cases/E/e02_out_reg_plain/dut.sv? r11u770repro/cases/E/e03_loopvar_index_module_net/dut.sv? r11u770repro/cases/E/e04_oob_int_assoc/dut.sv? r11u770repro/cases/E/e05_pkg_func/dut.sv? r11u770repro/cases/E/e08_oob_local_fixed/dut.sv? r11u770repro/cases/F/f01_macro_file_spec_arg/dut.sv? r11u770repro/cases/F/f02_uvm_int_read/dut.sv? r11u770repro/cases/H/h03_class_arg_other_file/dut.sv? r11u770repro/cases/I/i01_case_sel_call_with_module/dut.sv? r11u770repro/cases/I/i02_case_sel_call_no_module/dut.sv? r11u770repro/cases/I/i03_assign_with_module/dut.sv? r11u770repro/cases/I/i04_if_with_module/dut.sv? r11u770repro/cases/I/i05_case_no_import_module/dut.sv? r11u770repro/cases/I/i06_case_module_imports_inside/dut.sv? r11u770repro/cases/I/i07_case_inbody_with_module/dut.sv? r11u770repro/cases/I/i08_case_member_with_module/dut.sv? r11u770repro/cases/J/j05_two_queue_vars/dut.sv? r11u770repro/cases/J/j06_fixed_array/dut.sv? r11u770repro/cases/J/j07_two_dims/dut.sv? r11u770repro/cases/J/j08_struct_td_queue/dut.sv? v11u770repro/cases/K/k03_vec_queue/dut.sv? v11u770repro/cases/K/k04_int_queue/dut.sv? v11u770repro/cases/K/k05_spacked_queue/dut.sv? v11u770repro/cases/K/k08_td_of_td/dut.sv? v11u770repro/cases/K/k09_class_td/dut.sv? v11u770repro/cases/K/k12_enum_fixed/dut.sv? v11u770repro/cases/K/k13_two_queue_then_fixed/dut.sv? v11u770repro/cases/K/k14_two_fixed_then_queue/dut.sv? v11u770repro/cases/K/k15_two_dims/dut.sv? v11u770repro/cases/K/k16_packed_dim/dut.sv? v11u770repro/cases/K/k18_func_local/dut.sv? v11u770repro/cases/K/k19_other_pkg_var_import/dut.sv? v11u770repro/cases/K/k20_other_pkg_var_scoped/dut.sv? v11u770repro/cases/K/k21_interface_only/dut.sv? v11u770repro/cases/K/k22_program_only/dut.sv? v11u770repro/cases/K/k24_init_value/dut.sv? v11u770repro/cases/K/k25_two_declarators/dut.sv? v11u770repro/cases/K/k26_macro_dim/dut.sv? v11u770repro/cases/K/k29_bounded_queue/dut.sv? v11u770repro/cases/K/k30_vec_packed_dim/dut.sv? v11u770repro/cases/K/k31_vec_queue_pkg_class/dut.sv? v11u770repro/cases/K/k33_macro_type/dut.sv? v11u770repro/cases/K/k34_int_queue_pkg_class/dut.sv? v11u770repro/cases/K/k35_program_pkg_class/dut.sv? v11u770repro/cases/K/k36_vec_queue_and_scalar/dut.sv? v11u770repro/cases/K/k37_vec_queue_module_read/dut.sv? v11u770repro/cases/K/k39_vec_queue_beside_enum/dut.sv? v11u770repro/cases/K/k40_vec_queue_beside_class_fn/dut.sv? v11u770repro/cases/K/k44_macro_dim_end/dut.sv? v11u770repro/cases/L/l02_task_generate_net/dut.sv? v11u770repro/cases/N/n01_classarg_first_in_include/dut.sv? v11u770repro/cases/N/n02_classarg_first_same_file/dut.sv? v11u770repro/cases/N/n03_dataarg_first_in_main/dut.sv? v11u770repro/cases/N/n04_dataarg_first_in_include/dut.sv? v11u770repro/cases/N/n05_dataarg_macro_body/dut.sv? v11u770repro/cases/N/n08_classarg_classfunc_include/dut.sv?
 
 ### `respanClassArgFileFollows770v`
-- commits: none on this branch
+- commits: 122a9248f
 - pass: - (verified by v11u770repro)
 - switches: R11U770_OFF R11V770_CLASSARGFILE_OFF R11V770_OFF R11V770_TDENDLOC_OFF R11V770_TDKIND_OFF R11V770_TDWRITER_OFF
 - source: src/UhdmExporter.cpp(2)
