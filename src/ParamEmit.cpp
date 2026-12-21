@@ -27796,8 +27796,25 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // param_default_pattern_packed_words `u_m.RepWidths`); the
                 // HEX arm below is the encoding of a wide value of any other
                 // origin.  Grid tools/probe/r11u522repro/cases/W w08.
+                // § ovRefWideBinTdAlias764 (r11u764, ibex_core
+                // `.RndCnstLfsrPerm(RndCnstLfsrPerm)` over ibex_top's
+                // `lfsr_perm_t` parameter) — the inheritance holds for a
+                // formal declared with a TYPEDEF name whose type is a packed
+                // logic vector or array: golden copies the source's BIN
+                // constant through the alias as through the keyword
+                // (pairs tests/probe/r11u764repro/cases/Q: q10 a 2-D
+                // `logic [19:0][7:0]` typedef against q12 the keyword, q14
+                // under a generate scope, q15 two instances; a typedef'd
+                // element stays out as in § patWideBin522, q13, and so
+                // does a `bit` typedef, q17: both residues, golden writes
+                // BIN).  Switch R11U764_OVREFBINALIAS_OFF.
                 else if (typedParam && iv.getBitWidth() > 64 && boundInit &&
-                         logicPackedNoAlias522(ps.getType()) &&
+                         (logicPackedNoAlias522(ps.getType()) ||
+                          (ps.getType().isAlias() &&
+                           logicPackedNoAlias522(ps.getType().getCanonicalType()) &&
+                           lawOn(764, "R11U764_OVREFBINALIAS_OFF") &&
+                           (lawTrace(764, "§ ovRefWideBinTdAlias764", std::string(ps.name)),
+                            true))) &&
                          lawOn(522, "R11U522_OVREFWIDEBIN_OFF") &&
                          [&] {
                              auto& bo3 = stripImplicitConv(*boundInit);
@@ -60061,10 +60078,138 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                          if (si9.kind != ExpressionKind::NamedValue)
                              return false;
                          auto& sym9 = si9.as<NamedValueExpression>().symbol;
-                         return sym9.kind == SymbolKind::Parameter &&
-                                sym9.getParentScope() &&
-                                sym9.getParentScope()->asSymbol().kind !=
-                                    SymbolKind::Package;
+                         if (!(sym9.kind == SymbolKind::Parameter &&
+                               sym9.getParentScope() &&
+                               sym9.getParentScope()->asSymbol().kind !=
+                                   SymbolKind::Package))
+                             return false;
+                         // § tdParamRefUnsignedShares764 (r11u764,
+                         // ibex_top_tracing `parameter lfsr_seed_t
+                         // RndCnstLfsrSeed` overridden by
+                         // `.RndCnstLfsrSeed(RndCnstLfsrSeed)`) — the fresh
+                         // int_typespec is the SIGNED typedef's: a typedef
+                         // whose packed type is unsigned types the folded
+                         // constant with the parameter's own typedef
+                         // typespec, as the default arm below shares it
+                         // (golden pairs tests/probe/r11u764repro/cases/Z:
+                         // z04 `typedef logic [7:0]` against z09 `typedef
+                         // logic signed [7:0]`, both `localparam t_t P = R`
+                         // with R = 8'h5a; z02 a parameter, z01 / z03 the
+                         // top module, z08 a package typedef, z10 an
+                         // unsigned type with the value -1; an override
+                         // actual `.P(Q)` alike, cases X).  Switch
+                         // R11U764_TDREFUNSIGNED_OFF.
+                         // § tdRefOverrideSignedShares764v (v11u764) — an
+                         // OVERRIDDEN parameter whose actual is such a
+                         // reference shares its typedef whatever the sign:
+                         // the fresh int_typespec is only the signed
+                         // DEFAULT's (golden tools/probe/v11u764repro/cases/S
+                         // s24 `c #(.P(Q))` with a signed typedef, typedef
+                         // typespec, against s23 the same default, int;
+                         // m01's `.SKey(SKey)`).  Switch
+                         // R11V764_OVSIGNEDSHARE_OFF.
+                         const bool ovSigned764v =
+                             ps->getType().isSigned() && isOverriddenParam(*ps) &&
+                             fixOn(764, "R11V764_OVSIGNEDSHARE_OFF");
+                         if (ovSigned764v)
+                             lawTrace(764, "§ tdRefOverrideSignedShares764v",
+                                      std::string(ps->name));
+                         if ((!ps->getType().isSigned() || ovSigned764v) &&
+                             lawOn(764, "R11U764_TDREFUNSIGNED_OFF")) {
+                             // § tdRefMdimUnfoldedAbstains764v (v11u764) —
+                             // a MULTI-DIMENSIONAL packed parameter whose
+                             // value chain (bare parameter names followed to
+                             // the first other initializer) is not one golden
+                             // folds keeps the landed arm: golden writes no
+                             // constant at the relayed formal there (the
+                             // reference only), and the shared typedef would
+                             // move ours to a parentless constant neither
+                             // golden nor the base has.  Golden folds a
+                             // literal, a concatenation, a replication, a
+                             // binary or conditional operator, a size or
+                             // sign cast of such operands (tools/probe/
+                             // v11u764repro/cases/W w05, w06, w08, w09, w20,
+                             // w25, w35); a type cast (w24 against w05), a
+                             // unary operator (w36 against w08, w37) and an
+                             // assignment pattern (w22 against w05) are not
+                             // folded; any other form abstains.  A
+                             // one-dimensional type is the law's (w31
+                             // against w24).  Switch R11V764_MDIMUNFOLD_OFF.
+                             auto mdim764v = [&] {
+                                 const Type* t = &ps->getType().getCanonicalType();
+                                 int n = 0;
+                                 while (t->kind == SymbolKind::PackedArrayType) {
+                                     n++;
+                                     t = &t->as<PackedArrayType>()
+                                              .elementType.getCanonicalType();
+                                 }
+                                 return n;
+                             };
+                             auto folds764v = [&](auto& self, const Expression& e0,
+                                                  int d) -> bool {
+                                 if (d > 16)
+                                     return false;
+                                 const Expression& e = stripImplicitConv(e0);
+                                 switch (e.kind) {
+                                     case ExpressionKind::IntegerLiteral:
+                                     case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+                                         return true;
+                                     case ExpressionKind::NamedValue: {
+                                         auto& sy = e.as<NamedValueExpression>().symbol;
+                                         if (sy.kind != SymbolKind::Parameter)
+                                             return false;
+                                         auto* in = sy.as<ParameterSymbol>().getInitializer();
+                                         return in && self(self, *in, d + 1);
+                                     }
+                                     case ExpressionKind::Concatenation:
+                                         for (auto* op : e.as<ConcatenationExpression>().operands())
+                                             if (!op || !self(self, *op, d + 1))
+                                                 return false;
+                                         return true;
+                                     case ExpressionKind::Replication:
+                                         return self(self, e.as<ReplicationExpression>().concat(),
+                                                     d + 1);
+                                     case ExpressionKind::BinaryOp: {
+                                         auto& b = e.as<BinaryExpression>();
+                                         return self(self, b.left(), d + 1) &&
+                                                self(self, b.right(), d + 1);
+                                     }
+                                     case ExpressionKind::ConditionalOp: {
+                                         auto& c = e.as<ConditionalExpression>();
+                                         for (auto& cd : c.conditions)
+                                             if (cd.pattern || !self(self, *cd.expr, d + 1))
+                                                 return false;
+                                         return self(self, c.left(), d + 1) &&
+                                                self(self, c.right(), d + 1);
+                                     }
+                                     case ExpressionKind::Conversion: {
+                                         auto& cv = e.as<ConversionExpression>();
+                                         const bool sizeOrSign =
+                                             cv.syntax &&
+                                             (cv.syntax->kind ==
+                                                  syntax::SyntaxKind::SignedCastExpression ||
+                                              (cv.syntax->kind ==
+                                                   syntax::SyntaxKind::CastExpression &&
+                                               cv.syntax->as<syntax::CastExpressionSyntax>()
+                                                       .left->kind ==
+                                                   syntax::SyntaxKind::IntegerLiteralExpression));
+                                         return sizeOrSign && self(self, cv.operand(), d + 1);
+                                     }
+                                     default:
+                                         return false;
+                                 }
+                             };
+                             if (mdim764v() >= 2 && !folds764v(folds764v, *init9, 0) &&
+                                 fixOn(764, "R11V764_MDIMUNFOLD_OFF")) {
+                                 lawTrace(764, "§ tdRefMdimUnfoldedAbstains764v",
+                                          std::string(ps->name));
+                                 return true;
+                             }
+                             lawTrace(764, "§ tdParamRefUnsignedShares764",
+                                      std::string(ps->name));
+                             return false;
+                         }
+                         return true;
                      }()) {
                 if (auto* l266 = pkgTdListTs266())
                     rhsRt->Actual_typespec(l266);

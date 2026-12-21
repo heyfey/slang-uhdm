@@ -1,0 +1,6 @@
+module top(output logic o);
+  typedef logic [7:0] t_t;
+  localparam t_t R = 8'h5a;
+  localparam t_t P = R;
+  assign o = 1'b0;
+endmodule

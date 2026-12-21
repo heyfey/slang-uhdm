@@ -1,0 +1,17 @@
+package pk;
+  typedef logic [63:0] t_t;
+  parameter t_t D = {64'h1};
+endpackage
+module c import pk::*; #(
+  parameter t_t P = D
+) (output logic o);
+  assign o = ^P;
+endmodule
+module m1 import pk::*; #(
+  parameter t_t R1 = D
+) (output logic o);
+  c #(.P(R1)) u(.o(o));
+endmodule
+module top import pk::*; (output logic o);
+  m1 #(.R1({64'h5})) u(.o(o));
+endmodule

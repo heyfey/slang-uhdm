@@ -1,0 +1,34 @@
+# pass 764: one line per clause (law, B boundary or A abstention, clause, cases)
+# Verifier's edition (tools/probe/v11u764repro/README.md): lines whose two cases varied more
+# than the named property were replaced by one-property pairs; "alike" lines (golden doing the
+# same on both sides) moved to the coverage tables of the README; the clauses of the
+# verifier's fixes stand in tools/probe/v11u764repro/CLAUSES.
+tdParamRefUnsignedShares764 | B | the parameter's typedef is unsigned: a signed typedef's DEFAULT keeps the fresh int_typespec of the landed arm (8 bits) | tests/probe/r11u764repro/cases/Z/z04_inst_lp | tests/probe/r11u764repro/cases/Z/z09_inst_lp_signed_hex
+tdParamRefUnsignedShares764 | B | the same boundary at 96 bits (a width beyond 64 changes nothing) | tests/probe/v11u764repro/cases/S/s03_z_u96 | tests/probe/v11u764repro/cases/S/s04_z_s96
+tdParamRefUnsignedShares764 | B | the same boundary in the top module | tests/probe/r11u764repro/cases/Z/z03_top_lp | tests/probe/v11u764repro/cases/S/s27_z_top_s8
+tdParamRefUnsignedShares764 | B | the same boundary for an overridable parameter | tests/probe/r11u764repro/cases/Z/z02_inst_param | tests/probe/r11u764repro/cases/Z/z11_inst_param_signed_hex
+ovRefWideBinTdAlias764 | B | the inherited constant keeps the SOURCE's encoding: a concatenation default is BIN at every relayed formal, a HEX literal stays HEX | tools/probe/v11u764repro/cases/W/w05_cat160_2d | tools/probe/v11u764repro/cases/W/w10_hexlit160_2d
+ovRefWideBinTdAlias764 | B | a BIN literal default is BIN as a concatenation is | tools/probe/v11u764repro/cases/W/w09_binlit160_2d | tools/probe/v11u764repro/cases/W/w10_hexlit160_2d
+ovRefWideBinTdAlias764 | A | wider than 64 bits: at 64 bits and below golden writes BIN too, and the landed encoding already does (no golden boundary at 64) | tests/probe/v11u764repro/cases/W/w02_cat64
+ovRefWideBinTdAlias764 | A | a typedef'd element (`b_t [19:0]`) abstains as in the landed keyword rule; golden writes BIN there, a residue | tools/probe/r11u764repro/cases/Q/q13_tdelem_w_cat_h2
+ovRefWideBinTdAlias764 | A | a `bit` typedef abstains (the fence reads logic and reg); golden writes BIN there, a residue | tools/probe/r11u764repro/cases/Q/q17_bit_td_cat_h2
+ovRefWideBinTdAlias764 | A | an override written at the instantiation as a concatenation wider than 64 bits keeps HEX in ours, golden BIN (the keyword type alike: a base residue the law inherits) | tools/probe/v11u764repro/cases/W/w13_cat160_2d_topov
+genProcAsgPkgFoldTs764 | B | an always of the generate scope folds at the package's param_assign; an initial keeps the reference in golden | tests/probe/v11u764repro/cases/F/f_for_ff_i | tools/probe/v11u764repro/cases/F/f_for_init_i
+genProcAsgPkgFoldTs764 | A | a for-stmt keeps the reference (equal before and after) | tests/probe/r11u764repro/cases/R/r27_gen_ff_for
+genProcAsgPkgFoldTs764 | A | an initial keeps the reference in golden; the base folds it, a residue | tools/probe/r11u764repro/cases/R/r28_gen_initial
+genProcAsgPkgFoldTs764 | A | a nested generate keeps the reference (bound to an enum_const whose encoding is a residue) | tools/probe/r11u764repro/cases/R/r17_gen_ff_nested
+genPkgReadValueForm764 | B | an imported read inside a generate scope reads the value form: the module body keeps the written DEC | tests/probe/v11u764repro/cases/F/f_for_ff_i | tests/probe/v11u764repro/cases/F/f_body_ff_i
+genPkgReadValueForm764 | B | a continuous assignment of the scope alike: the module-body one keeps DEC | tests/probe/v11u764repro/cases/F/f_for_ca_i | tests/probe/v11u764repro/cases/F/f_body_ca_i
+genPkgReadValueForm764 | B | an octal literal reads UINT with the decimal value | tests/probe/r11u764repro/cases/R/r25_gen_ff_oct | tests/probe/r11u764repro/cases/R/r01_gen_ff
+genPkgReadValueForm764 | B | an initial abstains for the imported read (golden keeps the reference) | tests/probe/v11u764repro/cases/F/f_for_ff_i | tools/probe/v11u764repro/cases/F/f_for_init_i
+genPkgReadValueForm764 | A | an initial abstains (golden keeps the reference) | tools/probe/r11u764repro/cases/R/r28_gen_initial
+genPkgReadValueForm764 | A | a function of the generate scope is not reached (golden folds the imported read there) | tools/probe/v11u764repro/cases/G/g_gen_func_i
+genReadScopedOutPortStaysNet764 | B | an output written without `var`: `output var` is a variable in golden | tools/probe/v11u764repro/cases/O/o01_out | tools/probe/v11u764repro/cases/O/o02_out_var
+genReadScopedOutPortStaysNet764 | B | the element type written scoped: the imported spelling is a variable | tools/probe/v11u764repro/cases/O/o01_out | tools/probe/v11u764repro/cases/O/o04_out_imported
+genReadScopedOutPortStaysNet764 | B | the element is a struct that passes the strict net scan: a nested struct member makes a variable | tools/probe/v11u764repro/cases/O/o22_out_pk2 | tools/probe/v11u764repro/cases/O/o23_out_nested
+genReadScopedOutPortStaysNet764 | B | the element is a struct: an enum element is a variable | tools/probe/v11u764repro/cases/O/o01_out | tools/probe/v11u764repro/cases/O/o05_out_enum
+genReadScopedOutPortStaysNet764 | B | the element is a struct: a vector typedef element is a variable | tools/probe/v11u764repro/cases/O/o01_out | tools/probe/v11u764repro/cases/O/o06_out_vec
+genReadScopedOutPortStaysNet764 | B | the port type is not an alias: a typedef of the packed array is a variable | tools/probe/v11u764repro/cases/O/o22_out_pk2 | tools/probe/v11u764repro/cases/O/o21_out_alias
+genReadScopedOutPortStaysNet764 | B | the top view: the child view never takes the generate-read arm (equal on the base) | tests/probe/r11u764repro/cases/T/t01_top_gen_pat | tests/probe/r11u764repro/cases/T/t02_wrap_gen_pat
+genReadScopedOutPortStaysNet764 | A | an interface member written through a modport in a generate block is a net in golden; not a port, not reached (a base residue) | tools/probe/v11u764repro/cases/O/o17_iface
+genReadScopedOutPortStaysNet764 | A | a non-ANSI output: the kind is golden's, the span stays the declaration's where golden takes the port list's (the base's span rule) | tools/probe/v11u764repro/cases/O/o16_out_nonansi

@@ -38706,6 +38706,88 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             }
                         }
                     }
+                    // § genPkgReadValueForm764 (r11u764) — inside a GENERATE
+                    // scope (an `always` of the scope, or a continuous
+                    // assignment's right side there) the fold of a package
+                    // parameter is the parameter's reduced VALUE, as
+                    // § pkgQualCaReadValueForm475's qualified read is: a
+                    // DEC literal reads INT:<digits> decompiled as the bare
+                    // digits, an OCT one UINT:<decimal>, HEX and BIN keep
+                    // the written form (cases R: r01 `2'd1` INT:1, r15
+                    // `8'd200`, r26 `4'sd5` INT:5, r25 `4'o11` UINT:9, r05
+                    // BIN and r13 HEX kept, r16 an operand, r04 a
+                    // continuous assignment; the same reads in the module
+                    // body keep `2'd1`: r02, r24).  An `initial` of the
+                    // scope abstains: golden keeps the reference there
+                    // (r28), which is § genInitialParamRef722's residue, not
+                    // this law's.  Switch R11U764_GENREADFORM_OFF.
+                    const bool genForm764 =
+                        !inParamInit &&
+                        ((inGenScopeProc && !inProcessEmit && !currentTf &&
+                          genProcSym58 &&
+                          genProcSym58->procedureKind !=
+                              slang::ast::ProceduralBlockKind::Initial &&
+                          genProcSym58->procedureKind !=
+                              slang::ast::ProceduralBlockKind::Final) ||
+                         inGenScopeCaRhs);
+                    // § qualPkgReadValueForm764v (v11u764) — a QUALIFIED read
+                    // `pk::P` takes the same value form wherever procedural
+                    // code or a continuous assignment's operand reads it: the
+                    // module body's processes of every kind (always_ff,
+                    // always_latch, initial, final), a task or function body,
+                    // a continuous assignment's operand, and the generate
+                    // block's DEFINITION listing and `initial` (golden cases
+                    // tools/probe/v11u764repro/cases F and G: f_body_ff_q
+                    // INT:1 against f_body_ff_i DEC:1 `2'd1`, the imported
+                    // spelling; m02's third copy of `pk::MXL` is the
+                    // definition listing f_for_ff_q).  A continuous
+                    // assignment's whole right side outside a generate scope
+                    // stays § pkgQualCaReadValueForm475's (its OCT arm is a
+                    // residue there); a parameter initializer abstains.
+                    // Switch R11V764_QUALREADFORM_OFF.
+                    const bool qualForm764v =
+                        !genForm764 && !inParamInit && qualRead659 &&
+                        (inProcessEmit || defGenProcessEmit || inGenScopeProc ||
+                         currentTf ||
+                         (contAssignView != 0 &&
+                          !(parent && parent->UhdmType() == UHDM::uhdmcont_assign)));
+                    if (genForm764 || qualForm764v) {
+                        std::string v764(c->VpiValue());
+                        const bool dec764 = v764.rfind("DEC:", 0) == 0;
+                        const bool oct764 = v764.rfind("OCT:", 0) == 0;
+                        if ((dec764 || oct764) &&
+                            (genForm764
+                                 ? lawOn(764, "R11U764_GENREADFORM_OFF")
+                                 : lawFixOn(764, "R11V764_QUALREADFORM_OFF"))) {
+                            std::string dg764 = v764.substr(4);
+                            bool ok764 = !dg764.empty();
+                            uint64_t ov764 = 0;
+                            for (char ch : dg764) {
+                                if (ch < '0' || ch > (oct764 ? '7' : '9')) {
+                                    ok764 = false;
+                                    break;
+                                }
+                                if (oct764) {
+                                    if (ov764 > (~0ull >> 3)) {
+                                        ok764 = false;
+                                        break;
+                                    }
+                                    ov764 = ov764 * 8 + (uint64_t)(ch - '0');
+                                }
+                            }
+                            if (ok764) {
+                                if (oct764)
+                                    dg764 = std::to_string(ov764);
+                                c->VpiValue((oct764 ? "UINT:" : "INT:") + dg764);
+                                c->VpiConstType(oct764 ? vpiUIntConst : vpiIntConst);
+                                c->VpiDecompile(dg764);
+                                lawTrace(764,
+                                         genForm764 ? "§ genPkgReadValueForm764"
+                                                    : "§ qualPkgReadValueForm764v",
+                                         std::string(psym.name) + " " + v764);
+                            }
+                        }
+                    }
                     // Enum-origin pkg params fold in the enum literal's
                     // source HEX form module-side too (Surelog).
                     if (typedPkgParam)
@@ -39090,11 +39172,40 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // (the reference still names the module, the param_assign's
                     // owner); a subroutine of a package or class (no owning
                     // instance on the chain) abstains.
+                    // § genProcAsgPkgFoldTs764 (r11u764, ibex_core.sv 1587
+                    // `rvfi_stage_ixl[i] <= CSR_MISA_MXL;` in the rvfi
+                    // generate loop) — the same whole right side inside an
+                    // `always` of a generate scope: golden hangs the fold at
+                    // the package's param_assign with the ref_typespec named
+                    // after the owning instance, as in the module body
+                    // (tests/probe/r11u764repro cases R: r01 against r02 the
+                    // module-body statement; r20 always_comb, r21 an
+                    // if-generate, r18 two instances, r19 a typedef-named
+                    // type, r08 an int).  An `initial` (r28) and a for-stmt
+                    // (r27) keep their reference as § genScopeProcOpFoldTs75
+                    // fences them.  Switch R11U764_GENPROCASG_OFF.
+                    const bool genAsg764 =
+                        inGenScopeProc && !inProcessEmit && !currentTf &&
+                        !inParamInit && parent &&
+                        parent->UhdmType() == UHDM::uhdmassignment &&
+                        procForAllDepth9 == 0 && genProcSym58 &&
+                        (genProcSym58->procedureKind ==
+                             slang::ast::ProceduralBlockKind::Always ||
+                         genProcSym58->procedureKind ==
+                             slang::ast::ProceduralBlockKind::AlwaysComb ||
+                         genProcSym58->procedureKind ==
+                             slang::ast::ProceduralBlockKind::AlwaysFF ||
+                         genProcSym58->procedureKind ==
+                             slang::ast::ProceduralBlockKind::AlwaysLatch) &&
+                        lawOn(764, "R11U764_GENPROCASG_OFF");
                     const bool procAsgFold471 =
-                        (inProcessEmit || currentTf) && !inParamInit && parent &&
+                        (inProcessEmit || currentTf || genAsg764) && !inParamInit && parent &&
                         parent->UhdmType() == UHDM::uhdmassignment &&
                         lawOn(471, "R11U471_PROCASGTS_OFF") &&
                         !ownerInstName192(parent).empty();
+                    if (genAsg764 && procAsgFold471)
+                        lawTrace(764, "§ genProcAsgPkgFoldTs764",
+                                 std::string(psym.name));
                     // § genScopeProcOpFoldTs75 (r10earl75) — AND THE SAME LAW
                     // INSIDE A GENERATE SCOPE'S PROCESS.  `inProcessEmit` is
                     // set by emitModuleDef's process loop ONLY; the ELABORATED

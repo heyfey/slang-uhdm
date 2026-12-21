@@ -28241,7 +28241,40 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // spelling rule already.  Pairs in tools/probe/r11u704repro/
                 // CLAUSES; Surelog BitsSelectedPrimaryGenvar, uhdm2rtlil
                 // packed_struct_array_member_read.
-                if (genReadPort9 && it.sym->kind == SymbolKind::Net &&
+                // § genReadScopedOutPortStaysNet764 (r11u764, ibex_top.sv 69
+                // `output prim_ram_1p_pkg::ram_1p_cfg_rsp_t
+                // [ibex_pkg::IC_NUM_WAYS-1:0] ram_cfg_icache_tag_o` assigned
+                // in the `gen_norams` branch) — the law covers an OUTPUT
+                // port too, which slang reads as a variable (the data type
+                // is written): without the `var` keyword golden keeps the
+                // packed_array_net however a generate scope reaches it
+                // (tests/probe/r11u764repro cases T: t05 `assign o = '0;` in
+                // an if-generate, t14 a generate-for bit, t16 an always_comb,
+                // t10 a read; against t09 `output var`, a var, t11 an alias
+                // type, t12 a nested struct and t13 the imported spelling,
+                // vars by the spelling and scan rules; t02 the child view
+                // never reaches this arm).  Switch R11U764_GENOUTNET_OFF.
+                const bool outNoVar764 = [&] {
+                    if (it.sym->kind != SymbolKind::Variable)
+                        return false;
+                    auto* syn764 = it.sym->getSyntax();
+                    for (const syntax::SyntaxNode* q764 = syn764 ? syn764->parent : nullptr;
+                         q764; q764 = q764->parent) {
+                        const syntax::PortHeaderSyntax* h764 = nullptr;
+                        if (q764->kind == syntax::SyntaxKind::ImplicitAnsiPort)
+                            h764 = q764->as<syntax::ImplicitAnsiPortSyntax>().header;
+                        else if (q764->kind == syntax::SyntaxKind::PortDeclaration)
+                            h764 = q764->as<syntax::PortDeclarationSyntax>().header;
+                        else
+                            continue;
+                        return h764 && h764->kind == syntax::SyntaxKind::VariablePortHeader &&
+                               !h764->as<syntax::VariablePortHeaderSyntax>().varKeyword.valid();
+                    }
+                    return false;
+                }();
+                if (genReadPort9 &&
+                    (it.sym->kind == SymbolKind::Net ||
+                     (outNoVar764 && lawOn(764, "R11U764_GENOUTNET_OFF"))) &&
                     scopedWrittenType(*it.sym) &&
                     it.sym->getDeclaredType()->getType().kind != SymbolKind::TypeAlias &&
                     lawOn(704, "R11U704_GENREADNET_OFF"))
@@ -28249,6 +28282,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         ets704 && structTsIsNetStrict(ets704)) {
                         genReadPort9 = false;
                         lawTrace(704, "§ genReadScopedPortStaysNet704", fullName);
+                        if (outNoVar764)
+                            lawTrace(764, "§ genReadScopedOutPortStaysNet764", fullName);
                     }
                 // § childOutScopedPortStaysNet710 (r11u710,
                 // R11U710_CHILDOUTNET_OFF) — the widening of the law above to
