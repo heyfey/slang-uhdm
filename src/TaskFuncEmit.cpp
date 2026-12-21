@@ -2388,6 +2388,10 @@ UHDM::ref_var* UhdmExporter::makeNameBasedArrayTdRefVar166(
     // typedef's shared object with the enclosing PACKAGE for an OUT-OF-BODY
     // method — golden reads `<noinst>` on all four of `g166_d_home`'s
     // `oobVal166` / `oobNestVal166` cells, in both views.
+    // § clsArrTdLocalCloneUnsupported772 — the name-based base (grid A a13).
+    UHDM::typespec* uts772 = clsArrTdLocalCloneUnsup772(vs, afull);
+    if (uts772)
+        ts166 = uts772;
     auto* rv166 = s.MakeRef_var();
     rv166->VpiName(vs.name);
     rv166->VpiFullName(afull);
@@ -2397,8 +2401,84 @@ UHDM::ref_var* UhdmExporter::makeNameBasedArrayTdRefVar166(
     rt166->VpiFullName(afull);
     rt166->VpiParent(rv166);
     rt166->Actual_typespec(ts166);
+    if (uts772)
+        uts772->VpiParent(rt166);
     rv166->Typespec(rt166);
     return rv166;
+}
+
+// § clsArrTdLocalCloneUnsupported772 (r11u772, R11U772_CLSARRTDLOCAL_OFF;
+// cases tests/probe/r11u772repro/cases/A) — a local declared by the BARE name
+// of a class typedef whose target is an unpacked array (the ref_var of
+// § oobLocalClassArrTdIsRefVar747 and § nameBasedArrayTdDeclIsRefVar166), in
+// an IMPORTER's copy of the out-of-body method (`importCopyTsInst &&
+// pkgClassTfClone`, the gate of § classScopedTdImportCopyLocalUnsupported198),
+// binds the `unsupported_typespec` the home body was first compiled with:
+// named as written, spanned at the written type name, instanced at the home
+// package (re-pointed at its elaborated view through importCopyTsFixups).
+// Surelog's importPackage clone_tree copies the placeholder before
+// bindTypedefs_ swaps the home's own (§ 198's decode; § 198 is the scalar
+// twin, and its array fence is this law's ground).  Golden grid A: an
+// associative array keyed by a class (a01) or by int (a02), a queue (a03), a
+// dynamic (a04) and a fixed array (a05), a tf-item and a block local (a09), a
+// class-handle element (a13, § 166's ref_var), in both listings of the
+// importer's copy; no importer (a07), a module importer (a16) and the home's
+// own listings keep the typedef's array_typespec.  UVM:
+// uvm_phase::get_adjacent_predecessor_nodes's `edges_t predecessors;` in
+// every package that imports uvm_pkg.
+UHDM::typespec* UhdmExporter::clsArrTdLocalCloneUnsup772(const Symbol& vs,
+                                                         const std::string& full) {
+    if (!importCopyTsInst || !pkgClassTfClone)
+        return nullptr;
+    const DeclaredType* dt = vs.getDeclaredType();
+    if (!dt)
+        return nullptr;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return nullptr;
+    const auto& nt = tsyn->as<syntax::NamedTypeSyntax>();
+    if (!nt.name)
+        return nullptr;
+    std::string name;
+    SourceRange span = tsyn->sourceRange();
+    if (nt.name->kind == syntax::SyntaxKind::IdentifierName) {
+        // § clsArrTdLocalCloneUnsupported772 — its switch covers the bare
+        // spelling only, so each of the two laws is switched alone (v11u772).
+        if (!lawOn(772, "R11U772_CLSARRTDLOCAL_OFF"))
+            return nullptr;
+        name = std::string(
+            nt.name->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+    }
+    // § clsScopedArrTdLocalCloneUnsupported772 (r11u772,
+    // R11U772_CLSSCOPEDARRTDLOCAL_OFF; cases tests/probe/r11u772repro/cases/S)
+    // — the SCOPED spelling `Owner::td` (§ scopedClassArrTdLocalIsClassVar747's
+    // class_var) takes the same placeholder in the importer's copy, named
+    // `Owner::td` and spanned over `Owner::` only: the paClass_scope node
+    // § classScopedTdDeclTsUnsupported11 decodes.  Golden grid S: s01 (a
+    // method of another class), s03 (a block local), s04 (the owner's own
+    // out-of-body method), s06 (a queue target); s02 (no importer) and s07
+    // (an in-body method, never cloned) keep the array_typespec.  UVM:
+    // uvm_phase_hopper::sync_phase's `uvm_phase::edges_t edges;`.
+    else if (nt.name->kind == syntax::SyntaxKind::ScopedName) {
+        const auto& sn = nt.name->as<syntax::ScopedNameSyntax>();
+        std::vector<std::string_view> segs;
+        if (!sn.left || sn.left->kind != syntax::SyntaxKind::IdentifierName ||
+            !scopedTdSegs11(dt, segs) || segs.size() != 2 ||
+            !lawOn(772, "R11U772_CLSSCOPEDARRTDLOCAL_OFF"))
+            return nullptr;
+        name = std::string(segs.front()) + "::" + std::string(segs.back());
+        span = SourceRange(tsyn->sourceRange().start(), sn.separator.range().end());
+    }
+    else
+        return nullptr;
+    auto* uts = s.MakeUnsupported_typespec();
+    uts->VpiName(name);
+    setLoc(uts, span);
+    uts->Instance(importCopyTsInst);
+    if (importCopyTsCollect)
+        importCopyTsCollect->push_back(uts);
+    lawTrace(772, "§ clsArrTdLocalCloneUnsupported772", full + " " + name);
+    return uts;
 }
 
 // § cloneLocalArrayTsParented241 (r11u241, R11U241_CLONEARRTS_OFF; MiniAmiq
@@ -10574,6 +10654,14 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                     tfContext = true;
                     UHDM::typespec* ts747 = makeTypespec(fmv);
                     tfContext = savedTf747;
+                    // § clsArrTdLocalCloneUnsupported772 — the subroutine-body
+                    // local (law at clsArrTdLocalCloneUnsup772).
+                    UHDM::typespec* uts772 =
+                        ts747 ? clsArrTdLocalCloneUnsup772(
+                                    fmv, fullName + sep + std::string(fmv.name))
+                              : nullptr;
+                    if (uts772)
+                        ts747 = uts772;
                     if (ts747) {
                         std::string lf747 = fullName + sep + std::string(fmv.name);
                         UHDM::variables* rv747 =
@@ -10587,6 +10675,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         rt747->VpiFullName(lf747);
                         rt747->VpiParent(rv747);
                         rt747->Actual_typespec(ts747);
+                        if (uts772)
+                            uts772->VpiParent(rt747);
                         rv747->Typespec(rt747);
                         funcMap[&fmv] = rv747;
                         fvars->push_back(rv747);

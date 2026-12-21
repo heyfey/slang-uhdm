@@ -4054,6 +4054,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         tfContext = true;
                         UHDM::typespec* ts747 = makeTypespec(bm);
                         tfContext = savedTf747;
+                        // § clsArrTdLocalCloneUnsupported772 — the block-item
+                        // local (law at TaskFuncEmit.cpp,
+                        // clsArrTdLocalCloneUnsup772).
+                        UHDM::typespec* uts772 =
+                            ts747 ? clsArrTdLocalCloneUnsup772(bm, bfull) : nullptr;
+                        if (uts772)
+                            ts747 = uts772;
                         if (ts747) {
                             UHDM::variables* rv747 =
                                 scoped747 ? (UHDM::variables*)s.MakeClass_var()
@@ -4066,6 +4073,8 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             rt747->VpiFullName(bfull);
                             rt747->VpiParent(rv747);
                             rt747->Actual_typespec(ts747);
+                            if (uts772)
+                                uts772->VpiParent(rt747);
                             rv747->Typespec(rt747);
                             if (auto80)
                                 rv747->VpiAutomatic(true);

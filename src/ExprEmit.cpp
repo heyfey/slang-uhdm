@@ -40731,7 +40731,39 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         nv.symbol.kind == SymbolKind::Parameter &&
                         (caseItemTs116Lit(psym) ||
                          (caseItemTsOps423(psym) &&
-                          lawOn(423, "R11U423_CIOPS_OFF"))) &&
+                          lawOn(423, "R11U423_CIOPS_OFF")) ||
+                         // § caseItemLateAnyInit772 (r11u772,
+                         // R11U772_CILATEANYINIT_OFF) — § caseItemPkgFoldTsAnyInit619's
+                         // widening of the initializer fence, on the LATE
+                         // path too: a parameter typed by a package vector
+                         // TYPEDEF (its import copy binds the typespec past
+                         // the bodies) whose initializer names another
+                         // parameter, a call or a conditional is the same
+                         // clone of the copy's folded Rhs, parented at the
+                         // copy's param_assign and stamped with its Lhs
+                         // typespec (CompileExpression.cpp:3884-3936).
+                         // Golden grid tools/probe/r11u772repro/cases/K:
+                         // k02 `B = E+2` (a module function), k01 (a $unit
+                         // class instantiated in a module), k04 (a package
+                         // class), k05 `B = E`, k08 `$clog2(E) + 1`, k09 a
+                         // conditional, k07 a concatenation the package
+                         // folds: stamped, ours bare; k13 (the type
+                         // written without a typedef: § 619's own path,
+                         // already stamped) is the control.  A value with
+                         // x/z bits is not a constant there (golden keeps
+                         // the reference, k06).  UVM: `UVM_CHECK_FIELDS =
+                         // UVM_MACRO_EXTRAS+2` read as a case item in the
+                         // `uvm_field_*` macro body of a $unit class.
+                         (!caseItemTs116Lit(psym) && !caseItemTsOps423(psym) &&
+                          psym.getInitializer() &&
+                          (!concatBearing114(*psym.getInitializer()) ||
+                           pkgPackedConcatFolds496(psym)) &&
+                          psym.getValue().isInteger() &&
+                          !psym.getValue().integer().hasUnknown() &&
+                          !pkgInitRealConv619v(psym) &&
+                          lawOn(772, "R11U772_CILATEANYINIT_OFF") &&
+                          (lawTrace(772, "§ caseItemLateAnyInit772",
+                                    std::string(psym.name)), true))) &&
                         !importedParamDefTs.count(&nv.symbol) &&
                         rawText(expr.sourceRange).find("::") ==
                             std::string::npos &&
@@ -59723,6 +59755,38 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                                ? (pkgTopEmit && !pkgImportCloneEmit &&
                                                   !importCloneEmit)
                                                : pk614 == SymbolKind::InstanceBody;
+                            // § importCloneEvalLocalArgTs772 (r11u772,
+                            // R11U772_CLONEEVALLOCAL_OFF) — an importing
+                            // package's copy of the subroutine carries the
+                            // stamp too, in BOTH its listings: Surelog's
+                            // CompileHelper::importPackage clone_tree's the
+                            // functions of the home package's ELABORATED
+                            // twin, which § 614's evalFunc run has already
+                            // stamped, and ref_obj::DeepClone copies the
+                            // ref_typespec (UHDM clone_tree.cpp, generated
+                            // ref_obj.cpp DeepCopy).  Golden grid tools/probe/
+                            // r11u772repro/cases/I: i01 (a wildcard importer)
+                            // stamped in the importer's AllPackages and
+                            // TopPackages copies against i02 (no caller in the
+                            // home package: bare everywhere) and i07 (the
+                            // local assigned first: bare); i03 an explicit
+                            // import item (its copy is emitted with
+                            // `importCopyTsInst` set and no
+                            // `pkgImportCloneEmit`), i05 two importers, i06 a chain of
+                            // importers, i08 a class of the importer
+                            // instantiated in a module: stamped.  A module
+                            // that imports holds no copy (i04).  A caller in
+                            // the IMPORTING package (§ 614's l15) stays the
+                            // abstention.  UVM: uvm_re_match's `retval` in
+                            // every user package that imports uvm_pkg.
+                            bool clone772 = false;
+                            if (!view614 && pk614 == SymbolKind::Package &&
+                                (pkgImportCloneEmit || importCopyTsInst != nullptr) &&
+                                !importCloneEmit &&
+                                lawOn(772, "R11U772_CLONEEVALLOCAL_OFF")) {
+                                view614 = true;
+                                clone772 = true;
+                            }
                             if (view614 &&
                                 lawOn(614, "R11U614_EVALLOCALARG_OFF") &&
                                 evalLocalArgStamp614(
@@ -59731,8 +59795,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         .as<NamedValueExpression>()
                                         .symbol)) {
                                 evalLocal614 = true;
-                                lawTrace(614, "§ evalBodyUnboundLocalArgTs614",
-                                         prefix);
+                                if (clone772)
+                                    lawTrace(772, "§ importCloneEvalLocalArgTs772",
+                                             prefix);
+                                else
+                                    lawTrace(614, "§ evalBodyUnboundLocalArgTs614",
+                                             prefix);
                             }
                         }
                         if (formalArg666 && argCtxOk && pkgBodyEvald9 &&

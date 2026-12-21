@@ -3033,6 +3033,11 @@ private:
                                                  const std::string& afull,
                                                  UHDM::any* parent,
                                                  UHDM::instance* tsInst);
+    // § clsArrTdLocalCloneUnsupported772 — the placeholder a bare-name class
+    // array-typedef local binds in an importer's copy of an out-of-body
+    // method; null outside that copy (law at its definition).
+    UHDM::typespec* clsArrTdLocalCloneUnsup772(const slang::ast::Symbol& vs,
+                                               const std::string& full);
     // § assocLocalArrayVar40 — the same array_var shape for a BODY-LOCAL
     // ASSOCIATIVE array; null for any other type.  `tsInst` is the vpiInstance
     // the element / index typespecs take (the flat-local rule), `promoteNamed`
