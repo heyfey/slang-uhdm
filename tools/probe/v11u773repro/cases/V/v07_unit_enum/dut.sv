@@ -1,0 +1,14 @@
+typedef enum {
+  A0,
+  A1
+} e_t;
+class c;
+  extern function void f(e_t d);
+endclass
+function void c::f(e_t d);
+endfunction
+module top;
+  parameter e_t P = A1;
+  c x;
+  initial x = new;
+endmodule

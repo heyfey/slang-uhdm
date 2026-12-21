@@ -39789,6 +39789,18 @@ UHDM::design* UhdmExporter::exportDesign() {
         uint32_t l0, c0, l1, c1;
     };
     std::vector<ModEnumMove299> modEnumMoves299;
+    // § clsOobEnumParamCloneFollows773 — a package enum moved by both an
+    // out-of-body definition (the definition listing) and the class (the
+    // elaborated object): the two objects, the declaration span, the
+    // package's source lines.
+    struct OobMove773 {
+        UHDM::typespec *def, *top;
+        std::string file;
+        uint32_t l0, c0, l1, c1;
+        std::string pfile;
+        uint32_t pl0, pl1;
+    };
+    std::vector<OobMove773> oobMoves773;
     // § elabCopyFollowsOutsideMove766 — a package typedef moved by writers
     // outside its package (the moved object, its declaration span, the
     // package's source lines).
@@ -41030,11 +41042,43 @@ UHDM::design* UhdmExporter::exportDesign() {
                 d1c = defTs->VpiEndColumnNo();
             }
             if (defTs && topTs && defTs != topTs) {
+                // § clsOobEnumParamCloneFollows773 (r11u773,
+                // R11U773_OOBPARAMCLONE_OFF; grid tools/probe/r11u773repro/
+                // cases/D) — the package-item writer (an out-of-body
+                // `C::m` definition's formal) moves the definition listing at
+                // the PACKAGE's compile, before any module is compiled, so a
+                // module's clone of a package parameter typed by that enum
+                // (`parameter e_t P` imported, uvm_pkg's
+                // `UVM_DEFAULT_PATH`) copies the moved span, as
+                // § pkgEnumTfArgParamCloneFollows574 has it for a package
+                // function's formal: golden D/d01 reads the definition's
+                // formal 10:22 on the module's `work@top.P`, ours kept the
+                // declaration 2:3-5:9; D/d02 (an in-body method: a class
+                // writer, compiled after the modules) keeps the declaration.
+                // sv-tests urandom_1: `work@top.UVM_DEFAULT_PATH` golden
+                // uvm_reg_block.svh 2293:47-57.
+                std::string f773(defTs->VpiFile());
+                uint32_t a773 = defTs->VpiLineNo(), b773 = defTs->VpiColumnNo(),
+                         c773 = defTs->VpiEndLineNo(), e773 = defTs->VpiEndColumnNo();
                 // an aggregate too (grid F3 s01, s03: an out-of-body
                 // definition's struct formal moves the definition listing)
                 if (lastPkg176)
                     applyW(defTs, lastPkg176);
                 applyW(topTs, lastCls176);
+                if (lastPkg176 && defTs->UhdmType() == UHDM::uhdmenum_typespec &&
+                    !aggTd176.count(td) && td->getParentScope() &&
+                    td->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                    td->getParentScope()->asSymbol().getSyntax() &&
+                    lawOn(773, "R11U773_OOBPARAMCLONE_OFF")) {
+                    auto* psyn773 = td->getParentScope()->asSymbol().getSyntax();
+                    OobMove773 m{defTs, topTs, f773, a773, b773, c773, e773,
+                                 fullFilePath(psyn773->sourceRange().start()), 0, 0};
+                    uint32_t q0 = 0, q1 = 0;
+                    locLineCol(psyn773->sourceRange().start(), m.pl0, q0);
+                    locLineCol(psyn773->sourceRange().end(), m.pl1, q1);
+                    oobMoves773.push_back(m);
+                    lawTrace(773, "§ clsOobEnumParamCloneFollows773", std::string(td->name));
+                }
             }
             else
                 applyW(topTs ? topTs : defTs, lastCls176);
@@ -41370,6 +41414,205 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Golden grid tools/probe/r11u766repro/cases/S (s02 a module struct's
     // enum member, s03 a package struct's, s04 the enum itself).  Switch
     // R11U766_ELABCOPY_OFF.
+    // § clsOobEnumParamCloneFollows773 (r11u773, sv-tests urandom_1 and
+    // property-uvm: `work@top.UVM_DEFAULT_PATH`'s `uvm_door_e`, golden
+    // uvm_reg_block.svh 2293:47-57, the formal of the out-of-body
+    // `uvm_reg_block::set_default_door`, where ours kept the typedef's
+    // uvm_reg_model.svh 181:4-186:17) — a package enum typedef named by a
+    // formal of an out-of-body `C::m` definition (the package's own item:
+    // it moves the DEFINITION listing at the package's compile) and by the
+    // class's methods (they move the ELABORATED object at the class
+    // compile, § tfArgClassMethodOrder176): the copies a module's
+    // elaboration takes of a parameter typed by that enum clone the moved
+    // objects.  An import copy of a PACKAGE parameter (the parameter, or
+    // the param_assign whose value it is, located in the package) reads the
+    // definition listing's span (golden D/d01, d05 the last out-of-body
+    // formal, d07 under two instances); the module's OWN parameter reads
+    // the elaborated object's span, the class prototype's formal (D/d04,
+    // d09 both in one module).  Without an out-of-body writer the two
+    // objects do not split and nothing moves here (D/d02, d08 equal on the
+    // base).  Design-final: every enum typespec of the typedef's name still
+    // at the declaration span (file included), hung at a reference (or
+    // parentless and referenced once), whose nearest ancestor that is not
+    // a typespec or a reference is a parameter or a param_assign's value
+    // under a module or an interface instance (D/d12: an interface importer
+    // reads the same) or in an importing package (D/d13: compiled with the
+    // packages, all its copies and its own parameters' copies in a module
+    // read the definition listing).  Switch R11U773_OOBPARAMCLONE_OFF.
+    if (!oobMoves773.empty()) {
+        std::map<const UHDM::any*, std::vector<const UHDM::ref_typespec*>> users773;
+        std::vector<UHDM::typespec*> ts773;
+        for (auto& kv : s.AllObjects()) {
+            auto* o = (UHDM::any*)kv.first;
+            if (!o)
+                continue;
+            if (o->UhdmType() == UHDM::uhdmref_typespec) {
+                auto* r = (const UHDM::ref_typespec*)o;
+                if (r->Actual_typespec())
+                    users773[r->Actual_typespec()].push_back(r);
+            }
+            else if (o->UhdmType() == UHDM::uhdmenum_typespec)
+                ts773.push_back((UHDM::typespec*)o);
+        }
+        std::sort(ts773.begin(), ts773.end(),
+                  [](const UHDM::typespec* a, const UHDM::typespec* b) {
+                      return a->UhdmId() < b->UhdmId();
+                  });
+        auto anchor773 = [&](const UHDM::any* o) -> const UHDM::any* {
+            std::set<const UHDM::any*> seen;
+            while (o && seen.insert(o).second) {
+                const UHDM::any* p = o->VpiParent();
+                if (!p) {
+                    auto u = users773.find(o);
+                    if (u == users773.end() || u->second.size() != 1)
+                        return nullptr;
+                    p = u->second.front();
+                }
+                if (p->UhdmType() != UHDM::uhdmref_typespec && !any_cast<const UHDM::typespec*>(p))
+                    return p;
+                o = p;
+            }
+            return nullptr;
+        };
+        for (auto& mv : oobMoves773) {
+            for (auto* et : ts773) {
+                if (et == mv.def || et == mv.top || et->VpiName() != mv.def->VpiName() ||
+                    et->VpiFile() != mv.file || et->VpiLineNo() != mv.l0 ||
+                    et->VpiColumnNo() != mv.c0 || et->VpiEndLineNo() != mv.l1 ||
+                    et->VpiEndColumnNo() != mv.c1)
+                    continue;
+                // the holder of a copy: 0 not a parameter copy, 1 an import
+                // copy, 2 a module's own parameter
+                auto kind773 = [&](const UHDM::any* from, const UHDM::any** ownOut) -> int {
+                    const UHDM::any* a = anchor773(from);
+                    if (!a)
+                        return 0;
+                    const UHDM::any* own = a;
+                    if (a->UhdmType() == UHDM::uhdmconstant ||
+                        a->UhdmType() == UHDM::uhdmoperation) {
+                        own = a->VpiParent();
+                        if (!own || own->UhdmType() != UHDM::uhdmparam_assign)
+                            return 0;
+                    }
+                    else if (a->UhdmType() != UHDM::uhdmparameter)
+                        return 0;
+                    const UHDM::any* inst = own->VpiParent();
+                    while (inst && inst->UhdmType() != UHDM::uhdmmodule_inst &&
+                           inst->UhdmType() != UHDM::uhdminterface_inst &&
+                           inst->UhdmType() != UHDM::uhdmprogram &&
+                           inst->UhdmType() != UHDM::uhdmpackage &&
+                           inst->UhdmType() != UHDM::uhdmclass_defn)
+                        inst = inst->VpiParent();
+                    if (!inst)
+                        return 0;
+                    // an importing PACKAGE (D/d13): compiled with the
+                    // packages, before the classes, so all its copies read
+                    // the definition listing; the typedef's own package
+                    // holds no copy here
+                    const bool inPkg = inst->UhdmType() == UHDM::uhdmpackage;
+                    if (inPkg && inst->VpiFile() == mv.pfile && inst->VpiLineNo() == mv.pl0)
+                        return 0;
+                    if (!inPkg && inst->UhdmType() != UHDM::uhdmmodule_inst &&
+                        inst->UhdmType() != UHDM::uhdminterface_inst)
+                        return 0;
+                    // a parameter declared in a package (the typedef's own or
+                    // an importing package's, D/d13 `q::R` under the module)
+                    // is an import copy
+                    bool imp = inPkg;
+                    if (!imp && d->AllPackages())
+                        for (auto* pk : *d->AllPackages())
+                            if (pk && own->VpiFile() == pk->VpiFile() &&
+                                own->VpiLineNo() >= pk->VpiLineNo() &&
+                                own->VpiLineNo() <= pk->VpiEndLineNo())
+                                imp = true;
+                    // § clsOobEnumParamPkgIdentity773v (v11u773, verifier fix)
+                    // — a package parameter declared in a file the package
+                    // INCLUDES (uvm_pkg's `UVM_DEFAULT_PATH` in
+                    // uvm_reg_model.svh 189) lies outside the package's own
+                    // line range, so the copy was taken for the module's own
+                    // parameter and given the elaborated object's span: golden
+                    // tools/probe/v11u773repro/cases/Y/y01 reads the definition
+                    // listing 10:22 on `work@top.P`, the law wrote the class's
+                    // 13:21 (y02, the same declared in the package's file,
+                    // read 10:22); sv-tests uvm_messaging_example and 21 more
+                    // uvm-examples rows wrote uvm_reg_block.svh 293:27 golden
+                    // has on none of these copies.  The copy is an import copy
+                    // when a package holds a parameter (or param_assign) at
+                    // its name, file, line and column.  Switch
+                    // R11V773_PKGPARAMID_OFF.
+                    if (!imp && d->AllPackages() && fixOn(773, "R11V773_PKGPARAMID_OFF")) {
+                        const bool isPa773v = own->UhdmType() == UHDM::uhdmparam_assign;
+                        auto same773v = [&](const UHDM::any* x) {
+                            return x && x->UhdmType() == own->UhdmType() &&
+                                   x->VpiFile() == own->VpiFile() &&
+                                   x->VpiLineNo() == own->VpiLineNo() &&
+                                   x->VpiColumnNo() == own->VpiColumnNo() &&
+                                   (isPa773v || x->VpiName() == own->VpiName());
+                        };
+                        for (auto* pk : *d->AllPackages()) {
+                            if (!pk || imp)
+                                continue;
+                            if (isPa773v) {
+                                if (pk->Param_assigns())
+                                    for (auto* x : *pk->Param_assigns())
+                                        if (same773v(x))
+                                            imp = true;
+                            }
+                            else if (pk->Parameters())
+                                for (auto* x : *pk->Parameters())
+                                    if (same773v(x))
+                                        imp = true;
+                        }
+                        if (imp)
+                            lawTrace(773, "§ clsOobEnumParamPkgIdentity773v",
+                                     std::string(own->VpiName()));
+                    }
+                    *ownOut = own;
+                    return imp ? 1 : 2;
+                };
+                // a copy hung at its reference is classified by it; one hung
+                // elsewhere (ours shares one object, hung at the instance,
+                // among an importing package's copies: D/d13) by every
+                // reference to it, which must all agree; a listing is
+                // referenced by other holders too and is left
+                const UHDM::any* own = nullptr;
+                int k = 0;
+                if (auto* p = et->VpiParent(); !p || p->UhdmType() == UHDM::uhdmref_typespec) {
+                    if (p)
+                        k = kind773(et, &own);
+                    else if (auto u = users773.find(et);
+                             u != users773.end() && u->second.size() == 1)
+                        k = kind773(u->second.front(), &own);
+                }
+                else if (auto u = users773.find(et); u != users773.end()) {
+                    for (auto* r : u->second) {
+                        const UHDM::any* o = nullptr;
+                        int kr = kind773(r, &o);
+                        if (!kr || (k && kr != k)) {
+                            k = 0;
+                            break;
+                        }
+                        k = kr;
+                        own = o;
+                    }
+                }
+                if (!k || !own)
+                    continue;
+                const bool imp = k == 1;
+                const UHDM::typespec* src = imp ? mv.def : mv.top;
+                if (!src)
+                    continue;
+                et->VpiFile(std::string(src->VpiFile()));
+                et->VpiLineNo(src->VpiLineNo());
+                et->VpiColumnNo(src->VpiColumnNo());
+                et->VpiEndLineNo(src->VpiEndLineNo());
+                et->VpiEndColumnNo(src->VpiEndColumnNo());
+                lawTrace(773, "§ clsOobEnumParamCloneFollows773",
+                         std::string(et->VpiName()) + " " + std::string(own->VpiName()) +
+                             (imp ? " import" : " own"));
+            }
+        }
+    }
     if (!outMoves766.empty()) {
         const bool elab766 = lawOn(766, "R11U766_ELABCOPY_OFF");
         std::map<const UHDM::any*, std::vector<const UHDM::ref_typespec*>> users766;
