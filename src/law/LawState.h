@@ -3788,4 +3788,15 @@ inline std::map<std::pair<const void*, const void*>, int>& impCopyVarShareCount7
     return v;
 }
 
+// ---------------------------------------------------------------- pass 775
+// § pkgEnumCompileTimeline775: the typespecs the timeline placed (an
+// importer copy's formal keeps its moment; § cloneAggTsAtHomeListing241,
+// which runs later in the same export, does not re-stamp it).  Cleared at
+// the start of every design's drain (two designs exported by one process do
+// not share it).
+inline std::set<const UHDM::typespec*>& timelineDone775() {
+    static std::set<const UHDM::typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

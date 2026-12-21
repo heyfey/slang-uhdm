@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5162. Cases in the gate: 60825, tied to one law 59564, listed with `?`
+Laws: 5165. Cases in the gate: 60882, tied to one law 59621, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 4454;
-laws with cases in the gate: 3907.
+laws with cases in the gate: 3910.
 
 ## 1. Laws
 
@@ -6319,7 +6319,7 @@ laws with cases in the gate: 3907.
 - corpus tests: BuildUVMPkg Earlgrey_0_1 MiniAmiq Scoreboard SeqDriver SimpleUVM hier_path
 - cases in the gate (tests/probe/): r11u241repro/cases/CF/e02 r11u241repro/cases/CF/e03 r11u241repro/cases/CF/e04 r11u241repro/cases/CF/e09 r11u241repro/cases/CF/e10 r11u241repro/cases/CF/e11 r11u241repro/cases/CF/e12 r11u241repro/cases/CF/e13 v11u241repro/cases/AG/g02 v11u241repro/cases/AG/g05 v11u241repro/cases/AG/g08 v11u241repro/cases/AG/g09 v11u241repro/cases/AG/g11 v11u241repro/cases/AG/g15 v11u241repro/cases/AG/g17 v11u241repro/cases/AG/g18 v11u241repro/cases/AR/r16
 - cases in the evidence (tools/probe/): v11u241repro/cases/AG/g01/dut.sv v11u241repro/cases/AG/g06/dut.sv
-- also mentioned by: r11u265repro r11u285repro r11u450repro v11u265repro
+- also mentioned by: r11u265repro r11u285repro r11u450repro r11u775repro v11u265repro
 
 ### `cloneAliasCopyBareName484`
 - commits: 1e8a21012
@@ -30038,6 +30038,14 @@ laws with cases in the gate: 3907.
 - cases in the gate (tests/probe/): r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs03? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps01? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps02? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps03? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps04? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps05? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps06? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps07? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps08? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps09? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps10? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps11? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps12? v11u411repro/cases/VE/ve02
 - cases in the evidence (tools/probe/): r11u411repro/cases/EC/ec01/dut.sv r11u411repro/cases/EC/ec02/dut.sv r11u411repro/cases/EC/ec03/dut.sv r11u411repro/cases/EC/ec04/dut.sv r11u411repro/cases/EC/ec05/dut.sv r11u411repro/cases/EC/ec07/dut.sv r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs01/dut.sv? r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs02/dut.sv? r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs04/dut.sv? r11u411repro/evidence/residue_cases/VT_sister_varinit/vt01/dut.sv? v11u411repro/cases/VE/ve01/dut.sv v11u411repro/cases/VE/ve03/dut.sv v11u411repro/cases/VE/ve05/dut.sv
 
+### `pkgEnumCompileTimeline775`
+- commits: none on this branch
+- pass: r11u775repro (verified by v11u775repro)
+- switches: R11U775_OFF R11U775_TIMELINE_OFF R11V775_IMPORTPATH_OFF R11V775_RHSHOLDER_OFF
+- source: src/UhdmExporter.cpp(11)
+- cases in the gate (tests/probe/): r11u775repro/cases/T/g01_oob_other_pkg r11u775repro/cases/T/g02_pkgfunc_other_pkg r11u775repro/cases/T/g03_home_inbody_only r11u775repro/cases/T/g04_qualified_formal r11u775repro/cases/T/g05_task r11u775repro/cases/T/g06_two_importers r11u775repro/cases/T/g07_home_name_last r11u775repro/cases/T/g08_module_own_param r11u775repro/cases/T/g09_home_localparam r11u775repro/cases/T/g10_importer_own_param r11u775repro/cases/T/g11_interface_importer r11u775repro/cases/T/g12_module_imports_both r11u775repro/cases/T/g13_ctor r11u775repro/cases/T/g18_module_imports_importer_own r11u775repro/cases/T/h01_base_type r11u775repro/cases/T/h02_two_enums r11u775repro/cases/T/h03_struct r11u775repro/cases/T/h04_logic_vector r11u775repro/cases/T/h06_two_instances r11u775repro/cases/T/h07_gen_for r11u775repro/cases/T/h09_pkgfunc_qualified r11u775repro/cases/T/h11_named_import r11u775repro/cases/T/h12_two_oob_in_importer r11u775repro/cases/T/h15_inbody_and_pkgfunc r11u775repro/cases/T/i01_param_in_include r11u775repro/cases/T/i02_oob_in_include r11u775repro/cases/T/i03_importer_oob_in_include r11u775repro/cases/T/i04_importer_param_in_include r11u775repro/cases/T/x3_importer_inbody r11u775repro/cases/T/x4_importer_oob_derived r11u775repro/cases/T/x5_importer_oob_noextend v11u775repro/cases/A/b01_one_writer_pkg v11u775repro/cases/A/c02_third_imports_both_writer v11u775repro/cases/A/c04_third_class_param_copy v11u775repro/cases/A/c05_third_class_only_a v11u775repro/cases/A/c06_b_own_param_in_c v11u775repro/cases/A/f01_module_own_param_ref v11u775repro/cases/A/f02_module_own_param_lit v11u775repro/cases/A/f03_iface_own_param_ref v11u775repro/cases/A/f04_iface_own_param_lit v11u775repro/cases/A/f06_importer_own_param_lit v11u775repro/cases/A/f07_module_own_param_cast v11u775repro/cases/A/i06_include_in_module v11u775repro/cases/A/k01_key_vs_source_across_pkgs v11u775repro/cases/A/k02_nested_class v11u775repro/cases/A/k03_derived_class_oob v11u775repro/cases/A/k04_param_class_oob v11u775repro/cases/A/k05_class_param_typed_enum v11u775repro/cases/A/o01_module_between_pkgs v11u775repro/cases/A/o02_uninstantiated_module v11u775repro/cases/A/t01_union v11u775repro/cases/A/t02_enum_in_struct_member v11u775repro/cases/A/w01_importer_dpi v11u775repro/cases/A/w02_importer_iface_class_proto v11u775repro/cases/A/w05_importer_typedef_of_enum v11u775repro/cases/A/w06_importer_task_inbody_class v11u775repro/cases/A/w07_three_writers_last_cls_vs_pkgfn
+- cases in the evidence (tools/probe/): r11u775repro/cases/R/g14_program_importer/dut.sv r11u775repro/cases/R/g15_importer_first_in_source/dut.sv r11u775repro/cases/R/g16_gen_import/dut.sv r11u775repro/cases/R/g17_gen_module_import/dut.sv r11u775repro/cases/R/h10_alias_param/dut.sv r11u775repro/cases/R/x02_two_pkgs_all_importers/dut.sv v11u775repro/cases/R/b02_second_writer_other_enum/dut.sv? v11u775repro/cases/R/b03_two_classes_one_importer/dut.sv? v11u775repro/cases/R/c01_third_imports_both_nowriter/dut.sv? v11u775repro/cases/R/c03_third_imports_b_only/dut.sv? v11u775repro/cases/R/f05_importer_own_param_ref/dut.sv? v11u775repro/cases/R/i05_include_in_two_pkgs/dut.sv? v11u775repro/cases/R/k06_unit_class_writer/dut.sv? v11u775repro/cases/R/k07_home_class_import_copy/dut.sv? v11u775repro/cases/R/o03_program_importer/dut.sv? v11u775repro/cases/R/t03_unpacked_array_typedef/dut.sv? v11u775repro/cases/R/w03_importer_variable_only_between/dut.sv? v11u775repro/cases/R/w04_module_function_writer/dut.sv? v11u775repro/landing/z01/dut.sv? v11u775repro/landing/z02/dut.sv?
+
 ### `pkgEnumParamDefRhs`
 - commits: none on this branch
 - pass: r10earl_repro
@@ -38139,7 +38147,7 @@ laws with cases in the gate: 3907.
 - corpus tests: BuildUVMPkg Earlgrey Earlgrey_0_1 MiniAmiq Scoreboard SeqDriver SimpleUVM arb_idx_cast cfg_func_width_loop const_cast_signext func_typename_ret
 - cases in the gate (tests/probe/): r11u176repro/cases/F3/s01_extern_def_struct r11u176repro/cases/F3/s02_pkgfunc_struct_elab r11u176repro/cases/F3/s03_extern_def_struct_unpacked r11u176repro/cases/F3/s04_pkgfunc_struct_unpacked r11u176repro/cases/F3/s05_extern_def_enum_two_classes r11u176repro/cases/F3/s06_class_typedef_unused r11u176repro/cases/F3/s07_class_task_and_func r11u176repro/cases/F3/s08_class_and_outside_module r11u176repro/cases/F3/s09_void_func r11u176repro/cases/F3/s10_auto_void r11u176repro/cases/F3/s11_static_int r11u176repro/cases/F3/s12_task r11u176repro/cases/F3/s13_class_and_other_pkg r11u176repro/cases/F3/s14_struct_pkgfunc_no_module r11u185verify/cases/TW/w01_nested_static_extern r11u185verify/cases/TW/w02_two_pkgs_same_name_cls r11u185verify/cases/TW/w04_qual_formal_imported_pkg r11u185verify/cases/TW/w13_cls_two_pkgs_only r11u185verify/cases/TW/w14_cls_qual_imported_only v11u176repro/cases/CM/c01_cls_other_pkg_enum v11u176repro/cases/CM/c04_pure_virtual v11u176repro/cases/CM/c05_rev_name_order v11u176repro/cases/CM/c06_default_arg v11u176repro/cases/CM/c07_param_class v11u176repro/cases/CM/c08_struct_inbody v11u176repro/cases/CM/c09_interface_class v11u176repro/cases/CM/c10_cls_pkgfunc_after v11u176repro/cases/CM/c11_pkgfunc_before_cls v11u176repro/cases/CM/c12_extern_task v11u176repro/cases/CM/c13_unused_pkg_no_import v11u176repro/cases/CM/c14_case_names v11u176repro/cases/CM/c15_include_cls v11u176repro/cases/CM/c16_extern_order_two v11u176repro/cases/CM/c17_nested_class v11u176repro/cases/CM/c18_unpacked_struct_inbody v11u176repro/cases/CM/c19_static_and_task v11u176repro/cases/CM/c20_derived_two_pkgs v11u176repro/cases/CM/c21_cls_macro_method v11u176repro/cases/CM/c22_cls_stringified
 - cases in the evidence (tools/probe/): r11u185verify/cases/TD/d04_key_class_writer/a_pkg.sv r11u185verify/cases/TD/d04_key_class_writer/b_pkg.sv r11u185verify/cases/TD/d04_key_class_writer/c_pkg.sv r11u185verify/cases/TD/d04_key_class_writer/dut.sv r11u185verify/cases/TW/w03_cls_and_mod_samepos_file/a_pkg.sv r11u185verify/cases/TW/w03_cls_and_mod_samepos_file/dut.sv r11u185verify/cases/TW/w03_cls_and_mod_samepos_file/m_mod.sv r11u185verify/cases/TW/w09_iface_cls_samepos/a_pkg.sv r11u185verify/cases/TW/w09_iface_cls_samepos/b_pkg.sv r11u185verify/cases/TW/w09_iface_cls_samepos/dut.sv r11u185verify/cases/X/x04_clsmethod_default_pkgparam/dut.sv v11u176repro/cases/CM/c02_cls_scoped_typedef/dut.sv
-- also mentioned by: r11u180repro r11u185verify r11u196repro r11u202repro r11u216repro r11u219repro r11u223repro r11u225repro r11u231repro r11u234dec v11u219repro v11u223repro
+- also mentioned by: r11u180repro r11u185verify r11u196repro r11u202repro r11u216repro r11u219repro r11u223repro r11u225repro r11u231repro r11u234dec r11u775repro v11u219repro v11u223repro
 
 ### `tfArgClassSpecNameSpan231`
 - commits: 7d6de7c1b
@@ -38159,7 +38167,7 @@ laws with cases in the gate: 3907.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM TypeParam prefix stamped_gen_param
 - cases in the gate (tests/probe/): r11u176repro/cases/PQ/q21_inside_and_outside r11u185verify/cases/TW/w02_two_pkgs_same_name_cls r11u185verify/cases/TW/w05_three_containers r11u185verify/cases/TW/w06_same_name_two_imports r11u185verify/cases/TW/w11_split_iface_two_inside v11u176repro/cases/SP/s01_split_bare_import v11u176repro/cases/SP/s02_split_outside_class v11u176repro/cases/SP/s03_split_two_inside v11u176repro/cases/SP/s04_split_struct
 - cases in the evidence (tools/probe/): r11u185verify/cases/TW/w10_split_prog_outside/dut.sv r11u185verify/cases/TW/w12_split_task_output_default/dut.sv v11u176repro/cases/SP/s05_split_iface_outside/dut.sv
-- also mentioned by: r11u185verify r11u299repro
+- also mentioned by: r11u185verify r11u299repro r11u775repro
 
 ### `tfArgDpiExportFirstNoWrite153v`
 - commits: 89d599efa
@@ -38215,7 +38223,7 @@ laws with cases in the gate: 3907.
 - corpus tests: BuildUVMPkg Earlgrey MiniAmiq Scoreboard SeqDriver SimpleUVM cfg_func_width_loop
 - cases in the gate (tests/probe/): r11u216repro/cases/TW/w01 r11u216repro/cases/TW/w02 r11u216repro/cases/TW/w03 r11u216repro/cases/TW/w04 r11u216repro/cases/TW/w05 r11u216repro/cases/TW/w06 r11u216repro/cases/TW/w07 r11u216repro/cases/TW/w08 r11u216repro/cases/TW/w09 r11u216repro/cases/TW/w10 r11u216repro/cases/TW/w12 r11u216repro/cases/TW/w13 r11u216repro/cases/TW/w14 r11u216repro/cases/TW/w15 r11u216repro/cases/TW/w16 r11u216repro/cases/TW/w17 r11u216repro/cases/TW/w18 r11u221verify/cases/X/x01 v11u216repro/cases/T/t05 v11u216repro/cases/T/t06 v11u216repro/cases/T/t07 v11u216repro/cases/T/t10 v11u216repro/cases/T/t13 v11u216repro/cases/T/t15
 - cases in the evidence (tools/probe/): r11u216repro/cases/TW/w11/dut.sv r11u221verify/cases/W/w04/dut.sv
-- also mentioned by: r11u218dec r11u219repro r11u221verify r11u223repro r11u230map r11u231repro r11u234dec
+- also mentioned by: r11u218dec r11u219repro r11u221verify r11u223repro r11u230map r11u231repro r11u234dec r11u775repro
 
 ### `tfArgOutsideCopyOrder193`
 - commits: b8719ea92
@@ -38965,6 +38973,22 @@ laws with cases in the gate: 3907.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam scopes stamped_gen_param
 - cases in the gate (tests/probe/): r11u406repro/cases/TM/tm02_mod_time_signed v11u406repro/cases/VT/vt08_struct_member v11u406repro/cases/VT/vt12_signed_param
 - cases in the evidence (tools/probe/): v11u406repro/cases/VT/vt06_signed_port/dut.sv
+
+### `timelineImportPath775v`
+- commits: none on this branch
+- pass: - (verified by v11u775repro)
+- switches: R11U775_TIMELINE_OFF R11V775_IMPORTPATH_OFF R11V775_RHSHOLDER_OFF
+- source: src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): v11u775repro/cases/A/c02_third_imports_both_writer v11u775repro/cases/A/c04_third_class_param_copy v11u775repro/cases/A/c06_b_own_param_in_c
+- cases in the evidence (tools/probe/): v11u775repro/cases/R/b02_second_writer_other_enum/dut.sv? v11u775repro/cases/R/b03_two_classes_one_importer/dut.sv? v11u775repro/cases/R/c01_third_imports_both_nowriter/dut.sv? v11u775repro/cases/R/c03_third_imports_b_only/dut.sv? v11u775repro/cases/R/f05_importer_own_param_ref/dut.sv? v11u775repro/cases/R/i05_include_in_two_pkgs/dut.sv? v11u775repro/cases/R/k06_unit_class_writer/dut.sv? v11u775repro/cases/R/k07_home_class_import_copy/dut.sv? v11u775repro/cases/R/o03_program_importer/dut.sv? v11u775repro/cases/R/t03_unpacked_array_typedef/dut.sv? v11u775repro/cases/R/w03_importer_variable_only_between/dut.sv? v11u775repro/cases/R/w04_module_function_writer/dut.sv? v11u775repro/landing/z01/dut.sv? v11u775repro/landing/z02/dut.sv?
+
+### `timelineRhsHolder775v`
+- commits: none on this branch
+- pass: - (verified by v11u775repro)
+- switches: R11U775_TIMELINE_OFF R11V775_IMPORTPATH_OFF R11V775_RHSHOLDER_OFF
+- source: src/UhdmExporter.cpp(3)
+- cases in the gate (tests/probe/): v11u775repro/cases/A/f01_module_own_param_ref v11u775repro/cases/A/f03_iface_own_param_ref v11u775repro/cases/A/i06_include_in_module v11u775repro/cases/A/o02_uninstantiated_module
+- cases in the evidence (tools/probe/): v11u775repro/cases/R/b02_second_writer_other_enum/dut.sv? v11u775repro/cases/R/b03_two_classes_one_importer/dut.sv? v11u775repro/cases/R/c01_third_imports_both_nowriter/dut.sv? v11u775repro/cases/R/c03_third_imports_b_only/dut.sv? v11u775repro/cases/R/f05_importer_own_param_ref/dut.sv? v11u775repro/cases/R/i05_include_in_two_pkgs/dut.sv? v11u775repro/cases/R/k06_unit_class_writer/dut.sv? v11u775repro/cases/R/k07_home_class_import_copy/dut.sv? v11u775repro/cases/R/o03_program_importer/dut.sv? v11u775repro/cases/R/t03_unpacked_array_typedef/dut.sv? v11u775repro/cases/R/w03_importer_variable_only_between/dut.sv? v11u775repro/cases/R/w04_module_function_writer/dut.sv? v11u775repro/landing/z01/dut.sv? v11u775repro/landing/z02/dut.sv?
 
 ### `topDefNetPkgTdCloneFolds742`
 - commits: 018fbab5e
@@ -45484,6 +45508,7 @@ lists it under the law).
 | r11u772repro |  | `caseItemLateAnyInit772` `clsArrTdLocalCloneUnsupported772` `clsScopedArrTdLocalCloneUnsupported772` `importCloneEvalLocalArgTs772` | 38 | 19 |
 | r11u773repro |  | `clsOobEnumParamCloneFollows773` | 13 | 0 |
 | r11u774repro |  | `cloneClsScopedFormalWritten774` `cloneHomeLoopVarClsListing774` `impCloneRetEnumOperandFold774` | 27 | 16 |
+| r11u775repro |  | `pkgEnumCompileTimeline775` | 31 | 6 |
 | r11u776repro |  | `parenCallReadsAsCall776` `pkgBodyReturnDefaultTs776` | 62 | 10 |
 | r11u77repro |  | `caImportedPkgDefNetType77` `caImportedPkgHoistKindTable77` `caImportedPkgNetHoist77` | 1 | 22 |
 | r11u78repro |  | `caSubstLeafCtSeesParens78` `castHopSizeFollowsLiteral78` `castOperandCarriesItsTypespec78` `patOperandUnsignedArmValue78` `redShiftIsUnsignedSixtyFour78` | 0 | 9 |
@@ -46101,6 +46126,7 @@ lists it under the law).
 | v11u772repro | r11u772repro | `caseItemLateAnyInit772` `clsArrTdLocalCloneUnsupported772` `clsScopedArrTdLocalCloneUnsupported772` `importCloneEvalLocalArgTs772` | 31 | 22 |
 | v11u773repro | r11u773repro | `clsOobEnumParamCloneFollows773` `clsOobEnumParamPkgIdentity773v` | 41 | 28 |
 | v11u774repro | r11u774repro | `cloneClsScopedFormalWritten774` `cloneHomeLoopVarClsListing774` `cloneInsideSetKeepsParent774v` `impCloneRetEnumOperandFold774` | 26 | 9 |
+| v11u775repro | r11u775repro | `pkgEnumCompileTimeline775` `timelineImportPath775v` `timelineRhsHolder775v` | 26 | 14 |
 | v11u776repro | r11u776repro | `parenCallReadsAsCall776` `pkgBodyReturnDefaultTs776` `pkgRetCalleeDeclaredFirst776v` `tickZeroOneDefaultReplaced776v` | 92 | 36 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 29 | 16 |

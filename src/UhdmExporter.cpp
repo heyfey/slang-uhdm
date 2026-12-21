@@ -34051,6 +34051,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                     auto* a241 = (UHDM::typespec*)r241->Actual_typespec();
                     if (!a241 || moved241.count(a241))
                         continue;
+                    const UHDM::typespec* orig775 = a241;  // § pkgEnumCompileTimeline775
                     auto it241 = home241.find(std::string(a241->VpiName()));
                     if (it241 == home241.end() || !it241->second ||
                         it241->second->UhdmType() != a241->UhdmType())
@@ -34198,6 +34199,11 @@ UHDM::design* UhdmExporter::exportDesign() {
                         a241 = cp241;
                     }
                     moved241.insert(a241);
+                    // § pkgEnumCompileTimeline775: a copy the timeline placed
+                    // reads its own moment (golden g01: the unelaborated
+                    // importer's copy 19:29, not the home listing's 11:28)
+                    if (timelineDone775().count(orig775))
+                        h241 = const_cast<UHDM::typespec*>(orig775);
                     if (a241->VpiLineNo() == h241->VpiLineNo() &&
                         a241->VpiColumnNo() == h241->VpiColumnNo() &&
                         a241->VpiEndLineNo() == h241->VpiEndLineNo() &&
@@ -39801,6 +39807,21 @@ UHDM::design* UhdmExporter::exportDesign() {
         uint32_t pl0, pl1;
     };
     std::vector<OobMove773> oobMoves773;
+    // § pkgEnumCompileTimeline775 — a package enum written from two or more
+    // packages: the writer that last moved the shared object at each
+    // compile moment (nullptr: none, the declaration span).
+    struct Timeline775 {
+        UHDM::typespec *def, *top;
+        std::string home, file;
+        uint32_t l0, c0, l1, c1;
+        const Writer* defW;                          // the home package's own last item
+        std::vector<std::string> pkgs;                // the packages, compile (source) order
+        std::vector<const Writer*> before, after;     // per package
+        const Writer* pkgEnd;                         // after every package
+        std::vector<std::pair<std::string, const Writer*>> cls;  // class writers, compile order
+        const Writer* fin;                            // after every class
+    };
+    std::vector<Timeline775> timelines775;
     // § elabCopyFollowsOutsideMove766 — a package typedef moved by writers
     // outside its package (the moved object, its declaration span, the
     // package's source lines).
@@ -40715,6 +40736,7 @@ UHDM::design* UhdmExporter::exportDesign() {
         const Writer* lastCls176 = nullptr;
         const Writer* lastPkg176 = nullptr;
         bool cls719sel = false;  // § clsAggTfArgLastWriter719
+        bool tl775sel = false;   // § pkgEnumCompileTimeline775
         if (clsOrder176) {
             auto clsName176 = [](const syntax::SyntaxNode* c) -> std::string_view {
                 if (!c || c->kind != syntax::SyntaxKind::ClassDeclaration)
@@ -40892,16 +40914,105 @@ UHDM::design* UhdmExporter::exportDesign() {
             for (auto& w : ws)
                 if (w.container != ws.front().container)
                     one = false;
-            if (!one)
+            // § pkgEnumCompileTimeline775 (law text at the drain below) —
+            // every writer in a package, the writers in two packages or
+            // more: the shared object's compile timeline.
+            if (!one && pkgSyn176 && w0seq176(ws) && lawOn(775, "R11U775_TIMELINE_OFF")) {
+                std::set<const syntax::SyntaxNode*> units775;
+                bool ok775 = true;
+                for (auto& w : ws) {
+                    if (!w.unit176 || w.unit176->kind != syntax::SyntaxKind::PackageDeclaration) {
+                        ok775 = false;
+                        break;
+                    }
+                    units775.insert(w.unit176);
+                }
+                if (ok775 && units775.size() > 1) {
+                    Timeline775 tl{};
+                    tl.home = std::string(td->getParentScope()->asSymbol().name);
+                    auto pkgName775 = [](const syntax::SyntaxNode* u) {
+                        return std::string(
+                            u->as<syntax::ModuleDeclarationSyntax>().header->name.valueText());
+                    };
+                    // Surelog compiles the packages in source order
+                    // (AnalyzeFile.cpp:209 addOrderedPackage,
+                    // CompileDesign.cpp:2510), each one's items moving the
+                    // shared object (its own and an importer's alike)
+                    std::vector<const syntax::SyntaxNode*> psyn775;
+                    for (auto* pk : comp.getPackages())
+                        if (pk && pk->getSyntax())
+                            psyn775.push_back(pk->getSyntax());
+                    std::sort(psyn775.begin(), psyn775.end(),
+                              [&](const syntax::SyntaxNode* a, const syntax::SyntaxNode* b) {
+                                  return srcOrderLess(a->sourceRange().start(),
+                                                      b->sourceRange().start());
+                              });
+                    // a writer package declared BEFORE the home package is
+                    // not modelled (golden g15 drops that importer's
+                    // unelaborated package)
+                    for (auto* u : units775)
+                        if (u != pkgSyn176 &&
+                            srcOrderLess(u->sourceRange().start(), pkgSyn176->sourceRange().start()))
+                            ok775 = false;
+                    const Writer* cur775 = nullptr;
+                    for (auto* ps : psyn775) {
+                        if (!ok775)
+                            break;
+                        tl.pkgs.push_back(pkgName775(ps));
+                        tl.before.push_back(cur775);
+                        const Writer* li = nullptr;
+                        for (auto& w : ws)
+                            if (w.unit176 == ps && !w.cls176 && (!li || li->seq176 < w.seq176))
+                                li = &w;
+                        if (li)
+                            cur775 = li;
+                        if (ps == pkgSyn176)
+                            tl.defW = li;
+                        tl.after.push_back(cur775);
+                    }
+                    tl.pkgEnd = cur775;
+                    // then the classes, in the class map's key order
+                    // (`<package>::<outermost class>`), each in source order
+                    for (auto& w : ws) {
+                        if (!w.cls176)
+                            continue;
+                        const syntax::SyntaxNode* oc = w.cls176;
+                        for (const syntax::SyntaxNode* a = oc->parent; a && a != w.unit176;
+                             a = a->parent)
+                            if (a->kind == syntax::SyntaxKind::ClassDeclaration)
+                                oc = a;
+                        tl.cls.push_back(
+                            {pkgName775(w.unit176) + "::" +
+                                 std::string(oc->as<syntax::ClassDeclarationSyntax>().name.valueText()),
+                             &w});
+                    }
+                    std::stable_sort(tl.cls.begin(), tl.cls.end(), [](auto& a, auto& b) {
+                        return a.first < b.first ||
+                               (a.first == b.first && a.second->seq176 < b.second->seq176);
+                    });
+                    tl.fin = tl.cls.empty() ? tl.pkgEnd : tl.cls.back().second;
+                    if (ok775 && tl.fin) {
+                        timelines775.push_back(tl);
+                        last = tl.fin;
+                        tl775sel = true;
+                    }
+                    else
+                        lawTrace(775, "§ pkgEnumCompileTimeline775",
+                                 std::string(td->name) + " abstains: a writer package before the home");
+                }
+            }
+            if (!one && !tl775sel)
                 continue;
-            for (auto& w : ws)
-                if (w.tok.start().buffer() == last->tok.start().buffer() &&
-                    last->tok.start() < w.tok.start())
-                    last = &w;
-                else if (w.tok.start().buffer() != last->tok.start().buffer())
-                    one = false;
-            if (!one)
-                continue;
+            if (!tl775sel) {
+                for (auto& w : ws)
+                    if (w.tok.start().buffer() == last->tok.start().buffer() &&
+                        last->tok.start() < w.tok.start())
+                        last = &w;
+                    else if (w.tok.start().buffer() != last->tok.start().buffer())
+                        one = false;
+                if (!one)
+                    continue;
+            }
         }
         auto applyW = [&](UHDM::typespec* ts, const Writer* wr) {
             if (!ts || !wr)
@@ -40985,6 +41096,31 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         };
         auto apply = [&](UHDM::typespec* ts) { applyW(ts, last); };
+        // § pkgEnumCompileTimeline775 — the definition listing takes the home
+        // package's own last item, the elaborated object the last writer of
+        // the whole compile; the copies are re-spanned at the drain.
+        if (tl775sel) {
+            auto& tl = timelines775.back();
+            auto dit = typedefTs.find(td);
+            auto tit = pkgTopTypedefTs.find((const void*)td);
+            tl.def = dit != typedefTs.end() ? dit->second : nullptr;
+            tl.top = tit != pkgTopTypedefTs.end() ? tit->second : nullptr;
+            if (!tl.def || !tl.top || tl.def == tl.top) {
+                timelines775.pop_back();
+                continue;
+            }
+            tl.file = std::string(tl.def->VpiFile());
+            tl.l0 = tl.def->VpiLineNo();
+            tl.c0 = tl.def->VpiColumnNo();
+            tl.l1 = tl.def->VpiEndLineNo();
+            tl.c1 = tl.def->VpiEndColumnNo();
+            applyW(tl.def, tl.defW);
+            applyW(tl.top, tl.fin);
+            lawTrace(775, "§ pkgEnumCompileTimeline775",
+                     std::string(td->name) + " pkgs=" + std::to_string(tl.pkgs.size()) +
+                         " cls=" + std::to_string(tl.cls.size()));
+            continue;
+        }
         if (splitIn176 && splitOut176) {
             auto dit = typedefTs.find(td);
             auto tit = pkgTopTypedefTs.find((const void*)td);
@@ -41611,6 +41747,416 @@ UHDM::design* UhdmExporter::exportDesign() {
                          std::string(et->VpiName()) + " " + std::string(own->VpiName()) +
                              (imp ? " import" : " own"));
             }
+        }
+    }
+    // § pkgEnumCompileTimeline775 (r11u775; grid tools/probe/r11u775repro,
+    // CLAUSES) — a package enum typedef (or struct / union typedef: golden
+    // h03 moves a struct the same way, h04 a plain vector typedef has no
+    // shared object to move) whose writers (subroutine formals naming it,
+    // bare or package-qualified: package functions and tasks, out-of-body
+    // `C::m` definitions, constructors, class methods and prototypes) all
+    // stand in packages, in TWO OR MORE of them, where every earlier law
+    // declined the container mix (x4, x5: an out-of-body definition of a
+    // class of an importing package beside the home package's own).
+    // Surelog binds ONE elaborated object for the typedef in every importer
+    // (CompileHelper::importPackage inserts the package's data types,
+    // CompileHelper.cpp:174-181, and clone_trees its parameters,
+    // :226-236), and compileTfPortList's populateCoreMembers(type, type,
+    // ts) (CompileStmt.cpp:2226) moves it at
+    // each writer's compile: first the packages in SOURCE order
+    // (CompileDesign.cpp:2510, AnalyzeFile.cpp:209), each package's items
+    // in source order (its elaborating and its unelaborated compile,
+    // CompilePackage.cpp:61-70, both bind the home package's elaborated
+    // object), then the modules, interfaces and programs, then the classes
+    // in the class map's key order (`<package>::<class>`).  The home
+    // package's DEFINITION listing is an object of its own, moved by the
+    // home package's own items only.  Every CLONE reads the object's span
+    // at the moment it is taken:
+    //   - a package's import copy of a home parameter (or of a home
+    //     subroutine's formal): the elaborated package's copy the span
+    //     BEFORE that package's own items, the unelaborated package's AFTER
+    //     them (golden g01 `b::DEF` 11:28 / 19:29);
+    //   - a module's, an interface's or a program's import copy of a home
+    //     parameter: the span after EVERY package (g01 19:29, g06 the last
+    //     of two importers, g15 the home package compiled last, g11, g14);
+    //     a copy imported through another package that package's
+    //     elaborated copy (g12);
+    //   - a class's import copy: the span when that class's compile starts
+    //     (g01 `b::other::DEF` 9:31, the home class's prototype; g07 the
+    //     key order, not the source order);
+    //   - everything that binds the object itself (the listings, the
+    //     formals, the importing package's own parameters g10, a module's
+    //     own parameter g08) reads the last writer of the whole compile.
+    // Design-final: every enum typespec of the typedef's name still at the
+    // declaration span (file included), other than the two listings, takes
+    // the span its holders read, and a holder that reads another span than
+    // the object it shares in ours gets a clone of its own hung at its
+    // reference (golden holds one per holder).  Abstentions (residues in
+    // the pass directory): a writer package declared BEFORE the home
+    // package (g15: golden drops that importer's unelaborated package), a
+    // holder in a generate scope (g16, g17) or a class's own parameter or
+    // a home class's import copy (not measured), and a writer outside the
+    // packages (a module's subroutine: the landed laws' ground).  Switch
+    // R11U775_TIMELINE_OFF.
+    timelineDone775().clear();
+    if (!timelines775.empty()) {
+        std::map<const UHDM::any*, std::vector<const UHDM::ref_typespec*>> users775;
+        std::vector<UHDM::typespec*> ts775;
+        // § timelineRhsHolder775v: the param_assign whose right side a
+        // constant is (ours' value copied from another parameter's keeps
+        // that parameter's param_assign as its parent: golden f01 `P = DEF`
+        // reads P's moment, the last writer, not DEF's copy's)
+        std::map<const UHDM::any*, const UHDM::param_assign*> rhsOf775v;
+        const bool rhs775v = fixOn(775, "R11V775_RHSHOLDER_OFF");
+        for (auto& kv : s.AllObjects()) {
+            auto* o = (UHDM::any*)kv.first;
+            if (!o)
+                continue;
+            if (rhs775v && o->UhdmType() == UHDM::uhdmparam_assign) {
+                auto* pa = (const UHDM::param_assign*)o;
+                if (pa->Rhs()) {
+                    auto& h = rhsOf775v[pa->Rhs()];
+                    if (!h || pa->UhdmId() < h->UhdmId())
+                        h = pa;
+                }
+            }
+            if (o->UhdmType() == UHDM::uhdmref_typespec) {
+                auto* r = (const UHDM::ref_typespec*)o;
+                if (r->Actual_typespec())
+                    users775[r->Actual_typespec()].push_back(r);
+            }
+            else if (o->UhdmType() == UHDM::uhdmenum_typespec ||
+                     o->UhdmType() == UHDM::uhdmstruct_typespec ||
+                     o->UhdmType() == UHDM::uhdmunion_typespec)
+                ts775.push_back((UHDM::typespec*)o);
+        }
+        std::sort(ts775.begin(), ts775.end(),
+                  [](const UHDM::typespec* a, const UHDM::typespec* b) {
+                      return a->UhdmId() < b->UhdmId();
+                  });
+        std::set<const UHDM::any*> topPk775;
+        if (d->TopPackages())
+            for (auto* p : *d->TopPackages())
+                topPk775.insert(p);
+        // the package listing that holds a subroutine: a package's copy of a
+        // subroutine is found by the listing, not by its parent field
+        std::map<const UHDM::any*, const UHDM::any*> tfPkg775;
+        for (auto* lst : {d->AllPackages(), d->TopPackages()})
+            if (lst)
+                for (auto* pk : *lst)
+                    if (pk && pk->Task_funcs())
+                        for (auto* tf : *pk->Task_funcs())
+                            tfPkg775[tf] = pk;
+        // the package whose source lines hold an object
+        auto locPkg775 =[&](const UHDM::any* o) -> std::string {
+            if (o && d->AllPackages())
+                for (auto* pk : *d->AllPackages())
+                    if (pk && o->VpiFile() == pk->VpiFile() && o->VpiLineNo() >= pk->VpiLineNo() &&
+                        o->VpiLineNo() <= pk->VpiEndLineNo())
+                        return std::string(pk->VpiName());
+            return {};
+        };
+        auto isScope775 = [](const UHDM::any* p) {
+            auto k = p->UhdmType();
+            return k == UHDM::uhdmpackage || k == UHDM::uhdmclass_defn ||
+                   k == UHDM::uhdmmodule_inst || k == UHDM::uhdminterface_inst ||
+                   k == UHDM::uhdmprogram || k == UHDM::uhdmgen_scope ||
+                   k == UHDM::uhdmbegin || k == UHDM::uhdmnamed_begin;
+        };
+        for (auto& tl : timelines775) {
+            auto idx775 = [&](const std::string& p) -> int {
+                for (size_t i = 0; i < tl.pkgs.size(); i++)
+                    if (tl.pkgs[i] == p)
+                        return (int)i;
+                return -1;
+            };
+            // the span a holder reads: {abstain?, writer}
+            using Want = std::pair<bool, const Writer*>;
+            const Want no{true, nullptr};
+            // the copy a scope takes of a parameter imported from `from`
+            auto importSpan = [&](const std::string& from) -> Want {
+                if (from == tl.home)
+                    return {false, tl.pkgEnd};
+                int i = idx775(from);
+                return i < 0 ? no : Want{false, tl.before[i]};
+            };
+            auto want775 = [&](const UHDM::ref_typespec* r) -> Want {
+                const UHDM::any* a = r->VpiParent();
+                while (a && (a->UhdmType() == UHDM::uhdmref_typespec ||
+                             any_cast<const UHDM::typespec*>(a)))
+                    a = a->VpiParent();
+                if (!a)
+                    return no;
+                const UHDM::any* own = nullptr;   // the declaration the copy belongs to
+                const UHDM::any* from = nullptr;  // the walk to the scope starts here
+                std::string imported;
+                bool param = false;
+                if (a->UhdmType() == UHDM::uhdmparameter) {
+                    own = a;
+                    param = true;
+                }
+                else if ((a->UhdmType() == UHDM::uhdmconstant ||
+                          a->UhdmType() == UHDM::uhdmoperation) &&
+                         a->VpiParent() &&
+                         a->VpiParent()->UhdmType() == UHDM::uhdmparam_assign) {
+                    auto* pa = (const UHDM::param_assign*)a->VpiParent();
+                    // § timelineRhsHolder775v (R11V775_RHSHOLDER_OFF)
+                    if (rhs775v && pa->Rhs() != a)
+                        if (auto h = rhsOf775v.find(a); h != rhsOf775v.end()) {
+                            lawTrace(775, "§ timelineRhsHolder775v",
+                                     std::string(h->second->Lhs() ? h->second->Lhs()->VpiName()
+                                                                  : std::string_view()));
+                            pa = h->second;
+                        }
+                    own = pa->Lhs();
+                    from = pa;
+                    param = true;
+                    // two copies of one name in a scope (imported through two
+                    // packages): the k-th assignment of the name is the k-th
+                    // parameter of the name, whatever its left side binds
+                    const UHDM::any* ps = pa->VpiParent();
+                    if (own && ps)
+                        if (auto* inst = any_cast<const UHDM::instance*>(ps);
+                            inst && inst->Param_assigns() && inst->Parameters()) {
+                            int k = 0;
+                            for (auto* q : *inst->Param_assigns()) {
+                                if (q == pa)
+                                    break;
+                                if (q->Lhs() && q->Lhs()->VpiName() == own->VpiName())
+                                    ++k;
+                            }
+                            for (auto* q : *inst->Parameters())
+                                if (q->VpiName() == own->VpiName() && k-- == 0) {
+                                    own = q;
+                                    break;
+                                }
+                        }
+                }
+                else if (a->UhdmType() == UHDM::uhdmio_decl && a->VpiParent() &&
+                         (a->VpiParent()->UhdmType() == UHDM::uhdmfunction ||
+                          a->VpiParent()->UhdmType() == UHDM::uhdmtask))
+                    own = a->VpiParent();
+                else
+                    return no;
+                if (!own)
+                    return no;
+                if (param && own->UhdmType() == UHDM::uhdmparameter)
+                    imported = std::string(((const UHDM::parameter*)own)->VpiImported());
+                if (!from)
+                    from = own;
+                const UHDM::any* sc = from->VpiParent();
+                if (auto tp = tfPkg775.find(own); tp != tfPkg775.end())
+                    sc = tp->second;
+                while (sc && !isScope775(sc))
+                    sc = sc->VpiParent();
+                if (!sc)
+                    return no;
+                std::string lp = locPkg775(own);
+                // a declaration in an included file lies outside every
+                // package's lines: its package is the one whose listing holds
+                // a parameter or subroutine of its name at its location, the
+                // home package first (a copy carries the home location)
+                if (lp.empty() && d->AllPackages()) {
+                    const std::string sq = sc->UhdmType() == UHDM::uhdmpackage
+                                               ? std::string(sc->VpiName())
+                                               : std::string();
+                    auto same = [&](const UHDM::any* x) {
+                        return x && x->VpiName() == own->VpiName() &&
+                               x->VpiFile() == own->VpiFile() &&
+                               x->VpiLineNo() == own->VpiLineNo() &&
+                               x->VpiColumnNo() == own->VpiColumnNo();
+                    };
+                    for (const std::string& cand : {tl.home, imported, sq}) {
+                        if (cand.empty() || !lp.empty())
+                            continue;
+                        for (auto* pk : *d->AllPackages()) {
+                            if (!pk || pk->VpiName() != cand)
+                                continue;
+                            if (pk->Parameters())
+                                for (auto* x : *pk->Parameters())
+                                    if (same(x))
+                                        lp = cand;
+                            if (pk->Task_funcs())
+                                for (auto* x : *pk->Task_funcs())
+                                    if (same(x))
+                                        lp = cand;
+                        }
+                    }
+                }
+                bool homeCopy =imported == tl.home || (imported.empty() && lp == tl.home);
+                // § timelineImportPath775v (R11V775_IMPORTPATH_OFF): a copy
+                // taken through another importing package P (its import copy
+                // of a home parameter: P's elaborated copy, golden c01 / c03 /
+                // y01 `c::DEF` 11:28; P's own parameter or subroutine: the
+                // moment of the scope that holds the copy, as a home copy,
+                // golden c06 / y01 `c::MY`, `c::other::open`)
+                const bool path775v = fixOn(775, "R11V775_IMPORTPATH_OFF");
+                const bool viaP775v = !imported.empty() && imported != tl.home;
+                if (path775v && param && viaP775v && lp == tl.home &&
+                    (sc->UhdmType() == UHDM::uhdmpackage || sc->UhdmType() == UHDM::uhdmclass_defn)) {
+                    int j = idx775(imported);
+                    return j < 0 ? no : Want{false, tl.before[j]};
+                }
+                if (path775v && !homeCopy && !lp.empty() && lp != tl.home &&
+                    (param ? viaP775v && lp == imported
+                           : imported.empty() && sc->UhdmType() == UHDM::uhdmpackage &&
+                                 lp != std::string(sc->VpiName())))
+                    homeCopy = true;
+                switch (sc->UhdmType()) {
+                case UHDM::uhdmpackage: {
+                    const std::string q(sc->VpiName());
+                    const bool top = topPk775.count(sc) != 0;
+                    if (q == tl.home)
+                        return {false, top ? tl.fin : tl.defW};
+                    if (!homeCopy)
+                        return lp == q ? Want{false, tl.fin} : no;
+                    int i = idx775(q);
+                    if (i < 0)
+                        return no;
+                    return {false, top ? tl.before[i] : tl.after[i]};
+                }
+                case UHDM::uhdmclass_defn: {
+                    if (!homeCopy || !param)
+                        return lp == tl.home || !param ? Want{false, tl.fin} : no;
+                    // the class's compile key: its package and outermost class
+                    const UHDM::any* oc = sc;
+                    while (oc->VpiParent() && oc->VpiParent()->UhdmType() == UHDM::uhdmclass_defn)
+                        oc = oc->VpiParent();
+                    const UHDM::any* pk = oc->VpiParent();
+                    if (!pk || pk->UhdmType() != UHDM::uhdmpackage)
+                        return no;
+                    std::string key = std::string(pk->VpiName()) + "::" + std::string(oc->VpiName());
+                    if (pk->VpiName() == tl.home)
+                        return no;  // a home class's copy: not measured
+                    const Writer* w = tl.pkgEnd;
+                    for (auto& [k, cw] : tl.cls)
+                        if (k < key)
+                            w = cw;
+                    return {false, w};
+                }
+                case UHDM::uhdmmodule_inst:
+                case UHDM::uhdminterface_inst:
+                case UHDM::uhdmprogram:
+                    if (!param)
+                        return {false, tl.fin};
+                    // an importing package's OWN parameter binds the object
+                    // itself: the copy is the span after every package
+                    // (g18 `work@top.MY`); its import copy of a home
+                    // parameter is that package's elaborated copy (g12)
+                    if (!imported.empty() && imported != tl.home && lp == imported)
+                        return {false, tl.pkgEnd};
+                    if (!imported.empty())
+                        return importSpan(imported);
+                    if (!lp.empty())
+                        return lp == tl.home ? Want{false, tl.pkgEnd} : no;
+                    return {false, tl.fin};
+                default:
+                    return no;
+                }
+            };
+            auto spanSet775 = [&](UHDM::typespec* t, const Writer* w) {
+                if (w) {
+                    setLoc(t, w->tok);
+                    t->VpiFile(fullFilePath(w->tok.start()));
+                }
+                else {
+                    t->VpiFile(tl.file);
+                    t->VpiLineNo(tl.l0);
+                    t->VpiColumnNo(tl.c0);
+                    t->VpiEndLineNo(tl.l1);
+                    t->VpiEndColumnNo(tl.c1);
+                }
+            };
+            int n775 = 0, cl775 = 0, left775 = 0;
+            for (auto* et : ts775) {
+                const bool lst = et == tl.def || et == tl.top;
+                if (!lst && (et->UhdmType() != tl.def->UhdmType() ||
+                             et->VpiName() != tl.def->VpiName() || et->VpiFile() != tl.file ||
+                             et->VpiLineNo() != tl.l0 || et->VpiColumnNo() != tl.c0 ||
+                             et->VpiEndLineNo() != tl.l1 || et->VpiEndColumnNo() != tl.c1))
+                    continue;
+                // the span the object itself stands for: the two listings
+                // theirs, a copy hung at a reference that holder's, a listing
+                // of another scope the last writer's
+                const Writer* rep = nullptr;
+                bool have = false;
+                const UHDM::any* p = et->VpiParent();
+                if (et == tl.def) {
+                    rep = tl.defW;
+                    have = true;
+                }
+                else if (et == tl.top) {
+                    rep = tl.fin;
+                    have = true;
+                }
+                else if (p && p->UhdmType() == UHDM::uhdmref_typespec) {
+                    Want w = want775((const UHDM::ref_typespec*)p);
+                    if (w.first) {
+                        ++left775;
+                        continue;
+                    }
+                    rep = w.second;
+                    have = true;
+                }
+                else if (p && isScope775(p)) {
+                    rep = tl.fin;
+                    have = true;
+                }
+                std::vector<const UHDM::ref_typespec*> refs;
+                if (auto u = users775.find(et); u != users775.end())
+                    refs = u->second;
+                std::sort(refs.begin(), refs.end(), [](auto* a, auto* b) {
+                    return a->UhdmId() < b->UhdmId();
+                });
+                if (!have)  // parentless: the first holder's
+                    for (auto* r : refs) {
+                        Want w = want775(r);
+                        if (!w.first) {
+                            rep = w.second;
+                            have = true;
+                            break;
+                        }
+                    }
+                if (!have) {
+                    ++left775;
+                    continue;
+                }
+                if (!lst) {
+                    spanSet775(et, rep);
+                    timelineDone775().insert(et);
+                    ++n775;
+                }
+                // a holder that reads another moment holds a clone of its
+                // own (Surelog's clone_tree at that moment), hung at its
+                // reference
+                for (auto* r : refs) {
+                    if (r == p)
+                        continue;
+                    Want w = want775(r);
+                    lawTrace(775, "§ pkgEnumCompileTimeline775",
+                             "ref " + std::string(r->VpiFullName()) + " of " +
+                                 std::to_string(et->UhdmId()) +
+                                 (w.first ? std::string(" abstains")
+                                          : " reads " + std::to_string(w.second ? w.second->seq176 : 0) +
+                                                " object " + std::to_string(rep ? rep->seq176 : 0)) +
+                                 " ref#" + std::to_string(r->UhdmId()));
+                    if (w.first || w.second == rep)
+                        continue;
+                    UHDM::ElaboratorContext ctx775(&s, false, /*muteErrors=*/true);
+                    auto* cl = (UHDM::typespec*)UHDM::clone_tree(et, &ctx775);
+                    if (!cl)
+                        continue;
+                    spanSet775(cl, w.second);
+                    timelineDone775().insert(cl);
+                    cl->VpiParent((UHDM::any*)r);
+                    ((UHDM::ref_typespec*)r)->Actual_typespec(cl);
+                    ++cl775;
+                }
+            }
+            lawTrace(775, "§ pkgEnumCompileTimeline775",
+                     std::string(tl.def->VpiName()) + " copies=" + std::to_string(n775) +
+                         " clones=" + std::to_string(cl775) + " left=" +
+                         std::to_string(left775));
         }
     }
     if (!outMoves766.empty()) {
