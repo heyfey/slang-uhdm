@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5154. Cases in the gate: 60618, tied to one law 59357, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4441;
+Laws with a commit on this branch: 4446;
 laws with cases in the gate: 3900.
 
 ## 1. Laws
@@ -5079,7 +5079,7 @@ laws with cases in the gate: 3900.
 - cases in the evidence (tools/probe/): v11u436repro/cases/VC/vc08/dut.sv v11u436repro/cases/VC/vc09/dut.sv
 
 ### `chainCopyShared771v`
-- commits: none on this branch
+- commits: 3983ee485
 - pass: - (verified by v11u771repro)
 - switches: R11U771_LEFTNETPAIR_OFF R11U771_OFF R11V769_VARCHAIN_OFF R11V771_CHAINSHARE_OFF R11V771_LEFTNETARG_OFF R11V771_OFF
 - source: src/ParamEmit.cpp(3)
@@ -7252,7 +7252,7 @@ laws with cases in the gate: 3900.
 - also mentioned by: r11u452repro
 
 ### `clsImpCopyThroughPkg771`
-- commits: none on this branch
+- commits: 3983ee485
 - pass: r11u771repro (verified by v11u771repro)
 - switches: R11U771_CLSCOPYTHRU_OFF R11U771_IMPCOPYSHARE_OFF R11U771_IMPPKGSHARE_OFF R11U771_LEFTNETPAIR_OFF R11U771_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -20381,7 +20381,7 @@ laws with cases in the gate: 3900.
 - cases in the evidence (tools/probe/): v11u769repro/cases/A/a01_pkgvar_kw_noinit/dut.sv? v11u769repro/cases/A/a06_pkgvar_named_noinit/dut.sv? v11u769repro/cases/A/a07_pkgvar_kw_init_null/dut.sv? v11u769repro/cases/B/b06_enum_arg/dut.sv? v11u769repro/cases/B/b07_struct_arg/dut.sv? v11u769repro/cases/B/b08_int_typedef_arg/dut.sv? v11u769repro/cases/C/c01_enum_arg/dut.sv? v11u769repro/cases/C/c04_struct_arg/dut.sv? v11u769repro/cases/C/c06_int_typedef_arg/dut.sv? v11u769repro/cases/D/d01_td_from_other_pkg/dut.sv? v11u769repro/cases/D/d03_generic_from_other_pkg/dut.sv? v11u769repro/cases/D/d07_pkgvar_two_declarators/dut.sv? v11u769repro/cases/D/d09_pkgvar_two_td_noinit/dut.sv? v11u769repro/cases/D/d12_unit_import_kw/dut.sv? v11u769repro/cases/D/d13_unit_import_generic_elsewhere/dut.sv? v11u769repro/cases/D/d14_unit_import_of_importer/dut.sv? v11u769repro/cases/D/d15_selfref_generic/dut.sv? v11u769repro/cases/D/d16_selfref_module_var/dut.sv? v11u769repro/cases/E/e04_unit_import_kwarg_pkgvar/dut.sv? v11u769repro/cases/E/e05_unit_two_samename_locals/dut.sv? v11u769repro/cases/E/e07_unit_import_derived_unit_class/dut.sv? v11u769repro/cases/E/e08_unit_import_plain_unit_class/dut.sv? v11u769repro/cases/E/e09_unit_import_child_instance/dut.sv? v11u769repro/cases/E/e10_unit_import_child_module/dut.sv? v11u769repro/cases/E/e11_unit_import_two_children/dut.sv? v11u769repro/cases/E/e12_two_files_unit_import/dut.sv? v11u769repro/cases/E/e12_two_files_unit_import/pkg.sv? v11u769repro/cases/E/e13_chain_two_importing_pkgs/dut.sv? v11u769repro/cases/E/e16_chain_without_direct/dut.sv? v11u769repro/cases/E/e18_chain_child_bfm/dut.sv? v11u769repro/landing/z01/dut.sv? v11u769repro/landing/z02/dut.sv?
 
 ### `impCopyVarSpecShared769v`
-- commits: 3cab85779
+- commits: 3983ee485 3cab85779
 - pass: - (verified by v11u769repro)
 - switches: R11V769_ELABCYCLE_OFF R11V769_INITSPAN_OFF R11V769_OFF R11V769_PKGVARINIT_OFF R11V769_UNITABSTAIN_OFF R11V769_VARCHAIN_OFF R11V769_VARSHARE_OFF
 - source: src/ParamEmit.cpp(3)
@@ -20609,7 +20609,7 @@ laws with cases in the gate: 3900.
 - cases in the evidence (tools/probe/): r11u762repro/cases/B/b01_oob_formal_vs_hoisted_methodarg/dut.sv? r11u762repro/cases/B/b02_oob_formal_vs_hoisted_plaincall/dut.sv? r11u762repro/cases/B/b03_oob_formal_vs_hoisted_assign/dut.sv? r11u762repro/cases/B/b04_oob_formal_nohoist/dut.sv? r11u762repro/cases/B/b05_oob_formal_hoisted_after/dut.sv? r11u762repro/cases/B/b06_oob_formal_vs_hoisted_noblock/dut.sv? r11u762repro/cases/B/b07_oob_formal_vs_pkgvar_plaincall/dut.sv? r11u762repro/cases/B/b08_pkgfn_formal_vs_hoisted_plaincall/dut.sv? r11u762repro/cases/B/b09_oob_formal_vs_hoisted_assign_lhs_call/dut.sv? r11u762repro/cases/B/b10_oob_formal_vs_hoisted_return/dut.sv? r11u762repro/cases/B/b11_oob_formal_vs_hoisted_syscall/dut.sv? r11u762repro/cases/E/e13_oob_two_consts/dut.sv? r11u762repro/cases/E/e16_pkgfn_ne_right/dut.sv? r11u762repro/cases/E/e17_modfn_ne_right/dut.sv? r11u762repro/cases/E/e18_oob_cls_enum/dut.sv? r11u762repro/cases/E/e22_oob_pkg_anon_enum/dut.sv? r11u762repro/cases/E/e29_mod_cls_oob/dut.sv? r11u762repro/cases/F/f01_uvm_shape_shadow_assoc_cls_key/dut.sv? r11u762repro/cases/F/f02_noshadow_assoc_cls_key/dut.sv? r11u762repro/cases/F/f03_shadow_assoc_int_key/dut.sv? r11u762repro/cases/F/f04_shadow_queue/dut.sv? r11u762repro/cases/F/f05_shadow_other_simple_array/dut.sv? r11u762repro/cases/F/f06_shadow_same_array_2d/dut.sv? r11u762repro/cases/F/f07_shadow_dotted_local_struct/dut.sv? r11u762repro/cases/F/f08_shadow_dotted_prop_this/dut.sv? r11u762repro/cases/F/f09_shadow_oob_method/dut.sv? r11u762repro/cases/F/f10_shadow_module_function/dut.sv? r11u762repro/cases/F/f11_shadow_package_function/dut.sv? r11u762repro/cases/N/n01_oob_foreach_assoc_key/dut.sv? r11u762repro/cases/N/n02_unitcls_methcall_enum_arg_cmp/dut.sv? r11u762repro/cases/N/n03_pkgcls_assoc_cls_key_td_prop/dut.sv? r11u762repro/cases/N/n04_unitcls_derived_report_shape/dut.sv? r11u762repro/cases/P/p08_prop_string/dut.sv? r11u762repro/cases/P/p21_prop_type_param/dut.sv? r11u762repro/cases/Q/q01_uvm_cache_shape/dut.sv? r11u762repro/cases/Q/q05_derived_oob_local/dut.sv? r11u762repro/cases/Q/q06_derived_extern_formal/dut.sv? r11u762repro/cases/R/r05_inb_ret_enum/dut.sv? r11u762repro/cases/R/r07_inb_ret_string/dut.sv? r11u762repro/cases/R/r09_inb_local/dut.sv? r11u762repro/cases/R/r17_inb_ret_ctor/dut.sv? r11u762repro/cases/S/s01_imppkg_ctor_begin_tdarg/dut.sv? r11u762repro/cases/S/s02_imppkg_noclass_tdarg/dut.sv? r11u762repro/cases/S/s03_imppkg_ctor_kwarg/dut.sv? r11u762repro/cases/S/s04_imppkg_ctor_nobegin_tdarg/dut.sv? r11u762repro/cases/S/s05_imppkg_pkgvar_tdarg/dut.sv? r11u762repro/cases/S/s06_imppkg_pkgvar_kwarg/dut.sv? r11u762repro/cases/S/s07_imppkg_modimp_home/dut.sv? r11u762repro/cases/S/s08_home_only_tdarg/dut.sv? r11u762repro/cases/S/s09_imppkg_scoped_arg/dut.sv? r11u762repro/cases/S/s10_imppkg_nospec/dut.sv? r11u762repro/cases/S/s11_imppkg_ctor_two_args/dut.sv? r11u762repro/cases/S/s12_imppkg_pkgvar_kwarg_var/dut.sv? r11u762repro/cases/T/t01_oob_formal_own_spec_td_param_cls/dut.sv? r11u762repro/cases/T/t02_oob_formal_own_spec_td_plain_cls/dut.sv? r11u762repro/cases/T/t03_oob_formal_own_plain_td_param_cls/dut.sv? r11u762repro/cases/T/t04_oob_formal_own_spec_td_noderive/dut.sv? r11u762repro/cases/T/t05_oob_formal_other_cls_spec_td/dut.sv? r11u762repro/cases/T/t06_inb_formal_own_qual_spec_td/dut.sv? r11u762repro/cases/T/t07_proto_and_oob_own_qual/dut.sv? r11u762repro/cases/T/t08_oob_formal_own_qual_enum_td/dut.sv? r11u762repro/cases/T/t09_oob_formal_other_cls_plain_td/dut.sv? r11u762repro/cases/T/t10_inb_formal_other_cls_spec_td/dut.sv? r11u762repro/cases/T/t11_inb_formal_own_qual_plain_td/dut.sv? r11u762repro/cases/T/t12_oob_formal_own_qual_plain_td_proto_qual/dut.sv? r11u762repro/cases/V/v03_pv_string/dut.sv? r11u762repro/cases/V/v09_pv_scoped_override/dut.sv? v11u762repro/cases/A/a21_t_paren_arg/dut.sv? v11u762repro/cases/A/a32_t_cast_arg/dut.sv? v11u762repro/cases/A/a37_t_void_paren_arg/dut.sv? v11u762repro/cases/A/a46_t_cast_in_void/dut.sv? v11u762repro/cases/G/g02_call_arg_return/dut.sv? v11u762repro/cases/G/g10_unit_class/dut.sv? v11u762repro/cases/G/g11_call_in_op/dut.sv? v11u762repro/cases/G/g15_two_importers/dut.sv? v11u762repro/cases/H/h15_generate_for_no_shadow/dut.sv? v11u762repro/cases/I/i09_string_ab_l1/dut.sv? v11u762repro/cases/I/i10_string_ba_l1/dut.sv? v11u762repro/cases/I/i11_real_ab_l1/dut.sv? v11u762repro/cases/I/i12_real_ba_l1/dut.sv? v11u762repro/cases/I/i17_enum_ab_l1/dut.sv? v11u762repro/cases/I/i19_tdoftd_ab_l1/dut.sv? v11u762repro/cases/I/i25_unpacked_ab_l1/dut.sv? v11u762repro/cases/I/i26_enum_ba_l1/dut.sv? v11u762repro/cases/I/i28_tdoftd_ba_l1/dut.sv? v11u762repro/cases/I/i35_class_in_generate_if/dut.sv? v11u762repro/cases/S/sv01_one_wildcard_importer/dut.sv? v11u762repro/cases/S/sv03_chain_importer/dut.sv? v11u762repro/cases/S/sv04_three_importers/dut.sv? v11u762repro/cases/S/sv06_two_locals_same_spec/dut.sv? v11u762repro/cases/X/x06_enum_td/dut.sv? v11u762repro/cases/X/x07_struct_td/dut.sv? v11u762repro/cases/X/x08_pkg_qualified/dut.sv? v11u762repro/cases/X/x10_bare_in_def/dut.sv? v11u762repro/cases/X/x11_logic_vec_default/dut.sv? v11u762repro/cases/X/x12_logic_vec_nodefault/dut.sv? v11u762repro/cases/X/x13_proto_qualified/dut.sv? v11u762repro/cases/X/x14_module_class/dut.sv? v11u762repro/cases/X/x15_unit_class/dut.sv? v11u762repro/cases/X/x16_param_class_spec_qual/dut.sv? v11u762repro/cases/Y/y01_g02_copy/dut.sv? v11u762repro/cases/Y/y02_proto_bare/dut.sv? v11u762repro/cases/Y/y03_instantiated/dut.sv? v11u762repro/cases/Y/y04_spec_int/dut.sv? v11u762repro/cases/Y/y05_proto_bare_inst/dut.sv? v11u762repro/cases/Y/y06_no_body/dut.sv? v11u762repro/cases/Y/y07_no_prop/dut.sv? v11u762repro/cases/Y/y10_pg_self_typedef/dut.sv? v11u762repro/cases/Y/y14_pg_self_typedef_int/dut.sv? v11u762repro/cases/Y/y21_plain_target_self_typedef/dut.sv? v11u762repro/cases/Y/y22_target_self_typedef_deeper/dut.sv? v11u762repro/landing/z01/dut.sv? v11u762repro/landing/z02/dut.sv? v11u762repro/landing/z03/dut.sv? v11u762repro/landing/z04/dut.sv? v11u762repro/landing/z05/dut.sv?
 
 ### `impPkgCopySpecShared771`
-- commits: none on this branch
+- commits: 3983ee485
 - pass: r11u771repro (verified by v11u771repro)
 - switches: R11U771_CLSCOPYTHRU_OFF R11U771_IMPCOPYSHARE_OFF R11U771_IMPPKGSHARE_OFF R11U771_LEFTNETPAIR_OFF R11U771_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -22434,7 +22434,7 @@ laws with cases in the gate: 3900.
 - cases in the evidence (tools/probe/): none
 
 ### `leftNetArgInImporter771v`
-- commits: none on this branch
+- commits: 3983ee485
 - pass: - (verified by v11u771repro)
 - switches: R11V771_CHAINSHARE_OFF R11V771_LEFTNETARG_OFF
 - source: src/ParamEmit.cpp(2)
@@ -22451,7 +22451,7 @@ laws with cases in the gate: 3900.
 - cases in the evidence (tools/probe/): v11u451repro/cases/VL/vl09/dut.sv v11u451repro/cases/VL/vl11/dut.sv
 
 ### `leftNetSpecPair771`
-- commits: none on this branch
+- commits: 3983ee485
 - pass: r11u771repro (verified by v11u771repro)
 - switches: R11U771_CLSCOPYTHRU_OFF R11U771_IMPCOPYSHARE_OFF R11U771_IMPPKGSHARE_OFF R11U771_LEFTNETPAIR_OFF R11U771_OFF R11V769_VARCHAIN_OFF R11V771_CHAINSHARE_OFF R11V771_LEFTNETARG_OFF R11V771_OFF
 - source: src/ParamEmit.cpp(4)
