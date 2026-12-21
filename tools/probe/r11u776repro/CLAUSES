@@ -1,0 +1,11 @@
+pkgBodyReturnDefaultTs776 | B | the call leaves a trailing formal to its default (a positional call, no empty slot) | tests/probe/r11u776repro/cases/D/d01_pkg_used | tests/probe/r11u776repro/cases/D/d02_pkg_given
+pkgBodyReturnDefaultTs776 | B | the return statement is a top-level statement of the function body (not inside a written begin-end) | tests/probe/r11u776repro/cases/D/d01_pkg_used | tests/probe/r11u776repro/cases/D/d24_pkg_body_beginend
+pkgBodyReturnDefaultTs776 | B | the call stands in a return statement (not in an if statement) | tests/probe/r11u776repro/cases/D/d01_pkg_used | tests/probe/r11u776repro/cases/D/d19_pkg_body_ifstmt
+pkgBodyReturnDefaultTs776 | B | the call stands in the returned expression (not in an assignment of the body) | tests/probe/r11u776repro/cases/D/d33_pkg_two_nodecl | tests/probe/r11u776repro/cases/D/d21_pkg_body_assign
+pkgBodyReturnDefaultTs776 | B | the function's parent scope is a package (a module function stays bare) | tests/probe/r11u776repro/cases/M/m01_pkg_container | tests/probe/r11u776repro/cases/M/m02_mod_container
+pkgBodyReturnDefaultTs776 | B | a subroutine of the package itself (a class method in the package stays bare) | tests/probe/r11u776repro/cases/D/d17_pkg_body_uncalled | tests/probe/r11u776repro/cases/H/h01_pkg_class_method
+pkgBodyReturnDefaultTs776 | B | a named argument list abstains (golden keeps the default bare) | tests/probe/r11u776repro/cases/D/d01_pkg_used | tools/probe/r11u776repro/cases/D/d30_pkg_body_ret_named
+pkgBodyReturnDefaultTs776 | B | the callee named with its package is reached (cross-package call) | tests/probe/r11u776repro/cases/D/d39_pkg_cross_pkg | tests/probe/r11u776repro/cases/D/d02_pkg_given
+pkgBodyReturnDefaultTs776 | A | a callee reached through an import (golden types the importing package's copy) | tools/probe/r11u776repro/cases/H/h06_two_pkgs_imported | tools/probe/r11u776repro/cases/H/h07_named_import
+parenCallReadsAsCall776 | B | a call written in parentheses reads as the bare call (a continuous assignment) | tests/probe/r11u776repro/cases/P/p01_mod_paren | tests/probe/r11u776repro/cases/P/p02_mod_paren_given
+parenCallReadsAsCall776 | B | a call written in parentheses reads as the bare call (a package return) | tests/probe/r11u776repro/cases/E/e09_paren | tests/probe/r11u776repro/cases/E/e10_paren_given

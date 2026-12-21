@@ -1,0 +1,124 @@
+rank	cases	golden_kind	our_kind	field	side	pass_dirs	examples
+1	76	ref_typespec	<null>	under constant	golden-only	v11u289repro:6 v11u268repro:4 r10buvm8repro:3 r10vrgg5repro:3 r11u22repro:3	r10buvm8repro/v21_s1 r10buvm8repro/v21_s2 r10buvm8repro/v5b8
+2	70	constant	constant	|vpiDecompile	golden-only	v11u427repro:9 r10earl_repro:3 r11u108repro:3 r11u281repro:3 r11u28repro:3	r10earl52repro/v3_earl52 r10earl_repro/o r10earl_repro/p
+3	26	hier_path	hier_path	|vpiFullName	golden-only	v11u314repro:14 r11u314repro:10 r11u217verify:1 r11u312repro:1	r11u217verify/cases/GS/g01 r11u312repro/cases/MS/ms02_noarg r11u314repro/cases/SC/sc01_rv
+4	24	constant	func_call	|vpiDecompile	golden-only	r11u287repro:9 v11u196repro:3 r11u196repro:2 r11u204verify:2 v11u559repro:2	r11u163repro/cases/rl/q03 r11u183dec/cases/b/s04 r11u196repro/cases/DF/d03
+5	23	constant	constant	|vpiParent	golden-only	r11u22repro:5 r11u23repro:4 r11u151struct:3 r11v22repro:3 r11v23repro:3	r11u114repro/grid/f2/b13 r11u151struct/cases/G2/h01_sub_concat r11u151struct/cases/G2/h03_top_concat
+6	21	package	<null>	under design	golden-only	v11u262repro:13 v11u304repro:2 r10v157repro:1 r11u214dec:1 r11u304repro:1	r10v157repro/v157_p3_fn r11u214dec/cases/E/k01_unitclass r11u304repro/cases/TD/t09_tfitems
+7	20	logic_typespec	int_typespec	|UINT	golden-only	r11u427repro:20	r11u427repro/cases/OT/ot11 r11u427repro/cases/XO/xo01 r11u427repro/cases/XO/xo02
+8	19	package	package	|vpiTop	golden-only	r11u252repro:10 r11u253repro:3 v11u253repro:3 v11u252repro:2 r11u238repro:1	r11u238repro/cases/F/f19 r11u252repro/cases/L/l01_static_string_queue r11u252repro/cases/L/l02_string_queue
+9	17	constant	constant	|vpiSize	golden-only	r10vrgg9repro:4 r11u427repro:3 v11u432repro:2 r10rgg9repro:1 r11u432repro:1	r10rgg9repro/cells/a_concat r10vrgg9repro/cells/v_takn_negsz r10vrgg9repro/cells/w_arm_cast
+10	14	constant	operation	|vpiDecompile	golden-only	v11u269repro:5 r11u22repro:2 v11u475repro:2 r11u173verify:1 r11u23repro:1	r11u173verify/cases/cx/x07_pview_generic_struct_param_iface r11u22repro/grid/e01_constxor_arm r11u22repro/grid/e04_nested_unhandled
+11	13	constant	constant	|vpiParent	ours-only	r11u276repro:7 v11u276repro:6	r11u276repro/cases/RK/rk04_fold_xor r11u276repro/cases/RK/rk10_genfor r11u276repro/cases/RK/rk27_and_xor_const
+12	13	constant	sys_func_call	|vpiDecompile	golden-only	r11u221verify:7 r10uvm93repro:2 r11u216repro:1 r11v120repro:1 v11u212repro:1	r10uvm93repro/v93_a1_types r10uvm93repro/v93_c1_bitsfall r11u216repro/cases/NQ/n12
+13	13	ref_obj	func_call	|vpiTypespec	golden-only	v11u455repro:6 r11u455repro:4 v11u460repro:2 r11u460repro:1	r11u455repro/cases/OC/oc01 r11u455repro/cases/OC/oc02 r11u455repro/cases/OC/oc07
+14	11	constant	constant	|UINT	golden-only	r10vrgg9repro:3 r11u22repro:3 r10rgg9repro:1 r10v92repro:1 r11u433repro:1	r10rgg9repro/cells/a_clog2 r10v92repro/v9_nest r10vrgg9repro/cells3/x_bitsparam
+15	10	int_typespec	int_typespec	|vpiSigned	ours-only	r10rgg8repro:6 r11u287repro:2 r11u273repro:1 v11u287repro:1	r10rgg8repro/cells/L_1b1_it r10rgg8repro/cells/L_2b11_it r10rgg8repro/cells/L_8b101010_it
+16	9	constant	hier_path	|vpiDecompile	golden-only	r11u301repro:6 v11u301repro:2 r11u109repro:1	r11u109repro/grid/f1/p03_ready r11u301repro/cases/SC/c01_member_width r11u301repro/cases/SC/c04_type_param_struct
+17	9	operation	constant	|vpiTypespec	golden-only	r11u109repro:5 r11u195repro:3 r11u167repro:1	r11u109repro/grid/f1/c02_x3 r11u109repro/grid/f1/c03_x8 r11u109repro/grid/f1/c04_x64cast
+18	8	ref_obj	constant	|vpiTypespec	golden-only	r11u485repro:4 r11u487repro:2 v11u483repro:1 v11u487repro:1	r11u485repro/cases/DP/dp03 r11u485repro/cases/DP/dp04 r11u485repro/cases/DP/dp06
+19	8	ref_typespec	ref_typespec	|vpiName	golden-only	v11u206repro:2 r11u121repro:1 r11u206repro:1 r11u213verify:1 r11u288repro:1	r11u121repro/grid/t/t43_override_for_tern r11u206repro/cases/TE/e04 r11u213verify/cases/TC/c04
+20	7	operation	constant	|vpiParent	golden-only	r11v158repro:4 r11u170verify:1 r11v167repro:1 v11u248repro:1	r11u170verify/cases/sc/f10 r11v158repro/cases/sc/b10 r11v158repro/cases/sc/n6
+21	5	constant	operation	|UINT	golden-only	r10earl_repro:5	r10earl_repro/ss r10earl_repro/tl r10earl_repro/ud
+22	4	named_fork	named_fork	|vpiJoinType	golden-only	r10v131repro:3 r10uvm131repro:1	r10uvm131repro/g131_e_endlbl r10v131repro/v131_c_nest r10v131repro/v131_f_two
+23	3	?	?	decompile: int_var: (pk::f::i), id:23, line:3:52, endln:3:53		v11u445repro:2 r11u445repro:1	r11u445repro/cases/SK/sk01 v11u445repro/cases/VK/vk03 v11u445repro/cases/VK/vk10
+24	3	constant	var_select	|vpiDecompile	golden-only	v11u254repro:2 r11u118repro:1	r11u118repro/grid/g1/p37_twod_elem_port v11u254repro/cases/P/vp01_locidx v11u254repro/cases/P/vp06_elab_depth
+25	3	operation	constant	|vpiOpType	golden-only	v11u510repro:2 v11u435repro:1	v11u435repro/cases/VS/vs14 v11u510repro/cases/v40 v11u510repro/cases/v42
+26	2	?	?	decompile: io_decl: (i), id:7, line:3:30, endln:3:31 |vpiPar		r11u445repro:1 v11u445repro:1	r11u445repro/cases/SK/sk03 v11u445repro/cases/VS/vs12
+27	2	?	?	decompile: ref_typespec: , id:283 |vpiParent: \_constant: , 		v11u296repro:2	v11u296repro/cases/VC/vc02_prop_select v11u296repro/cases/VC/vc07_named_call
+28	2	constant	func_call	|vpiSize	golden-only	r11u148share:1 v11u114repro:1	r11u148share/cases/E/f03_local_varsel_read v11u114repro/grid/set3/g13
+29	2	constant	operation	|vpiSize	golden-only	v11u248repro:2	v11u248repro/cases/R/r08_unary_xor v11u248repro/cases/R/r10_inside
+30	2	fork_stmt	fork_stmt	|vpiJoinType	golden-only	r10uvm131repro:1 r10v131repro:1	r10uvm131repro/g131_c_nest r10v131repro/v131_b_empty
+31	2	int_typespec	int_typespec	|vpiName	golden-only	r11u414repro:1 v11u414repro:1	r11u414repro/cases/FT/ft10 v11u414repro/cases/VF/vf04
+32	2	logic_typespec	<null>	under type_parameter	golden-only	r11u281repro:1 v11u281repro:1	r11u281repro/cases/TI/i04_ordered_override v11u281repro/cases/VI/vi39_iface_array_ordered
+33	2	logic_typespec	integer_typespec	|vpiRange	golden-only	r11u415repro:1 v11u415repro:1	r11u415repro/cases/BC/bc05 v11u415repro/cases/VB/vb05
+34	2	logic_typespec	logic_typespec	|vpiFullName	golden-only	r11u279repro:1 v11u279repro:1	r11u279repro/cases/B/b05_scoped_other_pkg v11u279repro/cases/VB/vb09_scoped_own_pkg
+35	2	logic_typespec	logic_typespec	|vpiName	golden-only	v11u464repro:1 v11u551repro:1	v11u464repro/cases/VT/vt05 v11u551repro/cases/CT/a09_pkg_typedef_as_tp
+36	2	logic_typespec	packed_array_typespec	struct/order		r11v184repro:2	r11v184repro/cases/T/vt05_packed_arr_ca r11v184repro/cases/T/vt09_packed_arr_only
+37	2	module_inst	<null>	under design	golden-only	v11u420repro:1 v11u531repro:1	v11u420repro/cases/VP/vp04 v11u531repro/cases/vm/vm09_unit_param
+38	2	module_inst	<null>	under module_inst	golden-only	r11u303repro:2	r11u303repro/cases/MA/m02_iface r11u303repro/cases/MA/m14_ips_iface
+39	2	named_fork	named_fork	|vpiEndLabel	golden-only	r10v131repro:2	r10v131repro/v131_e_one r10v131repro/v131_g_more
+40	2	ref_obj	constant	|vpiFullName	golden-only	r11u485repro:1 v11u485repro:1	r11u485repro/cases/DP/dp23 v11u485repro/cases/VD/vd23
+41	2	ref_typespec	<null>	under ref_obj	golden-only	r11u153verify:1 r11u300repro:1	r11u153verify/cases/fa/g04_default_arg r11u300repro/cases/RS/s07_extern_below
+42	2	struct_typespec	struct_typespec	|vpiName	golden-only	v11u285repro:2	v11u285repro/cases/VC/vc01_hdr_both v11u285repro/cases/VC/vc02_shadow_same_name
+43	2	typespec_member	<null>	under struct_typespec	golden-only	v11u304repro:2	v11u304repro/cases/VN/vn38_pkg_import_clone v11u304repro/cases/VN/vn39_pkg_import_clone_tern
+44	1	?	?	decompile: array_typespec: , id:10, line:6:9, endln:6:15 |vp		v11u238repro:1	v11u238repro/cases/B/b10_iface
+45	1	?	?	decompile: array_typespec: , id:11, line:7:9, endln:7:15 |vp		v11u238repro:1	v11u238repro/cases/B/b14_task_module
+46	1	?	?	decompile: array_typespec: , id:13, line:6:9, endln:6:15 |vp		v11u238repro:1	v11u238repro/cases/B/b07_module_shadow
+47	1	?	?	decompile: array_typespec: , id:15, line:7:9, endln:7:15 |vp		v11u238repro:1	v11u238repro/cases/B/b05_module
+48	1	?	?	decompile: int_var: (pk::f::i), id:23, line:3:49, endln:3:50		v11u445repro:1	v11u445repro/cases/VK/vk04
+49	1	?	?	decompile: int_var: (pk::f::i), id:25, line:3:58, endln:3:59		r11u445repro:1	r11u445repro/cases/SK/sk02
+50	1	?	?	decompile: int_var: (pk::f::i), id:35, line:3:60, endln:3:61		v11u445repro:1	v11u445repro/cases/VK/vk06
+51	1	?	?	decompile: int_var: (pk::f::i), id:37, line:3:66, endln:3:67		v11u445repro:1	v11u445repro/cases/VN/vn13
+52	1	?	?	decompile: int_var: (pk::f::j), id:28, line:3:53, endln:3:54		v11u445repro:1	v11u445repro/cases/VK/vk07
+53	1	?	?	decompile: int_var: (pk::f::nb::i), id:25, line:3:63, endln:		r11u445repro:1	r11u445repro/cases/SK/sk07
+54	1	?	?	decompile: int_var: (pk::t::i), id:20, line:4:37, endln:4:38		v11u445repro:1	v11u445repro/cases/VK/vk12
+55	1	?	?	decompile: int_var: (pk::t::i), id:22, line:4:43, endln:4:44		r11u445repro:1	r11u445repro/cases/SK/sk04
+56	1	?	?	decompile: io_decl: (i), id:7, line:3:37, endln:3:38 |vpiPar		v11u445repro:1	v11u445repro/cases/VK/vk08
+57	1	?	?	decompile: io_decl: (i), id:7, line:4:28, endln:4:29 |vpiPar		v11u445repro:1	v11u445repro/cases/VK/vk01
+58	1	?	?	decompile: logic_typespec: , id:92, line:11:15, endln:11:26 		v11u281repro:1	v11u281repro/cases/VN/vn17_parent_named_child_ordered
+59	1	?	?	decompile: logic_var: (pk::f::i), id:26, line:4:52, endln:4:		v11u445repro:1	v11u445repro/cases/VK/vk09
+60	1	?	?	decompile: package: q (q::), id:9, file:<path>		v11u285repro:1	v11u285repro/cases/VC/vc18_local_alias
+61	1	?	?	decompile: ref_typespec: (p::f), id:224 |vpiParent: \_consta		r11u238repro:1	r11u238repro/cases/K/k03
+62	1	?	?	decompile: ref_typespec: (p::h), id:280 |vpiParent: \_consta		v11u238repro:1	v11u238repro/cases/A/a07_while_fork
+63	1	?	?	decompile: ref_typespec: (p::rev), id:476 |vpiParent: \_cons		v11u238repro:1	v11u238repro/cases/A/a04_synth
+64	1	?	?	decompile: ref_typespec: (work@dut), id:146 |vpiParent: \_co		r11u21repro:1	r11u21repro/t6
+65	1	?	?	decompile: ref_typespec: (work@dut), id:686 |vpiParent: \_co		r11u221verify:1	r11u221verify/cases/IR/mr4_assign
+66	1	?	?	decompile: ref_typespec: (work@m), id:309 |vpiParent: \_cons		r10vrgg6repro:1	r10vrgg6repro/cells/w_two_ctx_order
+67	1	?	?	decompile: ref_typespec: (work@m), id:404 |vpiParent: \_cons		r10vrgg6repro:1	r10vrgg6repro/cells/y_one_consumer_PA
+68	1	?	?	decompile: ref_typespec: (work@top), id:164 |vpiParent: \_co		r11u224repro:1	r11u224repro/cases/TP/tp07
+69	1	?	?	decompile: ref_typespec: (work@top.u), id:88 |vpiParent: \_c		r11u298repro:1	r11u298repro/cases/NC/nc19_localparam
+70	1	?	?	decompile: ref_typespec: , id:161 |vpiParent: \_constant: , 		v11u482repro:1	v11u482repro/cases/VP/vp02
+71	1	?	?	decompile: ref_typespec: , id:182 |vpiParent: \_constant: , 		r11u455repro:1	r11u455repro/cases/OC/oc06
+72	1	?	?	decompile: ref_typespec: , id:194 |vpiParent: \_constant: , 		r10v184repro:1	r10v184repro/gv184_i_minimal
+73	1	?	?	decompile: ref_typespec: , id:224 |vpiParent: \_constant: , 		r11u482repro:1	r11u482repro/cases/CI/ci17
+74	1	?	?	decompile: ref_typespec: , id:229 |vpiParent: \_constant: , 		r10uvm36repro:1	r10uvm36repro/t48a
+75	1	?	?	decompile: ref_typespec: , id:236 |vpiParent: \_constant: , 		r11u482repro:1	r11u482repro/cases/CI/ci14
+76	1	?	?	decompile: ref_typespec: , id:258 |vpiParent: \_constant: , 		r11u296repro:1	r11u296repro/cases/CI/ci06_struct_member
+77	1	?	?	decompile: ref_typespec: , id:28 |vpiParent: \_constant: , i		v11u155repro:1	v11u155repro/cases/MF/g06
+78	1	?	?	decompile: ref_typespec: , id:303 |vpiParent: \_constant: , 		v11u296repro:1	v11u296repro/cases/VC/vc03_lvalue
+79	1	?	?	decompile: ref_typespec: , id:315 |vpiParent: \_constant: , 		r11u238repro:1	r11u238repro/cases/K/k02
+80	1	?	?	decompile: ref_typespec: , id:351 |vpiParent: \_constant: , 		v11u296repro:1	v11u296repro/cases/VC/vc05_foreach
+81	1	?	?	decompile: ref_typespec: , id:364 |vpiParent: \_constant: , 		r11u238repro:1	r11u238repro/cases/K/k01
+82	1	?	?	decompile: ref_typespec: , id:365 |vpiParent: \_constant: , 		r10uvm37repro:1	r10uvm37repro/t51a
+83	1	?	?	decompile: ref_typespec: , id:388 |vpiParent: \_constant: , 		v11u238repro:1	v11u238repro/cases/A/a05_inner_shadow
+84	1	?	?	decompile: ref_typespec: , id:390 |vpiParent: \_constant: , 		v11u238repro:1	v11u238repro/cases/A/a06_two_importers
+85	1	?	?	decompile: ref_typespec: , id:396 |vpiParent: \_constant: , 		r10uvm122repro:1	r10uvm122repro/g122_f_clone
+86	1	?	?	decompile: ref_typespec: , id:430 |vpiParent: \_constant: , 		r10v208repro:1	r10v208repro/v208_f_io
+87	1	?	?	decompile: ref_typespec: , id:437 |vpiParent: \_constant: , 		v11u238repro:1	v11u238repro/cases/A/a08_synth
+88	1	?	?	decompile: ref_typespec: , id:841 |vpiParent: \_constant: , 		r10v184repro:1	r10v184repro/gv184_h_retpin
+89	1	bit_typespec	bit_typespec	|vpiName	golden-only	v11u429repro:1	v11u429repro/cases/VC/vc05
+90	1	bit_typespec	string_typespec	|vpiName	golden-only	r11u414repro:1	r11u414repro/cases/FT/ft07
+91	1	class_defn	class_defn	|vpiName	golden-only	v11u459repro:1	v11u459repro/cases/VF/vf01
+92	1	class_typespec	unsupported_typespec	|vpiName	golden-only	r10uvm31repro:1	r10uvm31repro/t41a
+93	1	constant	constant	|BIN	golden-only	r11u22repro:1	r11u22repro/grid/d09_concat_arm
+94	1	constant	constant	|INT	golden-only	r11u109repro:1	r11u109repro/grid/f1/f20_sub
+95	1	constant	constant	|vpiDecompile	ours-only	r11v11u118repro:1	r11v11u118repro/grid/v1/v27_vs_bit
+96	1	constant	hier_path	|vpiSize	golden-only	r11u301repro:1	r11u301repro/cases/SC/c06_select_lhs
+97	1	constant	ref_obj	|vpiDecompile	golden-only	r11u185verify:1	r11u185verify/cases/FN/n04_default_enum_member
+98	1	constant	ref_obj	|vpiSize	golden-only	v11u114repro:1	v11u114repro/grid/set1/e10
+99	1	design	design	|vpiTypedefAlias	ours-only	v11u414repro:1	v11u414repro/cases/VF/vf14
+100	1	func_call	func_call	|vpiDecompile	golden-only	v11u544repro:1	v11u544repro/cases/C/c08_empty_arg
+101	1	func_call	method_func_call	|vpiName	golden-only	r10uvm172repro:1	r10uvm172repro/g172_d_scope
+102	1	func_call	ref_obj	|vpiArgument	golden-only	v11u479repro:1	v11u479repro/cases/VC/vc21u
+103	1	indexed_part_select	operation	|vpiFullName	golden-only	v11u401repro:1	v11u401repro/cases/CS/vs01_idx_part
+104	1	int_typespec	bit_typespec	|vpiName	golden-only	v11u414repro:1	v11u414repro/cases/VF/vf10
+105	1	int_typespec	int_typespec	|vpiParent	ours-only	v11u414repro:1	v11u414repro/cases/VI/vi07
+106	1	int_typespec	struct_typespec	|vpiName	golden-only	r11u414repro:1	r11u414repro/cases/FT/ft09
+107	1	int_var	int_var	|vpiFullName	golden-only	r11u245repro:1	r11u245repro/cases/US/u20_dpi_extern
+108	1	int_var	logic_var	|vpiTypespec	golden-only	v11u249repro:1	v11u249repro/cases/P/p17_foreign_cls_td
+109	1	interface_inst	<null>	under module_inst	golden-only	v11u251repro:1	v11u251repro/cases/IN/v08_generic_port
+110	1	logic_typespec	array_typespec	|vpiDecompile	golden-only	r11u428repro:1	r11u428repro/cases/PP/pp10
+111	1	logic_typespec	int_typespec	|vpiRange	golden-only	v11u411repro:1	v11u411repro/cases/VG/vg05
+112	1	logic_var	<null>	under module_inst	golden-only	v11u269repro:1	v11u269repro/cases/VB/vb03_unit_var
+113	1	operation	func_call	|vpiTypespec	golden-only	v11u455repro:1	v11u455repro/cases/VP/vp01
+114	1	operation	operation	|vpiOpType	golden-only	r11u22repro:1	r11u22repro/grid/e07_unhandled_cond
+115	1	package	package	|vpiName	golden-only	v11u252repro:1	v11u252repro/cases/VL/vl02_enum_q
+116	1	packed_array_var	bit_var	|vpiRange	golden-only	v11u466repro:1	v11u466repro/cases/VG/vg06
+117	1	param_assign	param_assign	|vpiDecompile	golden-only	v11u548repro:1	v11u548repro/cases/PP/p12
+118	1	real_typespec	unsupported_typespec	|vpiName	ours-only	r11u412repro:1	r11u412repro/cases/OR/or01
+119	1	ref_obj	<null>	under int_typespec	golden-only	v11u442repro:1	v11u442repro/cases/VM/vm06
+120	1	ref_typespec	<null>	under logic_typespec	golden-only	r11v120repro:1	r11v120repro/grid/D/d05_nonansi
+121	1	ref_typespec	<null>	under operation	golden-only	r11u1repro:1	r11u1repro/grid2
+122	1	struct_typespec	logic_typespec	|vpiName	golden-only	r11u414repro:1	r11u414repro/cases/FT/ft04
+123	1	void_typespec	logic_typespec	|vpiParent	ours-only	r11u564repro:1	r11u564repro/cases/A/a32_ovr_pos

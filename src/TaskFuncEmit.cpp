@@ -922,7 +922,66 @@ struct OmitDefaultScan607
     //     p11) or a formal's own default (o18d) stays bare when the
     //     function is called from a continuous assignment (the localparam
     //     moved to the module, o18m: typed).  Switch R11V607_SUBBODY_OFF.
+    // § pkgBodyReturnDefaultTs776 (r11u776, R11U776_PKGRETDEFAULT_OFF) — a
+    // PACKAGE function's own body is compiled with Reduce::Yes when Surelog
+    // elaborates the package (CompilePackage.cpp:216 passes the package's
+    // `reduce` to compileFunction; CompileStmt.cpp:2942 / 2988 pass it to
+    // each top-level statement of the body, and the return statement's
+    // compileExpression takes it, CompileStmt.cpp:864).  Reducing the
+    // returned expression evaluates every call in it (evalFunc, UHDM
+    // templates/ExprEval.cpp: the trailing defaults are appended and typed
+    // in place, as omittedDefaultTs607 reads), so a positional call that
+    // leaves a formal to its literal default types that default in the
+    // TopPackages listing, called or not (grid
+    // tools/probe/r11u776repro/cases/D: d01 typed, d17 uncalled typed, d02
+    // every actual given bare).  The return's expression is not gated by
+    // the operands around the call (d42 `f(x) + x`, d43 `x ? f(x) : 0`, E
+    // e01-e08 concat, cast, unary, select index, system call, compare,
+    // replication, member: all typed).  Only a return written as a
+    // TOP-LEVEL statement of the function body: a written begin-end (d24),
+    // an if (d19, d25) or a case condition (d28) compile their statements
+    // with Reduce::No (CompileStmt.cpp:359, 1481, 1606) and stay bare; an
+    // assignment (d21), a declaration's initializer (d35) and a task body
+    // (d20, d36) stay bare.  A module function (d16, d18), a class method
+    // (d08) and a $unit function (d31) are compiled with Reduce::No: bare.
+    bool noGate776 = false;
+    const slang::ast::Scope* curPkg776 = nullptr;
+    const SubroutineSymbol* curSub776 = nullptr;
+    const bool pkgRet776 = lawOn(776, "R11U776_PKGRETDEFAULT_OFF");
+    const bool parenCall776 = lawOn(776, "R11U776_PARENCALL_OFF");
+    // the verifier fixes' switches (v11u776), read once
+    const bool declOrder776 = fixOn(776, "R11V776_DECLORDER_OFF");
+    const bool tick01776 = fixOn(776, "R11V776_TICK01_OFF");
     void handle(const SubroutineSymbol& sub) {
+        if (pkgRet776 && !noGate776 && sub.subroutineKind == SubroutineKind::Function &&
+            sub.getParentScope() &&
+            sub.getParentScope()->asSymbol().kind == SymbolKind::Package) {
+            auto ret776 = [&](const slang::ast::Statement& st) {
+                if (st.kind != StatementKind::Return)
+                    return;
+                if (auto* re = st.as<slang::ast::ReturnStatement>().expr) {
+                    lawTrace(776, "§ pkgBodyReturnDefaultTs776",
+                             std::string(sub.name) + " return kind " +
+                                 std::to_string(int(re->kind)));
+                    bool sv = live607;
+                    live607 = true;
+                    noGate776 = true;
+                    curPkg776 = sub.getParentScope();
+                    curSub776 = &sub;
+                    re->visit(*this);
+                    noGate776 = false;
+                    live607 = sv;
+                }
+            };
+            auto& body = sub.getBody();
+            if (body.kind == StatementKind::List) {
+                for (auto* s0 : body.as<slang::ast::StatementList>().list)
+                    if (s0)
+                        ret776(*s0);
+            } else {
+                ret776(body);
+            }
+        }
         if (subBody607)
             return;
         visitDefault(sub);
@@ -976,7 +1035,7 @@ struct OmitDefaultScan607
     template<typename T, typename F>
     void gate607(const T& e, F&& operands) {
         bool sv = live607;
-        if (operands607)
+        if (operands607 && !noGate776)
             operands([&](const slang::ast::Expression& o) {
                 if (!operandOk607(o))
                     live607 = false;
@@ -1031,8 +1090,21 @@ struct OmitDefaultScan607
         if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine); sp && *sp && live607) {
             size_t given = 0;
             bool positional = true;
-            if (ce.syntax && ce.syntax->kind == syntax::SyntaxKind::InvocationExpression) {
-                auto& ie = ce.syntax->as<syntax::InvocationExpressionSyntax>();
+            // § parenCallReadsAsCall776 (r11u776, R11U776_PARENCALL_OFF) — a
+            // call written in parentheses (`(f(a)) + 1`, `return (f(a))`,
+            // the operand of a cast `int'(f(x))`) is the same func_call to
+            // Surelog's evaluator: golden types the omitted default as for
+            // the bare call (probe v11u477repro VP/vp05 a continuous
+            // assignment, VP/vp08 and cases/E e02, e09 a package return;
+            // e10 every actual given: bare).  slang keeps the parenthesized
+            // syntax as the call's syntax, which read as "a call spelled
+            // another way" and abstained.
+            const syntax::SyntaxNode* csyn = ce.syntax;
+            if (parenCall776)
+                while (csyn && csyn->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                    csyn = csyn->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            if (csyn && csyn->kind == syntax::SyntaxKind::InvocationExpression) {
+                auto& ie = csyn->as<syntax::InvocationExpressionSyntax>();
                 if (ie.arguments)
                     for (auto* a : ie.arguments->parameters) {
                         if (a->kind != syntax::SyntaxKind::OrderedArgument)
@@ -1078,10 +1150,68 @@ struct OmitDefaultScan607
                                 v.visitDefault(nv);
                             }));
             }
+            // § pkgBodyReturnDefaultTs776 — the callee is the caller's own
+            // package's function or is named with its package (`q::f(x)`,
+            // cases/D d39: q's f typed).  Reached through a wildcard import
+            // (H/h06), golden types the default on the IMPORTING package's
+            // copy of the callee (named `p::f::b`), not on q's own: the law
+            // abstains there (residue H/h06).
+            if (noGate776 && positional) {
+                bool scoped776 = csyn && csyn->kind == syntax::SyntaxKind::InvocationExpression &&
+                                 csyn->as<syntax::InvocationExpressionSyntax>().left->kind ==
+                                     syntax::SyntaxKind::ScopedName;
+                if (!scoped776 && (*sp)->getParentScope() != curPkg776)
+                    positional = false;
+            }
+            // § pkgRetCalleeDeclaredFirst776v (v11u776, R11V776_DECLORDER_OFF)
+            // — the package compiles its functions in declaration order, so
+            // the reduced return reaches only a callee compiled before the
+            // caller: an earlier function of the package, a function of a
+            // package declared earlier, or the caller itself (a recursive
+            // call).  Golden pairs, probe v11u776repro cases: O/o02 `f; c`
+            // typed, O/o01 `c; f` bare (also scoped `p::f` o04, called
+            // from an initial o06); O/o07 package q before p typed, O/o03 q
+            // after p bare (an included q: o08, o09); O/o05 `f; c; g` types
+            // f's default and not g's; E/e02 a recursive call typed.  A
+            // callee in another compilation unit (no common include chain)
+            // abstains (T/t01: golden types it when its file comes first).
+            if (noGate776 && positional && declOrder776 && curSub776 && *sp != curSub776) {
+                auto& sm776 = *(*sp)->getParentScope()->getCompilation().getSourceManager();
+                auto before776 = sm776.isBeforeInCompilationUnit((*sp)->location,
+                                                                 curSub776->location);
+                if (!before776 || !*before776)
+                    positional = false;
+            }
+            if (noGate776)
+                lawTrace(776, "§ pkgBodyReturnDefaultTs776",
+                         "call " + std::string((*sp)->name) +
+                             (positional ? " positional" : " abstain"));
+            // § tickZeroOneDefaultReplaced776v (v11u776, R11V776_TICK01_OFF)
+            // — an unbased unsized '0 or '1 default is not typed in place:
+            // Surelog's evaluator replaces it by a sized copy (the elaborated
+            // view keeps the original constant bare, golden pair, probe
+            // v11u776repro cases W/w02 `'0` bare against W/w04 `'x` typed);
+            // writing the type on the original leaves a typed constant
+            // golden does not have.  Only where this pass's laws reach the
+            // call (a package return, a parenthesized call); the bare call
+            // of omittedDefaultTs607 keeps its bytes.
+            const bool own776 = noGate776 || csyn != ce.syntax;
+            auto tick01 = [&](const slang::ast::Expression* d) {
+                while (d && d->kind == slang::ast::ExpressionKind::Conversion)
+                    d = &d->as<slang::ast::ConversionExpression>().operand();
+                return d && d->kind == slang::ast::ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                       !d->as<slang::ast::UnbasedUnsizedIntegerLiteral>().getLiteralValue().isUnknown();
+            };
             if (positional)
                 for (size_t i = given; i < fs.size() && i < as.size(); i++)
-                    if (fs[i] && as[i] && as[i] == fs[i]->getDefaultValue())
+                    if (fs[i] && as[i] && as[i] == fs[i]->getDefaultValue()) {
+                        if (own776 && tick01776 && tick01(as[i])) {
+                            lawTrace(776, "§ tickZeroOneDefaultReplaced776v",
+                                     std::string(fs[i]->name));
+                            continue;
+                        }
                         out.insert(fs[i]);
+                    }
         }
         visitDefault(ce);
     }
