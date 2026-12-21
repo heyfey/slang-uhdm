@@ -60475,6 +60475,15 @@ v11u770repro/cases/M/m09_case_item_under_delay,EQUAL,,equal
 v11u770repro/cases/M/m10_module_class,EQUAL,,equal
 v11u770repro/cases/N/n06_classarg_modfunc_include,EQUAL,,equal
 v11u770repro/cases/N/n07_dataarg_modfunc_include,EQUAL,,equal
+v11u771repro/cases/Q/q01_kw_two_paths_pkg,EQUAL,,equal
+v11u771repro/cases/Q/q02_kw_one_path_pkg,EQUAL,,equal
+v11u771repro/cases/Q/q03_kw_two_paths_mod,EQUAL,,equal
+v11u771repro/cases/Q/q04_kw_one_path_mod,EQUAL,,equal
+v11u771repro/cases/Q/q05_cls_through_user_pkg,EQUAL,,equal
+v11u771repro/cases/Q/q06_cls_from_home,EQUAL,,equal
+v11u771repro/cases/V/e13_chain_two_importing_pkgs,EQUAL,,equal
+v11u771repro/cases/V/e16_chain_without_direct,EQUAL,,equal
+v11u771repro/cases/V/e18_chain_child_bfm,EQUAL,,equal
 v11u772repro/cases/H/h03_inherited_bare,EQUAL,,equal
 v11u772repro/cases/H/h04_param_owner_bare,EQUAL,,equal
 v11u772repro/cases/H/h09_static_local,EQUAL,,equal

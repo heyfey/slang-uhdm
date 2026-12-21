@@ -20858,6 +20858,58 @@ void UhdmExporter::classInheritsContainerImports23() {
                 return;  // two declarations at one place: abstain
             hit = c;
         }
+        // § clsImpCopyThroughPkg771 (r11u771, R11U771_CLSCOPYTHRU_OFF; grid
+        // tools/probe/r11u771repro/cases/C) — a class copies the variable
+        // from a package that holds it as an IMPORTER's copy (a user package
+        // importing the home): the declaration is the home's, reached through
+        // that package's wildcard imports, and golden builds the same pair
+        // as for a copy taken from the home (sv-tests uvm_many_to_one:
+        // ABC_layering's sixteen `__tmp_rsrc__` copies, four from uvm_pkg and
+        // twelve through a_pkg, b_pkg and c_pkg, each with its own pair).
+        if (!hit && lawOn(771, "R11U771_CLSCOPYTHRU_OFF")) {
+            std::vector<const PackageSymbol*> q771{&pkg};
+            std::set<const PackageSymbol*> seen771{&pkg};
+            const PackageSymbol* home771 = nullptr;
+            for (size_t i771 = 0; i771 < q771.size(); ++i771) {
+                for (auto& m771 : q771[i771]->members())
+                    if (m771.kind == SymbolKind::WildcardImport)
+                        if (auto* h771 = m771.as<WildcardImportSymbol>().getPackage();
+                            h771 && seen771.insert(h771).second)
+                            q771.push_back(h771);
+                if (i771 == 0)
+                    continue;
+                std::vector<const Symbol*> c771;
+                for (auto& m : q771[i771]->members())
+                    if (m.kind == SymbolKind::Variable)
+                        c771.push_back(&m);
+                collectOobCtorLocalsIn(*q771[i771], c771);
+                for (auto* c : c771) {
+                    if (!c || c->kind != SymbolKind::Variable || c->name != src->VpiName())
+                        continue;
+                    std::string f;
+                    uint32_t k[4];
+                    locKey497(nameSpan(c->location, c->name), f, k);
+                    if (k[0] != src->VpiLineNo() || k[1] != src->VpiColumnNo() ||
+                        f != src->VpiFile())
+                        continue;
+                    if (hit && hit != c)
+                        return;
+                    hit = c;
+                    home771 = q771[i771];
+                }
+            }
+            if (hit) {
+                // the generic's own package's classes stay bare (C/c19 of 760)
+                if (auto* g771 = hit->getDeclaredType()
+                                     ? &hit->getDeclaredType()->getType().getCanonicalType()
+                                     : nullptr;
+                    !g771 || g771->kind != SymbolKind::ClassType)
+                    return;
+                lawTrace(771, "§ clsImpCopyThroughPkg771",
+                         std::string(cp->VpiFullName()) + " via " + std::string(pkg.name) +
+                             " home " + std::string(home771 ? home771->name : ""));
+            }
+        }
         if (!hit)
             return;
         auto* dt = hit->getDeclaredType();
@@ -21442,6 +21494,11 @@ void UhdmExporter::classInheritsContainerImports23() {
         std::stable_sort(pk762.begin(), pk762.end(), [](const auto& a, const auto& b) {
             return a.first->UhdmId() < b.first->UhdmId();
         });
+        // § impPkgCopySpecShared771 — the first copy's typespec per
+        // (importing package object, declaration).
+        std::map<std::tuple<UHDM::package*, std::string, uint32_t, uint32_t, std::string>,
+                 UHDM::class_typespec*>
+            shared771;
         for (auto& [u762, p762] : pk762) {
             if (!u762->Variables())
                 continue;
@@ -21470,7 +21527,41 @@ void UhdmExporter::classInheritsContainerImports23() {
                             src762 = x762;
                             break;
                         }
-                    if (src762)
+                    // § impPkgCopySpecShared771 (r11u771,
+                    // R11U771_IMPPKGSHARE_OFF; grid
+                    // tools/probe/r11u771repro/cases/C) — the copies one
+                    // importing package object lists of ONE declaration (one
+                    // per import path: the home and a package that copied it,
+                    // § pkgDupSignalLeftoverNet451's repeated Signal) share
+                    // one class_typespec, the first copy's: Surelog compiles
+                    // the Signal's type once.  Golden C/c02 (two copies of
+                    // `cp::tmp` in each cp package object, two class_typespecs
+                    // for four references) against C/c04 (one import path).
+                    if (src762 && lawOn(771, "R11U771_IMPPKGSHARE_OFF")) {
+                        auto key771 = std::make_tuple(u762, std::string(src762->VpiName()),
+                                                      src762->VpiLineNo(),
+                                                      src762->VpiColumnNo(),
+                                                      std::string(src762->VpiFile()));
+                        auto* rt771 = cp762->Typespec();
+                        auto* a771 = rt771 ? rt771->Actual_typespec() : nullptr;
+                        if (auto f771 = shared771.find(key771);
+                            f771 != shared771.end() && a771 && a771 != f771->second &&
+                            a771->UhdmType() == UHDM::uhdmclass_typespec &&
+                            !((UHDM::class_typespec*)a771)->Parameters()) {
+                            rt771->Actual_typespec(f771->second);
+                            lawTrace(771, "§ impPkgCopySpecShared771",
+                                     std::string(cp762->VpiFullName()));
+                            continue;
+                        }
+                        clsImpCopySpecPair760(cp762, src762, *h762, p762, u762);
+                        if (auto* b771 = rt771 ? rt771->Actual_typespec() : nullptr;
+                            b771 && b771 != a771 &&
+                            b771->UhdmType() == UHDM::uhdmclass_typespec &&
+                            ((UHDM::class_typespec*)b771)->Parameters() &&
+                            b771->VpiParent() == cp762)
+                            shared771.emplace(key771, (UHDM::class_typespec*)b771);
+                    }
+                    else if (src762)
                         clsImpCopySpecPair760(cp762, src762, *h762, p762, u762);
                     // § impPkgPairFullName769 (r11u769, R11U769_IMPPKGPAIRNAME_OFF;
                     // grid tools/probe/r11u769repro/cases/P) — the pair of

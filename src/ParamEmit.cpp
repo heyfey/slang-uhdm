@@ -70101,6 +70101,78 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                     // R11U280_PKGNAMEDDIMEND_OFF.
                     if (own9)
                         pkgNamedDimEnd280(vs, *dt, ets79, prefix);
+                    // § leftNetSpecPair771 (r11u771, R11U771_LEFTNETPAIR_OFF;
+                    // grid tools/probe/r11u771repro/cases/C) — the leftover
+                    // net of a repeated declaration typed `G #(...)` is
+                    // typed as an importing module's net copy is
+                    // (§ impCopySpecPair769): the class_typespec over the
+                    // whole `G #(...)` text with the type_parameter and
+                    // param_assign pair of the written arguments, the
+                    // importing package its instance.  Golden C/c02 (a
+                    // package importing the home and a package that copied
+                    // the declaration: `cp::tmp` 10:7-10:17 with the pair
+                    // over `up::it_t`) against C/c04 (one import path: no
+                    // leftover net).
+                    if (left451 && ets79->UhdmType() == UHDM::uhdmclass_typespec &&
+                        lawOn(771, "R11U771_LEFTNETPAIR_OFF"))
+                        if (auto* c771 = impCopySpec769(vs, /*net=*/true);
+                            c771 && c771->Parameters()) {
+                            c771->Instance(ets79->Instance() ? ets79->Instance() : up);
+                            // § leftNetArgInImporter771v (v11u771,
+                            // R11V771_LEFTNETARG_OFF; cases
+                            // tests/probe/v11u771repro/cases/Q q01 against
+                            // q02, grid tools/probe/v11u771repro/cases/E) —
+                            // the type argument of that pair is the
+                            // importing package's: golden gives the argument
+                            // typespec (a keyword's, or the copy of a
+                            // typedef) the importing package as its
+                            // instance, and the typedef copy's
+                            // vpiTypedefAlias binds the importer's shared
+                            // clone of the typedef (the one object every
+                            // importer's copy aliases), in BOTH package
+                            // views.  Without it the keyword's typespec had
+                            // no instance (E/e06: golden `int` @cp) and, in
+                            // the first package view, the home's own
+                            // typedef was cloned (E/e07: golden `up::it_t`
+                            // @cp aliasing cp's clone, ours @up aliasing
+                            // up's typedef).
+                            if (fixOn(771, "R11V771_LEFTNETARG_OFF")) {
+                                std::map<std::string, const Symbol*> td771v;
+                                if (const DeclaredType* dt771v = vs.getDeclaredType()) {
+                                    const Type& ct771v = dt771v->getType().getCanonicalType();
+                                    if (ct771v.kind == SymbolKind::ClassType)
+                                        for (const Symbol& m771v :
+                                             ct771v.as<ClassType>().members())
+                                            if (m771v.kind == SymbolKind::TypeParameter) {
+                                                const Type& r771v =
+                                                    m771v.as<TypeParameterSymbol>()
+                                                        .targetType.getType();
+                                                if (r771v.kind == SymbolKind::TypeAlias)
+                                                    td771v[std::string(m771v.name)] = &r771v;
+                                            }
+                                }
+                                for (auto* p771v : *c771->Parameters()) {
+                                    if (p771v->UhdmType() != UHDM::uhdmtype_parameter)
+                                        continue;
+                                    auto* tr771v = ((UHDM::type_parameter*)p771v)->Typespec();
+                                    auto* a771v = tr771v ? tr771v->Actual_typespec() : nullptr;
+                                    if (!a771v)
+                                        continue;
+                                    a771v->Instance(c771->Instance());
+                                    if (auto* al771v = a771v->Typedef_alias())
+                                        if (auto t771v = td771v.find(std::string(p771v->VpiName()));
+                                            t771v != td771v.end())
+                                            if (auto c771v = pkgImportCloneTs.find(t771v->second);
+                                                c771v != pkgImportCloneTs.end() && c771v->second)
+                                                al771v->Actual_typespec(c771v->second);
+                                    lawTrace(771, "§ leftNetArgInImporter771v",
+                                             prefix + std::string(vs.name) + " " +
+                                                 std::string(p771v->VpiName()));
+                                }
+                            }
+                            lawTrace(771, "§ leftNetSpecPair771", prefix + std::string(vs.name));
+                            ets79 = c771;
+                        }
                     auto* rt79 = s.MakeRef_typespec();
                     rt79->VpiFullName(prefix + std::string(vs.name));
                     rt79->VpiParent(n);
@@ -72109,24 +72181,35 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
                             sm769->getFullyOriginalLoc(mem769.location).buffer() == vb769)
                             unitSameFile769 = true;
             }
-            // Where the instance imports a package that imports another
-            // package importing the declaration's home (a chain of two
-            // importing packages), the copy that arrives through the chain
-            // keeps its own typespec while the copies through the instance's
-            // own import and through one importing package share one:
-            // E/e16 (top imports tp only, tp imports up and ap, ap imports
-            // up: two copies, none shared), E/e13 (the same plus a direct
-            // `import up::*`: three copies, golden shares one), against flat
-            // importers that share every copy (E/e15: up, ap, bp each
-            // importing up; B/b19, E/e14).  So a chain instance shares at
-            // most (shallow paths - 1) times per written type.  The sv-tests
-            // rows with a user package chain (uvm_ac_config_db: hvl_top
-            // imports sfr_test_pkg, which imports sfr_agent_pkg, which
-            // imports uvm_pkg) have still more copies in golden (pass 771's
-            // chain).
+            // The chain branch below (R11V769_VARCHAIN_OFF) keeps the copy
+            // that arrives through a chain of two importing packages apart.
+            // It was read from a pair count that was one pair short at the
+            // importing package's leftover net; by object identity golden
+            // binds every copy of the written type in the instance to one
+            // class_typespec, chain or not, in both views (E/e13, e16, e18
+            // of v11u769repro).  So the branch runs only with
+            // § chainCopyShared771v below switched off (or with
+            // § leftNetSpecPair771 off, which leaves that net bare).
+            // § chainCopyShared771v (v11u771, R11V771_CHAINSHARE_OFF; cases
+            // tests/probe/v11u771repro/cases/Q q03 against q04, V e13, e16,
+            // e18 against v11u769repro's E e15, e14, e17) — with pass 771's
+            // pairs on the package copies and their leftover nets, the chain
+            // copy shares too: golden binds EVERY variable copy of the written
+            // type in the instance to one class_typespec, chain or not, in both
+            // views (by object identity: E/e16 two copies, one typespec;
+            // E/e13 and e18 three, one; 771's C/c02 two, one).  The pair count
+            // that showed the chain copy apart was short by the leftover net's
+            // pair, which pass 771 writes; with it every chain cell reads
+            // STRICT_EQUAL only when the chain copy shares.
+            // It stands on § leftNetSpecPair771: with that law off the chain
+            // rule holds again.
+            const bool chainShare771v = lawOn(771, "R11U771_LEFTNETPAIR_OFF") &&
+                                        fixOn(771, "R11V771_CHAINSHARE_OFF");
+            if (chainShare771v && impCopyBody769v())
+                lawTrace(771, "§ chainCopyShared771v", full);
             bool chain769 = false;
             int shallow769 = 0;
-            if (!unitSameFile769 && impCopyBody769v() &&
+            if (!unitSameFile769 && impCopyBody769v() && !chainShare771v &&
                 fixOn(769, "R11V769_VARCHAIN_OFF")) {
                 const Symbol* home769 = &vs;
                 while (home769 && home769->kind != SymbolKind::Package)
