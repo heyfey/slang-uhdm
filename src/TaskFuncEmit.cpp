@@ -7722,6 +7722,20 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         rw762.pop_back();
                         re762 = re762 - 1;
                     }
+                    // § inhTdRetFileAtWritten767 (r11u767,
+                    // R11U767_INHRETFILE_OFF; cases
+                    // tests/probe/r11u767repro/cases/C) — the file too is
+                    // the written type's, not the typedef's: golden C/c01
+                    // (the base class and its typedef in an included file,
+                    // the prototype and the definition in dut.sv: all three
+                    // return variables in dut.sv) against c02 (one file).
+                    // sv-tests uvm_files / apb_protocol_monitor:
+                    // uvm_lru_cache::size (uvm_lru_cache.svh, typedef in
+                    // uvm_cache.svh).
+                    if (lawOn(767, "R11U767_INHRETFILE_OFF")) {
+                        rv->VpiFile("");
+                        lawTrace(767, "§ inhTdRetFileAtWritten767", std::string(sub.name));
+                    }
                     setLoc(rv, SourceRange(rr762.start(), re762));
                 }
             if (!protoOf && !crossImplicitRet && rv->Typespec() &&

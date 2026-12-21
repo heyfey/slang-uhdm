@@ -3598,6 +3598,22 @@ inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& drillDeclTs751v
     return v;
 }
 
+// § ppNestedArgCallPopWins767 (r11u767, R11U767_PPNESTPOP_OFF): per source
+// buffer, the end offset of every top-level macro call that writes a POP
+// record, with the lines its nested call's POP takes off the text after it
+// (0: a plain POP, which resyncs); UhdmExporter.cpp's pp166 model fills it.
+inline std::map<uint32_t, std::vector<std::pair<uint32_t, int32_t>>>& ppNestPop767() {
+    static std::map<uint32_t, std::vector<std::pair<uint32_t, int32_t>>> m;
+    return m;
+}
+// § selfRootLoopVarSharesRoot767 (r11u767, R11U767_SELFROOT_OFF): the loop
+// variables that share the typespec of the ROOT property of their dotted
+// loop list, with that property's symbol; StmtEmit.cpp fills it,
+// UhdmExporter.cpp exportDesign binds each once every class is listed.
+inline std::vector<std::pair<UHDM::ref_typespec*, const void*>>& selfRootLoopVarTs767() {
+    static std::vector<std::pair<UHDM::ref_typespec*, const void*>> v;
+    return v;
+}
 // § oobClsTdArrPropLoopVarShares753 (r11u753, R11U753_FEPROPTD_OFF): the
 // loop variables that share their class property's array_typespec, with that
 // property's symbol (a slang::ast::Symbol); StmtEmit.cpp fills it,

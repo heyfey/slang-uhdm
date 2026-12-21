@@ -7748,6 +7748,29 @@ inline bool isIdChar(char c) {
 inline bool isSp(char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
 }
+// § ppNestCallOnEndLineResyncs767v (v11u767, R11V767_PPNESTRESYNC_OFF;
+// cases tests/probe/v11u767repro/cases/H) — a call that writes a POP and
+// starts on the LAST line of the previous call writes the last record of
+// that output line, so the previous call's nested-POP shift
+// (§ ppNestedArgCallPopWins767) never starts: golden H/h15 (`W(..,\n `J(q),\n
+// 3) `W(4, 5, 6)`: every later line the base's) against h17 (`3) t = 9;`:
+// shifted).  `v` holds the buffer's entries in the model's order; the
+// previous call's shift entry, when there is one, is its last and starts on
+// the line after its end.
+inline void ppNestResync767v(std::vector<std::pair<uint32_t, int32_t>>& v,
+                             std::string_view tx, size_t lineStart) {
+    if (v.empty() || v.back().second == 0 || !lawFixOn(767, "R11V767_PPNESTRESYNC_OFF"))
+        return;
+    size_t n = lineStart;
+    while (n < tx.size() && tx[n] != '\n')
+        n++;
+    if (n < tx.size())
+        n++;
+    if (v.back().first == (uint32_t)n) {
+        lawTrace(767, "§ ppNestCallOnEndLineResyncs767v", std::to_string(lineStart));
+        v.back().second = 0;
+    }
+}
 inline std::string trim(std::string_view s) {
     size_t b = 0, e = s.size();
     while (b < e && isSp(s[b]))
@@ -8674,6 +8697,110 @@ inline void build(const SourceManager* sm, const slang::ast::Compilation& comp) 
                                 p.line = r.line + (r.withArgs ? r.nbCR : 0);
                             }
                             r.recs[(size_t)openIdx].close = (int32_t)r.recs.size();
+                            // § ppNestedArgCallPopWins767 (r11u767,
+                            // R11U767_PPNESTPOP_OFF; cases
+                            // tests/probe/r11u767repro/cases/D) — a macro
+                            // invocation written INSIDE the actuals is entered
+                            // by SV3_1aPpTreeShapeListener after the outer
+                            // call (enterMacroInstanceWithArgs:620-650 writes
+                            // the outer POP before the walk reaches the
+                            // children), at the same output line, so ITS POP
+                            // is the last record and wins: the text after the
+                            // call maps to (the last such invocation's line +
+                            // the newlines of its own actuals), not to the
+                            // outer call's last line.  A call with actuals
+                            // always writes a POP; one without, only when its
+                            // text holds a newline (:792); a predefined macro
+                            // writes none.  Golden D/d01 (the nested call on
+                            // the third of five lines), d04, d07 (two nested:
+                            // the last wins), d08 (the nested call's own
+                            // newline counts) against d02 (no nested call),
+                            // d03 (all on one line), d05/d06 (a one-line
+                            // no-actuals macro: no POP).  sv-tests uvm_files /
+                            // apb_protocol_monitor: uvm_cmdline_verbosity::
+                            // check's `uvm_warning_context(..., `UVM_STRING_
+                            // QUEUE_STREAMING_PACK(verb_q)), ro)`.
+                            if (r.withArgs && !r.emptyText &&
+                                lawOn(767, "R11U767_PPNESTPOP_OFF")) {
+                                int64_t nl767 = -1;
+                                for (size_t q767 = op + 1; q767 < cl; q767++) {
+                                    char c767 = tx[q767];
+                                    if (c767 == '"') {
+                                        for (q767++; q767 < cl && tx[q767] != '"' &&
+                                                     tx[q767] != '\n';
+                                             q767++)
+                                            if (tx[q767] == '\\')
+                                                q767++;
+                                        continue;
+                                    }
+                                    if (c767 != '`' || q767 + 1 >= cl ||
+                                        !isIdChar(tx[q767 + 1]))
+                                        continue;
+                                    size_t e767 = q767 + 1;
+                                    while (e767 < tx.size() && isIdChar(tx[e767]))
+                                        e767++;
+                                    std::string n767(tx.substr(q767 + 1, e767 - q767 - 1));
+                                    auto t767 = table.find(n767);
+                                    if (t767 == table.end() || !t767->second->records)
+                                        continue;
+                                    const Def& d767 = *t767->second;
+                                    uint32_t ln767 = (uint32_t)sm->getLineNumber(
+                                        SourceLocation(top.buffer(), q767));
+                                    size_t o767, c2767;
+                                    if (findActuals(tx, e767, o767, c2767) && c2767 < cl) {
+                                        nl767 = ln767 + countNl(
+                                                            tx.substr(o767 + 1, c2767 - o767 - 1));
+                                    }
+                                    else if (!d767.hasFormals) {
+                                        Ctx cx767;
+                                        cx767.table = &table;
+                                        cx767.topFile = r.file;
+                                        cx767.topLine = ln767;
+                                        if (expand(cx767, d767, {}, false, nullptr, 0)
+                                                .find('\n') != std::string::npos)
+                                            nl767 = ln767;
+                                    }
+                                }
+                                int32_t dl767 = 0;
+                                if (nl767 >= 0 && (uint32_t)nl767 != p.line) {
+                                    lawTrace(767, "§ ppNestedArgCallPopWins767",
+                                             name + " " + std::to_string(p.line) + "->" +
+                                                 std::to_string(nl767));
+                                    dl767 = (int32_t)p.line - (int32_t)nl767;
+                                    p.line = (uint32_t)nl767;
+                                }
+                                // The text before the call on its line is
+                                // the model's (a one-line text: this POP's
+                                // line, golden d11; a multi-line text: the
+                                // PUSH, § ppMacroBodyLines160), and a later
+                                // call resyncs its whole line (golden d10);
+                                // the shift holds from the call's end.
+                                size_t ls767 = r.start;
+                                while (ls767 > 0 && tx[ls767 - 1] != '\n')
+                                    ls767--;
+                                ppNestResync767v(ppNestPop767()[r.buf], tx, ls767);
+                                ppNestPop767()[r.buf].push_back({(uint32_t)ls767, 0});
+                                if (dl767) {
+                                    // § ppNestShiftFromNextLine767v (law below
+                                    // the switch): the rest of the call's last
+                                    // line is the model's POP record's.
+                                    uint32_t at767 = r.end;
+                                    if (lawFixOn(767, "R11V767_PPNESTRESYNC_OFF")) {
+                                        size_t n767v = r.end;
+                                        while (n767v < tx.size() && tx[n767v] != '\n')
+                                            n767v++;
+                                        at767 = (uint32_t)(n767v < tx.size() ? n767v + 1 : n767v);
+                                    }
+                                    ppNestPop767()[r.buf].push_back({at767, dl767});
+                                }
+                            }
+                            else if (lawOn(767, "R11U767_PPNESTPOP_OFF")) {
+                                size_t ls767 = r.start;
+                                while (ls767 > 0 && tx[ls767 - 1] != '\n')
+                                    ls767--;
+                                ppNestResync767v(ppNestPop767()[r.buf], tx, ls767);
+                                ppNestPop767()[r.buf].push_back({(uint32_t)ls767, 0});
+                            }
                             r.recs.push_back(p);
                         }
                     }
@@ -9167,6 +9294,53 @@ void UhdmExporter::locLineCol(SourceLocation lc, uint32_t& L, uint32_t& C) {
     }
     fileLineCol(lc, L, C);
     ppPushLine160Adjust(sm, lc, L);
+    // § ppNestedArgCallPopWins767 (law at pp166::build): a file token after
+    // a top-level call whose last POP is a nested call's reads that POP's
+    // line, until the next POP of the same file.
+    static const bool on767 = lawOn(767, "R11U767_PPNESTPOP_OFF");
+    if (on767 && !sm->isMacroLoc(lc) &&
+        lc.buffer().getId() != 0) {
+        pp166::build(sm, comp);
+        auto& m767 = ppNestPop767();
+        static bool sorted767 = false;  // the model fills the map once
+        if (!sorted767) {
+            sorted767 = true;
+            // § ppNestIncludeResyncs767v (v11u767, R11V767_PPNESTRESYNC_OFF;
+            // cases tests/probe/v11u767repro/cases/H) — the return from an
+            // `include writes a POP of the including file's line: golden
+            // H/h07 (`include on the line after the call: every later line
+            // the base's) against h01 (none: shifted).  The resync starts on
+            // the line after the directive.
+            if (lawFixOn(767, "R11V767_PPNESTRESYNC_OFF"))
+                for (auto b767v : sm->getAllBuffers()) {
+                    auto inc767v = sm->getIncludedFrom(b767v);
+                    if (!inc767v.valid() || !inc767v.buffer().valid())
+                        continue;
+                    auto it767v = m767.find(inc767v.buffer().getId());
+                    if (it767v == m767.end())
+                        continue;
+                    std::string_view t767v = sm->getSourceText(inc767v.buffer());
+                    size_t n767v = inc767v.offset();
+                    while (n767v < t767v.size() && t767v[n767v] != '\n')
+                        n767v++;
+                    if (n767v < t767v.size())
+                        n767v++;
+                    it767v->second.push_back({(uint32_t)n767v, 0});
+                    lawTrace(767, "§ ppNestIncludeResyncs767v", std::to_string(n767v));
+                }
+            for (auto& [b767, vv767] : m767)
+                std::sort(vv767.begin(), vv767.end());
+        }
+        if (auto it767 = m767.find(lc.buffer().getId()); it767 != m767.end()) {
+            auto& v767 = it767->second;
+            auto ub767 = std::upper_bound(
+                v767.begin(), v767.end(),
+                std::pair<uint32_t, int32_t>((uint32_t)lc.offset(), INT32_MAX));
+            if (ub767 != v767.begin() && std::prev(ub767)->second != 0 &&
+                (int32_t)L > std::prev(ub767)->second)
+                L = (uint32_t)((int32_t)L - std::prev(ub767)->second);
+        }
+    }
 }();
     // § ppOutputLine166 / § ppOutputCol166 — a token of a multi-line (or
     // parenthesised formal-less) expansion reads its position in Surelog's
@@ -25937,6 +26111,45 @@ UHDM::design* UhdmExporter::exportDesign() {
                 }
     }
     oobPropLoopVarTs753().clear();
+    // § selfRootLoopVarSharesRoot767 (r11u767, R11U767_SELFROOT_OFF; law at
+    // src/StmtEmit.cpp): the loop variable binds the typespec the root
+    // property's variable binds in the class listing its body sits in (the
+    // package view's), else the class's first listing.
+    for (auto& [rt767, sym767] : selfRootLoopVarTs767()) {
+        const auto& ps767 = *(const slang::ast::Symbol*)sym767;
+        auto* pc767 = ps767.getParentScope();
+        if (!pc767 || pc767->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+            continue;
+        const UHDM::class_defn* cd767 = nullptr;
+        for (const UHDM::any* up767 = rt767->VpiParent(); up767 && !cd767;
+             up767 = up767->VpiParent())
+            if (up767->UhdmType() == UHDM::uhdmclass_defn &&
+                up767->VpiName() == pc767->asSymbol().name)
+                cd767 = (const UHDM::class_defn*)up767;
+            else if (up767->UhdmType() == UHDM::uhdmpackage) {
+                if (auto* cds767 = ((const UHDM::package*)up767)->Class_defns())
+                    for (auto* c767 : *cds767)
+                        if (c767->VpiName() == pc767->asSymbol().name) {
+                            cd767 = c767;
+                            break;
+                        }
+                break;
+            }
+        if (!cd767)
+            cd767 = classDefnFor(pc767->asSymbol().as<slang::ast::ClassType>());
+        if (cd767 && cd767->Variables())
+            for (auto* v767 : *cd767->Variables())
+                if (v767 && v767->VpiName() == ps767.name && v767->Typespec()) {
+                    if (auto* a767 = v767->Typespec()->Actual_typespec();
+                        a767 && a767->UhdmType() == UHDM::uhdmclass_typespec) {
+                        rt767->Actual_typespec(a767);
+                        lawTrace(767, "§ selfRootLoopVarSharesRoot767",
+                                 "bound " + std::string(ps767.name));
+                    }
+                    break;
+                }
+    }
+    selfRootLoopVarTs767().clear();
     // A shadowing foreach loop variable mirrors the declaration's typespec.
     for (auto& [dst9, src9] : pendingLoopVarTs9)
         if (!dst9->Actual_typespec() && src9->Actual_typespec())
@@ -44743,9 +44956,30 @@ void oobPropLoopVarBind753(UHDM::Serializer& s) {
                     up->UhdmType() == UHDM::uhdmtask)
                     break;
             }
+        // § otherArrLoopVarKeepsListing767 (r11u767, R11U767_OTHERARR_OFF;
+        // cases tests/probe/r11u767repro/cases/B) — a loop variable named
+        // like a property loop's, over ANOTHER resolved array (a formal of
+        // the same typedef, its foreach listing a ref_var of another name
+        // bound to a typespec, not to a placeholder), keeps the typedef's
+        // listing: golden B/b03 (`foreach (m_predecessors[pred])` then
+        // `foreach (pred_of_succ[pred])` over `output edges_t pred_of_succ`)
+        // against b04 (the second loop variable named `q`: the listing
+        // already).  BuildUVMPkg: uvm_phase::get_predecessors_for_successors.
+        std::string_view feOther767;
+        if (auto* fv767 = ((const UHDM::foreach_stmt*)lv->VpiParent())->Variable();
+            fv767 && fv767->UhdmType() == UHDM::uhdmref_var)
+            if (auto* fr767 = ((const UHDM::ref_var*)fv767)->Typespec();
+                fr767 && fr767->Actual_typespec() &&
+                fr767->Actual_typespec()->UhdmType() != UHDM::uhdmunsupported_typespec)
+                feOther767 = fv767->VpiName();
         for (auto& e : late) {
             if (rt->Actual_typespec() != e.from || lv->VpiName() != e.loopVar)
                 continue;
+            if (!feOther767.empty() && feOther767 != e.prop &&
+                lawOn(767, "R11U767_OTHERARR_OFF")) {
+                lawTrace(767, "§ otherArrLoopVarKeepsListing767", e.loopVar);
+                continue;
+            }
             if (!feArr758.empty() && (feArr758 != e.prop || shadow758v) &&
                 lawOn(758, "R11U758_FELOCALTD_OFF"))
                 continue;

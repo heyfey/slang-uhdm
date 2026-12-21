@@ -2065,7 +2065,7 @@ generated/utd-sv/utd-sv_tlu_addern_32.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_tlu_incr64.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_tlu_prencoder16.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_unconnected_drive.sv,EQUAL,,equal
-generated/uvm-examples/apb_protocol_monitor.sv,STRICT_NOTEQUAL,differ:file(74),differ:file(74)
+generated/uvm-examples/apb_protocol_monitor.sv,EQUAL,,equal
 generated/uvm-examples/biquad_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uart_example.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uart_example/agents/apb_agent/apb_seq_item.svh:109:20: error: no member named 'sprint' in 'm_uvm_printer_knobs',
 generated/uvm-examples/uvm_ac_config_db.sv,DIFFERENT,decompile:,
@@ -2344,4 +2344,4 @@ testbenches/uvm_scoreboard_monitor_agent_env.sv,DIFFERENT,decompile:,
 testbenches/uvm_scoreboard_monitor_env.sv,DIFFERENT,decompile:,
 testbenches/uvm_sequence.sv,DIFFERENT,decompile:,
 testbenches/uvm_test_run_test.sv,DIFFERENT,decompile:,
-uvm/uvm_files.sv,STRICT_NOTEQUAL,differ:file(74),differ:file(74)
+uvm/uvm_files.sv,EQUAL,,equal

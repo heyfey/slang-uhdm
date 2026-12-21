@@ -8277,6 +8277,124 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         intFallback137 = true;
                     }
                 }
+                // § selfRootLoopVarSharesRoot767 (r11u767,
+                // R11U767_SELFROOT_OFF; cases tests/probe/r11u767repro/cases/A)
+                // — `foreach (R.M[i])` in a method body compiled outside its
+                // class, R a property of that class whose type is the class
+                // itself (a handle of its own class, read through the
+                // implicit `this`): the loop variable is a class_var bound to
+                // R's own class typespec, whatever M is.  Golden A/a07 (M keyed
+                // by the class), a08 (keyed by another class), a09 (a typedef
+                // keyed by another class), a10 (keyed by int), a11 (a queue
+                // typedef) against a02 (R a handle of ANOTHER class: M's index
+                // typespec), a03 (the root a formal of the own class: the
+                // array_var of M's typedef) and a04 (in-body: the base's).
+                // BuildUVMPkg: uvm_phase::add's `foreach
+                // (m_end_node.m_successors[succ])` (37529:13, `protected
+                // uvm_phase m_end_node`).  Bound in exportDesign's drain once
+                // every class is listed.
+                const Symbol* selfRootSym767 = nullptr;
+                // A $unit import of the home package withholds the root
+                // (§ dottedPropRootUnitImport403: the int_var fallback; golden
+                // A/a12, the sv-tests UVM rows with user code).
+                if (!lv && arrMember9 && arrRef134 && !(dotPropRoot403 && !classPropRes21) &&
+                    arrRef134->kind == ExpressionKind::MemberAccess && lvScope9 &&
+                    lvScope9->asSymbol().kind == SymbolKind::Subroutine &&
+                    lawOn(767, "R11U767_SELFROOT_OFF")) {
+                    const Expression& r767 =
+                        stripImplicitConv(arrRef134->as<MemberAccessExpression>().value());
+                    const Symbol* rs767 =
+                        r767.kind == ExpressionKind::NamedValue
+                            ? &r767.as<NamedValueExpression>().symbol
+                            : nullptr;
+                    const Scope* rc767 = rs767 ? rs767->getParentScope() : nullptr;
+                    bool oob767 = false;
+                    if (auto* ss767 = lvScope9->asSymbol().getSyntax();
+                        ss767 && (ss767->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                  ss767->kind == syntax::SyntaxKind::TaskDeclaration)) {
+                        auto& fd767 = ss767->as<syntax::FunctionDeclarationSyntax>();
+                        oob767 = fd767.prototype && fd767.prototype->name &&
+                                 fd767.prototype->name->kind == syntax::SyntaxKind::ScopedName;
+                    }
+                    if (oob767 && rs767 && rs767->kind == SymbolKind::ClassProperty && rc767 &&
+                        rc767->asSymbol().kind == SymbolKind::ClassType &&
+                        lvScope9->asSymbol().getParentScope() == rc767) {
+                        const Type& rt767 =
+                            rs767->as<ClassPropertySymbol>().getType().getCanonicalType();
+                        if (&rt767 == (const Type*)&rc767->asSymbol()) {
+                            lv = s.MakeClass_var();
+                            lts = nullptr;
+                            selfRootSym767 = rs767;
+                            lawTrace(767, "§ selfRootLoopVarSharesRoot767", std::string(name));
+                        }
+                    }
+                }
+                // § selfRootPathLoopVar767v (v11u767, R11V767_SELFROOTPATH_OFF;
+                // cases tests/probe/v11u767repro/cases/E) — the same rule
+                // over the whole written path: in a method compiled outside
+                // its class C, `foreach (P1. ... .Pk.M[i])` whose path
+                // elements are all class properties (after an optional
+                // `this.`) binds the loop variable, a class_var, to the
+                // declaration typespec of the FIRST Pj whose type is C.
+                // Golden E/e01 (`this.R.M`), e02 (`R.R.M`), e03 (`R.Q.M`,
+                // Q another class: R), e04 (`Q.B.M`, B in class q typed C:
+                // B's 4:5), e07 (the root inherited from the base class)
+                // against e08 (the root typed by the BASE class in the
+                // derived class's method: the member's array_var), e06 (a
+                // local root), e16 (in-body); a $unit import of the home
+                // package keeps the int_var fallback (F/f05-f08, as a12).
+                if (!lv && !selfRootSym767 && arrRef134 &&
+                    arrRef134->kind == ExpressionKind::MemberAccess && lvScope9 &&
+                    lvScope9->asSymbol().kind == SymbolKind::Subroutine &&
+                    (arrMember9 || arrThis21) && !(dotPropRoot403 && !classPropRes21) &&
+                    !(arrThis21 && classPropArr9 && !classPropRes21) &&
+                    lawFixOn(767, "R11V767_SELFROOTPATH_OFF")) {
+                    bool oob767v = false;
+                    if (auto* ss767v = lvScope9->asSymbol().getSyntax();
+                        ss767v && (ss767v->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                   ss767v->kind == syntax::SyntaxKind::TaskDeclaration)) {
+                        auto& fd767v = ss767v->as<syntax::FunctionDeclarationSyntax>();
+                        oob767v = fd767v.prototype && fd767v.prototype->name &&
+                                  fd767v.prototype->name->kind == syntax::SyntaxKind::ScopedName;
+                    }
+                    const Scope* own767v = lvScope9->asSymbol().getParentScope();
+                    if (oob767v && own767v && own767v->asSymbol().kind == SymbolKind::ClassType) {
+                        std::vector<const Symbol*> path767v;
+                        bool ok767v = true;
+                        const Expression* e767v =
+                            &stripImplicitConv(arrRef134->as<MemberAccessExpression>().value());
+                        while (e767v->kind == ExpressionKind::MemberAccess) {
+                            auto& ma767v = e767v->as<MemberAccessExpression>();
+                            path767v.push_back(&ma767v.member);
+                            e767v = &stripImplicitConv(ma767v.value());
+                        }
+                        if (e767v->kind == ExpressionKind::NamedValue) {
+                            auto& rs767v = e767v->as<NamedValueExpression>().symbol;
+                            if (rs767v.kind == SymbolKind::ClassProperty)
+                                path767v.push_back(&rs767v);
+                            else if (!(rs767v.kind == SymbolKind::Variable &&
+                                       rs767v.name == "this" && !path767v.empty()))
+                                ok767v = false;
+                        }
+                        else
+                            ok767v = false;
+                        std::reverse(path767v.begin(), path767v.end());
+                        for (auto* ps767v : path767v)
+                            if (ps767v->kind != SymbolKind::ClassProperty)
+                                ok767v = false;
+                        if (ok767v)
+                            for (auto* ps767v : path767v)
+                                if (&ps767v->as<ClassPropertySymbol>().getType().getCanonicalType() ==
+                                    (const Type*)&own767v->asSymbol()) {
+                                    lv = s.MakeClass_var();
+                                    lts = nullptr;
+                                    selfRootSym767 = ps767v;
+                                    lawTrace(767, "§ selfRootPathLoopVar767v",
+                                             std::string(name) + " " + std::string(ps767v->name));
+                                    break;
+                                }
+                    }
+                }
                 // § foreachScopedArrayLoopVarIntFallback34 — a `::`-WRITTEN
                 // array reference gives the loop variable Surelog's BARE
                 // int_var fallback, whatever the array's real type is.
@@ -9374,6 +9492,9 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 // exportDesign's drain.
                 if (feProp753)
                     oobPropLoopVarTs753().push_back({lrt, (const void*)arrSym});
+                // § selfRootLoopVarSharesRoot767 (law above)
+                if (selfRootSym767)
+                    selfRootLoopVarTs767().push_back({lrt, (const void*)selfRootSym767});
                 if (deferTs238 && !lts) {
                     pendingLoopVarTs9.push_back({lrt, deferTs238});
                     deferredStrTs238().push_back(lrt);
