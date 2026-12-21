@@ -30635,6 +30635,128 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     sc->VpiName(std::string(clogCall->getSubroutineName()));
                     sc->VpiParent(pa);
                     setLoc(sc, init->sourceRange);
+                    // § ovrArgSharesOverrideRhs765 (r11u765,
+                    // R11U765_OVRARGSHARE_OFF; cases tests/probe/r11u765repro,
+                    // clauses tools/probe/r11u765repro/CLAUSES) -- the
+                    // argument of the call is the SAME object as the read
+                    // parameter's elaborated param_assign Rhs when that
+                    // parameter is overridden by a NAMED actual and the
+                    // override stays an unfolded hier_path: Surelog keeps the
+                    // non-constant override as the instance's complex value
+                    // (DesignElaboration.cpp:2425-2445, setComplexValue) and
+                    // CompileExpression.cpp:1191 (`instance->getComplexValue
+                    // (name)`, `result = val`) hands that object to every
+                    // reader compiled in the instance, uncopied.  The override
+                    // stays unfolded only while the member's struct parameter
+                    // reaches an explicit CAST (`info_t'(10)`, directly or
+                    // through another struct parameter): a pattern, a
+                    // concatenation or a literal initializer folds the whole
+                    // chain (golden a03, a13, a14, a15), and so does a cast
+                    // Surelog folds (§ castTargetUnfolded765v).  `$bits` folds
+                    // (b01); a positional override is dropped by Surelog
+                    // (c06); a parameter read from its own default member
+                    // init keeps the clone_tree copy (k_default,
+                    // CompileExpression.cpp:1261).
+                    UHDM::expr* share765 = nullptr;
+                    if (clogCall->getSubroutineName() != "$bits" &&
+                        lawOn(765, "R11U765_OVRARGSHARE_OFF")) {
+                        auto& a765 = stripImplicitConv(*clogCall->arguments()[0]);
+                        const Symbol* rs765 = nullptr;
+                        if (a765.kind == ExpressionKind::NamedValue)
+                            rs765 = &a765.as<NamedValueExpression>().symbol;
+                        else if (a765.kind == ExpressionKind::HierarchicalValue)
+                            rs765 = &a765.as<HierarchicalValueExpression>().symbol;
+                        const ParameterSymbol* rp765 =
+                            rs765 && rs765->kind == SymbolKind::Parameter
+                                ? &rs765->as<ParameterSymbol>()
+                                : nullptr;
+                        const Scope* rsc765 = rp765 ? rp765->getParentScope() : nullptr;
+                        const syntax::ExpressionSyntax* ov765 = nullptr;
+                        if (rsc765 && rsc765->asSymbol().kind == SymbolKind::InstanceBody)
+                            ov765 = instOvActual487(
+                                rsc765->asSymbol().as<InstanceBodySymbol>(), *rp765);
+                        bool named765 =
+                            ov765 && ov765->parent &&
+                            ov765->parent->kind == syntax::SyntaxKind::NamedParamAssignment;
+                        // the struct parameter of the member read reaches a cast
+                        bool cast765 = false;
+                        if (named765) {
+                            auto& mi765 = stripImplicitConv(*clogMemberInit->getInitializer());
+                            const Symbol* sp765 = nullptr;
+                            if (mi765.kind == ExpressionKind::MemberAccess) {
+                                auto& mv765 = stripImplicitConv(
+                                    mi765.as<MemberAccessExpression>().value());
+                                if (mv765.kind == ExpressionKind::NamedValue)
+                                    sp765 = &mv765.as<NamedValueExpression>().symbol;
+                            }
+                            for (int d765 = 0; sp765 && d765 < 8; ++d765) {
+                                if (sp765->kind != SymbolKind::Parameter)
+                                    break;
+                                auto* si765 = sp765->as<ParameterSymbol>().getInitializer();
+                                if (!si765)
+                                    break;
+                                auto& sx765 = stripImplicitConv(*si765);
+                                if (sx765.kind == ExpressionKind::Conversion) {
+                                    // § castTargetUnfolded765v (v11u765,
+                                    // R11V765_CASTTARGET_OFF; clauses
+                                    // tools/probe/v11u765repro/CLAUSES) -- the
+                                    // struct parameter keeps a non-constant value
+                                    // (and the override its hier_path) only when its
+                                    // cast is one Surelog does not
+                                    // fold: a cast to a packed struct or union, to
+                                    // `byte`, or `signed'`.  UHDM ExprEval.cpp
+                                    // (case vpiCastOp) folds a cast to int,
+                                    // longint, shortint, integer (size casts), bit,
+                                    // logic and enum, and `unsigned'` folds too
+                                    // (golden Y/y01-y16).  slang binds a nested
+                                    // cast as ONE conversion of the outer type, so
+                                    // `int'(info_t'(10))` (golden shares, y13)
+                                    // reads as `int'` here: the law abstains.
+                                    cast765 = !lawFixOn(765, "R11V765_CASTTARGET_OFF");
+                                    if (!cast765) {
+                                        auto& cv765 = sx765.as<ConversionExpression>();
+                                        auto& ct765 = cv765.type->getCanonicalType();
+                                        bool sgn765 =
+                                            cv765.syntax &&
+                                            cv765.syntax->kind ==
+                                                syntax::SyntaxKind::SignedCastExpression &&
+                                            cv765.syntax->as<syntax::SignedCastExpressionSyntax>()
+                                                    .signing.kind ==
+                                                parsing::TokenKind::SignedKeyword;
+                                        if (sgn765 ||
+                                            ct765.kind == SymbolKind::PackedStructType ||
+                                            ct765.kind == SymbolKind::PackedUnionType ||
+                                            (ct765.kind == SymbolKind::PredefinedIntegerType &&
+                                             ct765.as<PredefinedIntegerType>().integerKind ==
+                                                 PredefinedIntegerType::Byte))
+                                            cast765 = true;
+                                    }
+                                    if (!cast765)
+                                        lawTrace(765, "§ castTargetUnfolded765v",
+                                                 std::string(ps.name));
+                                    break;
+                                }
+                                sp765 = sx765.kind == ExpressionKind::NamedValue
+                                            ? &sx765.as<NamedValueExpression>().symbol
+                                            : nullptr;
+                            }
+                        }
+                        if (cast765)
+                            if (auto it765 = elabParamPa.find(rp765);
+                                it765 != elabParamPa.end() && it765->second)
+                                if (auto* r765 = it765->second->Rhs();
+                                    r765 && r765->UhdmType() == UHDM::uhdmhier_path)
+                                    share765 = (UHDM::expr*)r765;
+                    }
+                    if (share765) {
+                        lawTrace(765, "§ ovrArgSharesOverrideRhs765",
+                                 prefix + " " + std::string(ps.name));
+                        auto* args = s.MakeAnyVec();
+                        args->push_back(share765);
+                        sc->Tf_call_args(args);
+                        rhs = sc;
+                    }
+                    else {
                     // The substituted member-init path (Info.x) uses the
                     // param-init lvalue-style base span + bare leaf (Surelog).
                     inParamInit = true;
@@ -30665,6 +30787,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         sc->Tf_call_args(args);
                     }
                     rhs = sc;
+                    }
                 }
                 // A TYPED STRING param whose init is NON-literal (a concat)
                 // folds to a STRING constant in the ELAB view (the DEF view

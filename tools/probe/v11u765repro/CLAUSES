@@ -1,0 +1,20 @@
+# Clause table of the verifier of pass 765 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+castTargetUnfolded765v | B | a cast to a packed struct keeps the chain unfolded (golden shares) where int' folds it | tests/probe/v11u765repro/cases/Y/y01_struct_cast | tools/probe/v11u765repro/cases/Y/y02_int_cast
+castTargetUnfolded765v | B | a size cast N' folds the chain | tests/probe/v11u765repro/cases/Y/y01_struct_cast | tools/probe/v11u765repro/cases/Y/y03_size_cast
+castTargetUnfolded765v | B | a size cast by a parameter W' folds the chain | tests/probe/v11u765repro/cases/Y/y01_struct_cast | tools/probe/v11u765repro/cases/Y/y16_param_size_cast
+castTargetUnfolded765v | B | longint' folds the chain | tests/probe/v11u765repro/cases/Y/y01_struct_cast | tools/probe/v11u765repro/cases/Y/y14_longint_cast
+castTargetUnfolded765v | B | integer' folds the chain | tests/probe/v11u765repro/cases/Y/y01_struct_cast | tools/probe/v11u765repro/cases/Y/y15_integer_cast
+castTargetUnfolded765v | B | signed' keeps the chain unfolded where unsigned' folds it | tools/probe/v11u765repro/cases/Y/y04_signed_cast | tools/probe/v11u765repro/cases/Y/y05_unsigned_cast
+castTargetUnfolded765v | B | byte' keeps the chain unfolded where shortint' folds it | tools/probe/v11u765repro/cases/Y/y06_byte_cast | tools/probe/v11u765repro/cases/Y/y09_shortint_cast
+castTargetUnfolded765v | B | a cast to a packed union typedef keeps the chain unfolded where a logic vector typedef folds it | tools/probe/v11u765repro/cases/Y/y08_union_td_cast | tools/probe/v11u765repro/cases/Y/y07_logic_td_cast
+castTargetUnfolded765v | B | a cast to a typedef alias of the struct keeps the chain unfolded where a bit vector typedef folds it | tools/probe/v11u765repro/cases/Y/y11_alias_struct_cast | tools/probe/v11u765repro/cases/Y/y12_bit_td_cast
+castTargetUnfolded765v | B | an enum typedef folds the chain where a packed union typedef keeps it | tools/probe/v11u765repro/cases/Y/y08_union_td_cast | tools/probe/v11u765repro/cases/Y/y10_enum_cast
+castTargetUnfolded765v | A | a nested cast int'(info_t'(10)): golden shares, slang binds the nest as one int conversion, the law abstains | tools/probe/v11u765repro/cases/Y/y13_int_of_struct_cast
+ovrArgSharesOverrideRhs765 | A | the reader is a call inside an operation ($clog2(A) + $clog2(B)): golden shares each argument, the site does not reach it | tools/probe/v11u765repro/cases/V/v04_sum_two_calls
+ovrArgSharesOverrideRhs765 | A | a two-argument system call ($countbits(Depth, 1'b1)): golden shares the first argument, the base folds the call | tools/probe/v11u765repro/cases/S/s10_countbits2
+ovrArgSharesOverrideRhs765 | A | a member of an unpacked struct or of a packed union: golden shares, the site does not reach it | tools/probe/v11u765repro/cases/V/v15_unpacked_struct | tools/probe/v11u765repro/cases/V/v16_union
+ovrArgSharesOverrideRhs765 | A | our override is not a hier_path (an untyped two-localparam chain, an override relayed through a middle module): golden shares, the guard on our Rhs abstains | tools/probe/v11u765repro/cases/V/v14_two_localparams | tools/probe/v11u765repro/cases/V/v17_relay_mid
+ovrArgSharesOverrideRhs765 | A | a conditional of casts as the struct parameter's initializer: golden shares, the law abstains | tools/probe/v11u765repro/cases/X/x06_conditional_of_casts
+ovrArgSharesOverrideRhs765 | A | readers golden COPIES at their own span (a dimension, a grandchild port actual, a grandchild override, a localparam in a generate block of the child): not this law, untouched | tools/probe/v11u765repro/cases/V/v02_dim_only | tools/probe/v11u765repro/cases/V/v08_gc_port_actual | tools/probe/v11u765repro/cases/V/v09_gc_override_clog | tools/probe/v11u765repro/cases/V/v19_child_genblk_reader

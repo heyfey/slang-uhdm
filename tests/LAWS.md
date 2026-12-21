@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5081. Cases in the gate: 59692, tied to one law 58431, listed with `?`
+Laws: 5083. Cases in the gate: 59724, tied to one law 58463, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 4373;
-laws with cases in the gate: 3835.
+laws with cases in the gate: 3837.
 
 ## 1. Laws
 
@@ -4845,6 +4845,14 @@ laws with cases in the gate: 3835.
 - cases in the gate (tests/probe/): r10buvm29repro/g29_b_targets r10uvm96repro/g96_a3_operands r10uvm96repro/g96_a5_head r10v96repro/v96_a4_operands
 - cases in the evidence (tools/probe/): r10uvm96repro/g96_a1_keywords.sv r10uvm96repro/g96_a2_homes.sv r10uvm96repro/g96_a4_typedefs.sv
 - also mentioned by: r10buvm29repro r10earl93repro r10vbuvm31repro r11u12repro r11u230map
+
+### `castTargetUnfolded765v`
+- commits: none on this branch
+- pass: - (verified by v11u765repro)
+- switches: R11U765_OFF R11U765_OVRARGSHARE_OFF R11V765_CASTTARGET_OFF R11V765_OFF
+- source: src/ParamEmit.cpp(3)
+- cases in the gate (tests/probe/): v11u765repro/cases/X/x07_cast_paren v11u765repro/cases/Y/y01_struct_cast
+- cases in the evidence (tools/probe/): v11u765repro/cases/G/g01_genfor3_unsized_hdr/dut.sv? v11u765repro/cases/G/g02_genif_blk_lp_sized/dut.sv? v11u765repro/cases/G/g03_gencase/dut.sv? v11u765repro/cases/G/g04_genfor_two_calls/dut.sv? v11u765repro/cases/G/g05_nested_genif_in_genfor/dut.sv? v11u765repro/cases/S/s01_dimensions/dut.sv? v11u765repro/cases/S/s02_left/dut.sv? v11u765repro/cases/S/s03_right/dut.sv? v11u765repro/cases/S/s04_low/dut.sv? v11u765repro/cases/S/s05_increment/dut.sv? v11u765repro/cases/S/s06_onehot/dut.sv? v11u765repro/cases/S/s07_onehot0/dut.sv? v11u765repro/cases/S/s08_isunknown/dut.sv? v11u765repro/cases/S/s09_unpacked_dims/dut.sv? v11u765repro/cases/S/s10_countbits2/dut.sv? v11u765repro/cases/S/s11_sqrt/dut.sv? v11u765repro/cases/S/s12_itor/dut.sv? v11u765repro/cases/S/s13_ln/dut.sv? v11u765repro/cases/S/s15_signed/dut.sv? v11u765repro/cases/S/s16_typename/dut.sv? v11u765repro/cases/V/v01_hdr_two_readers_nodim/dut.sv? v11u765repro/cases/V/v02_dim_only/dut.sv v11u765repro/cases/V/v04_sum_two_calls/dut.sv? v11u765repro/cases/V/v05_two_params_each/dut.sv? v11u765repro/cases/V/v06_lp_and_contassign/dut.sv? v11u765repro/cases/V/v08_gc_port_actual/dut.sv? v11u765repro/cases/V/v09_gc_override_clog/dut.sv? v11u765repro/cases/V/v10_genfor2/dut.sv? v11u765repro/cases/V/v14_two_localparams/dut.sv? v11u765repro/cases/V/v15_unpacked_struct/dut.sv? v11u765repro/cases/V/v16_union/dut.sv? v11u765repro/cases/V/v17_relay_mid/dut.sv? v11u765repro/cases/V/v18_pkg_struct_param/dut.sv? v11u765repro/cases/V/v19_child_genblk_reader/dut.sv? v11u765repro/cases/X/x01_size_cast/dut.sv? v11u765repro/cases/X/x02_int_cast/dut.sv? v11u765repro/cases/X/x03_signed_cast/dut.sv? v11u765repro/cases/X/x04_nested_cast/dut.sv? v11u765repro/cases/X/x05_cast_of_func/dut.sv? v11u765repro/cases/X/x06_conditional_of_casts/dut.sv? v11u765repro/cases/X/x08_cast_of_param/dut.sv? v11u765repro/cases/X/x09_mid_override_pattern/dut.sv? v11u765repro/cases/X/x10_mid_override_cast/dut.sv? v11u765repro/cases/Y/y02_int_cast/dut.sv? v11u765repro/cases/Y/y03_size_cast/dut.sv? v11u765repro/cases/Y/y04_signed_cast/dut.sv? v11u765repro/cases/Y/y05_unsigned_cast/dut.sv? v11u765repro/cases/Y/y06_byte_cast/dut.sv? v11u765repro/cases/Y/y07_logic_td_cast/dut.sv? v11u765repro/cases/Y/y08_union_td_cast/dut.sv? v11u765repro/cases/Y/y09_shortint_cast/dut.sv? v11u765repro/cases/Y/y10_enum_cast/dut.sv? v11u765repro/cases/Y/y11_alias_struct_cast/dut.sv? v11u765repro/cases/Y/y12_bit_td_cast/dut.sv? v11u765repro/cases/Y/y13_int_of_struct_cast/dut.sv? v11u765repro/cases/Y/y14_longint_cast/dut.sv? v11u765repro/cases/Y/y15_integer_cast/dut.sv? v11u765repro/cases/Y/y16_param_size_cast/dut.sv? v11u765repro/landing/z01/dut.sv v11u765repro/landing/z02/dut.sv
 
 ### `castTgtDefaultIsLiteral`
 - commits: 05349a536
@@ -27154,6 +27162,14 @@ laws with cases in the gate: 3835.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 
+### `ovrArgSharesOverrideRhs765`
+- commits: none on this branch
+- pass: r11u765repro (verified by v11u765repro)
+- switches: R11U765_OFF R11U765_OVRARGSHARE_OFF R11V765_CASTTARGET_OFF R11V765_OFF
+- source: src/ParamEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u765repro/cases/A/a01_localparam_member r11u765repro/cases/A/a04_literal_override r11u765repro/cases/A/a09_plain_override_const r11u765repro/cases/A/a11_cast_of_pattern r11u765repro/cases/B/b06_two_readers r11u765repro/cases/B/b07_parameter_reader r11u765repro/cases/B/b08_untyped_reader r11u765repro/cases/B/b09_untyped_depth r11u765repro/cases/B/b11_dim r11u765repro/cases/B/b13_default_member r11u765repro/cases/B/b_sys_countones r11u765repro/cases/B/b_sys_high r11u765repro/cases/B/b_sys_size r11u765repro/cases/C/c01_two_inst_same r11u765repro/cases/C/c02_two_inst_diff r11u765repro/cases/C/c03_inst_array r11u765repro/cases/C/c07_inner_scope_N r11u765repro/cases/K/k_default r11u765repro/cases/K/k_override v11u765repro/cases/S/s14_clog2_bits_of v11u765repro/cases/V/v03_hdr_param v11u765repro/cases/V/v07_lp_and_always v11u765repro/cases/V/v11_interface v11u765repro/cases/V/v12_int_unsigned v11u765repro/cases/V/v13_logic8 v11u765repro/cases/V/v20_second_member v11u765repro/cases/V/v21_cast_sized v11u765repro/cases/V/v22_localparam_struct v11u765repro/cases/V/v23_param_N v11u765repro/cases/X/x07_cast_paren v11u765repro/cases/X/x11_mid_no_override v11u765repro/cases/Y/y01_struct_cast
+- cases in the evidence (tools/probe/): r11u765repro/cases/A/a02_direct_member/dut.sv r11u765repro/cases/A/a03_pattern_init/dut.sv r11u765repro/cases/A/a05_member_plus_one/dut.sv r11u765repro/cases/A/a06_param_cast_init/dut.sv r11u765repro/cases/A/a07_partsel/dut.sv r11u765repro/cases/A/a08_nested_member/dut.sv r11u765repro/cases/A/a10_userfunc_override/dut.sv r11u765repro/cases/A/a12_struct_param_init/dut.sv r11u765repro/cases/A/a13_concat_init/dut.sv r11u765repro/cases/A/a14_literal_init/dut.sv r11u765repro/cases/A/a15_struct_param_pattern/dut.sv r11u765repro/cases/B/b01_bits/dut.sv r11u765repro/cases/B/b02_signed/dut.sv r11u765repro/cases/B/b03_bare/dut.sv r11u765repro/cases/B/b04_minus_one/dut.sv r11u765repro/cases/B/b05_clog2_plus/dut.sv r11u765repro/cases/B/b10_contassign/dut.sv r11u765repro/cases/B/b12_userfunc/dut.sv r11u765repro/cases/B/b14_grandchild/dut.sv r11u765repro/cases/B/b16_genif/dut.sv r11u765repro/cases/B/b_sys_unsigned/dut.sv r11u765repro/cases/C/c04_genfor/dut.sv r11u765repro/cases/C/c05_genif/dut.sv r11u765repro/cases/C/c06_positional/dut.sv v11u765repro/cases/G/g01_genfor3_unsized_hdr/dut.sv? v11u765repro/cases/G/g02_genif_blk_lp_sized/dut.sv? v11u765repro/cases/G/g03_gencase/dut.sv? v11u765repro/cases/G/g04_genfor_two_calls/dut.sv? v11u765repro/cases/G/g05_nested_genif_in_genfor/dut.sv? v11u765repro/cases/S/s01_dimensions/dut.sv? v11u765repro/cases/S/s02_left/dut.sv? v11u765repro/cases/S/s03_right/dut.sv? v11u765repro/cases/S/s04_low/dut.sv? v11u765repro/cases/S/s05_increment/dut.sv? v11u765repro/cases/S/s06_onehot/dut.sv? v11u765repro/cases/S/s07_onehot0/dut.sv? v11u765repro/cases/S/s08_isunknown/dut.sv? v11u765repro/cases/S/s09_unpacked_dims/dut.sv? v11u765repro/cases/S/s10_countbits2/dut.sv? v11u765repro/cases/S/s11_sqrt/dut.sv? v11u765repro/cases/S/s12_itor/dut.sv? v11u765repro/cases/S/s13_ln/dut.sv? v11u765repro/cases/S/s15_signed/dut.sv? v11u765repro/cases/S/s16_typename/dut.sv? v11u765repro/cases/V/v01_hdr_two_readers_nodim/dut.sv? v11u765repro/cases/V/v04_sum_two_calls/dut.sv? v11u765repro/cases/V/v05_two_params_each/dut.sv? v11u765repro/cases/V/v06_lp_and_contassign/dut.sv? v11u765repro/cases/V/v08_gc_port_actual/dut.sv? v11u765repro/cases/V/v09_gc_override_clog/dut.sv? v11u765repro/cases/V/v10_genfor2/dut.sv? v11u765repro/cases/V/v14_two_localparams/dut.sv? v11u765repro/cases/V/v15_unpacked_struct/dut.sv? v11u765repro/cases/V/v16_union/dut.sv? v11u765repro/cases/V/v17_relay_mid/dut.sv? v11u765repro/cases/V/v18_pkg_struct_param/dut.sv? v11u765repro/cases/V/v19_child_genblk_reader/dut.sv? v11u765repro/cases/X/x01_size_cast/dut.sv? v11u765repro/cases/X/x02_int_cast/dut.sv? v11u765repro/cases/X/x03_signed_cast/dut.sv? v11u765repro/cases/X/x04_nested_cast/dut.sv? v11u765repro/cases/X/x05_cast_of_func/dut.sv? v11u765repro/cases/X/x06_conditional_of_casts/dut.sv? v11u765repro/cases/X/x08_cast_of_param/dut.sv? v11u765repro/cases/X/x09_mid_override_pattern/dut.sv? v11u765repro/cases/X/x10_mid_override_cast/dut.sv? v11u765repro/cases/Y/y02_int_cast/dut.sv? v11u765repro/cases/Y/y03_size_cast/dut.sv? v11u765repro/cases/Y/y04_signed_cast/dut.sv? v11u765repro/cases/Y/y05_unsigned_cast/dut.sv? v11u765repro/cases/Y/y06_byte_cast/dut.sv? v11u765repro/cases/Y/y07_logic_td_cast/dut.sv? v11u765repro/cases/Y/y08_union_td_cast/dut.sv? v11u765repro/cases/Y/y09_shortint_cast/dut.sv? v11u765repro/cases/Y/y10_enum_cast/dut.sv? v11u765repro/cases/Y/y11_alias_struct_cast/dut.sv? v11u765repro/cases/Y/y12_bit_td_cast/dut.sv? v11u765repro/cases/Y/y13_int_of_struct_cast/dut.sv? v11u765repro/cases/Y/y14_longint_cast/dut.sv? v11u765repro/cases/Y/y15_integer_cast/dut.sv? v11u765repro/cases/Y/y16_param_size_cast/dut.sv?
+
 ### `ovrInstOpKeepsOverride725v`
 - commits: 915d9e313
 - pass: - (verified by v11u725repro)
@@ -44761,6 +44777,7 @@ lists it under the law).
 | r11u760repro |  | `clsImpCopySpecPair760` `clsPropOwnTdAliasCopy760` `inheritedTdRetNoTwin760` `pureRetOwnTdAliasCopy760` | 30 | 50 |
 | r11u761repro |  | `dimBoundTernLeafEnc761` `modWritersNameOrder761` `pkgImportedTopStretch761` `wideImpDefaultKeepsPkgTs761` | 66 | 10 |
 | r11u763repro |  | `assocTypeParamKeyLoopVarArr763` `clsScopedTdFormalReach763` `impCopyClsTdVarIsBareLogic763` `pkgRetLaterDpiCalleeStamped763` | 35 | 55 |
+| r11u765repro |  | `ovrArgSharesOverrideRhs765` | 19 | 24 |
 | r11u76repro |  | `castSignednessReturnsOperand76` `redBasedLeafWrittenDigits76` | 0 | 9 |
 | r11u77repro |  | `caImportedPkgDefNetType77` `caImportedPkgHoistKindTable77` `caImportedPkgNetHoist77` | 1 | 22 |
 | r11u78repro |  | `caSubstLeafCtSeesParens78` `castHopSizeFollowsLiteral78` `castOperandCarriesItsTypespec78` `patOperandUnsignedArmValue78` `redShiftIsUnsignedSixtyFour78` | 0 | 9 |
@@ -45366,6 +45383,7 @@ lists it under the law).
 | v11u760repro | r11u760repro | `clsImpCopySpecPair760` `clsPropOwnTdAliasCopy760` `delayOneArg760v` `inheritedTdRetNoTwin760` `inheritedVecRetNoClone760v` `pureRetOwnTdAliasCopy760` `tdKindsTimeMultiDim760v` `typeArgFormAbstain760v` | 50 | 55 |
 | v11u761repro | r11u761repro | `dimBoundTernLeafEnc761` `modWritersNameOrder761` `pkgImportedTopStretch761` `wideDefKeywordSrc761v` `wideDefOpReadKeeps761v` `wideImpDefaultKeepsPkgTs761` | 46 | 22 |
 | v11u763repro | r11u763repro | `assocTypeParamKeyLoopVarArr763` `clsScopedTdFormalReach763` `impCopyClsTdVarIsBareLogic763` `pkgRetLaterDpiCalleeStamped763` | 41 | 37 |
+| v11u765repro | r11u765repro | `castTargetUnfolded765v` `ovrArgSharesOverrideRhs765` | 13 | 60 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 29 | 16 |
 | v11u94repro | r11u106repro | `structPatternOpTsBoundFold106` `typedefArrayVarElabFold106` | 1 | 7 |

@@ -307,8 +307,8 @@ ClockingSntx,default,SLANG_REJECT,third_party/Surelog/tests/ClockingSntx/dut.sv:
 ClockingSntx,testflags,SLANG_REJECT,third_party/Surelog/tests/ClockingSntx/dut.sv:2:24: error: use of undeclared identifier 'clock',,
 ClogCast,default,CMP_EQUAL,,,equal
 ClogCast,testflags,CMP_EQUAL,,,equal
-ClogParam,default,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
-ClogParam,testflags,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
+ClogParam,default,CMP_EQUAL,,,equal
+ClogParam,testflags,CMP_EQUAL,,,equal
 CmdLineOverride,default,CMP_EQUAL,,,equal
 CmdLineOverride,testflags,CMP_EQUAL,,,equal
 Compl1001,default,CMP_EQUAL,,,equal

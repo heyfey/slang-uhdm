@@ -1,0 +1,16 @@
+# Clause table of pass 765 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+ovrArgSharesOverrideRhs765 | B | the read parameter is overridden in this instance (golden shares the override object) where the same parameter left at its own member-read default gets the clone_tree copy | tests/probe/r11u765repro/cases/K/k_override | tests/probe/r11u765repro/cases/K/k_default
+ovrArgSharesOverrideRhs765 | B | the override is a NAMED actual; a positional actual of the same value is dropped by golden (Depth keeps its default, the call folds) | tests/probe/r11u765repro/cases/A/a01_localparam_member | tools/probe/r11u765repro/cases/C/c06_positional
+ovrArgSharesOverrideRhs765 | B | the struct parameter of the member read is initialized by an explicit cast; a pattern initializer folds the chain | tests/probe/r11u765repro/cases/A/a01_localparam_member | tools/probe/r11u765repro/cases/A/a03_pattern_init
+ovrArgSharesOverrideRhs765 | B | a literal initializer of the struct parameter folds the chain | tests/probe/r11u765repro/cases/A/a01_localparam_member | tools/probe/r11u765repro/cases/A/a14_literal_init
+ovrArgSharesOverrideRhs765 | B | a concatenation initializer of the struct parameter folds the chain | tests/probe/r11u765repro/cases/A/a01_localparam_member | tools/probe/r11u765repro/cases/A/a13_concat_init
+ovrArgSharesOverrideRhs765 | B | the cast is reached through another struct parameter (Info = Base, Base a cast) where Base initialized by a pattern folds | tools/probe/r11u765repro/cases/A/a12_struct_param_init | tools/probe/r11u765repro/cases/A/a15_struct_param_pattern
+ovrArgSharesOverrideRhs765 | B | the cast's operand does not matter (a cast of a pattern shares like a cast of a literal) | tests/probe/r11u765repro/cases/A/a11_cast_of_pattern | tools/probe/r11u765repro/cases/A/a03_pattern_init
+ovrArgSharesOverrideRhs765 | B | the call is not $bits ($bits folds to 32) | tests/probe/r11u765repro/cases/A/a01_localparam_member | tools/probe/r11u765repro/cases/B/b01_bits
+ovrArgSharesOverrideRhs765 | B | the read parameter's elaborated Rhs is the unfolded override hier_path; an override folded to a constant writes no call at all | tests/probe/r11u765repro/cases/A/a01_localparam_member | tests/probe/r11u765repro/cases/A/a04_literal_override
+ovrArgSharesOverrideRhs765 | A | a direct member actual .Depth(Info.x): golden shares, the base folds the override itself to a constant, the law does not fire | tools/probe/r11u765repro/cases/A/a02_direct_member
+ovrArgSharesOverrideRhs765 | A | an operation over the member read as actual (.Depth(Info.x + 1)): golden shares an operation, the site does not reach it | tools/probe/r11u765repro/cases/A/a05_member_plus_one
+ovrArgSharesOverrideRhs765 | A | a member of a nested struct (Info.i.x): golden shares, the site does not reach it | tools/probe/r11u765repro/cases/A/a08_nested_member
+ovrArgSharesOverrideRhs765 | A | readers other than a one-argument system call of the bare parameter ($clog2(Depth + 1), a user function, a grandchild override) | tools/probe/r11u765repro/cases/B/b05_clog2_plus | tools/probe/r11u765repro/cases/B/b12_userfunc | tools/probe/r11u765repro/cases/B/b14_grandchild

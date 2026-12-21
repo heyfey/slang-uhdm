@@ -375,8 +375,8 @@ clocked_dyn_write_port_read,default,CMP_EQUAL,,,equal
 clocked_dyn_write_port_read,testflags,CMP_EQUAL,,,equal
 Clog2OfSumWithParameterIn2InstancesOfSubmodule,default,CMP_EQUAL,,,equal
 Clog2OfSumWithParameterIn2InstancesOfSubmodule,testflags,CMP_EQUAL,,,equal
-ClogOfParamOfInstanceInitializedByStructMember,default,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
-ClogOfParamOfInstanceInitializedByStructMember,testflags,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
+ClogOfParamOfInstanceInitializedByStructMember,default,CMP_EQUAL,,,equal
+ClogOfParamOfInstanceInitializedByStructMember,testflags,CMP_EQUAL,,,equal
 cmp_width_nested_unsized_literal,default,CMP_EQUAL,,,equal
 cmp_width_nested_unsized_literal,testflags,CMP_EQUAL,,,equal
 code_hdl_models_decoder_2to4_gates,default,CMP_EQUAL,,,equal
