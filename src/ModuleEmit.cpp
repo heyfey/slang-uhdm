@@ -12508,6 +12508,55 @@ void UhdmExporter::emitImportedPkgVarNets(const InstanceBodySymbol& body,
             typed9 = true;
             lawTrace(635, "§ impPkgVarTdUnseenDefTs635", std::string(iv9->name));
         }
+        // § impNetClsScopedTdUnsupported768 (r11u768,
+        // R11U768_IMPNETCLSTD_OFF) — the same compileTypespec fall-through
+        // for a declaration whose type is written with a CLASS scope
+        // (`rt::q_t rq;`, UVM uvm_component::new's
+        // `uvm_resource_types::rsrc_q_t rq`): the importing module compiles
+        // the written type in its own scope, where a class-scoped typedef
+        // does not resolve, and golden's net copy binds a fresh parentless
+        // unsupported_typespec named as written and located at the class
+        // scope (`rt::`, the Class_scope node).  Golden pair
+        // tools/probe/r11u768repro/cases/H h11 (`rt::q_t rq;`) against h10
+        // (`pq_t rq;`, a package typedef of the same specialization: the
+        // shared class_typespec); a typedef of a plain class (h04), a $unit
+        // import (h01), an interface (h03), two importing modules (h08), a
+        // generate block (h09) and a package variable (h07) alike.
+        // Abstains: a scope of more than one segment (`up::rt::q_t`, H h06:
+        // golden names it `up::q_t`, unmeasured further) and a
+        // parameterized class scope.
+        if (!typed9 && dt9 && dt9->getType().kind == SymbolKind::TypeAlias &&
+            dt9->getType().getParentScope() &&
+            dt9->getType().getParentScope()->asSymbol().kind == SymbolKind::ClassType)
+            if (auto* ts768 = dt9->getTypeSyntax();
+                ts768 && ts768->kind == syntax::SyntaxKind::NamedType &&
+                ts768->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::ScopedName &&
+                ts768->as<syntax::NamedTypeSyntax>().name->as<syntax::ScopedNameSyntax>()
+                        .left->kind == syntax::SyntaxKind::IdentifierName &&
+                ts768->as<syntax::NamedTypeSyntax>().name->as<syntax::ScopedNameSyntax>()
+                        .right->kind == syntax::SyntaxKind::IdentifierName &&
+                !sm->isMacroLoc(ts768->sourceRange().start()) &&
+                lawOn(768, "R11U768_IMPNETCLSTD_OFF")) {
+                auto& sn768 =
+                    ts768->as<syntax::NamedTypeSyntax>().name->as<syntax::ScopedNameSyntax>();
+                std::string l768(sn768.left->as<syntax::IdentifierNameSyntax>()
+                                     .identifier.valueText());
+                std::string r768(sn768.right->as<syntax::IdentifierNameSyntax>()
+                                     .identifier.valueText());
+                auto* ut768 = s.MakeUnsupported_typespec();
+                ut768->VpiName(l768 + "::" + r768);
+                setLoc(ut768, SourceRange(sn768.left->sourceRange().start(),
+                                          sn768.separator.range().end()));
+                auto* rt768 = s.MakeRef_typespec();
+                rt768->VpiFullName(prefix + "." + std::string(iv9->name));
+                rt768->VpiParent(n9);
+                rt768->Actual_typespec(ut768);
+                n9->Typespec(rt768);
+                typed9 = true;
+                lawTrace(768, "§ impNetClsScopedTdUnsupported768",
+                         std::string(iv9->name) + " " + l768 + "::" + r768);
+            }
         if (!typed9 && dt9 && dt9->getType().kind == SymbolKind::TypeAlias)
             if (auto ti9 = typedefTs.find(&dt9->getType());
                 ti9 != typedefTs.end()) {

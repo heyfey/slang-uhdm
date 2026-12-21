@@ -41487,6 +41487,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // the reference's span.
                 if (nv.symbol.kind == SymbolKind::EnumValue) {
                     bool inPkg = false;
+                    bool unitFold768v = false;  // § qualFoldConsumerParent768v
                     for (auto sc2 = nv.symbol.getParentScope(); sc2;
                          sc2 = sc2->asSymbol().getParentScope()) {
                         if (sc2->asSymbol().kind == SymbolKind::Package) {
@@ -41531,7 +41532,68 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                pw->UhdmType() != UHDM::uhdminterface_inst &&
                                pw->UhdmType() != UHDM::uhdmpackage)
                             pw = pw->VpiParent();
-                        if (!pw || pw->UhdmType() != UHDM::uhdmmodule_inst)
+                        // § qualEnumFoldOutsideModule768 (r11u768,
+                        // R11U768_QUALENUMFOLD_OFF) — the fold is not a
+                        // module's: Surelog's paPackage_scope arm
+                        // (CompileExpression.cpp:3661-3707) answers a written
+                        // `pkg::NAME` from `pack->getValue(n)` whenever its
+                        // helper is in elaboration mode, and only
+                        // CompilePackage turns that mode off; a module's, an
+                        // interface's, a program's and a class's helper keep
+                        // the default `m_elabMode = true` (CompileHelper.h).
+                        // Golden folds the qualified enum constant read in a
+                        // `$unit` class method, a `$unit` function or task, an
+                        // interface (process, continuous assignment, task,
+                        // function) and a program's subroutine, in every
+                        // position (grid tests/probe/r11u768repro/cases A, B,
+                        // C), where ours kept the bound ref_obj.  The bare
+                        // spelling keeps the reference (A a02, a06).  A read
+                        // whose walk reaches a package abstains (the package
+                        // arms above own it); a `$unit` class property
+                        // initializer folds in golden too but is not reached
+                        // here (residue tools/probe/r11u768repro/cases/B/b15).
+                        if ((!pw || pw->UhdmType() != UHDM::uhdmmodule_inst) &&
+                            lawOn(768, "R11U768_QUALENUMFOLD_OFF")) {
+                            const char* why768 = nullptr;
+                            if (pw && pw->UhdmType() == UHDM::uhdminterface_inst)
+                                why768 = "interface";
+                            else if (!pw || pw->UhdmType() != UHDM::uhdmpackage)
+                                for (const Scope* sc768 =
+                                         currentSubSym ? currentSubSym->getParentScope()
+                                                       : nullptr;
+                                     sc768; sc768 = sc768->asSymbol().getParentScope()) {
+                                    auto k768 = sc768->asSymbol().kind;
+                                    if (k768 == SymbolKind::CompilationUnit) {
+                                        why768 = "unit";
+                                        break;
+                                    }
+                                    if (k768 == SymbolKind::InstanceBody) {
+                                        auto dk768 = sc768->asSymbol()
+                                                         .as<InstanceBodySymbol>()
+                                                         .getDefinition()
+                                                         .definitionKind;
+                                        if (dk768 == DefinitionKind::Interface)
+                                            why768 = "interface";
+                                        else if (dk768 == DefinitionKind::Program)
+                                            why768 = "program";
+                                        break;
+                                    }
+                                    if (k768 == SymbolKind::Package)
+                                        break;
+                                }
+                            lawTrace(768, "§ qualEnumFoldOutsideModule768",
+                                     std::string(nv.symbol.name) + " " +
+                                         (why768 ? why768 : "abstain") + " pw=" +
+                                         (pw ? std::to_string((int)pw->UhdmType()) : "null") +
+                                         (currentSubSym ? " sub" : " nosub"));
+                            if (why768) {
+                                pw = nullptr;
+                                unitFold768v = true;
+                            }
+                            else
+                                inPkg = false;
+                        }
+                        else if (!pw || pw->UhdmType() != UHDM::uhdmmodule_inst)
                             inPkg = false;
                     }
                     if (inPkg) {
@@ -41727,6 +41789,107 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             if (!suppressConstParent && parent &&
                                 parent->UhdmType() == UHDM::uhdmoperation)
                                 c->VpiParent(parent);
+                            // § qualEnumFoldConsumerParent768 (r11u768,
+                            // R11U768_QUALENUMPAR_OFF) — the substituted
+                            // constant is parented at the call it is an
+                            // argument of (a system call, a function, task or
+                            // method call), at the case item it is the
+                            // expression of and at a continuous assignment it
+                            // is the right side of, in every scope (golden C
+                            // mod_c01, mod_c02, mod_c04, prg_c06, A a01, a13);
+                            // a procedural assignment's right side and a
+                            // return keep it parentless (C mod_c05,
+                            // unit_c05): the consumer parents what it
+                            // compiles, Surelog's package-scope arm does not.
+                            else if (!suppressConstParent && parent && !c->VpiParent() &&
+                                     (parent->UhdmType() == UHDM::uhdmsys_func_call ||
+                                      parent->UhdmType() == UHDM::uhdmfunc_call ||
+                                      parent->UhdmType() == UHDM::uhdmmethod_func_call ||
+                                      parent->UhdmType() == UHDM::uhdmtask_call ||
+                                      parent->UhdmType() == UHDM::uhdmmethod_task_call ||
+                                      parent->UhdmType() == UHDM::uhdmcase_item ||
+                                      parent->UhdmType() == UHDM::uhdmcont_assign) &&
+                                     lawOn(768, "R11U768_QUALENUMPAR_OFF")) {
+                                lawTrace(768, "§ qualEnumFoldConsumerParent768",
+                                         std::to_string((int)parent->UhdmType()));
+                                c->VpiParent(parent);
+                            }
+                            // § qualFoldConsumerParent768v (v11u768,
+                            // R11V768_FOLDPARENT_OFF) — where
+                            // § qualEnumFoldOutsideModule768 folds outside a
+                            // module, the constant's parent is golden's
+                            // consumer rule, not the module arm's "an
+                            // operation takes it" (Surelog's package-scope
+                            // arm hands the constant back unparented; each
+                            // consumer parents it or not).  Golden, the same
+                            // in a module and in a `$unit` function, class
+                            // method or interface (grid
+                            // tools/probe/v11u768repro/cases V, W): an index
+                            // of a bit_select or var_select (`a[p::X]`,
+                            // `aa[p::X]`, `q[p::X]`, `m[p::X][p::Y]`), the
+                            // condition of an immediate assert, assume or
+                            // cover, a for statement's init assignment and an
+                            // interface variable's initializer (enum, int,
+                            // logic, bit, byte: X i_*var_init) are parented
+                            // there; the
+                            // condition of an if (compileConditionalStmt
+                            // parents a parentless condition) at the if
+                            // statement (StmtEmit.cpp); the operand of a
+                            // unary operator, of a concatenation or
+                            // replication, and a member or range bound of an
+                            // `inside` set stay parentless, where a binary
+                            // operator, a ternary, a cast and the left
+                            // operand of `inside` take it.  The master's q01
+                            // (`a[p::GREEN] = ...`): the law wrote the folded
+                            // index without a parent.  The module keeps the
+                            // base's parents (residue, cases V/m_*).
+                            if (unitFold768v && fixOn(768, "R11V768_FOLDPARENT_OFF")) {
+                                const char* how768v = nullptr;
+                                if (parent && c->VpiParent() == parent &&
+                                    parent->UhdmType() == UHDM::uhdmoperation) {
+                                    const int ot768v =
+                                        ((const UHDM::operation*)parent)->VpiOpType();
+                                    const UHDM::any* pp768v = parent->VpiParent();
+                                    if ((ot768v >= vpiMinusOp && ot768v <= vpiUnaryXNorOp) ||
+                                        ot768v == vpiConcatOp || ot768v == vpiMultiConcatOp ||
+                                        (ot768v == vpiInsideOp && insideSetOps169v.count(parent)) ||
+                                        (ot768v == vpiListOp && pp768v &&
+                                         pp768v->UhdmType() == UHDM::uhdmoperation &&
+                                         ((const UHDM::operation*)pp768v)->VpiOpType() ==
+                                             vpiInsideOp)) {
+                                        c->VpiParent(nullptr);
+                                        how768v = "operand unparented";
+                                    }
+                                }
+                                else if (!suppressConstParent && parent && !c->VpiParent()) {
+                                    const auto pt768v = parent->UhdmType();
+                                    const UHDM::any* pp768v = parent->VpiParent();
+                                    if (pt768v == UHDM::uhdmbit_select ||
+                                        pt768v == UHDM::uhdmvar_select ||
+                                        pt768v == UHDM::uhdmimmediate_assert ||
+                                        pt768v == UHDM::uhdmimmediate_assume ||
+                                        pt768v == UHDM::uhdmimmediate_cover ||
+                                        pt768v == UHDM::uhdmenum_var ||
+                                        pt768v == UHDM::uhdmint_var ||
+                                        pt768v == UHDM::uhdmlogic_var ||
+                                        pt768v == UHDM::uhdmbit_var ||
+                                        pt768v == UHDM::uhdmbyte_var ||
+                                        pt768v == UHDM::uhdmshort_int_var ||
+                                        pt768v == UHDM::uhdmlong_int_var ||
+                                        pt768v == UHDM::uhdminteger_var ||
+                                        (forceConstParent && pt768v == UHDM::uhdmassignment &&
+                                         pp768v && pp768v->UhdmType() == UHDM::uhdmfor_stmt)) {
+                                        c->VpiParent(parent);
+                                        how768v = "consumer";
+                                    }
+                                }
+                                if (!c->VpiParent())
+                                    qualFoldNoParent768v().insert(c);
+                                if (how768v)
+                                    lawTrace(768, "§ qualFoldConsumerParent768v",
+                                             std::string(how768v) + " " +
+                                                 std::to_string((int)parent->UhdmType()));
+                            }
                             return c;
                         }
                     }

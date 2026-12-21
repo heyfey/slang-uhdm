@@ -30456,9 +30456,30 @@ UHDM::design* UhdmExporter::exportDesign() {
             // R11U462_UNITHOISTSYSF_OFF.
             static const bool sysf462 = lawOn(462, "R11U462_UNITHOISTSYSF_OFF");
             const bool isSysf462 = sysf462 && at146 == UHDM::uhdmsys_func_call;
+            // § unitHoistBindsRefRhs768 (r11u768, R11U768_UNITHOISTREF_OFF) —
+            // a package listing's reference bound to its parameter's
+            // param_assign Rhs that is itself a REFERENCE (`DEF = ALL` with
+            // `ALL = ON`: the package rule binds `ALL` to the ref_obj `ON`)
+            // binds the design-level copy too: lateBinding reaches the design
+            // parameter before it reads the Rhs, whatever the Rhs's kind
+            // (§ pkgCloneBodyBindsOwnListingRhs214's measurement, there for
+            // a clone body).  Golden pair tools/probe/r11u768repro/cases/U
+            // u04 (`import p::*;` in the compilation unit: the design copy
+            // `ALL`) against u05 (no such import: the ref_obj `p::ON`); UVM's
+            // `UVM_DEFAULT = UVM_ALL_ON` (uvm_object_globals.svh 289).
+            bool refRhs768 = false;
+            if (at146 == UHDM::uhdmref_obj && !cloneRhsBound214.count(r146))
+                if (auto* pa768 = act146->VpiParent();
+                    pa768 && pa768->UhdmType() == UHDM::uhdmparam_assign &&
+                    ((const UHDM::param_assign*)pa768)->Rhs() == act146 &&
+                    ((const UHDM::param_assign*)pa768)->Lhs() &&
+                    ((const UHDM::param_assign*)pa768)->Lhs()->VpiName() ==
+                        r146->VpiName() &&
+                    lawOn(768, "R11U768_UNITHOISTREF_OFF"))
+                    refRhs768 = true;
             if (at146 != UHDM::uhdmconstant && at146 != UHDM::uhdmoperation &&
                 !(at146 == UHDM::uhdmref_obj && cloneRhsBound214.count(r146)) &&
-                !isSysf462)
+                !isSysf462 && !refRhs768)
                 continue;
             if (r146->VpiName().empty())
                 continue;
@@ -30480,6 +30501,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                 continue;
             if (isSysf462)
                 lawTrace(462, "unitHoistBindsSysCallRhs462", std::string(r146->VpiName()));
+            if (refRhs768)
+                lawTrace(768, "§ unitHoistBindsRefRhs768", std::string(r146->VpiName()));
             r146->Actual_group(it146->second);
         }
     // § cloneArrayRecvArgMintsElemVar193 — the OTHER half of the same UHDM

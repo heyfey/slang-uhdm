@@ -9918,6 +9918,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     else
                         lawTrace(288, "RZPARENT", "off");
                 }
+                // § qualFoldConsumerParent768v — the same consumer parents a
+                // `pkg::NAME` constant folded outside a module (ExprEmit).
+                if (c && !c->VpiParent() && qualFoldNoParent768v().count(c) &&
+                    fixOn(768, "R11V768_FOLDPARENT_OFF")) {
+                    c->VpiParent(ie);
+                    lawTrace(768, "§ qualFoldConsumerParent768v", "if-else");
+                }
                 CtrlBodyEarly594 cb28(ctrlBodyDepth28, "if");  // § ctrlStmtParentedEarly594
                 CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* t = emitStmt(*unwrap403(&cs.ifTrue), ie, prefix, netMap))
@@ -9956,6 +9963,12 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 }
                 else
                     lawTrace(288, "RZPARENT", "off");
+            }
+            // § qualFoldConsumerParent768v — the if site (ExprEmit holds the law).
+            if (c8 && !c8->VpiParent() && qualFoldNoParent768v().count(c8) &&
+                fixOn(768, "R11V768_FOLDPARENT_OFF")) {
+                c8->VpiParent(is);
+                lawTrace(768, "§ qualFoldConsumerParent768v", "if");
             }
             {
                 CtrlBodyEarly594 cb28(ctrlBodyDepth28, "if");  // § ctrlStmtParentedEarly594

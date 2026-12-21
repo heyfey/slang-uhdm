@@ -3757,5 +3757,13 @@ inline std::set<const void*>& connIfaceDefs754v() {
     static std::set<const void*> v;
     return v;
 }
+// § qualFoldConsumerParent768v (v11u768, R11V768_FOLDPARENT_OFF): the
+// constants § qualEnumFoldOutsideModule768 folded outside a module that
+// were left without a parent (ExprEmit.cpp writes them; StmtEmit.cpp's if
+// sites parent a condition among them at the if statement).
+inline std::set<const void*>& qualFoldNoParent768v() {
+    static std::set<const void*> v;
+    return v;
+}
 
 }  // namespace slang_uhdm
