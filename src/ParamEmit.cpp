@@ -8842,6 +8842,45 @@ static void memberReadNames215(slang::ast::Compilation& comp, std::set<std::stri
     for (auto& tree : comp.getSyntaxTrees())
         scan(scan, tree->root());
 }
+// § memberReadOwnDef766: the same scan, split by where the read stands — a
+// read inside a module, interface or program declaration is filed under that
+// definition's name, any other read (a package, the compilation unit) under
+// "".
+static void memberReadNamesByDef766(slang::ast::Compilation& comp,
+                                    std::map<std::string, std::set<std::string>>& out) {
+    auto leftName = [](const syntax::SyntaxNode* l) -> std::string_view {
+        while (l && l->kind == syntax::SyntaxKind::ScopedName &&
+               l->as<syntax::ScopedNameSyntax>().separator.kind == parsing::TokenKind::DoubleColon)
+            l = l->as<syntax::ScopedNameSyntax>().right;
+        if (l && l->kind == syntax::SyntaxKind::IdentifierName)
+            return l->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+        return {};
+    };
+    auto scan = [&](auto& self, const syntax::SyntaxNode& node, const std::string& def) -> void {
+        std::string here = def;
+        if (node.kind == syntax::SyntaxKind::ModuleDeclaration ||
+            node.kind == syntax::SyntaxKind::InterfaceDeclaration ||
+            node.kind == syntax::SyntaxKind::ProgramDeclaration)
+            here = std::string(
+                node.as<syntax::ModuleDeclarationSyntax>().header->name.valueText());
+        if (node.kind == syntax::SyntaxKind::ScopedName) {
+            auto& sn = node.as<syntax::ScopedNameSyntax>();
+            if (sn.separator.kind == parsing::TokenKind::Dot)
+                if (auto x = leftName(sn.left); !x.empty())
+                    out[here].insert(std::string(x));
+        }
+        else if (node.kind == syntax::SyntaxKind::MemberAccessExpression) {
+            if (auto x = leftName(node.as<syntax::MemberAccessExpressionSyntax>().left);
+                !x.empty())
+                out[here].insert(std::string(x));
+        }
+        for (size_t i = 0, n = node.getChildCount(); i < n; i++)
+            if (auto* ch = node.childNode(i))
+                self(self, *ch, here);
+    };
+    for (auto& tree : comp.getSyntaxTrees())
+        scan(scan, tree->root(), std::string());
+}
 // § impPatMemberReadParentsAll252's reach: the struct parameters a package's
 // OWN parameter initializers member-select, as the producer's reduce reaches
 // them: a constant `?:` condition is evaluated and only the TAKEN branch is
@@ -9072,6 +9111,39 @@ static void impPatCopyFirstListing215(UHDM::design* d, Compilation& comp) {
     std::set<std::string> memberRead;
     if (!envSet("R11V215_MEMBERREAD_OFF"))
         memberReadNames215(comp, memberRead);
+    // § memberReadOwnDef766 (r11u766, ibex_top_tracing u_ibex_tracer's
+    // `ExcCauseIrqNm`, read as `ExcCauseIrqNm.lower_cause` only in
+    // ibex_if_stage: golden leaves every listing's op ref bare, ours named
+    // the tracer's) — a member select in ANOTHER module does not expand the
+    // listing's copy: the first-listing rule holds for a listing whose own
+    // definition does not read the name, whatever another definition reads
+    // (golden grid tools/probe/r11u766repro/cases/R: r01 / r04 the reader a
+    // sibling module, the listing's module importing through a package; r02
+    // / r03 the same with a direct import, the reader sorting after or
+    // before; tools/probe/r11u215repro/cases/I/i16 the module itself reads,
+    // the 215v case).  A read in a package or the compilation unit keeps
+    // counting for every listing, and so does an element of a selected
+    // concatenation (§ impPatConcatSelReadParents252; probe
+    // r11u252repro/cases/S s13, s17).
+    // Switch R11U766_MEMREADOWN_OFF.
+    std::map<std::string, std::set<std::string>> memberReadByDef766;
+    const bool own766 = !envSet("R11V215_MEMBERREAD_OFF") &&
+                        lawOn(766, "R11U766_MEMREADOWN_OFF");
+    if (own766)
+        memberReadNamesByDef766(comp, memberReadByDef766);
+    // the member-select names alone: a name § impPatConcatSelReadParents252
+    // adds below (an element of a selected concatenation) counts everywhere
+    // (probe r11u252repro/cases/S s13, s17; decode/S d02)
+    std::set<std::string> concatAll766;
+    auto memberReadIn766 = [&](const std::string& name, const std::string& def) {
+        if (!own766 || concatAll766.count(name))
+            return memberRead.count(name) > 0;
+        auto g = memberReadByDef766.find(std::string());
+        if (g != memberReadByDef766.end() && g->second.count(name))
+            return true;
+        auto o = memberReadByDef766.find(def);
+        return o != memberReadByDef766.end() && o->second.count(name) > 0;
+    };
     // § impPatConcatSelReadParents252 (R11U252_CONCATSELREAD_OFF): such a
     // parameter joins the member-read set, so § impPatMemberReadParentsAll252
     // parents every listing of it (golden BlackBePipeInt bp_be_pipe_int
@@ -9094,12 +9166,14 @@ static void impPatCopyFirstListing215(UHDM::design* d, Compilation& comp) {
                     lawTrace(252, "impPatConcatSelReadParents252", n);
                 parentAll252.insert(n);
                 concat252.insert(n);
+                concatAll766.insert(n);
             }
         }
     }
     std::function<void(UHDM::module_inst*)> inst;
     std::function<void(UHDM::gen_scope*)> gscope;
-    auto fix = [&](const UHDM::VectorOfparam_assign* v, const std::string& where) {
+    auto fix = [&](const UHDM::VectorOfparam_assign* v, const std::string& where,
+                   const std::string& def766) {
         if (!v)
             return;
         std::set<std::string> seen;
@@ -9122,7 +9196,7 @@ static void impPatCopyFirstListing215(UHDM::design* d, Compilation& comp) {
             auto* p = (UHDM::parameter*)l;
             if (p->VpiImported().empty() || local.count(std::string(p->VpiName())))
                 continue;
-            if (memberRead.count(std::string(p->VpiName()))) {
+            if (memberReadIn766(std::string(p->VpiName()), def766)) {
                 lawTrace(215, "diagImpPatMemberRead215", std::string(p->VpiName()));
                 // § impPatMemberReadParentsAll252 (R11U252_MEMREADPARENT_OFF)
                 // — the other half of § impPatMemberReadKeepsParent215v's
@@ -9239,7 +9313,20 @@ static void impPatCopyFirstListing215(UHDM::design* d, Compilation& comp) {
     inst = [&](UHDM::module_inst* m) {
         if (!m)
             return;
-        fix(m->Param_assigns(), std::string(m->VpiFullName()));
+        {
+            std::string dn766(m->VpiDefName());
+            if (auto at = dn766.find('@'); at != std::string::npos)
+                dn766 = dn766.substr(at + 1);
+            if (own766 && m->Param_assigns())
+                for (auto* pa : *m->Param_assigns())
+                    if (auto* l = pa ? pa->Lhs() : nullptr;
+                        l && memberRead.count(std::string(l->VpiName())) &&
+                        !memberReadIn766(std::string(l->VpiName()), dn766))
+                        lawTrace(766, "§ memberReadOwnDef766",
+                                 std::string(m->VpiFullName()) + " " +
+                                     std::string(l->VpiName()));
+            fix(m->Param_assigns(), std::string(m->VpiFullName()), dn766);
+        }
         if (auto* v = m->Modules())
             for (auto* c : *v)
                 inst((UHDM::module_inst*)c);

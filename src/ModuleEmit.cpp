@@ -49929,9 +49929,28 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         break;
                     }
                 bool hasBindableRef = false;
+                // § genCaOwnLocalLhsParamNoBind766 (r11u766, ibex_top
+                // `gen_norams`: `assign unused_ram_inputs = (|ic_tag_req) &
+                // ic_tag_write & ... & (|NumAddrScrRounds);`) — a module
+                // parameter read on the right side does not make the module
+                // signals there bindable when the target is a variable of
+                // THIS generate block: golden leaves them unbound (grid
+                // tools/probe/r11u766repro/cases/H h01-h06: an if/else or
+                // an `if (1)` block, a localparam or a parameter, read
+                // whole or through a reduction; h07 the target a module
+                // variable, already unbound; h09 no parameter, unbound on
+                // both sides).  Switch R11U766_OWNLHSPARAM_OFF.
+                bool ownLhs766 = false;
+                if (auto& lc766 = stripImplicitConv(ae.left());
+                    lc766.kind == ExpressionKind::NamedValue) {
+                    auto& ls766 = lc766.as<NamedValueExpression>().symbol;
+                    ownLhs766 = ls766.kind == SymbolKind::Variable &&
+                                ls766.getParentScope() == static_cast<const Scope*>(&blk) &&
+                                lawOn(766, "R11U766_OWNLHSPARAM_OFF");
+                }
                 ae.right().visit(makeVisitor(
                     [&](auto& v, const NamedValueExpression& nvp) {
-                        if (!blkInLoopRhs &&
+                        if (!blkInLoopRhs && !ownLhs766 &&
                             nvp.symbol.kind == SymbolKind::Parameter) {
                             for (auto sc0 = nvp.symbol.getParentScope(); sc0;
                                  sc0 = sc0->asSymbol().getParentScope()) {
@@ -50935,6 +50954,98 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                  ca->VpiEndLineNo(), ca->VpiEndColumnNo(),
                                  std::string(lsym115->name)});
                     }
+                }
+                // § genCaOwnLocalUnaryFoldHangs766 (r11u766, ibex_top
+                // `gen_norams` `(|NumAddrScrRounds)`; golden grid
+                // tools/probe/r11u766repro/cases/H) — in the unbound
+                // assignment § genCaOwnLocalLhsParamNoBind766 decides, a
+                // module parameter read DIRECTLY under a unary operator
+                // (`|P`, `&P`, `!P`, `(|P)`: h01 h02 h04 h12 h13 h15) is
+                // compileExpression's getValue clone, which the unary arm
+                // pushes without re-parenting: it hangs at the instance's
+                // param_assign and its reference reads the instance
+                // (`work@top`), where ours hung it at the operator and named
+                // the generate block.  Not reached: a binary operand (h11
+                // `P == 0`), a select of the parameter (h14 `~P[0]`), a
+                // direct operand (h03 h05), a target outside the block (h17,
+                // the bound assignment).  Switch R11U766_OWNLHSHANG_OFF.
+                // § genCaConstRhsNoHang766v (v11u766, the master's held-out
+                // m01 `assign n = ~(|Rounds);`) — a right side that reads
+                // no signal (parameters only) is folded WHOLE by golden into
+                // one constant without a location (g05 `|P`); nothing hangs
+                // at the param_assign there, so the hang above abstains and
+                // the base's operation stays (the fold is the named residue).
+                // Golden pairs tools/probe/v11u766repro/cases/D: d01 `w &
+                // (|P)` hangs against d08 `|P`, d02 `~(|P)` and d03 `(|P) &
+                // (&P)`, which golden folds.  Switch R11V766_CONSTRHS_OFF.
+                bool constRhs766v = false;
+                if (ownLhs766 && fixOn(766, "R11V766_CONSTRHS_OFF")) {
+                    bool sig766v = false;
+                    ae.right().visit(makeVisitor(
+                        [&](auto&, const NamedValueExpression& nv) {
+                            if (nv.symbol.kind != SymbolKind::Parameter &&
+                                nv.symbol.kind != SymbolKind::EnumValue)
+                                sig766v = true;
+                        },
+                        [&](auto&, const HierarchicalValueExpression&) { sig766v = true; }));
+                    constRhs766v = !sig766v;
+                    if (constRhs766v)
+                        lawTrace(766, "§ genCaConstRhsNoHang766v", fullName);
+                }
+                if (ownLhs766 && !constRhs766v && rhs && m &&
+                    lawOn(766, "R11U766_OWNLHSHANG_OFF")) {
+                    struct Hang766 { uint32_t l, c; std::string name; };
+                    std::vector<Hang766> h766;
+                    stripImplicitConv(ae.right()).visit(makeVisitor(
+                        [&](auto& v, const UnaryExpression& ue) {
+                            auto& o = stripImplicitConv(ue.operand());
+                            if (o.kind == ExpressionKind::NamedValue) {
+                                auto& ps = o.as<NamedValueExpression>().symbol;
+                                if (ps.kind == SymbolKind::Parameter && ps.getParentScope() &&
+                                    ps.getParentScope()->asSymbol().kind ==
+                                        SymbolKind::InstanceBody) {
+                                    Hang766 h;
+                                    locLineCol(o.sourceRange.start(), h.l, h.c);
+                                    h.name = std::string(ps.name);
+                                    h766.push_back(h);
+                                }
+                            }
+                            v.visitDefault(ue);
+                        }));
+                    std::function<void(UHDM::any*)> walk766 = [&](UHDM::any* x) {
+                        if (!x || x->UhdmType() != UHDM::uhdmoperation)
+                            return;
+                        auto* op = (UHDM::operation*)x;
+                        auto* ops = op->Operands();
+                        if (!ops)
+                            return;
+                        const int ot = op->VpiOpType();
+                        const bool un = ot == vpiMinusOp || ot == vpiPlusOp || ot == vpiNotOp ||
+                                        ot == vpiBitNegOp || ot == vpiUnaryAndOp ||
+                                        ot == vpiUnaryNandOp || ot == vpiUnaryOrOp ||
+                                        ot == vpiUnaryNorOp || ot == vpiUnaryXorOp ||
+                                        ot == vpiUnaryXNorOp;
+                        for (auto* od : *ops) {
+                            if (un && od && od->UhdmType() == UHDM::uhdmconstant &&
+                                od->VpiParent() == op)
+                                for (auto& h : h766)
+                                    if ((uint32_t)od->VpiLineNo() == h.l &&
+                                        (uint32_t)od->VpiColumnNo() == h.c && m->Param_assigns())
+                                        for (auto* pa : *m->Param_assigns())
+                                            if (pa && pa->Lhs() && pa->Lhs()->VpiName() == h.name) {
+                                                auto* k = (UHDM::constant*)od;
+                                                k->VpiParent(pa);
+                                                if (auto* rt = k->Typespec())
+                                                    rt->VpiFullName(m->VpiFullName());
+                                                lawTrace(766, "§ genCaOwnLocalUnaryFoldHangs766",
+                                                         fullName + " " + h.name);
+                                                break;
+                                            }
+                            walk766(od);
+                        }
+                    };
+                    if (!h766.empty())
+                        walk766((UHDM::any*)rhs);
                 }
                 inGenScopeCaRhs = false;
                 caBoundLhsOpRhs17 = false;
@@ -92534,6 +92645,27 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         setDefGenCaLhs161(ca);
                         auto* l = emitSyntaxExpr(*be.left, ca);
                         setDefGenCaLhs161(nullptr);
+                        // § defGenCaConcatLhsAtFirst766 (r11u766, ibex_top
+                        // `gen_lockstep`'s `assign {hart_id_local, ...} =
+                        // buf_out;`, golden 940:7-940:20) — a continuous
+                        // assignment's concatenation target is located at its
+                        // FIRST operand in the definition view's generate
+                        // statement too, as the module-level and the
+                        // generate-scope emitters already write it (ExprEmit,
+                        // the cont_assign lvalue concat): golden grid
+                        // tools/probe/r11u766repro/cases/C (c01 three lines,
+                        // c02 one line; c03 the module body, already equal).
+                        // Switch R11U766_GENCATLHS_OFF.
+                        if (l && l->UhdmType() == UHDM::uhdmoperation &&
+                            ((UHDM::operation*)l)->VpiOpType() == vpiConcatOp &&
+                            be.left->kind == syntax::SyntaxKind::ConcatenationExpression &&
+                            lawOn(766, "R11U766_GENCATLHS_OFF")) {
+                            auto& cs766 = be.left->as<syntax::ConcatenationExpressionSyntax>();
+                            if (!cs766.expressions.empty()) {
+                                setLoc(l, cs766.expressions[0]->sourceRange());
+                                lawTrace(766, "§ defGenCaConcatLhsAtFirst766", branchPrefix);
+                            }
+                        }
                         if (l) {
                             // LHS selects keep the whole span (Surelog).
                             if (be.left->kind ==

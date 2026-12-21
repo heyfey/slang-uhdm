@@ -1385,10 +1385,10 @@ ibex_register_file_fpga,default,CMP_EQUAL,,,equal
 ibex_register_file_fpga,testflags,CMP_EQUAL,,,equal
 ibex_register_file_latch,default,CMP_EQUAL,,,equal
 ibex_register_file_latch,testflags,CMP_EQUAL,,,equal
-ibex_top,default,CMP_NOTEQUAL,decompile:,,
-ibex_top,testflags,CMP_NOTEQUAL,decompile:,,
-ibex_top_tracing,default,STRICT_NOTEQUAL,differ:file(125),,differ:file(125)
-ibex_top_tracing,testflags,STRICT_NOTEQUAL,differ:file(125),,differ:file(125)
+ibex_top,default,CMP_EQUAL,,,equal
+ibex_top,testflags,CMP_EQUAL,,,equal
+ibex_top_tracing,default,CMP_EQUAL,,,equal
+ibex_top_tracing,testflags,CMP_EQUAL,,,equal
 ibex_tracer,default,CMP_EQUAL,,,equal
 ibex_tracer,testflags,CMP_EQUAL,,,equal
 ibex_wb_stage,default,CMP_EQUAL,,,equal

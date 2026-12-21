@@ -39504,6 +39504,16 @@ UHDM::design* UhdmExporter::exportDesign() {
         uint32_t l0, c0, l1, c1;
     };
     std::vector<ModEnumMove299> modEnumMoves299;
+    // § elabCopyFollowsOutsideMove766 — a package typedef moved by writers
+    // outside its package (the moved object, its declaration span, the
+    // package's source lines).
+    struct OutMove766 {
+        UHDM::typespec* listing;
+        const Writer* wr;  // the last writer: the span elaboration's copies read
+        std::string file, pfile;
+        uint32_t l0, c0, l1, c1, pl0, pl1;
+    };
+    std::vector<OutMove766> outMoves766;
     std::map<const Symbol*, std::vector<Writer>> writers;
     std::set<const Symbol*> poisoned;
     std::function<void(const syntax::SyntaxNode&, const syntax::SyntaxNode*,
@@ -39906,9 +39916,20 @@ UHDM::design* UhdmExporter::exportDesign() {
     std::vector<UHDM::ref_typespec*> rts193;
     std::map<const UHDM::any*, std::vector<UHDM::ref_typespec*>> users193;
     bool rts193Built = false;
+    // § viaPkgImportCopyAtPkg766: per definition name, the packages it
+    // imports itself ("" for the compilation unit's own imports).
+    std::map<std::string, std::set<std::string>> imp766;
+    bool imp766Built = false;
+    // § twoPathCopyAbstains766v: per definition ("" the compilation unit)
+    // and per package, the packages it imports.
+    std::map<std::string, std::set<std::string>> defImp766v, pkgImp766v;
+    bool imp766vBuilt = false;
     auto tfArgOutsideCopyOrder193 = [&](UHDM::design* d, const Symbol* td,
                                          UHDM::typespec* moved, UHDM::typespec* twin,
-                                         const syntax::SyntaxNode* writer) {
+                                         const syntax::SyntaxNode* writer,
+                                         const std::vector<std::pair<std::pair<int, std::string>,
+                                                                     const Writer*>>* snaps766 =
+                                             nullptr) {
         if (!lawOn(193, "R11U193_COPYORDER_OFF") || !d || !td || !moved || !twin ||
             moved == twin || !writer)
             return;
@@ -39993,6 +40014,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (par->VpiFile() != pfile || par->VpiLineNo() < pl0 || par->VpiLineNo() > pl1)
                 continue;
             std::pair<int, std::string> ukey;
+            bool twoPaths766v = false;
             if (unit->UhdmType() == UHDM::uhdmpackage)
                 ukey = unitKey(0, unit->VpiName());
             else {
@@ -40000,9 +40022,150 @@ UHDM::design* UhdmExporter::exportDesign() {
                 if (auto at = dn.find('@'); at != std::string::npos)
                     dn = dn.substr(at + 1);
                 ukey = unitKey(unit->UhdmType() == UHDM::uhdmprogram ? 2 : 1, dn);
+                // § viaPkgImportCopyAtPkg766 (r11u766, ibex_top_tracing
+                // ibex_tracer's `PmpCfgRst` at ibex_pkg.sv 433:11, the module
+                // importing ibex_tracer_pkg, which imports ibex_pkg) — a
+                // definition that does not import the typedef's package itself
+                // holds the copy the importing PACKAGE took at its own compile
+                // (packages compile before every definition), cloned again:
+                // the span of a package unit (golden grid
+                // tools/probe/r11u766repro/cases/S s06 through a package
+                // against s07 a direct import).  Switch R11U766_VIAPKG_OFF.
+                if (lawOn(766, "R11U766_VIAPKG_OFF")) {
+                    if (!imp766Built) {
+                        imp766Built = true;
+                        std::function<void(const syntax::SyntaxNode&, std::string*)> w766 =
+                            [&](const syntax::SyntaxNode& n, std::string* mod) {
+                                std::string here;
+                                if (n.kind == syntax::SyntaxKind::ModuleDeclaration ||
+                                    n.kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                                    n.kind == syntax::SyntaxKind::ProgramDeclaration) {
+                                    here = std::string(n.as<syntax::ModuleDeclarationSyntax>()
+                                                           .header->name.valueText());
+                                    mod = &here;
+                                }
+                                if (n.kind == syntax::SyntaxKind::PackageDeclaration)
+                                    return;
+                                if (n.kind == syntax::SyntaxKind::PackageImportDeclaration)
+                                    for (auto* it :
+                                         n.as<syntax::PackageImportDeclarationSyntax>().items)
+                                        if (it)
+                                            imp766[mod ? *mod : std::string()].insert(
+                                                std::string(it->package.valueText()));
+                                for (size_t i = 0; i < n.getChildCount(); i++)
+                                    if (auto* c = n.childNode(i))
+                                        w766(*c, mod);
+                            };
+                        for (auto tree : comp.getSyntaxTrees())
+                            w766(tree->root(), nullptr);
+                    }
+                    auto has766 = [&](const std::string& m) {
+                        auto f = imp766.find(m);
+                        return f != imp766.end() && f->second.count(pkgName);
+                    };
+                    if (!has766(dn) && !has766(std::string())) {
+                        ukey = unitKey(0, pkgName);
+                        lawTrace(766, "§ viaPkgImportCopyAtPkg766", dn + " " + pkgName);
+                    }
+                }
+                // § twoPathCopyAbstains766v (v11u766, golden pair
+                // tools/probe/v11u766repro/cases/A a17 / a18) — a definition
+                // that imports the typedef's package BOTH itself and through
+                // another package that imports it holds two copies of the
+                // parameter in golden: the direct one at the writer state of
+                // its own compile, the one through the other package at the
+                // declaration state (a16: through the package alone, the
+                // declaration state, § viaPkgImportCopyAtPkg766).  Ours lists
+                // the copies without the path they came by, so the snapshot
+                // below abstains for such a definition: the base's copies
+                // stay (residue a17).  Switch R11V766_TWOPATHS_OFF.
+                if (fixOn(766, "R11V766_TWOPATHS_OFF")) {
+                    if (!imp766vBuilt) {
+                        imp766vBuilt = true;
+                        std::function<void(const syntax::SyntaxNode&, std::string*, bool)> w766v =
+                            [&](const syntax::SyntaxNode& n, std::string* sc, bool isPkg) {
+                                std::string here;
+                                if (n.kind == syntax::SyntaxKind::ModuleDeclaration ||
+                                    n.kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                                    n.kind == syntax::SyntaxKind::ProgramDeclaration ||
+                                    n.kind == syntax::SyntaxKind::PackageDeclaration) {
+                                    here = std::string(n.as<syntax::ModuleDeclarationSyntax>()
+                                                           .header->name.valueText());
+                                    sc = &here;
+                                    isPkg = n.kind == syntax::SyntaxKind::PackageDeclaration;
+                                }
+                                if (n.kind == syntax::SyntaxKind::PackageImportDeclaration)
+                                    for (auto* it :
+                                         n.as<syntax::PackageImportDeclarationSyntax>().items)
+                                        if (it)
+                                            (isPkg ? pkgImp766v
+                                                   : defImp766v)[sc ? *sc : std::string()]
+                                                .insert(std::string(it->package.valueText()));
+                                for (size_t i = 0; i < n.getChildCount(); i++)
+                                    if (auto* c = n.childNode(i))
+                                        w766v(*c, sc, isPkg);
+                            };
+                        for (auto tree : comp.getSyntaxTrees())
+                            w766v(tree->root(), nullptr, false);
+                    }
+                    std::set<std::string> di;
+                    for (const std::string* k : {(const std::string*)&dn,
+                                                 (const std::string*)nullptr}) {
+                        auto f = defImp766v.find(k ? *k : std::string());
+                        if (f != defImp766v.end())
+                            di.insert(f->second.begin(), f->second.end());
+                    }
+                    if (di.count(pkgName))
+                        for (auto& q : di)
+                            if (q != pkgName)
+                                if (auto f = pkgImp766v.find(q);
+                                    f != pkgImp766v.end() && f->second.count(pkgName))
+                                    twoPaths766v = true;
+                }
             }
             if (!(ukey <= wkey))
                 continue;
+            // § pkgCopyWriterSnapshot766 (r11u766, ibex_top_tracing
+            // `PmpCfgRst`'s copies at ibex_cs_registers.sv 134:46-134:56) —
+            // with writers in SEVERAL definitions (§ modWritersNameOrder761),
+            // each moves the shared object at its own compile, so the copy an
+            // importer clones at ITS compile holds the span of the last writer
+            // compiled before it (a definition whose name sorts strictly
+            // before the importer's; the importer's own import precedes its
+            // own subroutines), and the declaration only when no writer was
+            // compiled yet.  The copy is the clone_tree Surelog takes, hung
+            // at the reference (golden grid tools/probe/r11u766repro/cases/S).
+            // Switch R11U766_COPYSNAP_OFF.
+            auto snapFor766 = [&](UHDM::any* at766) -> UHDM::typespec* {
+                if (!snaps766 || snaps766->empty() ||
+                    !lawOn(766, "R11U766_COPYSNAP_OFF"))
+                    return twin;
+                if (twoPaths766v) {
+                    lawTrace(766, "§ twoPathCopyAbstains766v",
+                             std::string(unit->VpiName()) + std::string(unit->VpiDefName()));
+                    return twin;
+                }
+                const Writer* sw = nullptr;
+                std::pair<int, std::string> sk;
+                for (auto& [k, w] : *snaps766)
+                    if (k < ukey && (!sw || sk < k)) {
+                        sw = w;
+                        sk = k;
+                    }
+                if (!sw)
+                    return twin;
+                UHDM::ElaboratorContext ctx766(&s, false, /*muteErrors=*/true);
+                auto* cl = (UHDM::typespec*)UHDM::clone_tree(moved, &ctx766);
+                if (!cl)
+                    return twin;
+                setLoc(cl, sw->tok);
+                cl->VpiFile(fullFilePath(sw->tok.start()));
+                cl->VpiParent(at766);
+                lawTrace(766, "§ pkgCopyWriterSnapshot766",
+                         std::string(td->name) + " " + sk.second + " <- " +
+                             std::string(unit->VpiName()) + std::string(unit->VpiDefName()));
+                return cl;
+            };
             // The copy's element typespec may be an ARRAY typespec the importer
             // shares with a later clone (the elaborated param_assign's pattern
             // operation, cloned at elaboration after every compile: golden reads
@@ -40045,7 +40208,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                     auto* er2 = s.MakeRef_typespec();
                     er2->VpiFullName(std::string(rt->VpiFullName()));
                     er2->VpiParent(at2);
-                    er2->Actual_typespec(twin);
+                    er2->Actual_typespec(snapFor766(er2));
                     at2->Elem_typespec(er2);
                     own->Actual_typespec(at2);
                     uv193.erase(std::remove(uv193.begin(), uv193.end(), own), uv193.end());
@@ -40054,7 +40217,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                     continue;
                 }
             }
-            rt->Actual_typespec(twin);
+            rt->Actual_typespec(snapFor766(rt));
             ++b193;
         }
         if (a193 || b193)
@@ -40466,11 +40629,17 @@ UHDM::design* UhdmExporter::exportDesign() {
                     locLineCol(tr176.start(), sl, sc);
                     endMoved = !(ol == el && oc == ec) &&
                                ts->VpiLineNo() == sl && ts->VpiColumnNo() == sc;
+                    const std::string ef766(ts->VpiFile());
                     setLoc(ts, wr->tok);
                     ts->VpiFile(fullFilePath(wr->tok.start()));
                     if (endMoved) {
                         ts->VpiEndLineNo(el);
                         ts->VpiEndColumnNo(ec);
+                        // § tdEndStretchKeepsFile766 (aggregate half, below)
+                        if (lawOn(766, "R11U766_STRETCHFILE_OFF") && !ef766.empty()) {
+                            ts->VpiFile(ef766);
+                            lawTrace(766, "§ tdEndStretchKeepsFile766", std::string(td->name));
+                        }
                     }
                     return;
                 }
@@ -40494,11 +40663,28 @@ UHDM::design* UhdmExporter::exportDesign() {
                         endMoved = false;
                 }
             }
+            const std::string ef766(ts->VpiFile());
             setLoc(ts, wr->tok);
             ts->VpiFile(fullFilePath(wr->tok.start()));
             if (endMoved) {
                 ts->VpiEndLineNo(el);
                 ts->VpiEndColumnNo(ec);
+                // § tdEndStretchKeepsFile766 (r11u766, ibex_top_tracing
+                // `ibex_pkg::pmp_cfg_t` at ibex_core.sv 114:47-343:55) — the
+                // end-only move (UhdmWriter writeNets' populateCoreMembers(
+                // InvalidNodeId, dimensions, ts)) runs at WRITE time, after
+                // every subroutine formal moved the start, and
+                // FileContent::populateCoreMembers sets the file from the
+                // end node when no start node is given: the object keeps the
+                // file of the declarator that stretched it, not the formal's
+                // (golden grid tools/probe/r11u766repro/cases/F: f02 / f03 a
+                // stretching declarator against none, f04 the stretch in the
+                // package's file, f05 the writer sorting first, f06 two
+                // stretching modules).  Switch R11U766_STRETCHFILE_OFF.
+                if (lawOn(766, "R11U766_STRETCHFILE_OFF") && !ef766.empty()) {
+                    ts->VpiFile(ef766);
+                    lawTrace(766, "§ tdEndStretchKeepsFile766", std::string(td->name));
+                }
             }
         };
         auto apply = [&](UHDM::typespec* ts) { applyW(ts, last); };
@@ -40739,8 +40925,56 @@ UHDM::design* UhdmExporter::exportDesign() {
             it != pkgTopTypedefTs.end() && (typedefTs.find(td) == typedefTs.end() ||
                                              it->second != typedefTs[td])) {
             apply(it->second);
+            // § pkgCopyWriterSnapshot766 — the writers compiled before the
+            // last one: per definition (module or interface, every writer
+            // one of § modWritersNameOrder761's), its last formal in source
+            // order, keyed by the definition's name.
+            std::vector<std::pair<std::pair<int, std::string>, const Writer*>> snaps766;
+            if (outside && pkgSyn176) {
+                std::map<std::string, const Writer*> per766;
+                bool ok766 = true;
+                for (auto& w : ws) {
+                    if (w.cls176 || w.oob299 || !w.unit176 || w.container != w.unit176 ||
+                        w.unit176 == pkgSyn176 ||
+                        (w.unit176->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                         w.unit176->kind != syntax::SyntaxKind::InterfaceDeclaration)) {
+                        ok766 = false;
+                        break;
+                    }
+                    std::string nm(w.unit176->as<syntax::ModuleDeclarationSyntax>()
+                                       .header->name.valueText());
+                    auto& b = per766[nm];
+                    if (!b || b->seq176 < w.seq176)
+                        b = &w;
+                }
+                if (ok766 && per766.size() > 1)
+                    for (auto& [nm, w] : per766)
+                        if (w->unit176 != last->unit176)
+                            snaps766.push_back({{1, nm}, w});
+            }
             if (outside)
-                tfArgOutsideCopyOrder193(d, td, it->second, typedefTs[td], last->container);
+                tfArgOutsideCopyOrder193(d, td, it->second, typedefTs[td], last->container,
+                                         &snaps766);
+            if (outside)
+                if (auto* tw766 = typedefTs[td])
+                    if (auto* ps766 = td->getParentScope();
+                        ps766 && ps766->asSymbol().kind == SymbolKind::Package)
+                        if (auto* psyn766 = ps766->asSymbol().getSyntax()) {
+                            OutMove766 m{it->second,
+                                         last,
+                                         std::string(tw766->VpiFile()),
+                                         fullFilePath(psyn766->sourceRange().start()),
+                                         tw766->VpiLineNo(),
+                                         tw766->VpiColumnNo(),
+                                         tw766->VpiEndLineNo(),
+                                         tw766->VpiEndColumnNo(),
+                                         0,
+                                         0};
+                            uint32_t c0 = 0, c1 = 0;
+                            locLineCol(psyn766->sourceRange().start(), m.pl0, c0);
+                            locLineCol(psyn766->sourceRange().end(), m.pl1, c1);
+                            outMoves766.push_back(m);
+                        }
         }
     }
     // § modEnumTfArgCloneFollows299 (r11u299, probe r10v62repro/v62e_bind) —
@@ -40829,6 +41063,294 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         }
     }
+    // § elabCopyFollowsOutsideMove766 (r11u766, ibex_top_tracing
+    // `ibex_pkg::priv_lvl_e` under ibex_cs_registers' `status_t` /
+    // `status_stk_t` / `dcsr_t` copies, golden ibex_pmp.sv 132:48-132:58) —
+    // the package twin of § modEnumTfArgCloneFollows299 for writers OUTSIDE
+    // the package (§ tfArgQualOutsideWriter176, § modWritersNameOrder761):
+    // the formals move the elaborated package's object at the writers'
+    // compile, and the copies elaboration takes afterwards for a module's
+    // OWN parameter (its elaborated `parameter` and the param_assign's
+    // pattern operation under each instance, also through a struct member
+    // whose type is the moved typedef) clone the MOVED object.  An import
+    // copy of a package parameter (a parameter or param_assign located in
+    // the package) is taken at the importer's compile and keeps its span
+    // (§ tfArgOutsideCopyOrder193, § pkgCopyWriterSnapshot766).  Design-final:
+    // every enum or struct typespec of the moved typedef's name still at the
+    // declaration span (file included), other than the listing objects,
+    // whose nearest ancestor that is not a typespec, a reference or a struct
+    // member (a typespec without a parent is followed through the references
+    // to it) is a parameter or a param_assign's operation under a module
+    // instance, and lies outside the package, takes the moved span and file.
+    // Golden grid tools/probe/r11u766repro/cases/S (s02 a module struct's
+    // enum member, s03 a package struct's, s04 the enum itself).  Switch
+    // R11U766_ELABCOPY_OFF.
+    if (!outMoves766.empty()) {
+        const bool elab766 = lawOn(766, "R11U766_ELABCOPY_OFF");
+        std::map<const UHDM::any*, std::vector<const UHDM::ref_typespec*>> users766;
+        std::vector<UHDM::typespec*> ts766;
+        for (auto& kv : s.AllObjects()) {
+            auto* o = (UHDM::any*)kv.first;
+            if (!o)
+                continue;
+            if (o->UhdmType() == UHDM::uhdmref_typespec) {
+                auto* r = (const UHDM::ref_typespec*)o;
+                if (r->Actual_typespec())
+                    users766[r->Actual_typespec()].push_back(r);
+            }
+            else if (o->UhdmType() == UHDM::uhdmenum_typespec ||
+                     o->UhdmType() == UHDM::uhdmstruct_typespec)
+                ts766.push_back((UHDM::typespec*)o);
+        }
+        std::sort(ts766.begin(), ts766.end(),
+                  [](const UHDM::typespec* a, const UHDM::typespec* b) {
+                      return a->UhdmId() < b->UhdmId();
+                  });
+        // the nearest ancestor that is not a typespec, a reference or a member
+        auto anchor766 = [&](const UHDM::any* o) -> const UHDM::any* {
+            std::set<const UHDM::any*> seen;
+            while (o && seen.insert(o).second) {
+                const UHDM::any* p = o->VpiParent();
+                if (!p) {
+                    auto u = users766.find(o);
+                    if (u == users766.end() || u->second.size() != 1)
+                        return nullptr;
+                    p = u->second.front();
+                }
+                if (p->UhdmType() != UHDM::uhdmref_typespec &&
+                    p->UhdmType() != UHDM::uhdmtypespec_member &&
+                    !any_cast<const UHDM::typespec*>(p))
+                    return p;
+                o = p;
+            }
+            return nullptr;
+        };
+        for (auto& mv : outMoves766) {
+            for (auto* et : ts766) {
+                if (!elab766)
+                    break;
+                if (et == mv.listing || et->UhdmType() != mv.listing->UhdmType() ||
+                    et->VpiName() != mv.listing->VpiName() || et->VpiFile() != mv.file ||
+                    et->VpiLineNo() != mv.l0 || et->VpiColumnNo() != mv.c0 ||
+                    et->VpiEndLineNo() != mv.l1 || et->VpiEndColumnNo() != mv.c1)
+                    continue;
+                // a listing object: hung at a package, an instance or a design
+                if (auto* p = et->VpiParent();
+                    p && p->UhdmType() != UHDM::uhdmref_typespec)
+                    continue;
+                const UHDM::any* a = anchor766(et);
+                if (!a)
+                    continue;
+                const UHDM::any* own = a;
+                if (a->UhdmType() == UHDM::uhdmoperation) {
+                    own = a->VpiParent();
+                    if (!own || own->UhdmType() != UHDM::uhdmparam_assign)
+                        continue;
+                }
+                else if (a->UhdmType() != UHDM::uhdmparameter)
+                    continue;
+                // an import copy: the parameter declared inside the package
+                if (own->VpiFile() == mv.pfile && own->VpiLineNo() >= mv.pl0 &&
+                    own->VpiLineNo() <= mv.pl1)
+                    continue;
+                const UHDM::any* inst = own->VpiParent();
+                while (inst && inst->UhdmType() != UHDM::uhdmmodule_inst &&
+                       inst->UhdmType() != UHDM::uhdminterface_inst &&
+                       inst->UhdmType() != UHDM::uhdmprogram &&
+                       inst->UhdmType() != UHDM::uhdmpackage &&
+                       inst->UhdmType() != UHDM::uhdmclass_defn)
+                    inst = inst->VpiParent();
+                if (!inst || inst->UhdmType() != UHDM::uhdmmodule_inst)
+                    continue;
+                // A param_assign's value is copied at elaboration, before the
+                // write-time end stretch (§ tdEndStretchKeepsFile766): the
+                // writer's span.  A parameter's own typespec is copied when
+                // the instance is written: the listing's final span.
+                if (a->UhdmType() == UHDM::uhdmoperation) {
+                    setLoc(et, mv.wr->tok);
+                    et->VpiFile(fullFilePath(mv.wr->tok.start()));
+                }
+                else {
+                    et->VpiFile(std::string(mv.listing->VpiFile()));
+                    et->VpiLineNo(mv.listing->VpiLineNo());
+                    et->VpiColumnNo(mv.listing->VpiColumnNo());
+                    et->VpiEndLineNo(mv.listing->VpiEndLineNo());
+                    et->VpiEndColumnNo(mv.listing->VpiEndColumnNo());
+                }
+                lawTrace(766, "§ elabCopyFollowsOutsideMove766",
+                         std::string(et->VpiName()) + " " + std::string(own->VpiName()));
+            }
+        }
+        // § preStretchCopy766 (r11u766, ibex_top_tracing `PmpCfgRst`'s
+        // copies at ibex_pmp.sv 114:47-114:57 where the listing reads
+        // ibex_core.sv 114:47-343:55) — the end stretch is written at WRITE
+        // time (§ tdEndStretchKeepsFile766), after compilation and
+        // elaboration, so a copy taken before it holds the last writer's span
+        // and file: an import copy of a package parameter in a unit compiled
+        // after the last writer (§ tfArgOutsideCopyOrder193 leaves it on the
+        // moved object) and the value elaboration copies into a param_assign
+        // (its pattern operation's typespec, a private copy per reference
+        // whether or not the end was stretched: golden s01 -elabuhdm, where a
+        // shared object's members read as visited).  The listing, the
+        // parameters' own typespecs and every other holder keep the
+        // stretched object.  The copy is a clone hung at its reference
+        // (golden grid tools/probe/r11u766repro/cases/S s05 against s01).
+        // Switch R11U766_PRESTRETCH_OFF.
+        if (lawOn(766, "R11U766_PRESTRETCH_OFF"))
+            for (auto& mv : outMoves766) {
+                auto* L = mv.listing;
+                // the writer's span as the move wrote it (a scratch object
+                // no walk reaches)
+                auto* probe766 = s.MakeRef_typespec();
+                setLoc(probe766, mv.wr->tok);
+                if (L->VpiLineNo() != probe766->VpiLineNo() ||
+                    L->VpiColumnNo() != probe766->VpiColumnNo())
+                    continue;  // the listing is not at the writer's start
+                const bool stretched =
+                    L->VpiEndLineNo() != probe766->VpiEndLineNo() ||
+                    L->VpiEndColumnNo() != probe766->VpiEndColumnNo();
+                auto uit = users766.find(L);
+                if (uit == users766.end())
+                    continue;
+                std::vector<const UHDM::ref_typespec*> refs = uit->second;
+                // The order of the clones (v11u766, not a law: ibex_top, two
+                // runs of the same binary gave two databases) — the references were
+                // gathered from the object table, which is not ordered, so
+                // the clones took their ids in a run-dependent order; taken
+                // in id order the output is one.  Switch R11V766_ORDER_OFF.
+                if (fixOn(766, "R11V766_ORDER_OFF"))
+                    std::sort(refs.begin(), refs.end(),
+                              [](const UHDM::ref_typespec* a, const UHDM::ref_typespec* b) {
+                                  return a->UhdmId() < b->UhdmId();
+                              });
+                size_t n766 = 0;
+                for (auto* r : refs) {
+                    const UHDM::any* a = anchor766(r);
+                    if (!a)
+                        continue;
+                    const UHDM::any* own = a;
+                    if (a->UhdmType() == UHDM::uhdmoperation) {
+                        own = a->VpiParent();
+                        if (!own || own->UhdmType() != UHDM::uhdmparam_assign)
+                            continue;
+                    }
+                    else if (a->UhdmType() != UHDM::uhdmparameter)
+                        continue;
+                    const UHDM::any* unit = own->VpiParent();
+                    while (unit && unit->UhdmType() != UHDM::uhdmmodule_inst &&
+                           unit->UhdmType() != UHDM::uhdminterface_inst &&
+                           unit->UhdmType() != UHDM::uhdmprogram &&
+                           unit->UhdmType() != UHDM::uhdmpackage &&
+                           unit->UhdmType() != UHDM::uhdmclass_defn)
+                        unit = unit->VpiParent();
+                    if (!unit || unit->UhdmType() == UHDM::uhdmpackage ||
+                        unit->UhdmType() == UHDM::uhdmclass_defn)
+                        continue;
+                    const bool impCopy = own->VpiFile() == mv.pfile &&
+                                         own->VpiLineNo() >= mv.pl0 &&
+                                         own->VpiLineNo() <= mv.pl1;
+                    if (a->UhdmType() == UHDM::uhdmparameter && (!impCopy || !stretched))
+                        continue;
+                    UHDM::ElaboratorContext ctx766(&s, false, /*muteErrors=*/true);
+                    auto* cl = (UHDM::typespec*)UHDM::clone_tree(L, &ctx766);
+                    if (!cl)
+                        continue;
+                    setLoc(cl, mv.wr->tok);
+                    cl->VpiFile(fullFilePath(mv.wr->tok.start()));
+                    auto* rw = (UHDM::ref_typespec*)r;
+                    cl->VpiParent(rw);
+                    rw->Actual_typespec(cl);
+                    ++n766;
+                }
+                if (n766)
+                    lawTrace(766, "§ preStretchCopy766",
+                             std::string(L->VpiName()) + " " + std::to_string(n766));
+            }
+    }
+    // § preStretchCopy766, the element of an array-typed pattern parameter:
+    // the param_assign's operation reaches the listing through the declared
+    // array typespec, an object the base shares with the parameter's own
+    // typespec (which keeps the stretched element: golden ibex_top_tracing
+    // `PMPRstCfg`, 2 parameter copies at ibex_core.sv 114:47-343:55, 3
+    // param_assign copies at ibex_pmp.sv 114:47-114:57).  The operation gets
+    // its own array copy whose element is a pre-stretch clone.  The
+    // operation is the one the param_assign holds as the design ends (the
+    // last passes substitute it), so this runs last.
+    auto opArr766 = [&](UHDM::design* d766) -> UHDM::design* {
+        if (outMoves766.empty() || !lawOn(766, "R11U766_PRESTRETCH_OFF"))
+            return d766;
+        for (auto& mv : outMoves766) {
+                auto* L = mv.listing;
+                auto* probe766 = s.MakeRef_typespec();
+                setLoc(probe766, mv.wr->tok);
+                if (L->VpiLineNo() != probe766->VpiLineNo() ||
+                    L->VpiColumnNo() != probe766->VpiColumnNo())
+                    continue;
+                size_t n766 = 0;
+                std::vector<UHDM::any*> pas766;
+                for (auto& kv : s.AllObjects())
+                    if (auto* o = (UHDM::any*)kv.first;
+                        o && o->UhdmType() == UHDM::uhdmparam_assign)
+                        pas766.push_back(o);
+                std::sort(pas766.begin(), pas766.end(),
+                          [](const UHDM::any* a, const UHDM::any* b) {
+                              return a->UhdmId() < b->UhdmId();
+                          });
+                for (auto* pa : pas766) {
+                    auto* op = ((UHDM::param_assign*)pa)->Rhs();
+                    if (!op || op->UhdmType() != UHDM::uhdmoperation)
+                        continue;
+                    auto* ort = ((UHDM::operation*)op)->Typespec();
+                    auto* arr = ort ? ort->Actual_typespec() : nullptr;
+                    if (!arr || arr->UhdmType() != UHDM::uhdmarray_typespec)
+                        continue;
+                    auto* er = ((UHDM::array_typespec*)arr)->Elem_typespec();
+                    if (!er || er->Actual_typespec() != L)
+                        continue;
+                    const UHDM::any* unit = pa->VpiParent();
+                    while (unit && unit->UhdmType() != UHDM::uhdmmodule_inst &&
+                           unit->UhdmType() != UHDM::uhdminterface_inst &&
+                           unit->UhdmType() != UHDM::uhdmprogram &&
+                           unit->UhdmType() != UHDM::uhdmpackage &&
+                           unit->UhdmType() != UHDM::uhdmclass_defn)
+                        unit = unit->VpiParent();
+                    if (!unit || unit->UhdmType() == UHDM::uhdmpackage ||
+                        unit->UhdmType() == UHDM::uhdmclass_defn)
+                        continue;
+                    // a shared array (or a private array whose element
+                    // reference is shared): the operation's own copies
+                    UHDM::ElaboratorContext ctxA766(&s, false, /*muteErrors=*/true);
+                    auto* acl = (UHDM::array_typespec*)arr;
+                    if (arr->VpiParent() != ort) {
+                        acl = (UHDM::array_typespec*)UHDM::clone_tree(arr, &ctxA766);
+                        if (!acl)
+                            continue;
+                        acl->VpiParent(ort);
+                        ort->Actual_typespec(acl);
+                    }
+                    auto* ecl = acl->Elem_typespec();
+                    if (!ecl || ecl == er) {
+                        ecl = (UHDM::ref_typespec*)UHDM::clone_tree(er, &ctxA766);
+                        if (!ecl || ecl == er)
+                            ecl = s.MakeRef_typespec();
+                        ecl->VpiParent(acl);
+                        acl->Elem_typespec(ecl);
+                    }
+                    auto* cl = (UHDM::typespec*)UHDM::clone_tree(L, &ctxA766);
+                    if (!cl)
+                        continue;
+                    setLoc(cl, mv.wr->tok);
+                    cl->VpiFile(fullFilePath(mv.wr->tok.start()));
+                    cl->VpiParent(ecl);
+                    ecl->Actual_typespec(cl);
+                    ++n766;
+                }
+                if (n766)
+                    lawTrace(766, "§ preStretchCopy766",
+                             "array " + std::string(L->VpiName()) + " " + std::to_string(n766));
+        }
+        return d766;
+    };
     // § castEnumCaCopy693 — each per-cast copy reads its listing object's
     // final span (law at the cast site in ExprEmit.cpp): the end an unpacked
     // variable moves, the whole span a subroutine formal of the type moves
@@ -40901,7 +41423,7 @@ UHDM::design* UhdmExporter::exportDesign() {
     // every name stamp (laws and decodes at the functions).
     portConnOpLeafChain209(s);
     modportOpOrphanReparent209(s, d);
-    return sync587(final287(finish241()));
+    return opArr766(sync587(final287(finish241())));
 }
 
 
