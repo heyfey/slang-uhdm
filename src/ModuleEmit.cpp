@@ -63533,10 +63533,71 @@ static const Expression* caStructParamSetter55(const Expression& rhsExpr,
             if (wq301v)
                 lawTrace(301, "setCastWidthParenQualFolds301v", std::string(psym.name));
         }
+        // § setCastMemberWidthFolds797 (r11u797) — Surelog v1.96 REDUCES the
+        // setter cast whose width is a struct-parameter member path
+        // (`y: Cfg.XLEN'(2)`, `Cfg.sub.W'(2)`, a local `L.W'(2)`, an imported
+        // `DefaultCfg.XLEN'(2)`), like every other width form: golden v1.96
+        // writes the elaborated cont_assign with the folded `UINT:2` at the
+        // setter's span, typed by the member's typespec (patMemberReadTs498),
+        // where v1.95 kept `hier_path I.y`.  Every cell of
+        // caStructSetterCastMemberWidthNoFold301's grid (r11u301repro SC,
+        // v11u301repro VC, r11u109repro f1/p03_ready) reads golden's fold in
+        // both views: the older law's abstention is gone, so this law takes
+        // its cell over (R11U301_SETCASTW_OFF keeps its meaning).  Grid
+        // tests/probe/r11u797repro/cases/SW.  Switch R11U797_SETCASTWFOLD_OFF.
         if (mem301 && !wq301v && lawOn(301, "R11U301_SETCASTW_OFF")) {
-            lawTrace(301, "caStructSetterCastMemberWidthNoFold301",
-                  std::string(psym.name));
-            return nullptr;
+            // § setCastFoldKnownValue797v (v11u797) — golden v1.96 reduces the
+            // member-width cast only when its value is KNOWN: the instance's
+            // struct parameter at the root of the width (`Cfg` of
+            // `Cfg.XLEN'(2)`, after following parameter references and the
+            // instance's override) is given by an assignment pattern, and the
+            // cast operand is a non-negative value with no x or z bit.  A Cfg
+            // given by a function call, a concatenation or a package
+            // localparam that is itself a call (grid
+            // tools/probe/v11u797repro/cases/W w34, w40, w41, w42, r11u700
+            // SC/sc05), and a negative operand (w04, w21, w29, w31: golden
+            // keeps the definition's unreduced read, like the base) keep the
+            // early return above; an x or z operand (w05, w32) is folded by
+            // golden to an x constant that our fold does not write (we write
+            // the cast operation): abstention, the base's bytes.  Switch
+            // R11V797_SETCASTVAL_OFF.
+            bool keep797v = false;
+            if (lawOn(797, "R11U797_SETCASTWFOLD_OFF") &&
+                fixOn(797, "R11V797_SETCASTVAL_OFF")) {
+                const syntax::SyntaxNode* r797v = w301;
+                while (r797v && (r797v->kind == syntax::SyntaxKind::ScopedName ||
+                                 r797v->kind == syntax::SyntaxKind::MemberAccessExpression))
+                    r797v = r797v->kind == syntax::SyntaxKind::ScopedName
+                                ? r797v->as<syntax::ScopedNameSyntax>().left.get()
+                                : r797v->as<syntax::MemberAccessExpressionSyntax>().left.get();
+                const Symbol* cfg797v = nullptr;
+                if (r797v && r797v->kind == syntax::SyntaxKind::IdentifierName && psym.getParentScope())
+                    cfg797v = Lookup::unqualified(
+                        *psym.getParentScope(),
+                        r797v->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                if (!cfg797v || cfg797v->kind != SymbolKind::Parameter ||
+                    !structParamPattern55(cfg797v->as<ParameterSymbol>().getInitializer())) {
+                    keep797v = true;
+                    lawTrace(797, "setCastFoldKnownValue797v", "cfg not a pattern " + std::string(psym.name));
+                }
+                else {
+                    EvalContext ctx797v(psym);
+                    ConstantValue v797v = sx301->as<ConversionExpression>().operand().eval(ctx797v);
+                    if (!v797v.isInteger() || v797v.integer().hasUnknown() ||
+                        (v797v.integer().isSigned() && v797v.integer().isNegative())) {
+                        keep797v = true;
+                        lawTrace(797, "setCastFoldKnownValue797v", "value " + std::string(psym.name));
+                    }
+                }
+            }
+            if (lawOn(797, "R11U797_SETCASTWFOLD_OFF") && !keep797v) {
+                lawTrace(797, "§ setCastMemberWidthFolds797", std::string(psym.name));
+            }
+            else {
+                lawTrace(301, "caStructSetterCastMemberWidthNoFold301",
+                      std::string(psym.name));
+                return nullptr;
+            }
         }
     }
     bool bottomed55 = whole55 && stripImplicitConv(*set55).kind !=
@@ -100762,7 +100823,25 @@ void UhdmExporter::stampPatMemberReadTs498(UHDM::design* d) {
                          "-" + std::to_string(k[2]) + ":" + std::to_string(k[3]));
         auto* fld = &ma.member.as<FieldSymbol>();
         auto [it, fresh] = reads.emplace(Key{f, k[0], k[1], k[2], k[3]}, fld);
-        if (!fresh && it->second != fld)
+        // § patMemberReadSameDecl797 (r11u797) — one cont_assign text read in
+        // several instance bodies (two instances of a module, an interface
+        // instanced twice, the untaken arm of a generate-if elaborated in
+        // each instance) hands slang one FieldSymbol per body for a struct
+        // typedef declared in the module: the reads are the SAME declared
+        // member, and golden types every instance's folded constant with that
+        // member's typespec (grid tests/probe/r11u797repro/cases/TI t01, t03,
+        // t05, t06, t07, t08, t09, t11 against t02, t12 one instance).  Two
+        // reads agree when the members are declared at the same place; a
+        // member of another declaration (a type parameter's other struct, t13)
+        // still disagrees, where golden types both with the definition's
+        // member (abstention).  Switch R11U797_SAMEDECLREAD_OFF.
+        const bool sameDecl797 =
+            !fresh && it->second && it->second != fld &&
+            it->second->location == fld->location && it->second->name == fld->name &&
+            lawOn(797, "R11U797_SAMEDECLREAD_OFF");
+        if (sameDecl797)
+            lawTrace(797, "§ patMemberReadSameDecl797", std::string(fld->name));
+        if (!fresh && it->second != fld && !sameDecl797)
             it->second = nullptr;
         if (auto* psc = ps.getParentScope(); psc && psc->asSymbol().kind == SymbolKind::Package) {
             int idx = 0, at = -1;
