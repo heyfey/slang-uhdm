@@ -78007,6 +78007,58 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
             }
         }
     }
+    // § condArmExecutedRet795: every actual a literal (the all-constant
+    // replay), the formals it may read, and its evaluation frame (made at the
+    // first condition it decides).
+    bool allLitActuals795 = !unvaluedFormals8 && patEnv.empty();
+    std::set<const Symbol*> formalSet795;
+    for (auto* fa : (*subp)->getArguments()) {
+        formalSet795.insert(fa);
+        auto it = env.find(fa);
+        if (it == env.end() || !it->second.lit)
+            allLitActuals795 = false;
+    }
+    // § condArmPkgCallee795v (v11u795, R11V795_PKGCALLEE_OFF) — a callee
+    // declared in a PACKAGE abstains.  Golden hands back the package body's
+    // return constant itself and shares that one object among every reader
+    // whose left side is untyped (an unpacked element `o[0]`, cases
+    // tools/probe/v11u795repro/cases/Y y14, y15: golden one constant 5:20
+    // under a cont_assign, no int_typespec of the formal); ours cannot share
+    // it (§ fnRetLitRhsSharesDefConst273 finds two return constants at the
+    // span for a package function and abstains) and the law's located copies
+    // put a constant per reader and an int_typespec golden lacks (y14: the
+    // master's y01).  The module callee shares (y16 against y15).
+    if (allLitActuals795) {
+        if (auto* ps795 = (*subp)->getParentScope();
+            ps795 && ps795->asSymbol().kind == SymbolKind::Package &&
+            fixOn(795, "R11V795_PKGCALLEE_OFF"))
+            allLitActuals795 = false;
+    }
+    // § condFormalWritten795v (v11u795, R11V795_FORMALWRITE_OFF) — the
+    // condition is read with the formals bound to the actuals' values, but
+    // golden runs every write before it (`k = 5;`, `k = k + 5;`, `k += 3;`,
+    // `k++;`, a loop, a write in an earlier arm: cases v11u795repro C c10-c15,
+    // c25, golden the arm of the WRITTEN value).  A condition that reads a
+    // formal the body writes anywhere abstains.
+    std::set<const Symbol*> writtenFormals795;
+    if (allLitActuals795 && fixOn(795, "R11V795_FORMALWRITE_OFF")) {
+        body557(**subp).visit(makeVisitor(
+            [&](auto& vis, const AssignmentExpression& ax) {
+                collectLhsSyms(ax.left(), writtenFormals795);
+                vis.visitDefault(ax);
+            },
+            [&](auto& vis, const UnaryExpression& ux) {
+                if (ux.op == UnaryOperator::Preincrement ||
+                    ux.op == UnaryOperator::Predecrement ||
+                    ux.op == UnaryOperator::Postincrement ||
+                    ux.op == UnaryOperator::Postdecrement)
+                    collectLhsSyms(ux.operand(), writtenFormals795);
+                vis.visitDefault(ux);
+            }));
+    }
+    std::unique_ptr<EvalContext> ctx795;
+    bool frameOk795 = false, decided795 = false, fired795 = false;
+    std::vector<SourceRange> decidedRanges795; // § condArmLitForm795v
     auto resolve = [&](const Expression& e) -> CallFold {
         auto& l = stripImplicitConv(e);
         if (l.kind == ExpressionKind::NamedValue) {
@@ -78301,6 +78353,289 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
         }
         if (st.kind == StatementKind::Block)
             return findFold(st.as<BlockStatement>().body);
+        // § condArmExecutedRet795 (r11u795, R11U795_CONDRET_OFF) — THE ARM
+        // THE EVALUATION RUNS.  A call whose every actual is a literal is
+        // folded by ExprEval::evalFunc, and evalStmt runs ONE arm of an
+        // `if` / `if`-`else` (templates/ExprEval.cpp:8507-8535: the
+        // condition reduced with the formals set, the arm taken when its
+        // int64 value is > 0) and of a `case` (:8481-8505: the first item
+        // whose expression equals the case expression by int64 equality; a
+        // `default` item never runs).  The replay used to poison any such
+        // statement that holds a return, so the call fell to the unlocated
+        // tryEval constant; golden's folded value is the executed return's
+        // literal, at its span (cases tests/probe/r11u795repro/cases/F: f12
+        // taken `if`, f14 not taken, f15 `else`, f16 `case`, f13 a logic
+        // return, f20 a package function, f18 and f29 a generate scope, f25
+        // and f27 an arm that assigns; residues and controls in the grid
+        // tools/probe/r11u795repro/cases/F; clauses in that pass's CLAUSES).
+        // The law decides the statement only when its condition (and every
+        // item) reads nothing but the call's formals and literals (f37
+        // against f38); a call in the condition (f48), a parameter item
+        // (f40), a negative value (f32), a pattern condition (f46), a
+        // non-plain case (f47) and a case that matches no item while it has
+        // a default (f22) abstain: the statement keeps the replay's earlier
+        // handling.
+        if (allLitActuals795 &&
+            (st.kind == StatementKind::Conditional || st.kind == StatementKind::Case) &&
+            lawOn(795, "R11U795_CONDRET_OFF")) {
+            auto readsFormalsOnly = [&](const Expression& e) {
+                bool ok = true;
+                e.visit(makeVisitor(
+                    [&](auto& v, const NamedValueExpression& n) {
+                        if (!formalSet795.count(&n.symbol) ||
+                            writtenFormals795.count(&n.symbol))
+                            ok = false;
+                        v.visitDefault(n);
+                    },
+                    [&](auto&, const CallExpression&) { ok = false; },
+                    [&](auto&, const HierarchicalValueExpression&) { ok = false; }));
+                return ok;
+            };
+            auto evalInt = [&](const Expression& e, int64_t& out) {
+                if (!readsFormalsOnly(e))
+                    return false;
+                if (!ctx795) {
+                    ctx795 = std::make_unique<EvalContext>(**subp);
+                    auto fs = (*subp)->getArguments();
+                    auto as = call.arguments();
+                    std::vector<ConstantValue> vals;
+                    bool ok = fs.size() == as.size();
+                    for (size_t i = 0; ok && i < as.size(); i++) {
+                        ConstantValue v = as[i] ? as[i]->eval(*ctx795) : ConstantValue();
+                        if (!v)
+                            ok = false;
+                        vals.emplace_back(std::move(v));
+                    }
+                    ok = ok && ctx795->pushFrame(**subp, call.sourceRange.start(),
+                                                 LookupLocation::max);
+                    if (ok)
+                        for (size_t i = 0; i < fs.size(); i++)
+                            ctx795->createLocal(fs[i], vals[i]);
+                    frameOk795 = ok;
+                }
+                if (!frameOk795)
+                    return false;
+                ConstantValue cv = e.eval(*ctx795);
+                if (!cv.isInteger() || cv.integer().hasUnknown())
+                    return false;
+                auto& iv = cv.integer();
+                if (iv.isSigned()) {
+                    // a negative value abstains: Surelog reads the formal as
+                    // the actual's own constant (`32'hffff_ffff` into an
+                    // `int` is 4294967295 there, golden f32 takes the arm)
+                    auto x = iv.as<int64_t>();
+                    if (!x || *x < 0)
+                        return false;
+                    out = *x;
+                }
+                else {
+                    auto x = iv.as<uint64_t>();
+                    if (!x || *x > (uint64_t)INT64_MAX)
+                        return false;
+                    out = (int64_t)*x;
+                }
+                // § condInt64Agrees795v (v11u795, R11V795_INT64AGREE_OFF) —
+                // Surelog reduces the condition over int64 values: a formal
+                // holds the actual's bits (masked to the formal's width, read
+                // unsigned: 32'hffff_ffff into an `int` is 4294967295), a
+                // literal its own bits, and no operator narrows or turns
+                // unsigned.  slang's value follows the LRM's widths and
+                // signedness.  Where the two differ golden takes the int64
+                // arm (cases v11u795repro V: v17 `k > -1` on a `logic [7:0]`
+                // k, v20 `k - 5` with k = 3, v28 `k + 4'd1 == 4'd0` with
+                // k = 15, v36 `k > 0` with 32'hffff_ffff: golden 7, 5, 5, 7
+                // where slang gives 5, 7, 7, 5).  The statement is decided
+                // only when an int64 reading of the expression, over the
+                // operators it models, gives slang's value; otherwise (or on
+                // an operator it does not model) the law abstains.
+                if (fixOn(795, "R11V795_INT64AGREE_OFF")) {
+                    std::function<std::optional<int64_t>(const Expression&)> m64 =
+                        [&](const Expression& x0) -> std::optional<int64_t> {
+                        auto bits = [](slang::SVInt v) -> std::optional<int64_t> {
+                            if (v.hasUnknown())
+                                return std::nullopt;
+                            v.setSigned(false);
+                            auto u = v.as<uint64_t>();
+                            if (!u || *u > (uint64_t)INT64_MAX)
+                                return std::nullopt;
+                            return (int64_t)*u;
+                        };
+                        switch (x0.kind) {
+                            case ExpressionKind::Conversion:
+                                return m64(x0.as<ConversionExpression>().operand());
+                            case ExpressionKind::IntegerLiteral:
+                                return bits(x0.as<IntegerLiteral>().getValue());
+                            case ExpressionKind::NamedValue: {
+                                auto* vs = &x0.as<NamedValueExpression>().symbol;
+                                if (!formalSet795.count(vs))
+                                    return std::nullopt;
+                                auto* lv = ctx795->findLocal(&vs->as<ValueSymbol>());
+                                if (!lv || !lv->isInteger())
+                                    return std::nullopt;
+                                return bits(lv->integer());
+                            }
+                            case ExpressionKind::ElementSelect: {
+                                auto& es = x0.as<ElementSelectExpression>();
+                                if (stripImplicitConv(es.value()).kind != ExpressionKind::NamedValue)
+                                    return std::nullopt;
+                                auto b = m64(es.value());
+                                auto i = m64(es.selector());
+                                if (!b || !i || *i < 0 || *i > 62)
+                                    return std::nullopt;
+                                return (*b >> *i) & 1;
+                            }
+                            case ExpressionKind::ConditionalOp: {
+                                auto& ce = x0.as<ConditionalExpression>();
+                                if (ce.conditions.size() != 1 || ce.conditions[0].pattern)
+                                    return std::nullopt;
+                                auto c = m64(*ce.conditions[0].expr);
+                                if (!c)
+                                    return std::nullopt;
+                                return *c ? m64(ce.left()) : m64(ce.right());
+                            }
+                            case ExpressionKind::UnaryOp: {
+                                auto& ue = x0.as<UnaryExpression>();
+                                auto a = m64(ue.operand());
+                                if (!a)
+                                    return std::nullopt;
+                                switch (ue.op) {
+                                    case UnaryOperator::Plus: return *a;
+                                    case UnaryOperator::Minus: return -*a;
+                                    case UnaryOperator::LogicalNot: return (int64_t)(*a == 0);
+                                    default: return std::nullopt;
+                                }
+                            }
+                            case ExpressionKind::BinaryOp: {
+                                auto& be = x0.as<BinaryExpression>();
+                                auto a = m64(be.left());
+                                auto b = m64(be.right());
+                                if (!a || !b)
+                                    return std::nullopt;
+                                int64_t r64 = 0;
+                                switch (be.op) {
+                                    case BinaryOperator::Add:
+                                        if (__builtin_add_overflow(*a, *b, &r64)) return std::nullopt;
+                                        return r64;
+                                    case BinaryOperator::Subtract:
+                                        if (__builtin_sub_overflow(*a, *b, &r64)) return std::nullopt;
+                                        return r64;
+                                    case BinaryOperator::Multiply:
+                                        if (__builtin_mul_overflow(*a, *b, &r64)) return std::nullopt;
+                                        return r64;
+                                    case BinaryOperator::Divide:
+                                        if (*b == 0) return std::nullopt;
+                                        return *a / *b;
+                                    case BinaryOperator::Mod:
+                                        if (*b == 0) return std::nullopt;
+                                        return *a % *b;
+                                    case BinaryOperator::BinaryAnd: return *a & *b;
+                                    case BinaryOperator::BinaryOr: return *a | *b;
+                                    case BinaryOperator::BinaryXor: return *a ^ *b;
+                                    case BinaryOperator::Equality:
+                                    case BinaryOperator::CaseEquality: return (int64_t)(*a == *b);
+                                    case BinaryOperator::Inequality:
+                                    case BinaryOperator::CaseInequality: return (int64_t)(*a != *b);
+                                    case BinaryOperator::GreaterThan: return (int64_t)(*a > *b);
+                                    case BinaryOperator::GreaterThanEqual: return (int64_t)(*a >= *b);
+                                    case BinaryOperator::LessThan: return (int64_t)(*a < *b);
+                                    case BinaryOperator::LessThanEqual: return (int64_t)(*a <= *b);
+                                    case BinaryOperator::LogicalAnd: return (int64_t)(*a != 0 && *b != 0);
+                                    case BinaryOperator::LogicalOr: return (int64_t)(*a != 0 || *b != 0);
+                                    case BinaryOperator::LogicalShiftLeft:
+                                    case BinaryOperator::ArithmeticShiftLeft:
+                                        if (*a < 0 || *b < 0 || *b > 62 ||
+                                            (*a >> (62 - *b)) != 0)
+                                            return std::nullopt;
+                                        return *a << *b;
+                                    case BinaryOperator::LogicalShiftRight:
+                                    case BinaryOperator::ArithmeticShiftRight:
+                                        if (*a < 0 || *b < 0 || *b > 62)
+                                            return std::nullopt;
+                                        return *a >> *b;
+                                    default: return std::nullopt;
+                                }
+                            }
+                            default:
+                                return std::nullopt;
+                        }
+                    };
+                    auto mv = m64(e);
+                    if (!mv || *mv != out) {
+                        lawTrace(795, "§ condInt64Agrees795v", "int64 reading differs: abstain");
+                        return false;
+                    }
+                }
+                return true;
+            };
+            // `decided795`: the law decided a statement the replay used to
+            // poison on (it holds a return or writes the return variable);
+            // a HEX literal the replay then ends on keeps that poison (see
+            // after the replay)
+            // A write the replay does not model (a select of a local,
+            // `d[3] = 1'b0`) leaves its target unknown, as the base's
+            // handling of the whole statement did (v11u553 a22; f52
+            // against f53); one to the return variable poisons.
+            auto armFold = [&](const Statement& arm) -> CallFold {
+                arm.visit(makeVisitor([&](auto& vis, const AssignmentExpression& ax) {
+                    if (stripImplicitConv(ax.left()).kind != ExpressionKind::NamedValue) {
+                        std::set<const Symbol*> ls;
+                        collectLhsSyms(ax.left(), ls);
+                        for (auto* sy : ls) {
+                            if (sy == (const Symbol*)(*subp)->returnValVar)
+                                poisoned = true;
+                            else
+                                env[sy] = CallFold{};
+                        }
+                    }
+                    vis.visitDefault(ax);
+                }));
+                return findFold(arm);
+            };
+            if (st.kind == StatementKind::Conditional) {
+                auto& cs = st.as<ConditionalStatement>();
+                int64_t cv = 0;
+                if (cs.conditions.size() == 1 && !cs.conditions[0].pattern &&
+                    evalInt(*cs.conditions[0].expr, cv)) {
+                    lawTrace(795, "§ condArmExecutedRet795", cv > 0 ? "if taken" : "if not taken");
+                    decided795 = decided795 || writesRetVar(st);
+                    fired795 = true;
+                    decidedRanges795.push_back(st.sourceRange);
+                    if (cv > 0)
+                        return armFold(cs.ifTrue);
+                    if (cs.ifFalse)
+                        return armFold(*cs.ifFalse);
+                    return CallFold{};
+                }
+            }
+            else {
+                auto& cs = st.as<CaseStatement>();
+                int64_t cv = 0;
+                if (cs.condition == CaseStatementCondition::Normal && evalInt(cs.expr, cv)) {
+                    bool decided = true;
+                    const Statement* arm = nullptr;
+                    for (auto& item : cs.items) {
+                        for (auto* ie : item.expressions) {
+                            int64_t iv = 0;
+                            if (!evalInt(*ie, iv)) {
+                                decided = false;
+                                break;
+                            }
+                            if (!arm && iv == cv)
+                                arm = item.stmt;
+                        }
+                        if (!decided)
+                            break;
+                    }
+                    if (decided && (arm || !cs.defaultCase)) {
+                        lawTrace(795, "§ condArmExecutedRet795", arm ? "case item" : "case no item");
+                        decided795 = decided795 || writesRetVar(st);
+                        fired795 = true;
+                        decidedRanges795.push_back(st.sourceRange);
+                        return arm ? armFold(*arm) : CallFold{};
+                    }
+                }
+            }
+        }
         // § srlgUnvaluedActualLitRetFold8 — a CONSTANT-CONDITION `if`/`else`
         // executes ONE arm.  The condition is read against the module
         // DEFINITION's parameter values (srlgCondValueFromDefaults8), never
@@ -78467,6 +78802,86 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
     }
     if (poisoned)
         return none;
+    // § condArmExecutedRet795 — the HEX refusal: evalFunc's get_value
+    // poisons on a `HEX:` value and golden keeps the call (f28, f36); where
+    // the law decided a statement the replay used to poison on, a HEX
+    // literal it ends on keeps that poison (the base's outcome).  So does a
+    // fold that is not a literal: a parameter returned from the arm folds to
+    // golden's fresh constant typed by the return type (r11u712 g11; f51
+    // against f37).
+    if (decided795 && r &&
+        (r.param || !r.lit ||
+         (stripImplicitConv(*r.lit).kind != ExpressionKind::IntegerLiteral &&
+          stripImplicitConv(*r.lit).kind != ExpressionKind::UnbasedUnsizedIntegerLiteral))) {
+        lawTrace(795, "§ condArmExecutedRet795", "not a literal: base's poison");
+        return none;
+    }
+    if (decided795 && r && r.lit) {
+        std::string t = rawText(r.lit->sourceRange);
+        auto q = t.find('\'');
+        if (q != std::string::npos) {
+            size_t b = q + 1;
+            if (b < t.size() && (t[b] == 's' || t[b] == 'S'))
+                b++;
+            if (b < t.size() && (t[b] == 'h' || t[b] == 'H')) {
+                lawTrace(795, "§ condArmExecutedRet795", "hex literal: base's poison");
+                return none;
+            }
+        }
+    }
+    // § condArmLitForm795v (v11u795, R11V795_LITFORM_OFF) — the literal the
+    // replay ends on after the law decided ANY statement (also one that only
+    // sets a local the return then reads) keeps the base's outcome when
+    // golden does not take it as written:
+    //   * a HEX literal (golden keeps the call: c23 `r = 'h4;` in the arm,
+    //     against c22 `r = 4;`, which golden shares);
+    //   * a literal with x or z bits (golden keeps the call: w11 `4'b10x1`
+    //     against w02 `4'b1010`);
+    //   * an OCTAL literal (golden writes the value as UINT at the span, ours
+    //     would keep `OCT:`: w09, an abstention);
+    //   * a value that does not fit the return width (golden writes the
+    //     masked value at the span: w14 `return 300` from a `logic [7:0]`
+    //     function, golden UINT:44; an abstention).
+    // Only a literal written INSIDE a statement the law decided: one after it
+    // (r11u795 f44 `return 8'h05;` after a decided `if`) is the base's own
+    // straight-line fold and keeps the base's bytes.
+    auto inDecided795 = [&](const Expression& x) {
+        auto p = x.sourceRange.start();
+        for (auto& sr : decidedRanges795)
+            if (sr.start().buffer() == p.buffer() && sr.start().offset() <= p.offset() &&
+                p.offset() < sr.end().offset())
+                return true;
+        return false;
+    };
+    if (fired795 && r && r.lit && !r.param && inDecided795(*r.lit) &&
+        fixOn(795, "R11V795_LITFORM_OFF")) {
+        auto& rl = stripImplicitConv(*r.lit);
+        if (rl.kind == ExpressionKind::IntegerLiteral) {
+            std::string t = rawText(rl.sourceRange);
+            auto q = t.find('\'');
+            if (q != std::string::npos) {
+                size_t b = q + 1;
+                if (b < t.size() && (t[b] == 's' || t[b] == 'S'))
+                    b++;
+                if (b < t.size() && (t[b] == 'h' || t[b] == 'H' || t[b] == 'o' || t[b] == 'O')) {
+                    lawTrace(795, "§ condArmLitForm795v", "hex or octal: base's outcome");
+                    return none;
+                }
+            }
+            slang::SVInt v = rl.as<IntegerLiteral>().getValue();
+            if (v.hasUnknown()) {
+                lawTrace(795, "§ condArmLitForm795v", "x or z: base's outcome");
+                return none;
+            }
+            v.setSigned(false);
+            auto u = v.as<uint64_t>();
+            auto w = (*subp)->getReturnType().getBitWidth();
+            if (!u || w == 0 || (w < 64 && (*u >> w) != 0)) {
+                lawTrace(795, "§ condArmLitForm795v", "wider than the return: base's outcome");
+                return none;
+            }
+        }
+    }
     // § srlgUnvaluedActualLitRetFold8 — THE TERMINAL-RETURN REQUIREMENT.
     // In the new territory the replay must have EXECUTED a `return <literal>`.
     // An ACCUMULATOR body (`f = 0;` then a loop or a case that refines it) is

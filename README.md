@@ -38,8 +38,8 @@ Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests
 | uhdm2rtlil | 1699 | 1591 | 1580 | 99.3% |
 | sv-tests | 2346 | 1959 | 1952 | 99.6% |
 | uhdm2rtlil downstream synthesis | 1699 | 1595 | 1593 | 99.9% |
-| probe cases, `uhdm-cmp` | 62238 | 62238 | 61878 | 99.4% |
-| probe cases, strict | 62238 | 62238 | 59811 | 96.1% |
+| probe cases, `uhdm-cmp` | 62337 | 62337 | 61977 | 99.4% |
+| probe cases, strict | 62337 | 62337 | 59918 | 96.1% |
 
 - 26 tests of the three suites compile in both tools and are not equal.
   In 25 the cause lies in slang or in Surelog. 1 is a gap of the exporter.
