@@ -3858,4 +3858,13 @@ inline const void*& clonePassCall786() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 787
+// § explicitImportClassKeyOnly787: per definition name (VpiDefName, shared by
+// every view), the packages it reaches only through explicit import items,
+// each with the item names it imports.
+inline std::map<std::string, std::map<std::string, std::set<std::string>>>& expClsKeyNames787() {
+    static std::map<std::string, std::map<std::string, std::set<std::string>>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -563,6 +563,26 @@ static bool genIfUnitBind580() {
     static const bool on = lawOn(580, "R11U580_GENIFUNIT_OFF");
     return on;
 }
+// § subrWildcardLifts787v (v11u787, R11V787_SUBRWILD_OFF; grid
+// tools/probe/v11u787repro/cases/K c02, c07, c09, c10 and I g16) — the
+// packages a wildcard import inside a task or function body of the view
+// names (in the subroutine's own scope or a begin block of it).  Golden lifts
+// the item filter of § explicitImportClassKeyOnly787 and
+// § ifcItemImportOwnTdOnly787 for them as for a wildcard at the view's
+// scope (`import p::der;` beside `function f(); import p::*; ...` lists the
+// class key of every class of p; the same item alone lists der_t alone); a
+// wildcard in a generate block does not (c01).
+static void subrWildcards787v(const Scope& sc, bool inSubr,
+                              std::vector<const WildcardImportSymbol*>& out) {
+    for (auto& mm : sc.members()) {
+        if (inSubr && mm.kind == SymbolKind::WildcardImport)
+            out.push_back(&mm.as<WildcardImportSymbol>());
+        else if (mm.kind == SymbolKind::Subroutine)
+            subrWildcards787v(mm.as<SubroutineSymbol>(), true, out);
+        else if (inSubr && mm.kind == SymbolKind::StatementBlock)
+            subrWildcards787v(mm.as<StatementBlockSymbol>(), true, out);
+    }
+}
 static UHDM::expr* portRefSelect558(
     UHDM::Serializer& s, const syntax::PortReferenceSyntax& prs,
     std::string_view name,
@@ -20007,12 +20027,56 @@ void UhdmExporter::modulePublishesPackageClasses45() {
         // before it copies the DataTypeMap and std::map::emplace keeps the
         // first insertion.
         std::map<std::string, UHDM::typespec*> keys45;
+        // § explicitImportClassKeyOnly787 — the item names of a package the
+        // view reaches through explicit items alone (null: every key).
+        const std::map<std::string, std::set<std::string>>* exp787 = nullptr;
+        if (mv45 && lawOn(787, "R11U787_EXPCLSKEY_OFF"))
+            if (auto e787 = expClsKeyNames787().find(std::string(mv45->VpiDefName()));
+                e787 != expClsKeyNames787().end())
+                exp787 = &e787->second;
         for (auto& pn45 : pkgs45) {
+            const std::set<std::string>* only787 = nullptr;
+            if (exp787)
+                if (auto o787 = exp787->find(pn45); o787 != exp787->end())
+                    only787 = &o787->second;
+            auto keep787 = [&](const std::string& k) {
+                if (!only787 || only787->count(k))
+                    return true;
+                lawTrace(787, "§ explicitImportClassKeyOnly787",
+                         std::string(mv45->VpiDefName()) + " " + pn45 + " drop " + k);
+                return false;
+            };
             auto cs45 = clsSrc45.find(pn45);
             if (cs45 != clsSrc45.end())
                 for (auto& [k45, t45] : pkgClassKeys24(cs45->second))
-                    if (t45)
+                    if (t45 && keep787(k45)) {
                         keys45.emplace(k45, t45);
+                        // § ifcItemImportOwnTdOnly787 — the interface typedef
+                        // route parents every typedef it lists at the
+                        // interface's definition view; the class key an item
+                        // keeps out of that route is listed there too and
+                        // golden parents it the same (k09, i01, i11, i13).
+                        if (only787 && mv45->UhdmType() == UHDM::uhdminterface_inst &&
+                            mv45->VpiName().empty() &&
+                            lawOn(787, "R11U787_IFCITEMTD_OFF")) {
+                            // § ifcItemKeyKeepsModuleParent787v (v11u787,
+                            // R11V787_MODPARENT_OFF) — a key a module's
+                            // listing already parents at that module keeps
+                            // the module: golden parents p::der_t at
+                            // module_inst work@top when top imports p::*
+                            // (I g18), p::der_t (g17) or p::* at file scope
+                            // (g01, g02) beside the interface's `import
+                            // p::der;`, and at the interface when no module
+                            // lists it (g03).
+                            if (t45->VpiParent() &&
+                                t45->VpiParent()->UhdmType() == UHDM::uhdmmodule_inst &&
+                                fixOn(787, "R11V787_MODPARENT_OFF"))
+                                lawTrace(787, "§ ifcItemKeyKeepsModuleParent787v",
+                                         k45);
+                            else
+                                t45->VpiParent(mv45);
+                        }
+                    }
             // § transImpClassKeys466 — then the keys pn45's own map holds.
             if (!trans466)
                 continue;
@@ -20022,7 +20086,7 @@ void UhdmExporter::modulePublishesPackageClasses45() {
                 if (cq466 == clsSrc45.end())
                     continue;
                 for (auto& [k466, t466] : pkgClassKeys24(cq466->second))
-                    if (t466 && keys45.emplace(k466, t466).second)
+                    if (t466 && keep787(k466) && keys45.emplace(k466, t466).second)
                         add466++;
             }
             if (add466)
@@ -22377,11 +22441,20 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
             if (std::find(pkgs45.begin(), pkgs45.end(), n45) == pkgs45.end())
                 pkgs45.push_back(n45);
         };
+        // § explicitImportClassKeyOnly787 — the item names per package and
+        // the packages a wildcard reaches (recorded beside pkgs45).
+        std::map<std::string, std::set<std::string>> exp787;
+        std::set<std::string> wild787;
         for (auto& mem45 : body.members()) {
-            if (mem45.kind == SymbolKind::WildcardImport)
+            if (mem45.kind == SymbolKind::WildcardImport) {
                 add45(mem45.as<WildcardImportSymbol>().packageName);
-            else if (mem45.kind == SymbolKind::ExplicitImport)
+                wild787.insert(std::string(mem45.as<WildcardImportSymbol>().packageName));
+            }
+            else if (mem45.kind == SymbolKind::ExplicitImport) {
                 add45(mem45.as<ExplicitImportSymbol>().packageName);
+                exp787[std::string(mem45.as<ExplicitImportSymbol>().packageName)].insert(
+                    std::string(mem45.as<ExplicitImportSymbol>().importName));
+            }
         }
         // ...plus, FOR A MODULE, the `$unit` imports of its own file, on the
         // same root-file rule fileScopeImportTypedefs uses below.  This is the
@@ -22409,7 +22482,62 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
                                   ? mem45.as<WildcardImportSymbol>().packageName
                                   : mem45.as<ExplicitImportSymbol>()
                                         .packageName);
+                        if (mem45.kind == SymbolKind::WildcardImport)
+                            wild787.insert(
+                                std::string(mem45.as<WildcardImportSymbol>().packageName));
+                        else
+                            exp787[std::string(mem45.as<ExplicitImportSymbol>().packageName)]
+                                .insert(std::string(
+                                    mem45.as<ExplicitImportSymbol>().importName));
                     }
+        }
+        // § explicitImportClassKeyOnly787 (r11u787, R11U787_EXPCLSKEY_OFF;
+        // grid tests/probe/r11u787repro/cases/K) — `CompileHelper::importPackage`
+        // with an import ITEM (`object_name`, CompileHelper.cpp importPackage)
+        // inserts only the class keys whose class name is the item's
+        // (`if (name != object_name) continue;`), and of the package's own
+        // DataTypeMap only the entry of that name: so a package the view
+        // reaches through explicit items alone publishes the class key of
+        // each imported class name and no other (golden K: `import p::cfg;`
+        // lists the first typedef of cfg, cfg_int, alone; `import p::*;` lists
+        // every class's; `import p::cfg_str;` a typedef name, none; sv-tests
+        // uvm_wait_for_signal hdl_top `import uvm_pkg::uvm_config_db;` lists
+        // m_uvm_config_obj_misc alone where ours listed the first typedef of
+        // all 57 uvm_pkg classes).  A wildcard import of the same package
+        // anywhere in the view lifts the filter.
+        // A wildcard-imported package's map holds the keys of the packages it
+        // wildcard-imports (§ transImpClassKeys466), so the lift reaches them.
+        if (lawOn(787, "R11U787_EXPCLSKEY_OFF")) {
+            std::set<std::string> reach787;
+            std::function<void(const PackageSymbol&)> walk787 =
+                [&](const PackageSymbol& q787) {
+                    if (!reach787.insert(std::string(q787.name)).second)
+                        return;
+                    for (auto& qm787 : q787.members())
+                        if (qm787.kind == SymbolKind::WildcardImport)
+                            if (auto* np787 = qm787.as<WildcardImportSymbol>().getPackage())
+                                walk787(*np787);
+                };
+            for (auto& w787 : wild787)
+                if (auto* wp787 = comp.getPackage(w787))
+                    walk787(*wp787);
+            // § subrWildcardLifts787v — a task or function body's wildcard
+            // lifts the filter too (the helper's comment).
+            if (fixOn(787, "R11V787_SUBRWILD_OFF")) {
+                std::vector<const WildcardImportSymbol*> sw787v;
+                subrWildcards787v(body, false, sw787v);
+                for (auto* w787v : sw787v)
+                    if (auto* wp787v = w787v->getPackage()) {
+                        lawTrace(787, "§ subrWildcardLifts787v",
+                                 std::string(m->VpiDefName()) + " " +
+                                     std::string(wp787v->name));
+                        walk787(*wp787v);
+                    }
+            }
+            auto& rec787 = expClsKeyNames787()[std::string(m->VpiDefName())];
+            for (auto& [pn787, names787] : exp787)
+                if (!reach787.count(pn787))
+                    rec787[pn787].insert(names787.begin(), names787.end());
         }
         // ONE record per view.  The merge below is NOT idempotent — a second
         // pass would re-add each class-key object at its CLASS key while the
@@ -22585,6 +22713,80 @@ void UhdmExporter::emitImportArtifacts(const InstanceBodySymbol& body, UHDM::ins
                 if (pms180 != before180)
                     lawTrace(180, "IFACETDORDER", std::string(m->VpiDefName()) + " " +
                                                  std::string(pn));
+            }
+            // § ifcItemImportOwnTdOnly787 (r11u787, R11U787_IFCITEMTD_OFF; grid
+            // tests/probe/r11u787repro/cases/I) — importPackage with an import
+            // ITEM copies only the DataTypeMap entry of that name
+            // (`if (type.first != object_name) continue;`), so an interface's
+            // `import p::nib_t;` lists p::nib_t alone (golden i02), `import
+            // p::pv;` (a variable) and `import p::cfg;` (a class) list no
+            // package typedef here (i04, i01: the class's key comes from
+            // § explicitImportClassKeyOnly787), where this pass listed and
+            // re-parented every typedef of p.  A wildcard of the same package
+            // beside the item still lists them all (i08, i09).  Abstains on an
+            // item naming an enum constant: golden lists the whole enum AFTER
+            // the import_typespec there (i03), which this arm does not write.
+            if (mem.kind == SymbolKind::ExplicitImport &&
+                lawOn(787, "R11U787_IFCITEMTD_OFF")) {
+                auto& ei787 = mem.as<ExplicitImportSymbol>();
+                auto* is787 = ei787.importedSymbol();
+                // The packages the interface's wildcard imports copy whole
+                // maps of: each one and, transitively, the packages it
+                // wildcard-imports (their maps are in its own).  An item of
+                // such a package adds nothing to what they copy (sv-tests
+                // uvm_slave_agent_multi_seq_item `apb_slave_monitor_bfm`:
+                // `import uvm_pkg::uvm_sequence_item; import
+                // apb_slave_agent_pkg::*;`, that package importing uvm_pkg::*,
+                // golden lists uvm_pkg's typedefs; cell i16).
+                std::set<std::string_view> reach787;
+                std::function<void(const PackageSymbol&)> walk787 =
+                    [&](const PackageSymbol& q787) {
+                        if (!reach787.insert(q787.name).second)
+                            return;
+                        for (auto& qm787 : q787.members())
+                            if (qm787.kind == SymbolKind::WildcardImport)
+                                if (auto* np787 =
+                                        qm787.as<WildcardImportSymbol>().getPackage())
+                                    walk787(*np787);
+                    };
+                for (auto& wm787 : body.members())
+                    if (wm787.kind == SymbolKind::WildcardImport)
+                        if (auto* wp787 = wm787.as<WildcardImportSymbol>().getPackage())
+                            walk787(*wp787);
+                // ...and the `$unit` wildcard imports of the interface's own
+                // file (the root-file rule of § ifcFileScopeImportListing418;
+                // tests/probe/r11u418repro/cases/IF/if05: `import p::*;` at
+                // file scope, `import p::f;` in the body, golden lists p's
+                // typedefs).
+                if (std::string mf787 = rootFilePath(body.getDefinition().location);
+                    !mf787.empty())
+                    for (auto* unit787 : comp.getCompilationUnits())
+                        for (auto& um787 : unit787->members())
+                            if (um787.kind == SymbolKind::WildcardImport &&
+                                rootFilePath(um787.location) == mf787)
+                                if (auto* up787 = um787.as<WildcardImportSymbol>().getPackage())
+                                    walk787(*up787);
+                // § subrWildcardLifts787v — and a task or function body's
+                // wildcard of the interface (I g16).
+                if (fixOn(787, "R11V787_SUBRWILD_OFF")) {
+                    std::vector<const WildcardImportSymbol*> sw787v;
+                    subrWildcards787v(body, false, sw787v);
+                    for (auto* w787v : sw787v)
+                        if (auto* wp787v = w787v->getPackage())
+                            walk787(*wp787v);
+                }
+                if (!(is787 && is787->kind == SymbolKind::EnumValue) &&
+                    !reach787.count(ei787.packageName)) {
+                    std::vector<const Symbol*> kept787;
+                    for (auto* pm787 : pms180)
+                        if (pm787->name == ei787.importName)
+                            kept787.push_back(pm787);
+                    if (kept787.size() != pms180.size())
+                        lawTrace(787, "§ ifcItemImportOwnTdOnly787",
+                                 std::string(m->VpiDefName()) + " " + std::string(pn) +
+                                     "::" + std::string(ei787.importName));
+                    pms180 = kept787;
+                }
             }
             passes186.push_back({pn, pms180});
             passMem186.push_back(&mem);
@@ -74846,7 +75048,26 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 stripImplicitConv(ae.right()).kind ==
                     ExpressionKind::IntegerLiteral) {
                 auto rtx = rawText(stripImplicitConv(ae.right()).sourceRange);
-                if (!rtx.empty() && rtx[0] == '\'')
+                // § caSelLhsTickBinKeepsSize787v (v11u787,
+                // R11V787_TICKBINSIZE_OFF; grid tools/probe/v11u787repro/
+                // cases/L) — the four literals Surelog's grammar gives tokens
+                // of their own (`'b0 'b1 'B0 'B1`, paNumber_Tickb0/Tickb1,
+                // the size-0 form of ExprEmit's tickBinDigit) keep size 0 on
+                // every Lhs: golden writes no vpiSize on `assign PSEL[15:1] =
+                // 'b1;` (l01), `PSEL[3] = 'b1` (l11), `u.PSEL = 'b1` (l17),
+                // `PSEL.a = 'b1` (l18), `{a, b} = 'b1` (l19), `'b0` (l02),
+                // as on a whole-name Lhs (l10); `'b10` keeps -1 (l03, l20).
+                // The -1 also sent the cell down the unsized clone legs
+                // (§ caUnsizedRhsClonePerInst193's predicate), which folded
+                // `'b1` to the Lhs width's all-ones (32767) in the instance
+                // where golden shares the definition's constant.
+                const bool tickBin787v =
+                    rtx.size() == 3 && (rtx[1] == 'b' || rtx[1] == 'B') &&
+                    (rtx[2] == '0' || rtx[2] == '1') &&
+                    fixOn(787, "R11V787_TICKBINSIZE_OFF");
+                if (tickBin787v)
+                    lawTrace(787, "§ caSelLhsTickBinKeepsSize787v", rtx);
+                else if (!rtx.empty() && rtx[0] == '\'')
                     ((UHDM::constant*)rhs)->VpiSize(-1);
             }
         }
