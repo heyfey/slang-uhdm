@@ -2068,36 +2068,36 @@ generated/utd-sv/utd-sv_unconnected_drive.sv,EQUAL,,equal
 generated/uvm-examples/apb_protocol_monitor.sv,EQUAL,,equal
 generated/uvm-examples/biquad_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uart_example.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uart_example/agents/apb_agent/apb_seq_item.svh:109:20: error: no member named 'sprint' in 'm_uvm_printer_knobs',
-generated/uvm-examples/uvm_ac_config_db.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_ac_config_db.sv,STRICT_NOTEQUAL,differ:actual(4),differ:actual(4)
 generated/uvm-examples/uvm_alu_config_analysis.sv,BOTH_REJECT,error: 'sv-tests/third_party/tests/uvm-examples/uvm_alu_config_analysis/a': No such file or directory,
 generated/uvm-examples/uvm_c_stimulus_bl_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_ef_vif_config_db.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_generation_seq_persistence.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_generation_seq_poly.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_generation_seq_randomization.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_generation_seq_persistence.sv,EQUAL,,equal
+generated/uvm-examples/uvm_generation_seq_poly.sv,EQUAL,,equal
+generated/uvm-examples/uvm_generation_seq_randomization.sv,EQUAL,,equal
 generated/uvm-examples/uvm_id_register.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_interrupts_parallel_processing.sv,SURELOG_ONLY,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_parallel_processing/parallel_processing/dsp_con_driver_bfm.sv:47:15: error: use of undeclared identifier ,
 generated/uvm-examples/uvm_interrupts_prioritized.sv,SURELOG_ONLY,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_prioritized/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking funct,
 generated/uvm-examples/uvm_interrupts_simple.sv,SURELOG_ONLY,sv-tests/third_party/tests/uvm-examples/uvm_interrupts_simple/utils/interrupt/interrupt_util.svh:75:12: error: parentheses are required when invoking function ',
-generated/uvm-examples/uvm_many_to_one.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_messaging_example.sv,STRICT_NOTEQUAL,differ:type(1),differ:type(1)
-generated/uvm-examples/uvm_overriding.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_many_to_one.sv,STRICT_NOTEQUAL,differ:type(1),differ:type(1)
+generated/uvm-examples/uvm_messaging_example.sv,EQUAL,,equal
+generated/uvm-examples/uvm_overriding.sv,EQUAL,,equal
 generated/uvm-examples/uvm_param_vif_config_db.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_priority_arbitration.sv,STRICT_NOTEQUAL,differ:type(1),differ:type(1)
-generated/uvm-examples/uvm_priority_grab_lock.sv,STRICT_NOTEQUAL,differ:type(1),differ:type(1)
+generated/uvm-examples/uvm_priority_arbitration.sv,EQUAL,,equal
+generated/uvm-examples/uvm_priority_grab_lock.sv,EQUAL,,equal
 generated/uvm-examples/uvm_register_mem_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_register_spi_bl_tb.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_slave_agent.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_slave_agent_multi_seq_item.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_tb_build_bl_tb.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
 generated/uvm-examples/uvm_tb_build_ss_tb.sv,TIMEOUT,,
-generated/uvm-examples/uvm_test_init.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_test_init.sv,EQUAL,,equal
 generated/uvm-examples/uvm_use_models_bidir_get_put.sv,DIFFERENT,decompile:,
 generated/uvm-examples/uvm_use_models_bidir_item_done.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_use_models_pipelined_get_put.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_use_models_pipelined_get_put.sv,STRICT_NOTEQUAL,differ:type(1),differ:type(1)
 generated/uvm-examples/uvm_use_models_pipelined_item_done.sv,SURELOG_ONLY,sv-tests/third_party/tests/uvm-examples/uvm_use_models_pipelined_item_done/pipelined_item_done/mbus_pipelined_agent/mbus_seq_item.svh:105:22: error: no member n,
 generated/uvm-examples/uvm_use_models_unidirectional.sv,DIFFERENT,decompile:,
-generated/uvm-examples/uvm_vif_config_db.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_vif_config_db.sv,EQUAL,,equal
 generated/uvm-examples/uvm_virt_seq_find_all.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_virt_seq_find_all/top.sv:247:11: error: value of type 'T' (aka 'uvm_sequence_base') cannot be assigned to type 'simp,
 generated/uvm-examples/uvm_wait_for_signal.sv,DIFFERENT,decompile:,
 generated/uvm_classes_0/uvm_agent_class_0.sv,EQUAL,,equal

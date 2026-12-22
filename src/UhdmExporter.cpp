@@ -46076,10 +46076,12 @@ void UhdmExporter::ifacePortReadMovesParamValue604(UHDM::design* d) {
 // the object the property's variable binds in the class listing of the
 // loop's own package view (the copy the elaboration gives that variable).
 void cloneHomeLoopVarBind774(UHDM::Serializer& s);
+void cloneHomeListingRefVar781(UHDM::Serializer& s);
 void oobPropLoopVarBind753(UHDM::Serializer& s) {
     auto& late = oobPropLoopVarLate753();
     if (late.empty()) {
         cloneHomeLoopVarBind774(s);
+        cloneHomeListingRefVar781(s);
         return;
     }
     // § oobPropLoopVarElabCopy753v (v11u753, R11V753_FEPROPELAB_OFF; cases
@@ -46213,6 +46215,7 @@ void oobPropLoopVarBind753(UHDM::Serializer& s) {
         }
     late.clear();
     cloneHomeLoopVarBind774(s);
+    cloneHomeListingRefVar781(s);
 }
 
 // § cloneHomeLoopVarClsListing774 (r11u774, R11U774_CLONEHOMELV_OFF; cases
@@ -46340,6 +46343,155 @@ void cloneHomeLoopVarBind774(UHDM::Serializer& s) {
                 s.Erase(ph);
             lawTrace(774, "§ cloneHomeLoopVarClsListing774", std::string(rv->VpiFullName()));
         }
+    }
+}
+
+// § cloneHomeIsListingRefVar781 (r11u781, R11U781_HOMELISTINGRV_OFF; cases
+// tests/probe/r11u781repro/cases/B; sv-tests UVM rows: the importing
+// packages' copies of the out-of-body uvm_phase_hopper::finish_phase,
+// `uvm_phase succ; foreach (edges[succ])` uvm_phase_hopper.svh 756-758,
+// golden's second view of the importer binds a home object the walk has
+// already entered) — the home object every importer's copy of a subroutine
+// binds its loop variable to is the CLASS LISTING's own compile of that
+// loop variable (Surelog's DeepClone of the listing's foreach keeps the
+// listing's ref_var as the actual).  When the listing still lists that
+// ref_var (lateTypedefBinding did not swap it for an array_var or a
+// class_var: a loop variable a local of the same name shadows), golden's
+// copies bind the LISTED ref_var itself (b01: both ap views and the
+// elaborated listing bind one object); ours minted a second ref_var
+// (§ cloneLoopVarHomeObject183) under the first copy.  The listing's
+// object is the one listed and bound to nothing (the elaborated listing's
+// copy binds it).  Run before the save, after § cloneHomeLoopVarClsListing774.
+void cloneHomeListingRefVar781(UHDM::Serializer& s) {
+    if (!lawOn(781, "R11U781_HOMELISTINGRV_OFF"))
+        return;
+    struct L781 {
+        std::string file;
+        uint32_t line, col;
+        std::string name;
+        UHDM::ref_var* rv;
+        int n;
+    };
+    std::vector<L781> lst781;
+    std::vector<UHDM::any*> refs781;
+    for (auto& kv : s.AllObjects()) {
+        auto* o = (UHDM::any*)kv.first;
+        if (!o)
+            continue;
+        auto t = o->UhdmType();
+        if (t == UHDM::uhdmref_var || t == UHDM::uhdmref_obj)
+            refs781.push_back(o);
+        if (t != UHDM::uhdmforeach_stmt)
+            continue;
+        auto* fe = (const UHDM::foreach_stmt*)o;
+        bool inCls = false;
+        for (const UHDM::any* up = fe->VpiParent(); up; up = up->VpiParent()) {
+            if (up->UhdmType() == UHDM::uhdmclass_defn) {
+                inCls = true;
+                break;
+            }
+            if (up->UhdmType() == UHDM::uhdmpackage || up->UhdmType() == UHDM::uhdmdesign)
+                break;
+        }
+        if (!inCls || !fe->VpiLoopVars())
+            continue;
+        for (auto* x : *fe->VpiLoopVars()) {
+            if (!x || x->UhdmType() != UHDM::uhdmref_var ||
+                ((UHDM::ref_var*)x)->Actual_group())
+                continue;
+            bool found = false;
+            for (auto& l : lst781)
+                if (l.file == fe->VpiFile() && l.line == fe->VpiLineNo() &&
+                    l.col == fe->VpiColumnNo() && l.name == x->VpiName()) {
+                    found = true;
+                    if (l.rv != x)
+                        ++l.n;
+                }
+            if (!found)
+                lst781.push_back({std::string(fe->VpiFile()), fe->VpiLineNo(),
+                                  fe->VpiColumnNo(), std::string(x->VpiName()),
+                                  (UHDM::ref_var*)x, 1});
+        }
+    }
+    if (lst781.empty())
+        return;
+    // the minted home objects: a ref_var under a foreach that lists it not
+    std::map<UHDM::ref_var*, UHDM::ref_var*> to781;
+    for (auto* o : refs781) {
+        if (o->UhdmType() != UHDM::uhdmref_var)
+            continue;
+        auto* rv = (UHDM::ref_var*)o;
+        auto* fe = rv->VpiParent();
+        if (!fe || fe->UhdmType() != UHDM::uhdmforeach_stmt || rv->Actual_group())
+            continue;
+        bool listed = false;
+        if (auto* lvs = ((const UHDM::foreach_stmt*)fe)->VpiLoopVars())
+            for (auto* x : *lvs)
+                if (x == rv)
+                    listed = true;
+        if (listed)
+            continue;
+        for (auto& l : lst781)
+            if (l.n == 1 && l.file == fe->VpiFile() && l.line == fe->VpiLineNo() &&
+                l.col == fe->VpiColumnNo() && l.name == rv->VpiName())
+                to781[rv] = l.rv;
+    }
+    if (to781.empty())
+        return;
+    for (auto* o : refs781) {
+        UHDM::any* a = nullptr;
+        if (o->UhdmType() == UHDM::uhdmref_var)
+            a = ((UHDM::ref_var*)o)->Actual_group();
+        else
+            a = ((UHDM::ref_obj*)o)->Actual_group();
+        if (!a || a->UhdmType() != UHDM::uhdmref_var)
+            continue;
+        auto it = to781.find((UHDM::ref_var*)a);
+        if (it == to781.end())
+            continue;
+        if (o->UhdmType() == UHDM::uhdmref_var)
+            ((UHDM::ref_var*)o)->Actual_group(it->second);
+        else
+            ((UHDM::ref_obj*)o)->Actual_group(it->second);
+    }
+    // nothing else may still point at an erased object (the trace names any)
+    {
+        std::set<const UHDM::any*> gone781;
+        for (auto& [h, l] : to781) {
+            gone781.insert(h);
+            if (auto* rt = h->Typespec()) {
+                gone781.insert(rt);
+                if (auto* ph = rt->Actual_typespec(); ph && ph->VpiParent() == h)
+                    gone781.insert(ph);
+            }
+        }
+        for (auto& kv : s.AllObjects()) {
+            auto* o = (const UHDM::any*)kv.first;
+            if (!o || gone781.count(o))
+                continue;
+            const UHDM::any* a = nullptr;
+            if (o->UhdmType() == UHDM::uhdmref_var)
+                a = ((const UHDM::ref_var*)o)->Actual_group();
+            else if (o->UhdmType() == UHDM::uhdmref_obj)
+                a = ((const UHDM::ref_obj*)o)->Actual_group();
+            else if (o->UhdmType() == UHDM::uhdmbit_select)
+                a = ((const UHDM::bit_select*)o)->Actual_group();
+            else if (o->UhdmType() == UHDM::uhdmref_typespec)
+                a = ((const UHDM::ref_typespec*)o)->Actual_typespec();
+            if (gone781.count(o->VpiParent()) || (a && gone781.count(a)))
+                lawTrace(781, "§ cloneHomeIsListingRefVar781",
+                         "dangling " + std::string(UHDM::UhdmName(o->UhdmType())) + " " +
+                             std::string(o->VpiName()));
+        }
+    }
+    for (auto& [h, l] : to781) {
+        lawTrace(781, "§ cloneHomeIsListingRefVar781", std::string(h->VpiFullName()));
+        if (auto* rt = h->Typespec()) {
+            if (auto* ph = rt->Actual_typespec(); ph && ph->VpiParent() == h)
+                s.Erase(ph);
+            s.Erase(rt);
+        }
+        s.Erase(h);
     }
 }
 

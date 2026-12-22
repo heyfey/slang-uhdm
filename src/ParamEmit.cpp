@@ -70170,7 +70170,88 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             // The net's typespec ref is named after the NET (my_package1::v)
             // and resolves to this view's shared package typedef object.
             UHDM::typespec* nts = nullptr;
-            if (dt->getType().kind == SymbolKind::TypeAlias) {
+            // § leftNetClsScopedTdPlaceholder781 (r11u781,
+            // R11U781_LEFTNETCLSTD_OFF; cases tests/probe/r11u781repro/cases/R;
+            // sv-tests UVM rows: the leftover net `rq` of the out-of-body
+            // uvm_component::new, `uvm_resource_types::rsrc_q_t rq;`
+            // uvm_component.svh 1694, golden unsupported_typespec
+            // `uvm_resource_types::rsrc_q_t` 1694:3-1694:23, ours the class's
+            // typedef object rsrc_q_t uvm_queue.svh 52:11) — a leftover net
+            // whose type is written as a SCOPED name `X::td` of a typedef of
+            // a class (X a class or a package) is typed by a placeholder:
+            // the unsupported_typespec named with the written text, its
+            // span from the type's start to the end of the `::`, the
+            // importing package its instance (R/r01 class-scoped, r04 a
+            // plain class, r05 package-scoped; against r06, the typedef
+            // unscoped: golden the typedef's class_typespec, r09, a scoped
+            // CLASS name: golden class_typespec `up::res`, and r10, a scoped
+            // typedef of int: golden the int typedef).
+            UHDM::typespec* ph781 = nullptr;
+            if (left451 && dt->getType().kind == SymbolKind::TypeAlias &&
+                lawOn(781, "R11U781_LEFTNETCLSTD_OFF"))
+                if (auto* tsy781 = dt->getTypeSyntax();
+                    tsy781 && tsy781->kind == syntax::SyntaxKind::NamedType)
+                    if (const syntax::NameSyntax* nm781 =
+                            tsy781->as<syntax::NamedTypeSyntax>().name.get();
+                        nm781 && nm781->kind == syntax::SyntaxKind::ScopedName)
+                        if (dt->getType().getCanonicalType().isClass()) {
+                            auto& sn781 = nm781->as<syntax::ScopedNameSyntax>();
+                            std::string t781 = nm781->toString();
+                            t781.erase(0, t781.find_first_not_of(" \t\r\n"));
+                            t781.erase(t781.find_last_not_of(" \t\r\n") + 1);
+                            // § leftNetClsTdNameFirstLast781v (v11u781,
+                            // R11V781_CLSTDNAME_OFF; cases
+                            // tools/probe/v11u781repro/cases/R) — golden names
+                            // the placeholder by the scope's FIRST identifier
+                            // and the typedef's name, not by the written text:
+                            // `types :: rq_t` reads `types::rq_t` (vr02 against
+                            // r01), `ptypes#(int)::rq_t` reads `ptypes::rq_t`
+                            // (vr01 against vr16), `up::types::rq_t` reads
+                            // `up::rq_t` (vr03 against r01); the span is the
+                            // law's in all three.  A scope that does not start
+                            // with a name (`$unit::types::rq_t`, vr15: golden
+                            // `rq_t` at the name's own span) abstains: the
+                            // base's bytes.
+                            bool name781v = true;
+                            if (fixOn(781, "R11V781_CLSTDNAME_OFF")) {
+                                const syntax::NameSyntax* lm781v = nm781;
+                                while (lm781v->kind == syntax::SyntaxKind::ScopedName)
+                                    lm781v = lm781v->as<syntax::ScopedNameSyntax>().left.get();
+                                std::string f781v, l781v;
+                                if (lm781v->kind == syntax::SyntaxKind::IdentifierName)
+                                    f781v = std::string(lm781v->as<syntax::IdentifierNameSyntax>()
+                                                            .identifier.valueText());
+                                else if (lm781v->kind == syntax::SyntaxKind::ClassName)
+                                    f781v = std::string(lm781v->as<syntax::ClassNameSyntax>()
+                                                            .identifier.valueText());
+                                if (sn781.right->kind == syntax::SyntaxKind::IdentifierName)
+                                    l781v = std::string(sn781.right->as<syntax::IdentifierNameSyntax>()
+                                                            .identifier.valueText());
+                                if (f781v.empty() || l781v.empty())
+                                    name781v = false;
+                                else
+                                    t781 = f781v + "::" + l781v;
+                                lawTrace(781, "§ leftNetClsTdNameFirstLast781v",
+                                         name781v ? t781 : std::string("abstain"));
+                            }
+                            if (name781v) {
+                            ph781 = s.MakeUnsupported_typespec();
+                            ph781->VpiName(t781);
+                            setLoc(ph781, slang::SourceRange(tsy781->sourceRange().start(),
+                                                             sn781.separator.range().end()));
+                            ph781->Instance(up);
+                            lawTrace(781, "§ leftNetClsScopedTdPlaceholder781",
+                                     prefix + std::string(vs.name));
+                            }
+                        }
+            if (ph781) {
+                auto* rt781 = s.MakeRef_typespec();
+                rt781->VpiFullName(prefix + std::string(vs.name));
+                rt781->VpiParent(n);
+                rt781->Actual_typespec(ph781);
+                n->Typespec(rt781);
+            }
+            else if (dt->getType().kind == SymbolKind::TypeAlias) {
                 auto& ta0 = dt->getType().as<TypeAliasType>();
                 if (topView) {
                     if (auto ti = pkgTopTypedefTs.find(&ta0);
@@ -70227,7 +70308,7 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
             // unpacked dimension dropped with the array wrapper
             // (`z5_pkgunpacked`, ten element spellings; `y1_pkgnetkind`'s
             // eight net keywords; `z3_pkgtdnet`'s anonymous struct).
-            else if (!pkgNetOff79()) {
+            else if (!ph781 && !pkgNetOff79()) {
                 if (auto* ets79 = makeTypespec(vs)) {
                     // § pkgDupSignalLeftoverNet451 — compileTypespec names a
                     // class typespec after the class (golden `clp`'s
@@ -70479,8 +70560,68 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                                         if (auto t771v = td771v.find(std::string(p771v->VpiName()));
                                             t771v != td771v.end())
                                             if (auto c771v = pkgImportCloneTs.find(t771v->second);
-                                                c771v != pkgImportCloneTs.end() && c771v->second)
+                                                c771v != pkgImportCloneTs.end() && c771v->second) {
                                                 al771v->Actual_typespec(c771v->second);
+                                                // § leftNetArgFoldedRange781 (r11u781,
+                                                // R11U781_LEFTNETARGRANGE_OFF; cases
+                                                // tests/probe/r11u781repro/cases/F;
+                                                // sv-tests UVM rows: the leftover net
+                                                // `__tmp_rsrc__` of
+                                                // `uvm_resource#(uvm_bitstream_t)`,
+                                                // uvm_object_globals.svh 61 `[UVM_STREAMBITS-1:0]`,
+                                                // golden constant 4095 at 61:23-61:37, ours
+                                                // the operation) — the argument's typedef
+                                                // copy carries the ranges of the importer's
+                                                // clone it aliases, where that clone folded a
+                                                // bound over a package parameter (a constant
+                                                // at the parameter's span): F/f01 `[W-1:0]`
+                                                // against f02 `[4095:0]` (no bound to fold,
+                                                // bytes unchanged).
+                                                auto rg781 = [](UHDM::typespec* t)
+                                                    -> UHDM::VectorOfrange* {
+                                                    if (t->UhdmType() == UHDM::uhdmlogic_typespec)
+                                                        return ((UHDM::logic_typespec*)t)->Ranges();
+                                                    if (t->UhdmType() == UHDM::uhdmbit_typespec)
+                                                        return ((UHDM::bit_typespec*)t)->Ranges();
+                                                    return nullptr;
+                                                };
+                                                auto* rf781 = rg781(c771v->second);
+                                                auto* ro781 = rg781(a771v);
+                                                bool diff781 = false;
+                                                if (rf781 && ro781 &&
+                                                    a771v->UhdmType() == c771v->second->UhdmType() &&
+                                                    rf781->size() == ro781->size())
+                                                    for (size_t i = 0; i < rf781->size(); i++) {
+                                                        auto* x = (*rf781)[i];
+                                                        auto* y = (*ro781)[i];
+                                                        if ((x->Left_expr() && y->Left_expr() &&
+                                                             x->Left_expr()->UhdmType() !=
+                                                                 y->Left_expr()->UhdmType()) ||
+                                                            (x->Right_expr() && y->Right_expr() &&
+                                                             x->Right_expr()->UhdmType() !=
+                                                                 y->Right_expr()->UhdmType()))
+                                                            diff781 = true;
+                                                    }
+                                                if (diff781 &&
+                                                    lawOn(781, "R11U781_LEFTNETARGRANGE_OFF")) {
+                                                    UHDM::ElaboratorContext ctx781(&s, false,
+                                                                                   /*muteErrors=*/true);
+                                                    auto* nr781 = s.MakeRangeVec();
+                                                    for (auto* x : *rf781) {
+                                                        auto* c = (UHDM::range*)UHDM::clone_tree(
+                                                            x, &ctx781);
+                                                        c->VpiParent(a771v);
+                                                        nr781->push_back(c);
+                                                    }
+                                                    if (a771v->UhdmType() ==
+                                                        UHDM::uhdmlogic_typespec)
+                                                        ((UHDM::logic_typespec*)a771v)->Ranges(nr781);
+                                                    else
+                                                        ((UHDM::bit_typespec*)a771v)->Ranges(nr781);
+                                                    lawTrace(781, "§ leftNetArgFoldedRange781",
+                                                             prefix + std::string(vs.name));
+                                                }
+                                            }
                                     lawTrace(771, "§ leftNetArgInImporter771v",
                                              prefix + std::string(vs.name) + " " +
                                                  std::string(p771v->VpiName()));
