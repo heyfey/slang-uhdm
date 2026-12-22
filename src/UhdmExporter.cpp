@@ -4657,8 +4657,39 @@ static void defNetTpDimLastInstPat275(UHDM::design* d, UHDM::Serializer& s,
                        a->VpiColumnNo() == b->VpiColumnNo() && a->VpiLineNo() > 0;
             };
             bool nest281 = false;
+            // § tpDimPkdArrWraps780 — with the written dims wrapped
+            // (ModuleEmit tpDimVecWrap510), the definition net and the
+            // instance variable read the array through the wrapper's
+            // unnamed Elem ref: golden's DEFINITION wrapper's Elem reads the
+            // last instance's compile (A/a01: Elem -> 1:68-1:78 whose element
+            // is the override 7:17-7:28), so this pass reads and re-points
+            // the Elem ref.  The nested route's named-override test (§
+            // tpPatNestNamedChain281v) still applies.
+            auto unwrap780 = [&](const UHDM::typespec* t) -> const UHDM::ref_typespec* {
+                if (!t || t->UhdmType() != UHDM::uhdmpacked_array_typespec ||
+                    !t->VpiName().empty() || !lawOn(780, "R11U780_TPPKDWRAP_OFF"))
+                    return nullptr;
+                auto* er = ((const UHDM::packed_array_typespec*)t)->Elem_typespec();
+                if (!er || !er->VpiName().empty() || !namedElemPat(er->Actual_typespec()))
+                    return nullptr;
+                return er;
+            };
+            // The wrapper Elem ref of the instance whose array is copied:
+            // golden's instance wrapper reads the SAME definition-parented
+            // object (A/a01 `work@dut.u.x` -> Elem -> `work@child.rt_t.id_t`).
+            const UHDM::ref_typespec* lastW780 = nullptr;
+            const UHDM::ref_typespec* fromW780 = nullptr;
             auto instArr = [&](const UHDM::expr* is, const UHDM::typespec* dflt) -> const UHDM::typespec* {
                 auto* a = is && is->Typespec() ? is->Typespec()->Actual_typespec() : nullptr;
+                lastW780 = nullptr;
+                if (auto* w780 = unwrap780(a)) {
+                    a = w780->Actual_typespec();
+                    if (namedElemPat(a) && sameSpan(a, dflt)) {
+                        nest281 = true;
+                        lastW780 = w780;
+                        return a;
+                    }
+                }
                 if (a && namedElemPat(a) && sameSpan(a, dflt))
                     return a;
                 if (!is || !lawOn(281, "R11U281_TPPATNEST_OFF"))
@@ -4683,6 +4714,11 @@ static void defNetTpDimLastInstPat275(UHDM::design* d, UHDM::Serializer& s,
                     return;
                 auto* r = (UHDM::ref_typespec*)x->Typespec();
                 auto* dflt = r->Actual_typespec();
+                // § tpDimPkdArrWraps780: the wrapper's Elem ref is re-pointed.
+                if (auto* w780 = unwrap780(dflt)) {
+                    r = (UHDM::ref_typespec*)w780;
+                    dflt = r->Actual_typespec();
+                }
                 // Our definition net may hold its own copy of the default
                 // (same declaration, same span).
                 bool fromTp = false;
@@ -4698,17 +4734,126 @@ static void defNetTpDimLastInstPat275(UHDM::design* d, UHDM::Serializer& s,
                 const UHDM::typespec* inst = nullptr;
                 const UHDM::module_inst* from = nullptr;
                 nest281 = false;
+                fromW780 = nullptr;
                 for (auto it = li->second.rbegin(); it != li->second.rend() && !inst; ++it) {
                     auto* is = instSig(*it, x->VpiName());
                     auto* a = instArr(is, dflt);
                     if (a) {
                         inst = a;
                         from = *it;
+                        fromW780 = lastW780;
                     }
                 }
                 const bool nestFired281 = nest281;
                 if (!inst || inst == dflt)
                     return;
+                // § tpDimPkdArrWraps780 — every instance's wrapper Elem reads
+                // the instance's compile of the array AS THE DEFINITION'S
+                // object (Surelog's compileTypespec takes the component's
+                // type_parameter typespec, CompileType.cpp:2287-2297, which
+                // each instance's elaboration rebinds in turn): golden A/a21
+                // `work@dut.u.x` and `work@dut.v.x` -> Elem arrays whose
+                // element is each instance's own override, both parented at
+                // the definition (`work@child.rt_t.id_t`); the last instance
+                // is the definition net's object itself (A/a01).  An instance
+                // whose element is the default's reads the default (A/a02,
+                // a22 v); an instance reached by no NAMED override keeps its
+                // own object (A/a18, the ordered override of § 281v).
+                auto namedOvr780 = [&](const UHDM::module_inst* mi) {
+                    auto* de = ((const UHDM::packed_array_typespec*)dflt)->Elem_typespec();
+                    std::string en(de ? de->VpiName() : std::string_view());
+                    std::string fn(mi->VpiFullName());
+                    bool named = false, tyRef = false;
+                    for (size_t k = 0; ovr281v && k <= fn.size(); k++)
+                        if (k == fn.size() || fn[k] == '.') {
+                            std::string anc = fn.substr(0, k);
+                            if (auto f = ovr281v->find(anc); f != ovr281v->end() && f->second.count(en))
+                                named = true;
+                            if (tyRef281().count(anc + "|" + en))
+                                tyRef = true;
+                        }
+                    return named && !tyRef;
+                };
+                auto elemSame780 = [&](const UHDM::typespec* a) {
+                    auto* ie = ((const UHDM::packed_array_typespec*)a)->Elem_typespec();
+                    auto* de = ((const UHDM::packed_array_typespec*)dflt)->Elem_typespec();
+                    return ie && de && ie->Actual_typespec() && de->Actual_typespec() &&
+                           (ie->Actual_typespec() == de->Actual_typespec() ||
+                            sameSpan(ie->Actual_typespec(), de->Actual_typespec()));
+                };
+                auto instWraps780 = [&](UHDM::typespec* forFrom) {
+                    if (!lawOn(780, "R11U780_TPPKDWRAP_OFF"))
+                        return;
+                    const UHDM::BaseClass* tp780 = nullptr;
+                    for (auto* pa : *ps)
+                        if (pa->UhdmType() == UHDM::uhdmtype_parameter)
+                            if (auto* rt = ((const UHDM::type_parameter*)pa)->Typespec())
+                                if (auto* a = rt->Actual_typespec();
+                                    a && sameSpan(a, dflt) && a->VpiParent() == pa && !tp780)
+                                    tp780 = pa;
+                    std::function<void(UHDM::BaseClass*, int)> unname780 = [&](UHDM::BaseClass* e, int depth) {
+                        if (!e || depth > 16)
+                            return;
+                        if (e->UhdmType() == UHDM::uhdmref_typespec) {
+                            ((UHDM::ref_typespec*)e)->VpiFullName(std::string_view());
+                            // § tpDimPkdArrCloneElemUnparented780v (v11u780,
+                            // adversarial fix of § tpDimPkdArrWraps780) — the
+                            // copy's element typespec, deep-copied under the
+                            // Elem ref, has NO parent in golden (A/g21, g14,
+                            // g16, g23: `logic_typespec 7:17` parent none;
+                            // ours the ref_typespec).  Switch
+                            // R11V780_CLONEELEM_OFF.
+                            if (fixOn(780, "R11V780_CLONEELEM_OFF"))
+                                if (auto* ac780v = ((UHDM::ref_typespec*)e)->Actual_typespec();
+                                    ac780v && ac780v->VpiParent() == e)
+                                    ((UHDM::typespec*)ac780v)->VpiParent(nullptr);
+                            return;
+                        }
+                        if (e->UhdmType() == UHDM::uhdmpacked_array_typespec)
+                            if (auto* er = ((UHDM::packed_array_typespec*)e)->Elem_typespec();
+                                er && er->VpiParent() == e)
+                                unname780((UHDM::BaseClass*)er, depth + 1);
+                    };
+                    for (auto* mi : li->second) {
+                        auto* is = instSig(mi, x->VpiName());
+                        auto* w = unwrap780(is && is->Typespec() ? is->Typespec()->Actual_typespec() : nullptr);
+                        if (!w)
+                            continue;
+                        auto* a = w->Actual_typespec();
+                        if (!namedElemPat(a) || !sameStart281(a, dflt))
+                            continue;
+                        UHDM::typespec* to = nullptr;
+                        if (elemSame780(a))
+                            to = (UHDM::typespec*)dflt;
+                        else if (!namedOvr780(mi))
+                            continue;
+                        // § tpDimPkdArrFromInstReadsDefObj780v (v11u780,
+                        // adversarial fix of § tpDimPkdArrWraps780) — the
+                        // instance whose array the definition net copied
+                        // reads THAT object also when its array was found by
+                        // the nested route of § 281 (no wrapper recorded):
+                        // probe v11u281 vn03 minted a further copy, a
+                        // packed_array_typespec with its range above golden's
+                        // and the base's count.  Switch R11V780_FROMINST_OFF.
+                        else if (forFrom && (w == fromW780 ||
+                                             (mi == from && fixOn(780, "R11V780_FROMINST_OFF"))))
+                            to = forFrom;
+                        else if (tp780) {
+                            UHDM::ElaboratorContext ctx780(&s, false, true);
+                            to = (UHDM::typespec*)UHDM::clone_tree(a, &ctx780);
+                            if (!to)
+                                continue;
+                            to->VpiParent((UHDM::BaseClass*)tp780);
+                            unname780(to, 0);
+                        }
+                        if (!to || to == a)
+                            continue;
+                        ((UHDM::ref_typespec*)w)->Actual_typespec(to);
+                        lawTrace(780, "§ tpDimPkdArrWraps780 inst-elem",
+                                 std::string(mi->VpiFullName()) + "." + std::string(x->VpiName()) +
+                                     (to == dflt ? " default" : to == forFrom ? " def-object" : " copy"));
+                    }
+                };
                 // § tpPatNestNamedChain281v (v11u281, adversarial verification
                 // of r11u281) — THE NESTED ROUTE READS A NAMED OVERRIDE ONLY.
                 // An ORDERED override registers nothing in getTypeParams(),
@@ -4739,6 +4884,7 @@ static void defNetTpDimLastInstPat275(UHDM::design* d, UHDM::Serializer& s,
                     if (!named || tyRef) {
                         lawTrace(281, "PATNAMED281V_ABSTAIN", std::string(def->VpiDefName()) + "." +
                                                           std::string(x->VpiName()));
+                        instWraps780(nullptr);
                         return;
                     }
                 }
@@ -4749,8 +4895,10 @@ static void defNetTpDimLastInstPat275(UHDM::design* d, UHDM::Serializer& s,
                     auto* de = ((const UHDM::packed_array_typespec*)dflt)->Elem_typespec();
                     if (ie && de && ie->Actual_typespec() && de->Actual_typespec() &&
                         (ie->Actual_typespec() == de->Actual_typespec() ||
-                         sameSpan(ie->Actual_typespec(), de->Actual_typespec())))
+                         sameSpan(ie->Actual_typespec(), de->Actual_typespec()))) {
+                        instWraps780(nullptr);
                         return;
+                    }
                 }
                 // Golden's object is the instance's compile of the parameter,
                 // parented at the DEFINITION's type parameter (its element
@@ -4853,6 +5001,7 @@ static void defNetTpDimLastInstPat275(UHDM::design* d, UHDM::Serializer& s,
                         defNetTpPatPairs275v().push_back({first, cp});
                 }
                 r->Actual_typespec(cp);
+                instWraps780(cp);
                 if (nestFired281)
                     lawTrace(281, "TPPATNEST", std::string(def->VpiDefName()) + "." + std::string(x->VpiName()));
                 lawTrace(275, "DEFNETTPPAT", std::string(def->VpiDefName()) + "." + std::string(x->VpiName()) +

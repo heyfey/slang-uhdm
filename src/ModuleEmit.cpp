@@ -1248,8 +1248,23 @@ UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
                          dflt->UhdmType() == UHDM::uhdmenum_typespec) &&
                         lawOn(627, "R11U627_AGGWRAP_OFF") &&
                         !tpDimInitAbstains627v(decl);
+    // § tpDimPkdArrWraps780 (r11u780) — the same wrap over a PACKED-ARRAY
+    // default object (`localparam type rt_t = id_t [3:0]; rt_t [1:0] x;`):
+    // CompileType.cpp:2334-2338 (v1.96) makes a packed_array_typespec whose
+    // Elem_typespec is an unnamed ref to the default's packed_array_typespec
+    // and whose Ranges are the written dimensions, located from the type
+    // name to the last dimension (:2343-2352).  The v1.87 road this law
+    // replaces bound the default itself and moved its end to the
+    // declarator (§ defNetTypeParamPackedDim144 / § defNetTpPatNestedSig281:
+    // ours 2:68-3:13, golden now the wrapper 3:3-3:13 over the default's
+    // 2:68-2:78).  Not for a caller that fills its own object (`into`).
+    // Golden grid tools/probe/r11u780repro/cases/A.  Switch
+    // R11U780_TPPKDWRAP_OFF.
+    const bool pkd780 = !into && !agg627 &&
+                        dflt->UhdmType() == UHDM::uhdmpacked_array_typespec &&
+                        lawOn(780, "R11U780_TPPKDWRAP_OFF");
     if (dflt->UhdmType() != UHDM::uhdmlogic_typespec &&
-        dflt->UhdmType() != UHDM::uhdmbit_typespec && !agg627)
+        dflt->UhdmType() != UHDM::uhdmbit_typespec && !agg627 && !pkd780)
         return nullptr;
     auto* dt = decl.getDeclaredType();
     if (!dt)
@@ -1277,6 +1292,32 @@ UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
         if (!sel || !sel->selector ||
             sel->selector->kind != slang::syntax::SyntaxKind::SimpleRangeSelect)
             return nullptr;
+    // § tpDimPkdArrAggElemAbstains780v (v11u780, adversarial fix of
+    // § tpDimPkdArrWraps780) — THE ELABORATED WRAP ABSTAINS WHEN THE
+    // INSTANCE'S ARRAY IS AN ARRAY OF A STRUCT, UNION OR ENUM TYPEDEF NAMED
+    // DIRECTLY (`parameter type arr_t = pk::s_t [1:0]`, overridden in order
+    // with `pk::s_t [1:0]`): golden's instance variable is the aggregate
+    // shape (struct_typespec, its own vpiRange and struct_var element; held
+    // out by the master's y01 `st_t [2:0] c` under u2 and v11u780 S/s04),
+    // where the law minted a located packed_array_typespec golden has not.
+    // The same array reached through a TYPE PARAMETER element (`el_t [1:0]`
+    // with el_t a struct, S/s01) is golden's wrapper and keeps the law.
+    // Switch R11V780_AGGELEM_OFF.
+    if (pkd780 && elab && fixOn(780, "R11V780_AGGELEM_OFF")) {
+        const Type* et780v = &t->as<TypeAliasType>().targetType.getType();
+        while (et780v->kind == SymbolKind::PackedArrayType)
+            et780v = &et780v->as<PackedArrayType>().elementType;
+        if (et780v->kind == SymbolKind::TypeAlias &&
+            !typeParamOfAlias(et780v->as<TypeAliasType>())) {
+            auto ek780v = et780v->getCanonicalType().kind;
+            if (ek780v == SymbolKind::PackedStructType ||
+                ek780v == SymbolKind::PackedUnionType ||
+                ek780v == SymbolKind::EnumType) {
+                lawTrace(780, "§ tpDimPkdArrAggElemAbstains780v", std::string(decl.name));
+                return nullptr;
+            }
+        }
+    }
     // (v11u510 fix, R11V510_AGGDFLT_OFF) — a type parameter whose WRITTEN
     // default is an aggregate (`parameter type rule_t = struct packed {
     // idx_t idx; ... }`) can reach here with a logic_typespec default object
@@ -1300,6 +1341,21 @@ UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
                               dty510->kind == slang::syntax::SyntaxKind::UnionType ||
                               dty510->kind == slang::syntax::SyntaxKind::EnumType) &&
                              fixOn(510, "R11V510_AGGDFLT_OFF");
+    // § tpDimPkdArrDefWrapShared780v (v11u780, adversarial fix of
+    // § tpDimPkdArrWraps780) — THE DEFINITION'S WRAPPER IS ONE OBJECT PER
+    // WRITTEN TYPE: two declarators of one declaration (`rt_t [1:0] x, y;`,
+    // probe r11u281 n12, v11u110 d01) and a port with its net (r11u110 e12,
+    // r11u108 f5a21 f5a24, v11u281 vn05 vr15, v11u299 vn12) read the same
+    // packed_array_typespec in golden (its weakly-referenced list holds one
+    // per written type); the law minted one per call, a surplus wrapper with
+    // its range, two constants and Elem ref.  Switch R11V780_DEFWRAPSHARE_OFF.
+    const bool share780v = pkd780 && !elab && fixOn(780, "R11V780_DEFWRAPSHARE_OFF");
+    if (share780v)
+        if (auto f780v = pkdDefWrap780v().find({(const void*)tsyn, (const void*)dflt});
+            f780v != pkdDefWrap780v().end()) {
+            lawTrace(780, "§ tpDimPkdArrDefWrapShared780v", std::string(decl.name));
+            return f780v->second;
+        }
     UHDM::typespec* w = into;
     if (w && (w->UhdmType() != UHDM::uhdmlogic_typespec || aggDflt510))
         return nullptr;
@@ -1366,6 +1422,42 @@ UHDM::typespec* UhdmExporter::tpDimVecWrap510(const slang::ast::Symbol& decl,
     lawTrace(510, "§ tpDimVecWraps510",
              std::string(elab ? "elab " : "def ") + std::string(decl.name) +
                  (aggDflt510 ? " aggregate-default" : ""));
+    if (pkd780)
+        lawTrace(780, "§ tpDimPkdArrWraps780",
+                 std::string(elab ? "elab " : "def ") + std::string(decl.name));
+    if (share780v)
+        pkdDefWrap780v()[{(const void*)tsyn, (const void*)dflt}] = w;
+    // § tpDimPkdArrOwnAtDef780v (v11u780, adversarial fix of
+    // § tpDimPkdArrWraps780) — THE INSTANCE'S OWN ARRAY THE ELABORATED
+    // WRAPPER READS IS PARENTED AT THE DEFINITION'S TYPE PARAMETER.  The
+    // object was parented at the INSTANCE's type_parameter, which nothing
+    // else reaches; the wrapper's Elem made it (and its ref_typespec) reached
+    // through the parent walk: a `type_parameter arr_t` under the module_inst
+    // that golden never writes (v11u780 S/s02, probe r11u108 f5a24, v11u281
+    // vn05).  Golden's every compile of the array is parented at the
+    // definition's type_parameter.  Only for a type parameter the instance
+    // does not override (an overridden one is listed by the instance).
+    // Switch R11V780_OWNPARENT_OFF.
+    if (pkd780 && elab && fixOn(780, "R11V780_OWNPARENT_OFF"))
+        if (auto* tpI780v = dflt->VpiParent();
+            tpI780v && tpI780v->UhdmType() == UHDM::uhdmtype_parameter &&
+            tpI780v->VpiParent() && tpI780v->VpiParent()->UhdmType() == UHDM::uhdmmodule_inst)
+            if (auto* tps780v = typeParamOfAlias(t->as<TypeAliasType>());
+                tps780v && !tps780v->isOverridden())
+                if (auto* sc780v = tps780v->getParentScope();
+                    sc780v && sc780v->asSymbol().kind == SymbolKind::InstanceBody) {
+                    auto key780v = std::make_pair(
+                        (const void*)&sc780v->asSymbol().as<InstanceBodySymbol>().getDefinition(),
+                        std::string(tps780v->name));
+                    if (auto f780v = typeParamDefaultTs.find(key780v);
+                        f780v != typeParamDefaultTs.end() && f780v->second)
+                        if (auto* dtp780v = f780v->second->VpiParent();
+                            dtp780v && dtp780v != tpI780v &&
+                            dtp780v->UhdmType() == UHDM::uhdmtype_parameter) {
+                            dflt->VpiParent(const_cast<UHDM::BaseClass*>(dtp780v));
+                            lawTrace(780, "§ tpDimPkdArrOwnAtDef780v", std::string(decl.name));
+                        }
+                }
     return w;
 }
 
@@ -40975,6 +41067,22 @@ static bool genTernOpsEvalable22(const Expression& e0) {
         [&](auto& v22, const BinaryExpression& be22) {
             switch (be22.op) {
                 case BinaryOperator::BinaryXor:
+                    // § genXorFolds780 (r11u780) — the generate scope's
+                    // reduceExpr is the same call § xorReduces503 read
+                    // elsewhere: since v1.88 its `case vpiBitXorOp`
+                    // (UHDM templates/ExprEval.cpp:4967-4996, v1.96) folds
+                    // `^` exactly like `&` beside it (`UINT:<v0 ^ v1>`,
+                    // size 64), so `^` leaves this fence and joins `&` in
+                    // the encoder and the int64 machine.  Golden grid
+                    // tools/probe/r11u780repro/cases/X: x02 `32'd6 ^ 32'd3`
+                    // in `if (1) begin : gb` -> locless `UINT:5` size 64,
+                    // as x01 `&` -> `UINT:2` size 64; x06 nested under `+`
+                    // -> `INT:6` size 64; x05 `~^` (op 31, no case) keeps
+                    // the operation.  Switch R11U780_GENXOR_OFF.
+                    if (xorReduces503() && lawOn(780, "R11U780_GENXOR_OFF"))
+                        break;
+                    ok22 = false;
+                    break;
                 case BinaryOperator::BinaryXnor:
                 case BinaryOperator::CaseEquality:
                 case BinaryOperator::CaseInequality:
@@ -41283,6 +41391,10 @@ static std::optional<int64_t> genTernInt64Eval22(const Expression& e0,
                     return (int64_t)(ul22 & ur22);
                 case BinaryOperator::BinaryOr:
                     return (int64_t)(ul22 | ur22);
+                case BinaryOperator::BinaryXor:  // § genXorFolds780
+                    if (!xorReduces503() || !lawOn(780, "R11U780_GENXOR_OFF"))
+                        return std::nullopt;
+                    return (int64_t)(ul22 ^ ur22);
                 case BinaryOperator::LogicalAnd:
                     return (ul22 && ur22) ? (int64_t)1 : (int64_t)0;
                 case BinaryOperator::LogicalOr:
@@ -41707,6 +41819,13 @@ bool UhdmExporter::caFoldEnc27(const Expression& e0, int depth, int32_t& ct,
                         size = 1;
                         return true;
                     }
+                    ct = vpiUIntConst;
+                    size = 64;
+                    return true;
+                case BinaryOperator::BinaryXor:  // § genXorFolds780: `&`'s mint
+                    if (!xorReduces503() || !lawOn(780, "R11U780_GENXOR_OFF"))
+                        return false;
+                    lawTrace(780, "§ genXorFolds780", "enc");
                     ct = vpiUIntConst;
                     size = 64;
                     return true;

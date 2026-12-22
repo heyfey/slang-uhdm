@@ -3808,4 +3808,14 @@ inline std::set<const UHDM::typespec*>& timelineDone775() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 780
+// § tpDimPkdArrDefWrapShared780v: the DEFINITION view's wrapper of
+// § tpDimPkdArrWraps780, one per written type (its syntax node) over one
+// default object: every declarator and the port of that one written type
+// read the same object.
+inline std::map<std::pair<const void*, const void*>, UHDM::typespec*>& pkdDefWrap780v() {
+    static std::map<std::pair<const void*, const void*>, UHDM::typespec*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

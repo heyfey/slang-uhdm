@@ -47370,6 +47370,15 @@ UHDM::packed_array_var* UhdmExporter::emitTypeParamArrayVar(
     rt->VpiParent(pav);
     rt->Actual_typespec(tit32->second);
     pav->Typespec(rt);
+    // § tpDimPkdArrWraps780 — the ELABORATED half: v1.96's compileTypespec
+    // answers the written dims over the parameter's packed_array_typespec
+    // with the wrapper (CompileType.cpp:2334-2338), and makeVar_'s
+    // packed_array_var takes it as its typespec (golden A/a01 `work@dut.u.x`
+    // -> packed_array_typespec 2:3-2:13, Elem -> the instance's 1:68-1:78),
+    // still with no vpiRange and no vpiElement of its own.
+    if (tsOnly108)
+        if (auto* w780 = tpDimVecWrap510(sym, tit32->second, true, "R11U510_TPDIMWRAP_OFF"))
+            rt->Actual_typespec(w780);
     if (tsOnly108) {
         // § tpPackedArrayTsVarAttr110 — the written-dims cell's BODY
         // declaration carries its attributes on the variable exactly like
