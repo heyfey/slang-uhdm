@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5241. Cases in the gate: 62020, tied to one law 60759, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4528;
+Laws with a commit on this branch: 4531;
 laws with cases in the gate: 3974.
 
 ## 1. Laws
@@ -7665,7 +7665,7 @@ laws with cases in the gate: 3974.
 - cases in the evidence (tools/probe/): v11u410repro/cases/VB/vb08/dut.sv
 
 ### `clsPropCopyHomeTop791`
-- commits: none on this branch
+- commits: 04f26334a
 - pass: r11u791repro (verified by v11u791repro)
 - switches: R11U791_CHAININST_OFF R11U791_PROPHOMETOP_OFF R11V791_HEADELEM_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -28068,7 +28068,7 @@ laws with cases in the gate: 3974.
 - cases in the evidence (tools/probe/): v11u725repro/landing/g01_value_param_typed_by_type_param/dut.sv? v11u725repro/landing/g02_elem_member_reads/dut.sv? v11u725repro/landing/g03_shadowed_imports/dut.sv? v11u725repro/landing/g04_relays_of_array_params/dut.sv? v11u725repro/residue/FA/big_w1/dut.sv? v11u725repro/residue/FA/big_w4/dut.sv? v11u725repro/residue/FA/bin8_w1/dut.sv? v11u725repro/residue/FA/bin8_w4/dut.sv? v11u725repro/residue/FA/hex8_w1/dut.sv? v11u725repro/residue/FA/hexA5_w1/dut.sv? v11u725repro/residue/FA/hexA5_w4/dut.sv? v11u725repro/residue/FA/int_w1/dut.sv? v11u725repro/residue/FA/oct8_w1/dut.sv? v11u725repro/residue/FA/shex8_w1/dut.sv? v11u725repro/residue/FA/ubin_w1/dut.sv? v11u725repro/residue/FA/uhex_w1/dut.sv? v11u725repro/residue/FB/b10_sel_lhs/dut.sv? v11u725repro/residue/FB/b12_unpacked_union_elem/dut.sv? v11u725repro/residue/FB/b4_signed_neg/dut.sv? v11u725repro/residue/FB/b8_nested_whole/dut.sv? v11u725repro/residue/IA/i3_qualified_read/dut.sv? v11u725repro/residue/IA/i4_positional_nest/dut.sv? v11u725repro/residue/IA/i5_two_modules/dut.sv? v11u725repro/residue/OV/ov10_ovr_both_ref/dut.sv? v11u725repro/residue/OV/ov11_ovr_t_only_ref/dut.sv? v11u725repro/residue/OV/ov1_ovr_pat/dut.sv? v11u725repro/residue/OV/ov2_noovr_pat/dut.sv? v11u725repro/residue/OV/ov3_ovr_pat_two/dut.sv? v11u725repro/residue/OV/ov4_ovr_vec_pat/dut.sv? v11u725repro/residue/OV/ov5_ovr_both_pat/dut.sv? v11u725repro/residue/OV/ov6_val_only_pat/dut.sv? v11u725repro/residue/OV/ov7_ovr_both_logic/dut.sv? v11u725repro/residue/OV/ov8_ovr_both_paramref/dut.sv? v11u725repro/residue/OV/ov9_val_only_paramref/dut.sv? v11u725repro/residue/PA/h2_same_ovr_twice/dut.sv? v11u725repro/residue/PA/h6_shadow_vector/dut.sv? v11u725repro/residue/RA/r7_int_array/dut.sv? v11u725repro/residue/RA/r8_local_struct_relay/dut.sv? v11u725repro/residue/TA/t01_pat_one/dut.sv? v11u725repro/residue/TA/t02_pat_two/dut.sv? v11u725repro/residue/TA/t03_pat_genfor/dut.sv? v11u725repro/residue/TA/t06_port_var/dut.sv? v11u725repro/residue/TA/t07_func_formal/dut.sv? v11u725repro/residue/TA/t08_cast/dut.sv? v11u725repro/residue/TA/t13_packed_dim_of_T/dut.sv? v11u725repro/residue/TA/t15_iface/dut.sv? v11u725repro/residue/TA/t16_relay_two_level/dut.sv? v11u725repro/residue/TB/m1_port_T/dut.sv? v11u725repro/residue/TB/m2_port_vec/dut.sv? v11u725repro/residue/TB/m3_var_T/dut.sv? v11u725repro/residue/TB/m4_var_vec/dut.sv? v11u725repro/residue/TB/m5_formal_T/dut.sv? v11u725repro/residue/TB/m6_formal_vec/dut.sv? v11u725repro/residue/TB/m7_cast_T/dut.sv? v11u725repro/residue/TB/m8_cast_vec/dut.sv? v11u725repro/residue/TB/m9_localparamT_after/dut.sv? v11u725repro/residue/TC/v10_typedef_T/dut.sv? v11u725repro/residue/TC/v3_wire_T/dut.sv? v11u725repro/residue/TC/v5_block_local_T/dut.sv? v11u725repro/residue/TC/v6_formal_T/dut.sv? v11u725repro/residue/TC/v8_fn_local_T/dut.sv? v11u725repro/residue/TC/v9_task_formal_T/dut.sv? v11u725repro/residue/TD/w3_var_init/dut.sv? v11u725repro/residue/TD/w8_formal_two_inst/dut.sv? v11u725repro/residue/TE/v13_psel_lhs/dut.sv? v11u725repro/residue/TF/o1_pat/dut.sv?
 
 ### `ownAliasHeadNotElem791v`
-- commits: none on this branch
+- commits: 04f26334a
 - pass: - (verified by v11u791repro)
 - switches: R11U791_CHAININST_OFF R11U791_OFF R11U791_PROPHOMETOP_OFF R11V791_HEADELEM_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -28076,7 +28076,7 @@ laws with cases in the gate: 3974.
 - cases in the evidence (tools/probe/): v11u791repro/cases/H/h01_fn_ret_pkg_td/dut.sv? v11u791repro/cases/H/h02_fn_ret_mod_td/dut.sv? v11u791repro/cases/M/m03_same_name_other_pkg/dut.sv?
 
 ### `ownAliasTargetInstOfHead791`
-- commits: none on this branch
+- commits: 04f26334a
 - pass: r11u791repro (verified by v11u791repro)
 - switches: R11U791_CHAININST_OFF R11U791_PROPHOMETOP_OFF
 - source: src/UhdmExporter.cpp(2)
