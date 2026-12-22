@@ -36639,8 +36639,59 @@ UHDM::design* UhdmExporter::exportDesign() {
                 // `type_alias_inst[0].orig.m_type`), while a package, $unit,
                 // imported or anonymous struct binds (am01, am02, am07 to
                 // am10).  Read from cases, not stepped through in Surelog.
-                if (et->VpiParent() && et->VpiParent()->UhdmType() == UHDM::uhdmclass_defn)
-                    continue;
+                // § clsParentedPkgStructBinds790 (r11u790, R11U790_CLSPARENTSTRUCT_OFF;
+                // cases tests/probe/r11u790repro/cases/A) — the class clause
+                // above holds for a struct the class DECLARES (the struct
+                // stands inside the class's span), not for a package struct
+                // object a class merely parents: the shared object of a pure virtual
+                // method's `ref op_t q[$]` formal, parented at a class written
+                // in a module (a02) or, in sv-tests uvm_ac_config_db and
+                // uvm_many_to_one, at a class of an interface or of $unit
+                // (uvm_reg_map.svh 68:40, the element struct of
+                // uvm_pkg's elaborated `accesses`): golden binds the member
+                // there (`accesses[i0].data[i1*8+:8]` 2245:38, typespec_member
+                // `data`), as with no class around it (a03).  a02 against
+                // a01 (the struct declared in the class: unbound).
+                if (et->VpiParent() && et->VpiParent()->UhdmType() == UHDM::uhdmclass_defn) {
+                    bool declares790 = true;
+                    if (lawOn(790, "R11U790_CLSPARENTSTRUCT_OFF")) {
+                        // declared there: the struct stands inside the class's
+                        // own span (a class lists a parented object among its
+                        // typedefs too, so the listing does not tell)
+                        const UHDM::any* c790 = et->VpiParent();
+                        auto pos790 = [](uint32_t l, uint32_t c) {
+                            return ((uint64_t)l << 32) | c;
+                        };
+                        const uint64_t at790 = pos790(et->VpiLineNo(), et->VpiColumnNo());
+                        declares790 =
+                            (et->VpiFile().empty() || et->VpiFile() == c790->VpiFile()) &&
+                            at790 >= pos790(c790->VpiLineNo(), c790->VpiColumnNo()) &&
+                            at790 <= pos790(c790->VpiEndLineNo(), c790->VpiEndColumnNo());
+                        // § clsDeclByQualName790v (v11u790, R11V790_DECLSCOPE_OFF;
+                        // cases tests/probe/v11u790repro/cases/D) — the span is a
+                        // proxy that a struct `included into the class body defeats
+                        // (its location is the header file's: d01, `included into
+                        // the class, golden unbound, against d02, the same header
+                        // `included into the package, golden bound).  The declaring
+                        // scope is what the object's name carries: a package struct's
+                        // object keeps its package-qualified name in every copy, also
+                        // where a class merely parents it (`lib::rec_t` under a
+                        // module's class; uvm_ac_config_db's `uvm_pkg::uvm_reg_bus_op`
+                        // under sfr_monitor_concrete), while a struct a class declares
+                        // is named plainly (`rec_t`), also where it carries the
+                        // class's package as its instance (a pure virtual formal
+                        // `ref Eng::rec_t q[$]` of another class: the instance is not
+                        // the declaring scope).
+                        if (fixOn(790, "R11V790_DECLSCOPE_OFF"))
+                            declares790 = et->VpiName().find("::") == std::string_view::npos;
+                        if (!declares790)
+                            lawTrace(790, "§ clsParentedPkgStructBinds790",
+                                     std::string(o->VpiName()) + "@" +
+                                         std::to_string(o->VpiLineNo()));
+                    }
+                    if (declares790)
+                        continue;
+                }
                 const UHDM::VectorOftypespec_member* mems = nullptr;
                 if (et->UhdmType() == UHDM::uhdmstruct_typespec)
                     mems = ((const UHDM::struct_typespec*)et)->Members();

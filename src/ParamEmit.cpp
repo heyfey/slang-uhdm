@@ -52613,6 +52613,7 @@ static void cloneLvSharesHomeUnitTs465(
     for (auto& [f465, shs465] : byFull465)
         for (auto* sh465 : shs465) {
             UHDM::typespec* ts465 = nullptr;
+            const UHDM::any* lvAt790 = nullptr;  // the home loop variable read (§ dottedPropOwnTsCopy790)
             bool amb465 = false;
             if (auto it465 = home465.find(f465); it465 != home465.end())
                 for (auto& [lv465, t465] : it465->second) {
@@ -52623,11 +52624,117 @@ static void cloneLvSharesHomeUnitTs465(
                     if (ts465 && ts465 != t465)
                         amb465 = true;
                     ts465 = t465;
+                    lvAt790 = lv465;
                 }
             if (!ts465 || amb465) {
                 lawTrace(465, "cloneLvSharesHomeUnitTs465",
                          std::string("abstain ") + f465 + (amb465 ? " ambiguous" : " nohome"));
                 continue;
+            }
+            // § dottedPropOwnTsCopy790 (r11u790, R11U790_DOTPROPTS_OFF; cases
+            // tests/probe/r11u790repro/cases/C) — when the home foreach iterates a
+            // DOTTED reference (`foreach (w.m_p[q])`, a formal's or a local handle's
+            // property) and the typespec the home loop variable gives is a class's
+            // own typedef object, golden binds the shared object to the PROPERTY's
+            // own copy of that typedef: the typespec listed under the class's
+            // variable of that name, which carries the typedef alias to the class's
+            // object (sv-tests uvm_many_to_one and
+            // uvm_use_models_pipelined_get_put: uvm_pkg::uvm_phase::add::pred
+            // 917:40 over `with_phase.m_predecessors`, golden the array_typespec
+            // `edges_t` 443:11 parented at array_var m_predecessors with its
+            // ref_typespec alias; ours the class_defn's `edges_t`).  Pairs: c01 (dotted) against
+            // c02 (the bare property name: golden keeps the home's answer); c01
+            // against c03 (the property declared with the same type written
+            // anonymously: no typedef, no copy); the scalar index of a dotted int
+            // queue (c04) and a local handle's property (c05) alike; a local or a
+            // formal of the typedef (c06, c07) keep the home's answer.
+            if (lvAt790 && lawOn(790, "R11U790_DOTPROPTS_OFF")) {
+                const UHDM::any* fe790 = lvAt790->VpiParent();
+                const UHDM::any* cls790 = ts465->VpiParent();
+                const UHDM::any* var790 =
+                    (fe790 && fe790->UhdmType() == UHDM::uhdmforeach_stmt)
+                        ? ((const UHDM::foreach_stmt*)fe790)->Variable()
+                        : nullptr;
+                if (var790 && var790->UhdmType() == UHDM::uhdmhier_path && cls790 &&
+                    cls790->UhdmType() == UHDM::uhdmclass_defn) {
+                    auto* pe790 = ((const UHDM::hier_path*)var790)->Path_elems();
+                    const UHDM::any* last790 =
+                        (pe790 && pe790->size() > 1) ? pe790->back() : nullptr;
+                    // § dottedHandleSubrVar790v (v11u790, R11V790_HANDLEVAR_OFF;
+                    // cases tests/probe/v11u790repro/cases/H) — golden takes the
+                    // property's copy only for a path of TWO elements whose handle
+                    // is a variable of the subroutine (a formal or a local, in any
+                    // begin scope of it): h01 (a package variable handle `g.peers`:
+                    // golden the int fallback) against h02 (the formal `w.peers`);
+                    // with three elements (`w.nxt.peers`, `x.nxt.peers`) golden binds
+                    // the second element's class_typespec (h03 against h02).  The
+                    // handle carries no binding in the home view: its name is read
+                    // against the enclosing subroutine's formals and locals.
+                    if (last790 && fixOn(790, "R11V790_HANDLEVAR_OFF")) {
+                        bool subr790v = false;
+                        if (pe790->size() == 2) {
+                            const std::string_view h790v = (*pe790)[0]->VpiName();
+                            auto has790v = [&](const UHDM::any* sc) {
+                                auto* sv = static_cast<const UHDM::scope*>(sc)->Variables();
+                                if (sv)
+                                    for (auto* v : *sv)
+                                        if (v && v->VpiName() == h790v)
+                                            return true;
+                                return false;
+                            };
+                            for (const UHDM::any* sc = fe790->VpiParent(); sc; sc = sc->VpiParent()) {
+                                const auto t790v = sc->UhdmType();
+                                if (t790v == UHDM::uhdmbegin || t790v == UHDM::uhdmnamed_begin) {
+                                    if (has790v(sc)) {
+                                        subr790v = true;
+                                        break;
+                                    }
+                                    continue;
+                                }
+                                if (t790v == UHDM::uhdmfunction || t790v == UHDM::uhdmtask) {
+                                    subr790v = has790v(sc);
+                                    if (auto* io = static_cast<const UHDM::task_func*>(sc)->Io_decls())
+                                        for (auto* d : *io)
+                                            if (d && d->VpiName() == h790v)
+                                                subr790v = true;
+                                    break;
+                                }
+                                if (t790v == UHDM::uhdmclass_defn || t790v == UHDM::uhdmpackage ||
+                                    t790v == UHDM::uhdmdesign)
+                                    break;  // past the subroutine: not its variable
+                            }
+                        }
+                        if (!subr790v) {
+                            lawTrace(790, "§ dottedHandleSubrVar790v",
+                                     "abstain " + f465 + " " + std::string((*pe790)[0]->VpiName()));
+                            last790 = nullptr;
+                        }
+                    }
+                    UHDM::typespec* own790 = nullptr;
+                    int n790 = 0;
+                    if (last790)
+                        if (auto* vs790 = ((const UHDM::class_defn*)cls790)->Variables())
+                            for (auto* pv790 : *vs790) {
+                                if (!pv790 || pv790->VpiName() != last790->VpiName() ||
+                                    !pv790->Typespec() || !pv790->Typespec()->Actual_typespec())
+                                    continue;
+                                auto* pt790 = const_cast<UHDM::typespec*>(
+                                    pv790->Typespec()->Actual_typespec());
+                                if (pt790 == ts465 || !pt790->Typedef_alias() ||
+                                    pt790->Typedef_alias()->Actual_typespec() != ts465)
+                                    continue;
+                                own790 = pt790;
+                                ++n790;
+                            }
+                    if (n790 == 1) {
+                        lawTrace(790, "§ dottedPropOwnTsCopy790", f465 + " " +
+                                                                    std::string(last790->VpiName()));
+                        ts465 = own790;
+                    }
+                    else
+                        lawTrace(790, "§ dottedPropOwnTsCopy790",
+                                 "abstain " + f465 + " n=" + std::to_string(n790));
+                }
             }
             // a shared object already over a typespec of the home's kind at
             // the home's location keeps it (an associative index's own
