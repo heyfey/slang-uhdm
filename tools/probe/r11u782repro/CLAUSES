@@ -1,0 +1,15 @@
+hdrListImportPaLast782 | B | the definition declares a parameter port list, also an empty one (the import copy goes after the own param_assigns) | tests/probe/r11u782repro/cases/PA/a13_nohdr_bodyimport | tests/probe/r11u782repro/cases/PA/a12_emptyhdr_bodyimport
+hdrListImportPaLast782 | B | an unshadowed import copy is ordered the same | tests/probe/r11u782repro/cases/PA/a19_nohdr_noshadow | tests/probe/r11u782repro/cases/PA/a10_emptyhdr_noshadow
+hdrListImportPaLast782 | B | an interface instance is ordered the same | tests/probe/r11u782repro/cases/PA/a24_iface_nohdr | tests/probe/r11u782repro/cases/PA/a21_iface_emptyhdr
+hdrListImportPaLast782 | A | a program instance abstains | tools/probe/r11u782repro/cases/PA/a23_program_emptyhdr
+phantomHdrListImportTs782 | B | the definition declares a parameter port list (the phantom of a shadowed import does not lead and reads the dropped import copy) | tests/probe/r11u782repro/cases/PA/a01_nohdr | tests/probe/r11u782repro/cases/PA/a02_emptyhdr
+phantomHdrListImportTs782 | B | the shadowing parameter is a body parameter (a port parameter's phantom never led) | tests/probe/r11u782repro/cases/PA/a17_hdrport_shadow | tests/probe/r11u782repro/cases/PA/a02_emptyhdr
+phantomHdrListImportTs782 | B | one dropped copy per definition, every instance's phantom reads it | tests/probe/r11u782repro/cases/PA/a02_emptyhdr | tests/probe/r11u782repro/cases/PA/a08_emptyhdr_twoinst
+phantomHdrListImportTs782 | B | an interface instance the same | tests/probe/r11u782repro/cases/PA/a24_iface_nohdr | tests/probe/r11u782repro/cases/PA/a21_iface_emptyhdr
+phantomHdrListImportTs782 | A | several phantoms of one name abstain | tools/probe/r11u782repro/cases/PA/a22_emptyhdr_twopkgs
+phantomHdrListImportTs782 | A | a program instance abstains | tools/probe/r11u782repro/cases/PA/a23_program_emptyhdr
+phantomHdrListImportTs782 | A | a value that is no scalar constant abstains (golden reads equal without the law) | tests/probe/r11u782repro/cases/PA/a25_emptyhdr_struct_value
+cloneBuiltinTsInstHomeTop782 | B | the subroutine is copied into an importing package (an import clone) | tests/probe/r11u782repro/cases/IC/c07_int_queue_noimp | tests/probe/r11u782repro/cases/IC/c03_int_queue
+cloneBuiltinTsInstHomeTop782 | B | a module's import makes no clone | tests/probe/r11u782repro/cases/IC/c09_int_queue_module_import | tests/probe/r11u782repro/cases/IC/c03_int_queue
+cloneBuiltinTsInstHomeTop782 | B | the typespec reads the home's definition view (one already at the top view is left, golden reads equal) | tests/probe/r11u782repro/cases/IC/c02_scalar_string_noimp | tests/probe/r11u782repro/cases/IC/c01_scalar_string
+cloneBuiltinTsInstHomeTop782 | A | a typedef-named element abstains | tools/probe/r11u782repro/cases/IC/c08_typedef_queue

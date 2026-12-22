@@ -63,6 +63,7 @@ void genPatCastUnparent727v(UHDM::design*);  // § genPatCastNoParent727v (ExprE
 void moduleCopyArmSpan743(UHDM::Serializer&, UHDM::design*);  // § moduleCopyKeepsArmSpan743 (ParamEmit.cpp, r11u743)
 void phantomFoldTs750v();  // § phantomFoldReadTs750v (ParamEmit.cpp, v11u750)
 void oobPropLoopVarBind753(UHDM::Serializer&);  // § oobClsTdArrPropLoopVarShares753 (UhdmExporter.cpp, r11u753)
+void phantomHdrTs782();  // § phantomHdrListImportTs782 (ParamEmit.cpp, r11u782)
 }
 
 using namespace slang;
@@ -3380,6 +3381,9 @@ static int realMain(int argc, char** argv) {
     // variable sharing its class property's array_typespec takes the object
     // that property's variable binds after elaboration.
     slang_uhdm::oobPropLoopVarBind753(serializer);
+    // § phantomHdrListImportTs782 (src/ParamEmit.cpp): every instance's
+    // phantom value reads the definition's one import-copy typespec.
+    slang_uhdm::phantomHdrTs782();
 
     const std::string outPath = outputFile.value_or("slang.uhdm");
     {

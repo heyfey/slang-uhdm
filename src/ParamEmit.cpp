@@ -10379,6 +10379,26 @@ void phantomFoldTs750v() {
     }
     phFoldTs750v().clear();
 }
+// § phantomHdrListImportTs782 (r11u782) -- last before the save: every
+// instance's phantom value of a definition reads the ONE typespec under the
+// definition's dropped import copy (golden PA/a08: both instances -> the
+// same int_typespec, parented at the copy parameter's reference), whatever
+// copy a later pass gave the value's reference.
+void phantomHdrTs782() {
+    for (auto& [key782, rec782] : phHdrRec782()) {
+        auto* t782 = rec782.up && rec782.up->Typespec()
+                         ? rec782.up->Typespec()->Actual_typespec()
+                         : nullptr;
+        if (!t782)
+            continue;
+        for (auto* v782 : rec782.vals)
+            if (v782->Actual_typespec() != t782) {
+                v782->Actual_typespec(t782);
+                lawTrace(782, "§ phantomHdrListImportTs782", "bind " + key782);
+            }
+    }
+    phHdrRec782().clear();
+}
 // § moduleCopyKeepsArmSpan743 (r11u743, R11U743_ARMCOPY_OFF) — A MODULE
     // PARAMETER'S OWN COPY OF THE STAMPED STRUCT KEEPS THE ARM AS IT WAS
     // STAMPED.  The member leftover of a conditional whose taken arm is a
@@ -47487,7 +47507,32 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 lawTrace(405, "implicitPortPaLastNoBody405_OFF", prefix);
         }
     }
-    if (topView && !inPackage && !portPa9.empty() &&
+    // § hdrListImportPaLast782 (r11u782, R11U782_HDRIMPLAST_OFF) — the
+    // elaborated module instance lists its materialized import copies after
+    // its own param_assigns whenever the module declares a parameter port
+    // list, also one with no value parameter (`#()`, `#(parameter type T =
+    // logic)`), where the reorder below waited for a value port parameter's
+    // param_assign.  Pair tests/probe/r11u782repro/cases/PA a13_nohdr_bodyimport
+    // (no list: the import copy leads, already ours) against
+    // a12_emptyhdr_bodyimport (`#()` added: golden lists the own localparam,
+    // then the import copy); a19/a10 (an unshadowed import), a24/a21 (an
+    // interface) the same, a20 (an explicit `import p::K`) too.  A program
+    // abstains (tools/probe/r11u782repro/cases/PA/a23_program_emptyhdr,
+    // residue: golden's first divergence there is another object).
+    bool hdrImpLast782 = false;
+    if (topView && !inPackage && portPa9.empty() && m &&
+        (m->UhdmType() == UHDM::uhdmmodule_inst ||
+         m->UhdmType() == UHDM::uhdminterface_inst) &&
+        body.asSymbol().kind == SymbolKind::InstanceBody &&
+        lawOn(782, "R11U782_HDRIMPLAST_OFF")) {
+        auto* msyn782 = body.asSymbol().getSyntax();
+        auto* mds782 = msyn782 ? msyn782->as_if<syntax::ModuleDeclarationSyntax>() : nullptr;
+        if (mds782 && mds782->header && mds782->header->parameters) {
+            hdrImpLast782 = true;
+            lawTrace(782, "§ hdrListImportPaLast782", prefix);
+        }
+    }
+    if (topView && !inPackage && (!portPa9.empty() || hdrImpLast782) &&
         (portPa9.size() < passigns->size() || mixImpl405)) {
         // Rank 0: port-list pa's (resolved at instantiation, first). Rank 1:
         // body pa's. Rank 2: IMPLICIT (keyword-less) module port-list pa's —
@@ -47675,6 +47720,17 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         for (size_t phi547 = 0; phi547 < phs547.size(); phi547++) {
         UHDM::param_assign* ph547 = phs547[phi547];
         const UHDM::any* orhs = own547 ? own547->Rhs() : nullptr;
+        // § phantomHdrListImportTs782: the import's own constant, before the
+        // own value is written over it below
+        std::string impVal782, impDec782;
+        int impSize782 = 0, impType782 = 0;
+        if (ph547->Rhs() && ph547->Rhs()->UhdmType() == UHDM::uhdmconstant) {
+            auto* ic782 = (const UHDM::constant*)ph547->Rhs();
+            impVal782 = std::string(ic782->VpiValue());
+            impDec782 = std::string(ic782->VpiDecompile());
+            impSize782 = ic782->VpiSize();
+            impType782 = ic782->VpiConstType();
+        }
         bool ok547 = false;
         // § phantomKeepsAsmImportConstOnce708v (verifier of pass 708) — the
         // definition and name of this phantom: § phantomKeepsAsmImportConst708
@@ -47831,7 +47887,169 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // instance's later folds of the name read the phantom (golden sh02
         // `y = N` -> constant 3:21 over int_typespec 7:14), so it becomes the
         // name's elaborated assign.
-        const bool lead547 = own547 && !portPa9.count(own547) && phi547 == 0;
+        // § phantomHdrListImportTs782 (r11u782, R11U782_PHHDRTS_OFF) — A
+        // MODULE OR INTERFACE WITH A PARAMETER PORT LIST: THE PHANTOM DOES NOT LEAD, AND
+        // ITS VALUE READS THE DEFINITION'S DROPPED IMPORT COPY.  Golden lists
+        // the phantom after the own param_assign (§ hdrListImportPaLast782)
+        // and types its value constant through the Lhs parameter of the
+        // definition's import copy of the name, the param_assign
+        // dropImportedUhdmParameter took out of the definition's listing
+        // (DesignComponent.cpp:248-270) but NetlistElaboration::
+        // elab_parameters_ still reads (NetlistElaboration.cpp:532-545:
+        // the constant's ref_typespec takes `mod_assign->Lhs()`'s typespec
+        // when the instance value carries none).  That copy stays in the
+        // database once per definition: a param_assign without a parent,
+        // its Rhs a constant of the import's value over its own typespec
+        // copy, its Lhs the import's parameter (no full name, its reference
+        // named by the name) over a typespec copy every instance's phantom
+        // value reads (when the import copy carries no typespec here, a copy
+        // of the package parameter's).  Pair tests/probe/r11u782repro/cases/PA
+        // a01_nohdr (no list: the phantom leads over the own typespec,
+        // already ours) against a02_emptyhdr (`#()` added); a03_valhdr (a
+        // value port parameter beside the body localparam), a04_typehdr and
+        // an interface (a21) the same; a08 (two instances) and a09 (a
+        // generate-for) share the one copy (bound last before the save,
+        // phantomHdrTs782).  A port parameter's phantom (a17) never led:
+        // untouched.  Abstains (residues under tools/probe/r11u782repro/cases/PA):
+        // several phantoms of one name (a22, two packages), a program (a23);
+        // abstains where golden reads equal without it: a value that is no
+        // scalar constant (a25, a struct).
+        // § phantomHdrKeptReadsCopy782v (v11u782, R11V782_KEPT643_OFF) —
+        // the phantom law 643 keeps (its instantiating parent sees the name)
+        // reads the definition's one dropped copy too: golden
+        // tools/probe/v11u782repro K k02_kept_mixed (instance v under a
+        // parent that does not see K, instance u under one that does) binds
+        // BOTH phantoms' values to the one int_typespec of the dropped copy
+        // and lists no import parameter under u; with the law abstaining
+        // there ours kept u's own copy beside the chain (a key above golden's
+        // and the base's count).  For a kept phantom golden writes the
+        // dropped copy with or without a parameter port list: pair
+        // tests/probe/v11u782repro/cases/K k06_kept_nohdr (no list, the
+        // instantiating module declares K: the phantom reads the dropped
+        // copy) against tests/probe/r11u782repro/cases/PA a01_nohdr (no
+        // list, not kept: it leads over its own typespec, no copy); k07 (no
+        // list, one kept and one not kept instance) both at once.  The kept
+        // phantom still leads as law 643 has it (its value and folds are
+        // 643's).
+        const bool kept782v = kept643 && fixOn(782, "R11V782_KEPT643_OFF");
+        bool phHdr782 = false;
+        if (own547 && !portPa9.count(own547) && phi547 == 0 && phs547.size() == 1 &&
+            (!kept643 || kept782v) && ok547 && orhs && orhs->UhdmType() == UHDM::uhdmconstant &&
+            ph547->Rhs() && ph547->Rhs()->UhdmType() == UHDM::uhdmconstant &&
+            !impVal782.empty() && m &&
+            (m->UhdmType() == UHDM::uhdmmodule_inst ||
+             m->UhdmType() == UHDM::uhdminterface_inst) &&
+            body.asSymbol().kind == SymbolKind::InstanceBody &&
+            lawOn(782, "R11U782_PHHDRTS_OFF")) {
+            auto* msyn782 = body.asSymbol().getSyntax();
+            auto* mds782 = msyn782 ? msyn782->as_if<syntax::ModuleDeclarationSyntax>() : nullptr;
+            phHdr782 = mds782 && mds782->header && (mds782->header->parameters || kept782v);
+        }
+        if (phHdr782) {
+            auto* pc782 = (UHDM::constant*)ph547->Rhs();
+            const std::string key782 =
+                std::string(body.asSymbol().as<InstanceBodySymbol>().getDefinition().name) +
+                "." + std::string(up547->VpiName());
+            auto& rec782 = phHdrRec782()[key782];
+            const bool shared782 = rec782.up != nullptr;
+            UHDM::ref_typespec* urt782 = up547->Typespec();
+            UHDM::typespec* uts782 = urt782 ? urt782->Actual_typespec() : nullptr;
+            // the import copy carries no typespec here: a copy of the
+            // package parameter's (its elaborated listing's), under the
+            // copy's own reference
+            if (!uts782) {
+                const UHDM::typespec* src782 = nullptr;
+                if (auto* pk782 = body.getCompilation().getPackage(
+                        std::string(up547->VpiImported())))
+                    if (auto* ps782 = pk782->find(up547->VpiName()))
+                        if (auto ip782 = pkgValuePa38.find(ps782);
+                            ip782 != pkgValuePa38.end() && ip782->second &&
+                            ip782->second->Lhs() &&
+                            ip782->second->Lhs()->UhdmType() == UHDM::uhdmparameter)
+                            if (auto* lr782 = ((const UHDM::parameter*)ip782->second->Lhs())
+                                                  ->Typespec())
+                                src782 = lr782->Actual_typespec();
+                if (src782 && !shared782 && up547->VpiParent() == m) {
+                    UHDM::ElaboratorContext ctx782t(&s, false, /*muteErrors=*/true);
+                    uts782 = (UHDM::typespec*)UHDM::clone_tree((UHDM::any*)src782, &ctx782t);
+                    if (uts782) {
+                        uts782->Instance(const_cast<UHDM::instance*>(src782->Instance()));
+                        if (!urt782) {
+                            urt782 = s.MakeRef_typespec();
+                            up547->Typespec(urt782);
+                        }
+                        urt782->Actual_typespec(uts782);
+                    }
+                }
+            }
+            // the phantom value's own reference (golden: parented at the
+            // constant), whatever object the emission left there; bound
+            // last before the save (phantomHdrTs782), after every pass that
+            // copies a value's typespec
+            auto valueRef782 = [&](UHDM::typespec* t782) {
+                auto* vr782 = s.MakeRef_typespec();
+                vr782->VpiParent(pc782);
+                if (auto* old782 = pc782->Typespec())
+                    vr782->VpiFullName(std::string(old782->VpiFullName()));
+                vr782->Actual_typespec(t782);
+                pc782->Typespec(vr782);
+                rec782.vals.push_back(vr782);
+            };
+            if (shared782) {
+                // a later instance: the definition's one copy
+                valueRef782(rec782.up->Typespec() ? rec782.up->Typespec()->Actual_typespec()
+                                                  : nullptr);
+                lawTrace(782, "§ phantomHdrListImportTs782", "share " + prefix);
+            }
+            else if (uts782 && up547->VpiParent() == m) {
+                auto* opa782 = s.MakeParam_assign();
+                opa782->VpiFile(std::string(ph547->VpiFile()));
+                opa782->VpiLineNo(ph547->VpiLineNo());
+                opa782->VpiColumnNo(ph547->VpiColumnNo());
+                opa782->VpiEndLineNo(ph547->VpiEndLineNo());
+                opa782->VpiEndColumnNo(ph547->VpiEndColumnNo());
+                auto* oc782 = s.MakeConstant();
+                oc782->VpiParent(opa782);
+                oc782->VpiFile(std::string(pc782->VpiFile()));
+                oc782->VpiLineNo(pc782->VpiLineNo());
+                oc782->VpiColumnNo(pc782->VpiColumnNo());
+                oc782->VpiEndLineNo(pc782->VpiEndLineNo());
+                oc782->VpiEndColumnNo(pc782->VpiEndColumnNo());
+                oc782->VpiValue(impVal782);
+                oc782->VpiDecompile(impDec782);
+                oc782->VpiSize(impSize782);
+                oc782->VpiConstType(impType782);
+                UHDM::ElaboratorContext ctx782(&s, false, /*muteErrors=*/true);
+                if (auto* cts782 = (UHDM::typespec*)UHDM::clone_tree(uts782, &ctx782)) {
+                    auto* ort782 = s.MakeRef_typespec();
+                    ort782->VpiParent(oc782);
+                    ort782->Actual_typespec(cts782);
+                    cts782->VpiParent(ort782);
+                    cts782->Instance(uts782->Instance());
+                    oc782->Typespec(ort782);
+                }
+                opa782->Rhs(oc782);
+                opa782->Lhs(up547);
+                up547->VpiParent(opa782);
+                up547->VpiFullName("");
+                urt782->VpiFullName(std::string(up547->VpiName()));
+                urt782->VpiParent(up547);
+                uts782->VpiParent(urt782);
+                rec782.up = up547;
+                rec782.oc = oc782;
+                valueRef782(uts782);
+                lawTrace(782, "§ phantomHdrListImportTs782", "copy " + prefix);
+            }
+            else {
+                lawTrace(782, "§ phantomHdrListImportTs782",
+                         std::string("abstain ") + prefix + (uts782 ? " parent" : " nots"));
+                phHdr782 = false;
+                if (!rec782.up)
+                    phHdrRec782().erase(key782);
+            }
+        }
+        const bool lead547 =
+            own547 && !portPa9.count(own547) && phi547 == 0 && (!phHdr782 || kept643);
         // § phantomSelfReadKeepsImportTs750 (r11u750,
         // R11U750_PHSELFREAD_OFF) — a leading phantom whose own parameter's
         // value is a bare read of the SHADOWED import itself (`import p::*;

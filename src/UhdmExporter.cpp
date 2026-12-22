@@ -36310,6 +36310,183 @@ UHDM::design* UhdmExporter::exportDesign() {
                      std::string(pm->VpiName()) + " " + std::string(UHDM::UhdmName(t->UhdmType())));
         }
     }
+    // § cloneBuiltinTsInstHomeTop782 (r11u782, R11U782_CLONEBUILTINTOP_OFF;
+    // cases tests/probe/r11u782repro/cases/IC) -- § cloneOwnCopyInstHomeTop482
+    // for the unnamed built-in types.  An import clone is UHDM's DeepClone
+    // made when the importing package is elaborated: every typespec a
+    // reference inside the clone reaches is the clone's own copy, parented
+    // at that reference, keeping the instance the source had then, the
+    // ELABORATED (top) view of the subroutine's home package.  Golden IC/c03
+    // (`int d[$];` in p::f, package q importing p): every int_typespec of
+    // q's two copies is parented at its reference and reads p's top view;
+    // ours bound the definition view p on the array element and the element
+    // variable (uhdm-cmp NOT_EQUAL at the instance's vpiTop), the two refs
+    // of each copy sharing one parentless object.  Pair IC/c03 against
+    // IC/c07_int_queue_noimp (no importing package: no clone, nothing
+    // moves) and IC/c09 (a module imports p: no clone); c06 (a fixed array)
+    // the same.  Abstains: a typespec already at the home's top view (c01,
+    // c04, c05: golden parents it at the reference, which the strict
+    // comparator reads equal); a typespec instanced at another package
+    // than the home's definition view; a typedef-named element
+    // (tools/probe/r11u782repro/cases/IC/c08_typedef_queue, residue: golden
+    // gives every copy and the importer's own typedef copies another shape).
+    if (lawOn(782, "R11U782_CLONEBUILTINTOP_OFF") && !cloneTfs478.empty()) {
+        std::set<const UHDM::any*> tfs782(cloneTfs478.begin(), cloneTfs478.end());
+        auto owner782 = [&](const UHDM::any* o) -> const UHDM::task_func* {
+            for (int k = 0; o && k < 512; ++k, o = o->VpiParent())
+                if (o->UhdmType() == UHDM::uhdmfunction || o->UhdmType() == UHDM::uhdmtask)
+                    return tfs782.count(o) ? (const UHDM::task_func*)o : nullptr;
+            return nullptr;
+        };
+        auto builtin782 = [](UHDM::UHDM_OBJECT_TYPE k) {
+            switch (k) {
+                case UHDM::uhdmint_typespec:
+                case UHDM::uhdminteger_typespec:
+                case UHDM::uhdmbyte_typespec:
+                case UHDM::uhdmshort_int_typespec:
+                case UHDM::uhdmlong_int_typespec:
+                case UHDM::uhdmlogic_typespec:
+                case UHDM::uhdmbit_typespec:
+                case UHDM::uhdmstring_typespec:
+                case UHDM::uhdmreal_typespec:
+                case UHDM::uhdmshort_real_typespec:
+                case UHDM::uhdmtime_typespec:
+                    return true;
+                default:
+                    return false;
+            }
+        };
+        std::vector<std::pair<UHDM::ref_typespec*, const UHDM::task_func*>> refs782;
+        for (auto& kv : s.AllObjects()) {
+            auto* o = (UHDM::any*)kv.first;
+            if (!o || o->UhdmType() != UHDM::uhdmref_typespec)
+                continue;
+            auto* r = (UHDM::ref_typespec*)o;
+            auto* a = r->Actual_typespec();
+            if (!a || !builtin782(a->UhdmType()) || !a->VpiName().empty())
+                continue;
+            if (auto* tf = owner782(r))
+                refs782.push_back({r, tf});
+        }
+        std::sort(refs782.begin(), refs782.end(), [](const auto& x, const auto& y) {
+            return x.first->UhdmId() < y.first->UhdmId();
+        });
+        // § cloneBuiltinTsLoopVarAbstain782v (v11u782,
+        // R11V782_CLONETSLOOPVAR_OFF) -- a reference that hangs under a
+        // ref_var of the copy (a foreach loop variable, typed by the
+        // iterated object's index type: `foreach (s[i])` over a string, an
+        // assoc array's key type, a queue's int index) keeps the base's
+        // binding.  Golden types the copy's loop variable by
+        // unsupported_typespec (pass 781's ground) and writes NO built-in
+        // copy under a ref_var there; ours kept a second ref_var (the
+        // base's leftover) or its own binding there, and the law gave it a
+        // copy golden lacks (a key above golden's and the base's count, and
+        // further from golden): tests/probe/r11u449repro/cases/PV pv06,
+        // tests/probe/v11u449repro/cases/VP vp03,
+        // tools/probe/r11u252repro/cases/L l07_assoc_ctl,
+        // tools/probe/r11u253repro/cases/A a03_fn_assoc_int (with the
+        // abstention l07 and a03 read equal, without it they gain a copy
+        // golden lacks).  Pair tests/probe/r11u449repro/cases/PV pv06 (the
+        // loop variable's reference: base's binding, equal) against
+        // tests/probe/r11u782repro/cases/IC c03_int_queue (a local's
+        // element: copied).
+        static const bool loopVar782v = fixOn(782, "R11V782_CLONETSLOOPVAR_OFF");
+        // § cloneBuiltinTsWrittenKeyword782v (v11u782,
+        // R11V782_CLONETSKEYWORD_OFF) -- the law copies a built-in typespec
+        // only where the source WRITES a built-in type keyword at the
+        // typespec's position.  Where it names a typedef (`e_t acc[3];`,
+        // `edges_t visited;`) or writes a struct, the base leaves a built-in
+        // stand-in there that golden does not have (golden: the typedef's
+        // own named typespec, or a struct / packed array copy), and copying
+        // the stand-in per reference adds objects golden lacks:
+        // tools/probe/r11u482repro/cases/CI ci03 (golden: no typespec at
+        // 5:5; base 6 logic copies, the law 10), ci16,
+        // tools/probe/r11u777repro/cases/A a09_pkg_function,
+        // tools/probe/v11u777repro/cases/K k22_pkg_typedef_recv,
+        // tools/probe/r11u478repro/cases/AM am07, v11u478 VM vm02 vm12 vm14.
+        // Pair tools/probe/v11u782repro/cases/R/t01_enum_typedef_elem
+        // (abstains: the base's bytes; without the abstention 4 keys above
+        // golden and the base) against
+        // tests/probe/v11u782repro/cases/T/t02_logic_vec_elem (the same
+        // element written `logic [1:0]`: copied, equal).
+        static const bool keyword782v = fixOn(782, "R11V782_CLONETSKEYWORD_OFF");
+        std::map<std::string, std::string_view> src782;
+        auto writtenKeyword782 = [&](const UHDM::any* x) {
+            if (!sm || x->VpiLineNo() <= 0 || x->VpiColumnNo() <= 0)
+                return false;
+            if (src782.empty())
+                for (auto b : sm->getAllBuffers())
+                    src782.emplace(sm->getFullPath(b).string(), sm->getSourceText(b));
+            auto it = src782.find(std::string(x->VpiFile()));
+            if (it == src782.end())
+                return false;
+            std::string_view t = it->second;
+            size_t pos = 0;
+            for (int l = 1; l < x->VpiLineNo() && pos != std::string_view::npos; ++l) {
+                pos = t.find('\n', pos);
+                if (pos != std::string_view::npos)
+                    ++pos;
+            }
+            if (pos == std::string_view::npos || pos + x->VpiColumnNo() - 1 >= t.size())
+                return false;
+            pos += x->VpiColumnNo() - 1;
+            size_t e = pos;
+            while (e < t.size() && (std::isalnum((unsigned char)t[e]) || t[e] == '_'))
+                ++e;
+            static const std::set<std::string_view> kw782 = {
+                "int",  "integer", "byte",   "shortint",  "longint", "logic",   "reg",
+                "bit",  "string",  "real",   "shortreal", "time",    "realtime"};
+            return kw782.count(t.substr(pos, e - pos)) != 0;
+        };
+        for (auto& [r, tf] : refs782) {
+            auto* a = r->Actual_typespec();
+            auto* in = a->Instance();
+            if (!in || in->UhdmType() != UHDM::uhdmpackage || ((const UHDM::package*)in)->VpiTop())
+                continue;
+            if (loopVar782v && r->VpiParent() &&
+                r->VpiParent()->UhdmType() == UHDM::uhdmref_var) {
+                lawTrace(782, "§ cloneBuiltinTsLoopVarAbstain782v",
+                         std::string(tf->VpiFullName()) + " " +
+                             std::string(r->VpiParent()->VpiName()));
+                continue;
+            }
+            if (keyword782v && !writtenKeyword782(a)) {
+                lawTrace(782, "§ cloneBuiltinTsWrittenKeyword782v",
+                         std::string(tf->VpiFullName()) + " " +
+                             std::to_string(a->VpiLineNo()) + ":" +
+                             std::to_string(a->VpiColumnNo()));
+                continue;
+            }
+            const Symbol* hp = nullptr;
+            if (auto hs = tfHomeSub9.find((UHDM::task_func*)tf); hs != tfHomeSub9.end() && hs->second)
+                for (auto* sc = hs->second->getParentScope(); sc;
+                     sc = sc->asSymbol().getParentScope())
+                    if (sc->asSymbol().kind == SymbolKind::Package) {
+                        hp = &sc->asSymbol();
+                        break;
+                    }
+            if (!hp || in->VpiName() != hp->name)
+                continue;
+            auto tp = pkgTopMap.find((const void*)hp);
+            if (tp == pkgTopMap.end() || !tp->second)
+                continue;
+            if (a->VpiParent() == r) {
+                a->Instance(tp->second);
+                lawTrace(782, "§ cloneBuiltinTsInstHomeTop782",
+                         std::string(tf->VpiFullName()) + " own");
+                continue;
+            }
+            UHDM::ElaboratorContext ctx782(&s, false, /*muteErrors=*/true);
+            auto* c = (UHDM::typespec*)UHDM::clone_tree((UHDM::any*)a, &ctx782);
+            if (!c)
+                continue;
+            c->VpiParent(r);
+            c->Instance(tp->second);
+            r->Actual_typespec(c);
+            lawTrace(782, "§ cloneBuiltinTsInstHomeTop782",
+                     std::string(tf->VpiFullName()) + " copy");
+        }
+    }
     // § cloneHierArrElemMember478 (r11u478, R11U478_ARRMEMBER_OFF; cases
     // tools/probe/r11u478repro/cases/AM; uvm_param_vif_config_db's
     // uvm_reg_map.svh 2034 face `p.push_back(accesses[i0].data[i1*8+:8])`) —

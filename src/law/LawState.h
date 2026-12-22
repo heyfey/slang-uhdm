@@ -3818,4 +3818,19 @@ inline std::map<std::pair<const void*, const void*>, UHDM::typespec*>& pkdDefWra
     return v;
 }
 
+// ---------------------------------------------------------------- pass 782
+// § phantomHdrListImportTs782: per "<definition>.<name>", the definition's
+// dropped import copy (its Lhs parameter and its Rhs constant) and the
+// phantom value references of every instance, bound to that parameter's
+// typespec design-final (src/ParamEmit.cpp).
+struct PhHdr782 {
+    UHDM::parameter* up = nullptr;
+    UHDM::constant* oc = nullptr;
+    std::vector<UHDM::ref_typespec*> vals;
+};
+inline std::map<std::string, PhHdr782>& phHdrRec782() {
+    static std::map<std::string, PhHdr782> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
