@@ -42679,6 +42679,9 @@ void UhdmExporter::drainCloneMfcArgRecv184() {
             ((UHDM::ref_obj*)a184)->Actual_group(act);
         else if (a184->UhdmType() == UHDM::uhdmref_var)
             ((UHDM::ref_var*)a184)->Actual_group(act);
+        // § cloneRecvArgOverForVar777: § 238's drain must not take it back
+        if (lawOn(777, "R11U777_FORARGRECV_OFF"))
+            cloneArgTookRecv777().insert(a184);
     }
     cloneMfcArgRecv184.clear();
 }
@@ -42936,6 +42939,61 @@ void UhdmExporter::drainCloneArrayRecvArgMint193() {
                 rk193 == UHDM::uhdmref_var
                     ? ((const UHDM::ref_var*)r193)->Actual_group()
                     : ((const UHDM::ref_obj*)r193)->Actual_group();
+            // § cloneMethodArgBindsRecvActual777 (R11U777_RECVACTUAL_OFF): the
+            // producer's other branch.  When the receiver's actual is NOT an
+            // array_var, `method_func_call::DeepClone` writes that actual
+            // itself onto every argument ref_obj that is bare or bound to an
+            // object of its own name (`refarg->Actual_group(actual)`), so
+            // `visited.exists(succ)` in the importer's copy of an
+            // out-of-body method binds the receiver's `ref_var visited`
+            // (a local of a class typedef array) and not the loop variable,
+            // and an io_decl receiver hands its io_decl likewise (grid
+            // tests/probe/r11u777repro A).  Only a call (a task call is
+            // cloned without the override, a05), only a bound receiver (a
+            // property is bare in the copy, a06); a string receiver stays
+            // § cloneBuiltinMethodArgBindsReceiver184's.
+            if (act193 && act193->UhdmType() != UHDM::uhdmarray_var &&
+                rk193 != UHDM::uhdmref_var &&
+                lawOn(777, "R11U777_RECVACTUAL_OFF")) {
+                for (auto* a777 : *args193) {
+                    // § cloneMethodArgSelectKinds777v (v11u777,
+                    // R11V777_SELARG_OFF): the producer's
+                    // `any_cast<ref_obj*>(arg)` takes every kind that extends
+                    // ref_obj (UHDM model: bit_select, part_select,
+                    // indexed_part_select, var_select), so a part select
+                    // `bv[3:0]`, an indexed one `bv[fi +: 2]` and a
+                    // multi-index `md[fi][0]` argument take the receiver's
+                    // actual too (tests/probe/v11u777repro K/k30, k31, k33,
+                    // k34, G/g13; K/k35 and k36 the same select under an op).
+                    const bool sel777v =
+                        a777 &&
+                        (a777->UhdmType() == UHDM::uhdmpart_select ||
+                         a777->UhdmType() == UHDM::uhdmindexed_part_select ||
+                         a777->UhdmType() == UHDM::uhdmvar_select) &&
+                        fixOn(777, "R11V777_SELARG_OFF");
+                    if (!a777 || (a777->UhdmType() != UHDM::uhdmref_obj &&
+                                  a777->UhdmType() != UHDM::uhdmbit_select &&
+                                  !sel777v))
+                        continue;
+                    if (a777->VpiName().empty() || claimed184.count(a777))
+                        continue;
+                    auto* ar777 = (UHDM::ref_obj*)a777;
+                    const UHDM::any* had777 = ar777->Actual_group();
+                    if (had777 == act193)
+                        continue;
+                    if (had777 && had777->VpiName() != a777->VpiName())
+                        continue;
+                    ar777->Actual_group((UHDM::any*)act193);
+                    if (lawOn(777, "R11U777_FORARGRECV_OFF"))
+                        cloneArgTookRecv777().insert(a777);
+                    lawTrace(777, "§ cloneMethodArgBindsRecvActual777",
+                             std::string(a777->VpiName()) + " " +
+                                 std::to_string(a777->VpiLineNo()) + ":" +
+                                 std::to_string(a777->VpiColumnNo()) + " -> " +
+                                 std::string(act193->VpiName()));
+                }
+                continue;
+            }
             if (!act193 || act193->UhdmType() != UHDM::uhdmarray_var)
                 continue;
             const auto* vars193 = ((const UHDM::array_var*)act193)->Variables();

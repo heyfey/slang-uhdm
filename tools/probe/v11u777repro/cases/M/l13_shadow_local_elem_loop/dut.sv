@@ -1,0 +1,24 @@
+package up;
+  class ph;
+    typedef bit edges_t[ph];
+    typedef bit iset_t[int];
+    protected edges_t m_succ;
+    extern function int walk(ph from, int fi);
+  endclass
+  function int ph::walk(ph from, int fi);
+    edges_t visited;
+    iset_t iv;
+    int la[4];
+    int i;
+    int n = 0;
+    foreach (la[i]) n += la[i];
+    return n;
+  endfunction
+endpackage
+module top;
+  up::ph o;
+  initial begin
+    o = new;
+    $display(o.walk(o, 1));
+  end
+endmodule

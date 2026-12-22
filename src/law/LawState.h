@@ -3787,6 +3787,15 @@ inline std::map<std::pair<const void*, const void*>, int>& impCopyVarShareCount7
     static std::map<std::pair<const void*, const void*>, int> v;
     return v;
 }
+// § cloneRecvArgOverForVar777 (r11u777): the direct arguments of a method
+// call in an import clone that took the receiver's actual
+// (§ cloneBuiltinMethodArgBindsReceiver184's drain,
+// § cloneMethodArgBindsRecvActual777); the cloneForIncBindsHomeVar238
+// drain in ParamEmit.cpp reads and skips them.
+inline std::set<const UHDM::any*>& cloneArgTookRecv777() {
+    static std::set<const UHDM::any*> v;
+    return v;
+}
 
 // ---------------------------------------------------------------- pass 775
 // § pkgEnumCompileTimeline775: the typespecs the timeline placed (an

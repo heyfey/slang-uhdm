@@ -51094,6 +51094,19 @@ void UhdmExporter::drainPaNameCopySrc38() {
             lawTrace(744, "§ recvArgBaseOverLoopVar744", std::string(c238.sym->name));
             continue;
         }
+        // § cloneRecvArgOverForVar777 (r11u777, R11U777_FORARGRECV_OFF;
+        // cases tests/probe/r11u777repro/cases/E) -- the same for a STRING
+        // receiver (§ cloneBuiltinMethodArgBindsReceiver184) and a receiver
+        // bound to any other non-array object (§
+        // cloneMethodArgBindsRecvActual777): UVM uvm_component::lookup's
+        // `for (int i = 0; ...) if (name.substr(i, (i+1)) == "..")` binds
+        // the direct `i` to the io_decl `name` in the importer's copy and
+        // the `i` of `i+1` to the home loop variable (E/e01; e02 the same
+        // call over a plain local, equal on the base).
+        if (cloneArgTookRecv777().count(c238.ref)) {
+            lawTrace(777, "§ cloneRecvArgOverForVar777", std::string(c238.sym->name));
+            continue;
+        }
         auto& hm238 = c238.classClone ? homeForVarFirst238() : homeForVar238();
         if (auto h238 = hm238.find(c238.sym);
             h238 != hm238.end() && h238->second) {
@@ -51108,6 +51121,7 @@ void UhdmExporter::drainPaNameCopySrc38() {
     }
     cloneForIncRefs238().clear();
     recvArgTookBase744().clear();
+    cloneArgTookRecv777().clear();
     // § caCallArgParamFormalTs232 — at this drain's end.
     struct Fin232 {
         ~Fin232() {
