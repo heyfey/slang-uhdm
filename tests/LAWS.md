@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5275. Cases in the gate: 62493, tied to one law 61232, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4562;
+Laws with a commit on this branch: 4565;
 laws with cases in the gate: 3997.
 
 ## 1. Laws
@@ -29554,7 +29554,7 @@ laws with cases in the gate: 3997.
 - also mentioned by: r11u583repro
 
 ### `patMemberReadSameDecl797`
-- commits: none on this branch
+- commits: 52ceff940
 - pass: r11u797repro (verified by v11u797repro)
 - switches: R11U301_SETCASTW_OFF R11U797_SAMEDECLREAD_OFF R11V797_SETCASTVAL_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -36483,7 +36483,7 @@ laws with cases in the gate: 3997.
 - also mentioned by: r11u407repro
 
 ### `setCastFoldKnownValue797v`
-- commits: none on this branch
+- commits: 52ceff940
 - pass: - (verified by v11u797repro)
 - switches: R11U301_SETCASTW_OFF R11U797_SAMEDECLREAD_OFF R11U797_SETCASTWFOLD_OFF R11V797_SETCASTVAL_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -36491,7 +36491,7 @@ laws with cases in the gate: 3997.
 - cases in the evidence (tools/probe/): v11u797repro/cases/R/r01_param_width_two_n/dut.sv? v11u797repro/cases/R/r02_param_width_same_n/dut.sv? v11u797repro/cases/R/r03_param_width_one_inst/dut.sv? v11u797repro/cases/R/r04_genblock_td/dut.sv? v11u797repro/cases/R/r06_bind_two/dut.sv? v11u797repro/cases/R/r08_unpacked_two/dut.sv? v11u797repro/cases/R/r09_positional_two/dut.sv? v11u797repro/cases/R/r10_param_struct_two/dut.sv? v11u797repro/cases/R/r15_typeparam_member_width/dut.sv? v11u797repro/cases/R/r16_param_width_three/dut.sv? v11u797repro/cases/R/r17_macro_two_modules/dut.sv? v11u797repro/cases/R/r19_cast_n_one_default/dut.sv? v11u797repro/cases/W/w01_nested_member_width/dut.sv? v11u797repro/cases/W/w02_value_param/dut.sv? v11u797repro/cases/W/w04_value_negative/dut.sv? v11u797repro/cases/W/w05_value_x/dut.sv? v11u797repro/cases/W/w08_positional/dut.sv? v11u797repro/cases/W/w09_nested_pattern/dut.sv? v11u797repro/cases/W/w12_port_actual/dut.sv? v11u797repro/cases/W/w13_localparam_read/dut.sv? v11u797repro/cases/W/w14_override_narrow/dut.sv? v11u797repro/cases/W/w15_two_level_pass/dut.sv? v11u797repro/cases/W/w21_signed_member/dut.sv? v11u797repro/cases/W/w26_param_width_negative/dut.sv? v11u797repro/cases/W/w27_param_width_x/dut.sv? v11u797repro/cases/W/w29_value_neg_expr/dut.sv? v11u797repro/cases/W/w30_value_signed_lit/dut.sv? v11u797repro/cases/W/w31_value_neg_param/dut.sv? v11u797repro/cases/W/w32_value_z/dut.sv? v11u797repro/cases/W/w33_param_width_neg_expr/dut.sv? v11u797repro/cases/W/w34_fn_cfg/dut.sv? v11u797repro/cases/W/w36_iface_param_width/dut.sv? v11u797repro/cases/W/w37_fn_cfg_param_width/dut.sv? v11u797repro/cases/W/w39_fn_dflt_pat_ovr/dut.sv? v11u797repro/cases/W/w40_pat_dflt_fn_ovr/dut.sv? v11u797repro/cases/W/w41_concat_cfg/dut.sv? v11u797repro/cases/W/w42_pkg_fn_lp_cfg/dut.sv? v11u797repro/cases/W/w43_pat_dflt_pat_ovr/dut.sv? v11u797repro/cases/W/w44_fn_dflt_fn_ovr/dut.sv? v11u797repro/landing/z01/dut.sv? v11u797repro/landing/z02/dut.sv?
 
 ### `setCastMemberWidthFolds797`
-- commits: none on this branch
+- commits: 52ceff940
 - pass: r11u797repro (verified by v11u797repro)
 - switches: R11U301_SETCASTW_OFF R11U797_SETCASTWFOLD_OFF R11V797_SETCASTVAL_OFF
 - source: src/ModuleEmit.cpp(2)
