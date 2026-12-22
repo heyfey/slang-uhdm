@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5266. Cases in the gate: 62411, tied to one law 61150, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4551;
+Laws with a commit on this branch: 4556;
 laws with cases in the gate: 3989.
 
 ## 1. Laws
@@ -17353,7 +17353,7 @@ laws with cases in the gate: 3989.
 - also mentioned by: r11u213verify
 
 ### `genScopeConnImplicitNet794`
-- commits: none on this branch
+- commits: ac4b41230
 - pass: r11u794repro (verified by v11u794repro)
 - switches: R11U794_GENIMPLNET_OFF R11U794_IFCHILD_OFF R11U794_IMPLNETTYPE_OFF R11U794_OFF R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
 - source: src/EmitHelpers.h(1) src/ModuleEmit.cpp(3)
@@ -19357,7 +19357,7 @@ laws with cases in the gate: 3989.
 - cases in the evidence (tools/probe/): r11u413repro/evidence/residue_cases/FB/fb01/dut.sv? r11u413repro/evidence/residue_cases/FB/fb03/dut.sv? r11u413repro/evidence/residue_cases/FB/fb04/dut.sv? r11u413repro/evidence/residue_cases/TP/tp05/dut.sv? r11u413repro/evidence/residue_cases/UD/ud05/dut.sv? v11u413repro/cases/VI/vi02/dut.sv v11u413repro/cases/VI/vi06/dut.sv
 
 ### `ifaceChildAbstain794v`
-- commits: none on this branch
+- commits: ac4b41230
 - pass: - (verified by v11u794repro)
 - switches: R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
 - source: src/EmitHelpers.h(1)
@@ -19365,7 +19365,7 @@ laws with cases in the gate: 3989.
 - cases in the evidence (tools/probe/): v11u794repro/cases/R/j01_child_array/dut.sv? v11u794repro/cases/R/k01_two_modules_two_types/dut.sv? v11u794repro/cases/R/k02_gate_array_gen_wand/dut.sv? v11u794repro/cases/R/k03_iface_tri1/dut.sv? v11u794repro/cases/R/k05_resetall_bug/dut.sv? v11u794repro/cases/R/k06_resetall_wire_ctl/dut.sv? v11u794repro/cases/R/l04_iface_genblk/dut.sv? v11u794repro/cases/R/m01_mod_import_proc/dut.sv? v11u794repro/cases/R/m02_iface_import_proc/dut.sv? v11u794repro/cases/R/p2_nonest_param_port/dut.sv? v11u794repro/landing/z01/dut.sv? v11u794repro/landing/z02/dut.sv? v11u794repro/landing/z03/dut.sv?
 
 ### `ifaceChildConnHolderScope794v`
-- commits: none on this branch
+- commits: ac4b41230
 - pass: - (verified by v11u794repro)
 - switches: R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -19373,7 +19373,7 @@ laws with cases in the gate: 3989.
 - cases in the evidence (tools/probe/): v11u794repro/cases/R/j01_child_array/dut.sv? v11u794repro/cases/R/k01_two_modules_two_types/dut.sv? v11u794repro/cases/R/k02_gate_array_gen_wand/dut.sv? v11u794repro/cases/R/k03_iface_tri1/dut.sv? v11u794repro/cases/R/k05_resetall_bug/dut.sv? v11u794repro/cases/R/k06_resetall_wire_ctl/dut.sv? v11u794repro/cases/R/l04_iface_genblk/dut.sv? v11u794repro/cases/R/m01_mod_import_proc/dut.sv? v11u794repro/cases/R/m02_iface_import_proc/dut.sv? v11u794repro/cases/R/p2_nonest_param_port/dut.sv? v11u794repro/landing/z01/dut.sv? v11u794repro/landing/z02/dut.sv? v11u794repro/landing/z03/dut.sv?
 
 ### `ifaceChildIfaceInst794`
-- commits: none on this branch
+- commits: ac4b41230
 - pass: r11u794repro (verified by v11u794repro)
 - switches: R11U794_GENIMPLNET_OFF R11U794_IFCHILD_OFF R11U794_IMPLNETTYPE_OFF R11U794_OFF R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
 - source: src/EmitHelpers.h(2) src/ModuleEmit.cpp(2)
@@ -21310,7 +21310,7 @@ laws with cases in the gate: 3989.
 - cases in the evidence (tools/probe/): r11u404repro/cases/IN/in04/dut.sv v11u404repro/cases/VN/vn01/dut.sv v11u404repro/cases/VN/vn02/dut.sv v11u404repro/cases/VN/vn03/dut.sv v11u404repro/cases/VN/vn04/dut.sv v11u404repro/cases/VN/vn08/dut.sv v11u404repro/cases/VN/vn12/dut.sv v11u404repro/cases/VN/vn13/dut.sv v11u404repro/cases/VN/vn14/dut.sv
 
 ### `implicitNetDefaultNetType794`
-- commits: none on this branch
+- commits: ac4b41230
 - pass: r11u794repro (verified by v11u794repro)
 - switches: R11U794_GENIMPLNET_OFF R11U794_IFCHILD_OFF R11U794_IMPLNETTYPE_OFF R11U794_OFF R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
 - source: src/EmitHelpers.h(1)
