@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5194. Cases in the gate: 61175, tied to one law 59914, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4481;
+Laws with a commit on this branch: 4485;
 laws with cases in the gate: 3932.
 
 ## 1. Laws
@@ -6636,7 +6636,7 @@ laws with cases in the gate: 3932.
 - cases in the evidence (tools/probe/): v11u482repro/cases/VM/vm04/dut.sv v11u482repro/cases/VM/vm05/dut.sv v11u482repro/cases/VM/vm07/dut.sv
 
 ### `cloneHomeIsListingRefVar781`
-- commits: none on this branch
+- commits: f89446c70
 - pass: r11u781repro (verified by v11u781repro)
 - switches: R11U781_HOMELISTINGRV_OFF R11V781_CLSTDNAME_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -22581,7 +22581,7 @@ laws with cases in the gate: 3932.
 - cases in the evidence (tools/probe/): none
 
 ### `leftNetArgFoldedRange781`
-- commits: none on this branch
+- commits: f89446c70
 - pass: r11u781repro (verified by v11u781repro)
 - switches: R11U781_LEFTNETARGRANGE_OFF R11V781_CLSTDNAME_OFF
 - source: src/ParamEmit.cpp(2)
@@ -22598,7 +22598,7 @@ laws with cases in the gate: 3932.
 - also mentioned by: r11u781repro
 
 ### `leftNetClsScopedTdPlaceholder781`
-- commits: none on this branch
+- commits: f89446c70
 - pass: r11u781repro (verified by v11u781repro)
 - switches: R11U781_LEFTNETCLSTD_OFF R11V781_CLSTDNAME_OFF
 - source: src/ParamEmit.cpp(2)
@@ -22606,7 +22606,7 @@ laws with cases in the gate: 3932.
 - cases in the evidence (tools/probe/): r11u781repro/cases/B/b02_no_shadow/dut.sv? r11u781repro/cases/B/b08_two_loop_vars/dut.sv? r11u781repro/cases/B/b10_nested_reuse_name/dut.sv? r11u781repro/cases/F/f01_param_bound_typedef_arg/dut.sv? r11u781repro/cases/F/f02_literal_bound_typedef_arg/dut.sv? r11u781repro/cases/F/f06_bits_bound/dut.sv? r11u781repro/cases/F/f07_two_op_bound/dut.sv? r11u781repro/cases/F/f08_localparam_bound/dut.sv? r11u781repro/cases/R/r02_pkg_td_param_class/dut.sv? r11u781repro/cases/R/r03_cls_td_int_local/dut.sv? r11u781repro/cases/R/r05_pkg_scoped_td_local/dut.sv? r11u781repro/cases/R/r06_pkg_td_plain_local/dut.sv? r11u781repro/cases/R/r08_cls_td_in_begin/dut.sv? r11u781repro/cases/R/r10_pkg_scoped_int_td/dut.sv? v11u781repro/cases/B/vb06_ctor/dut.sv? v11u781repro/cases/B/vb08_module_importer/dut.sv? v11u781repro/cases/B/vb09_unit_import/dut.sv? v11u781repro/cases/B/vb10_import_chain/dut.sv? v11u781repro/cases/B/vb11_inbody/dut.sv? v11u781repro/cases/B/vb13_property_shadow/dut.sv? v11u781repro/cases/B/vb15_array_property/dut.sv? v11u781repro/cases/B/vb16_array_formal/dut.sv? v11u781repro/cases/F/vf01_other_pkg_param/dut.sv? v11u781repro/cases/F/vf02_unsigned/dut.sv? v11u781repro/cases/F/vf03_two_dim/dut.sv? v11u781repro/cases/F/vf04_td_of_td/dut.sv? v11u781repro/cases/F/vf05_unpacked/dut.sv? v11u781repro/cases/F/vf06_enum_const_bound/dut.sv? v11u781repro/cases/F/vf07_two_importers/dut.sv? v11u781repro/cases/F/vf08_bit_param/dut.sv? v11u781repro/cases/F/vf09_both_bounds/dut.sv? v11u781repro/cases/F/vf10_import_chain/dut.sv? v11u781repro/cases/F/vf11_bare_param_bound/dut.sv? v11u781repro/cases/R/vr01_param_class_scope/dut.sv? v11u781repro/cases/R/vr03_pkg_cls_nested/dut.sv? v11u781repro/cases/R/vr05_queue_of_class/dut.sv? v11u781repro/cases/R/vr06_enum_td/dut.sv? v11u781repro/cases/R/vr07_struct_td/dut.sv? v11u781repro/cases/R/vr08_task_local/dut.sv? v11u781repro/cases/R/vr09_func_local/dut.sv? v11u781repro/cases/R/vr10_formal/dut.sv? v11u781repro/cases/R/vr11_two_locals/dut.sv? v11u781repro/cases/R/vr12_generate_user/dut.sv? v11u781repro/cases/R/vr14_macro_decl/dut.sv? v11u781repro/cases/R/vr15_unit_scope/dut.sv? v11u781repro/landing/z01/dut.sv? v11u781repro/landing/z02/dut.sv?
 
 ### `leftNetClsTdNameFirstLast781v`
-- commits: none on this branch
+- commits: f89446c70
 - pass: - (verified by v11u781repro)
 - switches: R11V781_CLSTDNAME_OFF
 - source: src/ParamEmit.cpp(2)
