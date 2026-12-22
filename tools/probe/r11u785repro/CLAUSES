@@ -1,0 +1,13 @@
+# pass 785: one line per clause (law, B boundary or A abstention, clause, cases)
+ternArmOwnEnc785 | B | generate-scope bound Lhs: an arm whose reduce the encoder reads UINT (`2 + 3`, two unsized leaves) is minted UINT; an arm it reads INT (`32'd2 + 32'd3`, a DEC leaf) keeps INT | tests/probe/r11u785repro/cases/U/g02_add_unsized | tests/probe/r11u785repro/cases/U/g03_add_dec
+ternArmOwnEnc785 | B | module-scope bound Lhs: the same UINT against INT boundary | tests/probe/r11u785repro/cases/U/m02_add_unsized | tests/probe/r11u785repro/cases/U/m03_add_dec
+ternArmOwnEnc785 | B | module-scope select Lhs: the same UINT against INT boundary | tests/probe/r11u785repro/cases/U/s02_add_unsized | tests/probe/r11u785repro/cases/U/s03_add_dec
+ternArmOwnEnc785 | B | a comparison arm is read BIN (one bit, decompile 0 or 1) where a subtraction of the same operands is INT | tests/probe/r11u785repro/cases/U/g08_lt | tests/probe/r11u785repro/cases/U/g10_sub35
+ternArmOwnEnc785 | B | a bound Lhs masks and re-sizes a UINT arm at its own width (adjustSize at Bits(tps)): `~32'd5` is 250 at 8 bits and 4294967290 at 32 | tests/probe/r11u785repro/cases/U/m12_bitneg_w8 | tests/probe/r11u785repro/cases/U/m05_bitneg
+ternArmOwnEnc785 | B | a select Lhs (tps null) keeps the reduce's own size and the constant is parented at the cont_assign; a whole-signal Lhs of the same module is sized and masked at its width | tests/probe/r11u785repro/cases/U/s01_clog2 | tests/probe/r11u785repro/cases/U/s16_whole_clog2
+ternArmOwnEnc785 | B | an inside arm that holds is UINT:1 at one bit (then sized at the Lhs); one that does not hold keeps the ternary in golden and the law abstains | tests/probe/r11u785repro/cases/U/g06_inside | tools/probe/r11u785repro/cases/U/g16_inside_false
+ternArmOwnEnc785 | A | a replication arm (golden adds a bit-string decompile and a typespec) keeps the site's own answer | tests/probe/r11u22repro/grid/d10_repl_arm
+ternArmOwnEnc785 | A | a parameter or enum reference arm (golden installs the parameter's own value constant with its typespec) keeps the site's own answer | tests/probe/r11u22repro/grid/b16_paramref_arm
+ternArmOwnEnc785 | A | a cast arm keeps the site's own answer | tests/probe/r10vrgg9repro/cells/w_arm_cast
+ternArmOwnEnc785 | A | a BIN arm wider than the bound Lhs (adjustSize truncates it to a bit string with a decompile) keeps the site's own answer | tools/probe/r11u785repro/cases/U/g15_concat_w8
+ternArmOwnEnc785 | A | a `~` arm in a generate scope is declined before the law by the base fence (the ternary is kept); golden folds it UINT | tools/probe/r11u785repro/cases/U/g05_bitneg | tools/probe/r11u785repro/cases/U/g12_bitneg_w8

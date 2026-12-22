@@ -41949,6 +41949,178 @@ bool UhdmExporter::caFoldEnc27(const Expression& e0, int depth, int32_t& ct,
     }
 }
 
+// § ternArmOwnEnc785 (r11u785, R11U785_TERNARMENC_OFF) — THE TAKEN ARM KEEPS
+// ITS OWN REDUCE ENCODING.  Surelog v1.96's `reduceExpr` `vpiConditionOp` arm
+// (UHDM templates/ExprEval.cpp:5493-5545) hands the reduced arm back
+// unchanged whenever it is a constant with `VpiSize() > 0`
+// (`the_val_is_sized_const`); the `INT:<get_value>` / 64 re-mint is left
+// only for an arm that is not a sized constant.  The reduce of an operator,
+// a concatenation, an `inside` or a system call is such a constant, whose
+// encoding is § caFoldEnc27's (UINT for `$clog2`, `^`, `~`, an add of two
+// unsigned leaves; INT for an add with a `DEC:` leaf, a subtraction; BIN for
+// a concatenation or a comparison).  writeCont_assign then hands a BOUND
+// whole-signal Lhs to `adjustSize(tps, …)` (CompileHelper.cpp:4518): a UINT
+// constant is masked and re-sized at `Bits(tps)`, an INT one is re-sized, a
+// BIN one no wider than the target keeps `min(orig, size)`; a select Lhs
+// (`tps == nullptr`) keeps the reduce's own size.  Grid
+// tools/probe/r11u785repro/cases/U (g = generate-scope bound, m = module
+// bound, s = module select Lhs): golden UINT on g01/m01/s01 `$clog2(33)`,
+// g02/m02/s02 `(2 + 3)`, g04 `^`, g06 `inside`, m05/m12/s05 `~32'd5`,
+// g14/m14 `(200 + 100)` masked to 44 at 8 bits; INT on g03/m03/s03
+// `32'd2 + 32'd3` (s03 at 32, the encoder's size) and g09/m09/s09 `-1`; BIN
+// with no decompile on g07/m07/s07 concatenations, BIN `1` at one bit on
+// g08/m08/s08 `<`.  `w` is the bound Lhs width, 0 for a select Lhs.  Returns
+// nullptr to ABSTAIN (the site keeps its v1.87 INT mint): no encoding, an
+// INT arm the int64 machine cannot value, a UINT target wider than 64, a BIN
+// arm wider than its target (adjustSize truncates it in place: not
+// measured), a value with x/z.
+// The arms § ternArmOwnEnc785 reads (the same set § genTernArmReduced626
+// mints in the unbound half): an operator or a concatenation, a system call
+// (1, encoded by § caFoldEnc27) and an `inside` (2, `UINT:1` at one bit when
+// it holds; when it does not golden keeps the ternary: abstain).  A
+// replication (golden adds a decompile and a typespec), a parameter or enum
+// reference (golden installs the parameter's own value constant), a cast
+// and a literal are not read: the site keeps its own answer.
+static int ternArmAdmit785(const Expression& e0) {
+    auto& e = stripImplicitConv(e0);
+    if (e.kind == ExpressionKind::Inside) {
+        // § ternArmInsideRange785v (v11u785, R11V785_INSIDERANGE_OFF) — an
+        // `inside` whose set holds a value range is not reduced: golden
+        // keeps the `inside` operation there (each set element under a list
+        // operation, whose `get_value` is invalid in the vpiInsideOp arm,
+        // ExprEval.cpp:5198), also when the value is matched by a plain
+        // element before the range.  Pair tests/probe/v11u785repro/cases/V
+        // vi01_list (`{1, 5, 9}`, UINT:1) / tools/probe/v11u785repro/cases/V
+        // vi02_list_range (`{1, 5, [9:9]}`, the operation kept): abstain.
+        if (fixOn(785, "R11V785_INSIDERANGE_OFF"))
+            for (auto* r785v : e.as<InsideExpression>().rangeList())
+                if (r785v &&
+                    stripImplicitConv(*r785v).kind == ExpressionKind::ValueRange)
+                    return 0;
+        return 2;
+    }
+    if (e.kind == ExpressionKind::Replication)
+        return 0;
+    if (caFoldMintShape27(e))
+        return 1;
+    if (e.kind == ExpressionKind::Call && e.as<CallExpression>().isSystemCall())
+        return 1;
+    return 0;
+}
+
+// § ternArmBitNegVal785v (v11u785, R11V785_BITNEGVAL_OFF) — the value of a
+// `~` arm is the vpiBitNegOp arm's (ExprEval.cpp, `val = ~val & mask(size)`
+// at the OPERAND constant's size: 64 for an unsized literal), not slang's
+// value at the context width: golden `~5` at a select Lhs is
+// UINT:18446744073709551610 at 64, `~32'd5` UINT:4294967290 at 32 (pair
+// tests/probe/v11u785repro/cases/V vb01_bnegu_sel / vb02_bneg32_sel).  Where
+// the int64 machine has no value and slang's value is narrower than the
+// reduce's size at a target that does not mask it to that width, the law
+// abstains (narrowCv785v).
+static std::optional<int64_t> ternArmBitNeg785v(const Expression& e0,
+                                                ASTContext& ctx) {
+    auto& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::UnaryOp ||
+        e.as<UnaryExpression>().op != UnaryOperator::BitwiseNot)
+        return std::nullopt;
+    auto v = genTernInt64Eval22(e.as<UnaryExpression>().operand(), ctx, 1);
+    if (!v)
+        return std::nullopt;
+    return (int64_t)(~(uint64_t)*v);
+}
+
+static UHDM::constant* ternArmOwnEnc785(UHDM::Serializer& s, int32_t ct,
+                                        int32_t sz,
+                                        std::optional<int64_t> iv,
+                                        const ConstantValue& cv, int32_t w,
+                                        bool narrowCv785v = false) {
+    if (sz <= 0 || sz > 65536 || w < 0)
+        return nullptr;
+    auto mask785 = [](int32_t n) -> uint64_t {
+        return n >= 64 ? ~0ULL : ((1ULL << n) - 1ULL);
+    };
+    bool cvOk = cv && cv.isInteger() && !cv.integer().hasUnknown();
+    if (ct == vpiUIntConst) {
+        uint64_t u = 0;
+        if (iv)
+            u = (uint64_t)*iv;
+        else if (cvOk && cv.integer().getBitWidth() <= 64) {
+            // § ternArmBitNegVal785v: slang's value narrower than the
+            // reduce's size is not golden's value unless the target masks it.
+            int32_t cw785v = (int32_t)cv.integer().getBitWidth();
+            if (narrowCv785v && cw785v < sz && (w == 0 || w > cw785v))
+                return nullptr;
+            auto ux = cv.integer().as<uint64_t>();
+            if (!ux)
+                return nullptr;
+            u = *ux;
+        }
+        else
+            return nullptr;
+        u &= mask785(sz);
+        int32_t size = sz;
+        if (w > 0) {
+            if (w > 64)
+                return nullptr;
+            u &= mask785(w);
+            size = w;
+        }
+        std::string d = std::to_string(u);
+        auto* c = s.MakeConstant();
+        c->VpiDecompile(d);
+        c->VpiSize(size);
+        c->VpiValue("UINT:" + d);
+        c->VpiConstType(vpiUIntConst);
+        return c;
+    }
+    if (ct == vpiIntConst) {
+        if (!iv)
+            return nullptr;
+        std::string d = std::to_string(*iv);
+        // The base sites' own call order (decompile, size, value, type), so
+        // an INT arm the law re-mints unchanged writes the same bytes.
+        auto* c = s.MakeConstant();
+        c->VpiDecompile(d);
+        c->VpiSize(w > 0 ? w : sz);
+        c->VpiValue("INT:" + d);
+        c->VpiConstType(vpiIntConst);
+        return c;
+    }
+    if (ct == vpiBinaryConst) {
+        if (w > 0 && sz > w)
+            return nullptr;
+        if (sz == 1) {
+            int b = -1;
+            if (iv)
+                b = *iv ? 1 : 0;
+            else if (cvOk)
+                b = cv.isTrue() ? 1 : 0;
+            if (b < 0)
+                return nullptr;
+            auto* c = s.MakeConstant();
+            c->VpiValue(std::string("BIN:") + (b ? "1" : "0"));
+            c->VpiDecompile(b ? "1" : "0");
+            c->VpiSize(1);
+            c->VpiConstType(vpiBinaryConst);
+            return c;
+        }
+        // The concatenation's bit string (ExprEval.cpp vpiConcatOp), no
+        // decompile.
+        if (!cvOk || (int32_t)cv.integer().getBitWidth() != sz)
+            return nullptr;
+        auto bits = cv.integer();
+        std::string b;
+        for (int32_t i = sz - 1; i >= 0; --i)
+            b += bits[i].value ? '1' : '0';
+        auto* c = s.MakeConstant();
+        c->VpiValue("BIN:" + b);
+        c->VpiSize(sz);
+        c->VpiConstType(vpiBinaryConst);
+        return c;
+    }
+    return nullptr;
+}
+
 // § genCaTernaryFoldGenScope22 — `get_value()` on the reduced CONDITION: an
 // int64 read, poisoned above 64 bits and on any x/z bit, and preceded by the
 // two fences above (arm `d06` is a `$countones` condition and `e07` an xor
@@ -48925,6 +49097,35 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 }
                             }
                             if (genTernBoundLit626) {
+                            }
+                            else if (v22 &&
+                                     [&] {
+                                         // § ternArmOwnEnc785, the generate-
+                                         // scope bound site (grid U g*).
+                                         if (!lawOn(785, "R11U785_TERNARMENC_OFF"))
+                                             return false;
+                                         int ad785 = ternArmAdmit785(*sel22);
+                                         int32_t ct785 = 0, sz785 = 0;
+                                         if (ad785 == 2) {
+                                             if (*v22 != 1)
+                                                 return false;
+                                             ct785 = vpiUIntConst;
+                                             sz785 = 1;
+                                         }
+                                         else if (ad785 != 1 ||
+                                                  !caFoldEnc27(*sel22, 0, ct785,
+                                                               sz785))
+                                             return false;
+                                         auto* c785 = ternArmOwnEnc785(
+                                             s, ct785, sz785, v22, cv22, w22);
+                                         if (!c785)
+                                             return false;
+                                         rhs = c785;
+                                         lawTrace(785, "§ ternArmOwnEnc785",
+                                                  fullName + " gen ct=" +
+                                                      std::to_string(ct785));
+                                         return true;
+                                     }()) {
                             }
                             else if (v22) {
                                 // ONE fresh `INT:<val>` constant, LOCATION-
@@ -68005,6 +68206,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // (c_port); a var-decl init (c_varinit); a param initializer
         // (c_paraminit, owned by other laws).
         std::optional<int64_t> ternFold9;
+        const Expression* ternSel785 = nullptr;  // § ternArmOwnEnc785
         // ...and the OTHER outcome of the same arm: when `get_value` POISONS
         // on the reduced taken arm (above 64 bits, or an x/z bit under
         // `strict = true`), ExprEval does `result = the_val` and writeCont
@@ -68281,6 +68483,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             }
             else if (ok9 && sawTern9 && sel9->kind != ExpressionKind::ConditionalOp) {
                 ternFold9 = leafValue9(*sel9);
+                ternSel785 = sel9;
                 // § caTernRealArmKept301 (r11u301, probe
                 // r10vrgg9repro/cells/v_takn_real) — a REAL literal arm the
                 // condition selects is what the elaborated cell's reduce
@@ -69024,6 +69227,42 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         }
         else if (ternLitArm545) {
             rhs = ternLitArm545;
+        }
+        else if (ternFold9 && ternSel785 &&
+                 lawOn(785, "R11U785_TERNARMENC_OFF") && [&] {
+                     // § ternArmOwnEnc785, the select-Lhs site (grid U s*):
+                     // `tps == nullptr`, the reduce's own size.
+                     int ad785 = ternArmAdmit785(*ternSel785);
+                     int32_t ct785 = 0, sz785 = 0;
+                     ASTContext c785x(comp.getRoot(), LookupLocation::max);
+                     ConstantValue cv785 = tryEval557(c785x, *ternSel785);
+                     std::optional<int64_t> iv785;
+                     if (ad785 == 2) {
+                         if (*ternFold9 != 1)
+                             return false;
+                         ct785 = vpiUIntConst;
+                         sz785 = 1;
+                         iv785 = 1;
+                     }
+                     else if (ad785 != 1 ||
+                              !caFoldEnc27(*ternSel785, 0, ct785, sz785))
+                         return false;
+                     else
+                         iv785 = genTernInt64Eval22(*ternSel785, c785x, 0);
+                     // § ternArmBitNegVal785v
+                     bool bn785v = fixOn(785, "R11V785_BITNEGVAL_OFF");
+                     if (bn785v && !iv785)
+                         iv785 = ternArmBitNeg785v(*ternSel785, c785x);
+                     auto* c785 = ternArmOwnEnc785(s, ct785, sz785, iv785,
+                                                   cv785, 0, bn785v);
+                     if (!c785)
+                         return false;
+                     c785->VpiParent(ca);
+                     rhs = c785;
+                     lawTrace(785, "§ ternArmOwnEnc785",
+                              prefix + " sel ct=" + std::to_string(ct785));
+                     return true;
+                 }()) {
         }
         else if (ternFold9) {
             std::string dg9 = std::to_string(*ternFold9);
@@ -71858,6 +72097,61 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     if (sel->kind == ExpressionKind::UnaryOp &&
                         sel->as<UnaryExpression>().op == UnaryOperator::Minus)
                         iv.setSigned(true);
+                    // § ternArmOwnEnc785, the module-scope bound site (grid U
+                    // m*): adjustSize at the Lhs width.
+                    if (lawOn(785, "R11U785_TERNARMENC_OFF")) {
+                        int ad785 = ternArmAdmit785(*sel);
+                        int32_t ct785 = 0, sz785 = 0;
+                        std::optional<int64_t> iv785;
+                        bool e785 = false;
+                        if (ad785 == 2) {
+                            if (scv.integer().as<uint64_t>().value_or(0) == 1) {
+                                ct785 = vpiUIntConst;
+                                sz785 = 1;
+                                iv785 = 1;
+                                e785 = true;
+                            }
+                        }
+                        else if (ad785 == 1 &&
+                                 caFoldEnc27(*sel, 0, ct785, sz785)) {
+                            iv785 = genTernInt64Eval22(*sel, sctx, 0);
+                            e785 = true;
+                        }
+                        // § ternArmBitNegVal785v
+                        bool bn785v = fixOn(785, "R11V785_BITNEGVAL_OFF");
+                        if (bn785v && e785 && !iv785)
+                            iv785 = ternArmBitNeg785v(*sel, sctx);
+                        // § ternArmSelLhsTop785v (v11u785,
+                        // R11V785_SELLHSTOP_OFF) — a select Lhs (anything
+                        // but a whole-signal reference: an element, a bit or
+                        // part select, a member, a concatenation) of a
+                        // cont_assign that reaches this module-scope site
+                        // (a top module) is the select-Lhs rule of the site
+                        // above: `tps == nullptr`, no adjustSize, the
+                        // reduce's own size, the constant parented at the
+                        // cont_assign.  Pair tests/probe/v11u785repro/cases/V
+                        // vs03_top_bsel_c (`wv[3] =`, UINT:7 at 64 under the
+                        // cont_assign) / vs02_top_whole_c (`wv =`, UINT:7 at
+                        // 32, no parent).
+                        bool sl785v =
+                            fixOn(785, "R11V785_SELLHSTOP_OFF") &&
+                            stripImplicitConv(ae.left()).kind !=
+                                ExpressionKind::NamedValue;
+                        if (e785 && ae.left().type)
+                            if (auto* c785 = ternArmOwnEnc785(
+                                    s, ct785, sz785, iv785, scv,
+                                    sl785v ? 0 : w, bn785v)) {
+                                if (sl785v) {
+                                    c785->VpiParent(ca);
+                                    lawTrace(785, "§ ternArmSelLhsTop785v",
+                                             prefix);
+                                }
+                                rhs = c785;
+                                lawTrace(785, "§ ternArmOwnEnc785",
+                                         prefix + " mod ct=" +
+                                             std::to_string(ct785));
+                            }
+                    }
                     std::string digits =
                         iv.toString(LiteralBase::Decimal, false);
                     // § elabCaTernaryFoldIntConst22 — the reduce's result is
@@ -71872,12 +72166,14 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     // (qb22 `assign t7 = 4'h7 | 4'h8` -> UINT:15 ct=9), so
                     // this is the conditional reduce's own encoding and not a
                     // whole-cont-assign rule.
-                    auto* c = s.MakeConstant();
-                    c->VpiDecompile(digits);
-                    c->VpiSize(w);
-                    c->VpiValue("INT:" + digits);
-                    c->VpiConstType(vpiIntConst);
-                    rhs = c;
+                    if (!rhs) {
+                        auto* c = s.MakeConstant();
+                        c->VpiDecompile(digits);
+                        c->VpiSize(w);
+                        c->VpiValue("INT:" + digits);
+                        c->VpiConstType(vpiIntConst);
+                        rhs = c;
+                    }
                 }
             }
         }
