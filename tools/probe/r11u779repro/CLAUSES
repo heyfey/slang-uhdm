@@ -1,0 +1,15 @@
+xorReduceRecurses779 | B | a binary XOR reduces its operands like AND and OR (vpiBitXorOp has an arm in the reducer), an XNOR does not | tests/probe/r11u779repro/cases/G7/g01_aa_r | tests/probe/r11u779repro/cases/G7/g16_aa_xnor_r
+xorReduceRecurses779 | B | the whole-fold harvest recurses below an XOR too (a fully constant XOR of bit-selects reads both bases) | tests/probe/r11u779repro/cases/P7/p07_bit_xor | tests/probe/r11u779repro/cases/P7/p14_bit_xnor
+reduceInvalidStopsLaterSelects779 | B | an operand subtree that was reduced and does not fold raises the flag before a later bit-select | tests/probe/r11u779repro/cases/G7/g33_netsel_r_q | tests/probe/r11u779repro/cases/G7/g32_net_r_q
+reduceInvalidStopsLaterSelects779 | B | a bit-select index that does not fold raises the flag | tests/probe/r11u779repro/cases/G7/g39_idx_net | tests/probe/r11u779repro/cases/G7/g38_idx_const
+reduceInvalidStopsLaterSelects779 | B | a ternary condition that does not fold raises the flag | tests/probe/r11u779repro/cases/G7/g35_tern_cond_net | tests/probe/r11u779repro/cases/G7/g34_tern_cond_param
+reduceInvalidStopsLaterSelects779 | B | the ternary raises for its condition only, not for its taken branch | tests/probe/r11u779repro/cases/G7/g35_tern_cond_net | tests/probe/r11u779repro/cases/G7/g37_tern_taken_net
+reduceInvalidStopsLaterSelects779 | B | a raised flag stops the ternary before its taken branch | tests/probe/r11u779repro/cases/G7/g42_tern_after_net | tests/probe/r11u779repro/cases/G7/g43_tern_after_bare
+reduceInvalidStopsLaterSelects779 | B | an operator the reducer does not list (XNOR) raises the flag once its pre-scan passed | tests/probe/r11u779repro/cases/G7/g41_xnor_q_net | tests/probe/r11u779repro/cases/G7/g40_xor_q_net
+reduceInvalidStopsLaterSelects779 | A | the whole-fold harvest raises at an unlisted operator; golden also keeps that XNOR unfolded where ours folds it (the fold is not this law's) | tools/probe/r11u779repro/cases/G7/g31_xnor_then_q
+foldPreScanStop779 | B | a part-select operand stops a listed operator's whole-fold reduction | tests/probe/r11u779repro/cases/P7/p04_part_and | tests/probe/r11u779repro/cases/P7/p06_bit_and
+foldPreScanStop779 | B | an explicit cast operand does not stop it | tests/probe/r11u779repro/cases/P7/p11_cast_and | tests/probe/r11u779repro/cases/P7/p12_part_first_and
+foldPreScanStop779 | B | the direct names before the stopping operand are read, those after it are not | tests/probe/r11u779repro/cases/P7/p08_name_then_part | tests/probe/r11u779repro/cases/P7/p13_part_then_name
+foldPreScanStop779 | B | a user subroutine call that is an operand of the reduced tree reads none of its arguments | tools/probe/r11u779repro/cases/P7/p15_call_and | tests/probe/r11u779repro/cases/P7/p16_name_and
+foldPreScanStop779 | B | a system call operand keeps its argument reads | tests/probe/r11u779repro/cases/P7/p18_sysbits_and | tools/probe/r11u779repro/cases/P7/p15_call_and
+foldPreScanStop779 | A | inside a generate scope the whole-fold harvest reads every select base (selectReadNeedsReduce50's harvest), the stop is not applied there | tools/probe/r11u779repro/cases/P7/p09_genif_part_and

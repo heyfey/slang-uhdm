@@ -55204,7 +55204,25 @@ bool srlgReduceRecurses276(const Expression& e) {
     if (e.kind != ExpressionKind::BinaryOp)
         return true;
     switch (e.as<BinaryExpression>().op) {
+        // § xorReduceRecurses779 — UHDM v1.96's ExprEval::reduceExpr lists
+        // vpiBitXorOp in its operator switch (templates/ExprEval.cpp:4967,
+        // "Bitwise XOR had NO case here at all"): both operands are reduced
+        // before the fold is tried, so a bit-select operand reaches
+        // getObject and CompileHelper::setRange (CompileExpression.cpp:331-338,
+        // CompileHelper.cpp:6457) retypes the parameter's value with the
+        // loc-less logic_typespec, like `&` and `|` do.  XNOR still takes
+        // `default:` (no vpiBitXNorOp arm).  Golden: `(a ^ a) ^ R[0]` bare
+        // logic [3:0] on R's elaborated value (G7/g01), `(a ^ a) ~^ R[0]`
+        // keeps the declaration's int_typespec (G7/g16).  The pre-scan stop at
+        // a net operand is unchanged: `a ^ R[0]` and `a ^ (a ^ R[0])` keep
+        // the declaration's typespec (G7/g02 `R[0] ^ a`, G7/g07).
+        // Switch R11U779_XORREDUCE_OFF.  Grid tools/probe/r11u779repro/cases/G7.
         case BinaryOperator::BinaryXor:
+            if (lawOn(779, "R11U779_XORREDUCE_OFF")) {
+                lawTrace(779, "§ xorReduceRecurses779");
+                return true;
+            }
+            return false;
         case BinaryOperator::BinaryXnor:
         case BinaryOperator::CaseEquality:
         case BinaryOperator::CaseInequality:
@@ -55232,11 +55250,69 @@ bool srlgReduceRecurses276(const Expression& e) {
     }
 }
 
+// § reduceInvalidStopsLaterSelects779 — ExprEval::reduceExpr threads ONE
+// `invalidValue` flag through a whole reduction (templates/ExprEval.cpp): a
+// listed binary arm reduces operand 0, then operand 1, and only then reads
+// both values, so an operand that does not fold sets the flag
+// (`get_value(invalidValue, wr0)`), and so does an operator the switch does
+// not list (`default: invalidValue = true`).  The bit_select arm (:7057)
+// calls getObject on its base only `if (invalidValue == false)`, so once the
+// flag is up no later bit-select of the reduction reaches setRange.  Golden:
+// `a & a & R[0] & Q[0]` types R's value and keeps Q's declaration typespec
+// (G7/g27; R[0] is reduced while the flag is down, the subtree holding it
+// does not fold and raises it before Q[0]), `R[1] ^ R[0] ^ Q[0]` types both
+// (G7/g29, every level folds), `(R[1] ~^ R[0]) & Q[0]` types neither
+// (G7/g31, the XNOR takes `default:`).  The pre-scan's direct-name reads do
+// not look at the flag and are unchanged.  Switch R11U779_REDUCEINVALID_OFF.
+// § userCallArgRaises779v (VERIFIER FIX, v11u779repro) — a user subroutine
+// call reduced inside the tree raises the flag when one of its arguments is
+// not a literal: golden `(g(B) ^ A[1]) | x[0]` keeps A's declaration
+// typespec, `(g(8'd3) ^ A[1]) | x[0]` types it (D2/d18, d17; evalFunc binds
+// the argument's reduced value to the formal, ExprEval.cpp:8916, and the
+// body's fold fails there).  Narrower than golden: an identity function
+// `k(B)` does not raise in golden (D2/d15, residue: ours raises, the base's
+// typing).  Switch R11V779_CALLRAISE_OFF.
+bool callHasNonLiteralArg779v(const Expression& e) {
+    if (e.kind != ExpressionKind::Call)
+        return false;
+    auto& ce = e.as<CallExpression>();
+    if (ce.isSystemCall())
+        return false;
+    for (auto* a : ce.arguments()) {
+        if (!a)
+            return true;
+        switch (stripImplicitConv(*a).kind) {
+            case ExpressionKind::IntegerLiteral:
+            case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+            case ExpressionKind::RealLiteral:
+            case ExpressionKind::TimeLiteral:
+            case ExpressionKind::StringLiteral:
+                continue;
+            default:
+                return true;
+        }
+    }
+    return false;
+}
+
 void srlgCaOperandScan49(const Expression& e0,
                          std::set<std::string_view>& names, const Scope* body,
-                         ASTContext& ctx, int depth, bool genScope) {
+                         ASTContext& ctx, int depth, bool genScope,
+                         bool* inval779 = nullptr) {
     if (depth > 32)
         return;
+    static const bool on779 = lawOn(779, "R11U779_REDUCEINVALID_OFF");
+    // Verifier fixes of § reduceInvalidStopsLaterSelects779 (v11u779repro);
+    // each is described at its site.
+    static const bool v779cat =
+        on779 && fixOn(779, "R11V779_CONCATNORAISE_OFF");
+    static const bool v779add = on779 && fixOn(779, "R11V779_ADDNORAISE_OFF");
+    static const bool v779div = on779 && fixOn(779, "R11V779_DIVFIRST_OFF");
+    static const bool v779idx = on779 && fixOn(779, "R11V779_IDXFLAG_OFF");
+    static const bool v779call = on779 && fixOn(779, "R11V779_CALLRAISE_OFF");
+    static const bool v779stop = lawFixOn(779, "R11V779_CONCATSTOP_OFF");
+    bool own779 = false;
+    bool& inv779 = inval779 ? *inval779 : own779;
     const Expression& e = stripImplicitConv(e0);
     std::vector<const Expression*> opnds;
     if (!srlgOperandsOf49(e, opnds))
@@ -55292,6 +55368,9 @@ void srlgCaOperandScan49(const Expression& e0,
                 if (!names.count(n))
                     lawTrace(276, "caReduceOpKindGate276", "scan " + std::string(n));
         }
+        // § reduceInvalidStopsLaterSelects779: `default: invalidValue = true`.
+        if (on779)
+            inv779 = true;
         return;
     }
     // ... but vpiConditionOp (ExprEval.cpp:3763) is the ONE exception, and it
@@ -55333,26 +55412,146 @@ void srlgCaOperandScan49(const Expression& e0,
             return;
         const Expression& o = stripImplicitConv(*op);
         if (srlgIsOp49(o)) {
-            srlgCaOperandScan49(o, names, body, ctx, depth + 1, genScope);
+            srlgCaOperandScan49(o, names, body, ctx, depth + 1, genScope,
+                                &inv779);
+            return;
+        }
+        // § userCallArgRaises779v
+        if (v779call && callHasNonLiteralArg779v(o)) {
+            lawTrace(779, "§ userCallArgRaises779v");
+            inv779 = true;
             return;
         }
         if (o.kind == ExpressionKind::ElementSelect) {
             auto& es = o.as<ElementSelectExpression>();
-            srlgHarvestSelBases50(es.selector(), names, body);
-            if (tryEval557(ctx, es.selector()))
+            if (v779idx && inv779) {
+                // § indexBitSelUnderFlag779v (VERIFIER FIX) — with the flag
+                // up the index is still reduced, but a bit-select in it
+                // reaches getObject only `if (invalidValue == false)`
+                // (ExprEval.cpp:7064) while a part-select's arm calls it
+                // unconditionally (:7291): golden `((a & a) & 1'b0) &
+                // n[Q[0]]` keeps Q's declaration typespec (A/a04), `... &
+                // n[Q[1:0]]` types Q (A2/a25), `((1'b1 & 1'b1) & 1'b0) &
+                // n[Q[0]]` types Q (A/a05).  Switch R11V779_IDXFLAG_OFF.
+                lawTrace(779, "§ indexBitSelUnderFlag779v");
+                es.selector().visit(makeVisitor(
+                    [&](auto& v, const RangeSelectExpression& rs) {
+                        const Expression& b = stripImplicitConv(rs.value());
+                        if (b.kind == ExpressionKind::NamedValue) {
+                            auto& sym = b.as<NamedValueExpression>().symbol;
+                            if (sym.kind == SymbolKind::Parameter &&
+                                srlgOwningBody49(sym) == body)
+                                names.insert(sym.name);
+                        }
+                        v.visitDefault(rs);
+                    }));
+            } else
+                srlgHarvestSelBases50(es.selector(), names, body);
+            if (tryEval557(ctx, es.selector())) {
+                // § reduceInvalidStopsLaterSelects779: getObject only
+                // `if (invalidValue == false)`.
+                if (on779 && inv779) {
+                    lawTrace(779, "§ reduceInvalidStopsLaterSelects779",
+                             "skip select");
+                    return;
+                }
                 srlgHarvestSelBases50(o, names, body);
+            } else if (on779) {
+                inv779 = true;  // the index did not fold: get_value raises it
+            }
         }
     };
     if (e.kind == ExpressionKind::ConditionalOp) {
         reduceOpnd50(opnds[0]);
         auto cv = tryEval557(ctx, *opnds[0]);
-        if (!cv)
+        if (!cv) {
+            if (on779)
+                inv779 = true;
             return;
+        }
+        if (on779 && inv779)
+            return;
+        // the arm hands the taken branch's reduction back without reading
+        // its value: no raise here (golden G7/g37 `(1'b1 ? a[0] : 1'b0) &
+        // Q[0]` types Q).
         reduceOpnd50(cv.isTrue() ? opnds[1] : opnds[2]);
         return;
     }
-    for (auto* op : opnds)
+    // § divisorFirst779v (VERIFIER FIX) — vpiDivOp reduces operands[1], the
+    // divisor, BEFORE operands[0] (ExprEval.cpp:5437-5440; every other arm
+    // goes left to right): golden `((a & a) & 1'b1) / (1'b1 & R[0])` types
+    // R, `... % (1'b1 & R[0])` does not (A2/a31, a32); `(1'b1 & R[0]) /
+    // ((a & a) & 1'b1)` does not type R (A2/a33).  Switch R11V779_DIVFIRST_OFF.
+    std::vector<const Expression*> order779(opnds.begin(), opnds.end());
+    if (v779div && e.kind == ExpressionKind::BinaryOp &&
+        e.as<BinaryExpression>().op == BinaryOperator::Divide &&
+        order779.size() == 2) {
+        lawTrace(779, "§ divisorFirst779v");
+        std::swap(order779[0], order779[1]);
+    }
+    // § concatStopsAtUnfolded779v (VERIFIER FIX) — the vpiConcatOp arm
+    // (ExprEval.cpp:5672-5722) reduces its operands in order and BREAKS at
+    // the first one that is not a constant afterwards (`c1 = nullptr;
+    // break;`); a nested concatenation operand is not reduced at all and
+    // stops it too.  Golden `{n[0], (a ^ a) ^ R[0]}` keeps R's declaration
+    // typespec, `{(a ^ a) ^ R[0], n[0]}` types it (A/a09, a10); `{n[0],
+    // R[0]}` and `{{1'b0}, R[0]}` keep it, `{1'b0, R[0]}` types it (A2/a26,
+    // a28, a27).  Switch R11V779_CONCATSTOP_OFF.
+    const bool cat779 = v779stop && e.kind == ExpressionKind::Concatenation;
+    for (auto* op : order779) {
+        if (cat779) {
+            if (!op)
+                break;
+            const Expression& oc = stripImplicitConv(*op);
+            if (oc.kind == ExpressionKind::Concatenation) {
+                lawTrace(779, "§ concatStopsAtUnfolded779v", "nested");
+                break;
+            }
+            reduceOpnd50(op);
+            if (!tryEval557(ctx, oc)) {
+                lawTrace(779, "§ concatStopsAtUnfolded779v");
+                break;
+            }
+            continue;
+        }
         reduceOpnd50(op);
+    }
+    // § reduceInvalidStopsLaterSelects779: the arm reads its operands' values
+    // after reducing them; an operation that does not fold raises the flag.
+    bool raise779 = on779 && !tryEval557(ctx, e);
+    // § concatNoRaise779v (VERIFIER FIX) — the concatenation arm leaves the
+    // flag alone when an operand does not fold (it only drops its own
+    // result), and so does the replication arm when its operand does not
+    // fold (`if (cv->UhdmType() != uhdmconstant) break;`, :5576): golden
+    // `{(a & a), 1'b0} & {1'b0, R[0]}` and `{2{a & a}} & {1'b0, R[0]}` type
+    // R, `((a & a) | 1'b0) & {1'b0, R[0]}` and `((a & a) | (a & a)) &
+    // {1'b0, R[0]}` do not (A/a01, a02; A/a03, A2/a37).  Switch
+    // R11V779_CONCATNORAISE_OFF.
+    if (raise779 && v779cat &&
+        (e.kind == ExpressionKind::Concatenation ||
+         e.kind == ExpressionKind::Replication)) {
+        lawTrace(779, "§ concatNoRaise779v");
+        raise779 = false;
+    }
+    // § addNoRaise779v (VERIFIER FIX, an abstention) — the vpiAddOp arm
+    // raises the flag only on its signed path (an operand reduced to an
+    // INT, DEC, REAL or STRING constant, :4846-4905); on the unsigned path
+    // a failed fold leaves it down: golden `((a & a) + 1'b0) & R[0]`, `... +
+    // 1` and `... + 4'h1` type R, `((a & a) - 1'b0) & R[0]` does not (A/a22,
+    // A2/a29, a40; A2/a35).  A unary `+` never reaches an arm (the arm wants
+    // two operands; A2/a46).  The signed path (`+ 4'd1`, golden raises,
+    // A2/a30) is not modelled: an add never raises here, the base's typing.
+    // Switch R11V779_ADDNORAISE_OFF.
+    if (raise779 && v779add &&
+        ((e.kind == ExpressionKind::BinaryOp &&
+          e.as<BinaryExpression>().op == BinaryOperator::Add) ||
+         (e.kind == ExpressionKind::UnaryOp &&
+          e.as<UnaryExpression>().op == UnaryOperator::Plus))) {
+        lawTrace(779, "§ addNoRaise779v");
+        raise779 = false;
+    }
+    if (raise779)
+        inv779 = true;
 }
 
 } // namespace
@@ -55382,21 +55581,108 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
         // operator the reducer's switch does not list: only that operator's
         // pre-scan (its direct bare-name operands, up to the first operand
         // that stops the scan) reads a name.
+        // § foldPreScanStop779 — the whole-fold harvest is the same
+        // reduceExpr, so a LISTED operator runs the operand pre-scan too
+        // (templates/ExprEval.cpp:4684-4708) and an operand the scan does not
+        // step over (a part_select, a name with no value) clears
+        // constantOperands: none of the operands is reduced, only the direct
+        // names before it are read.  Golden: `assign o = P[3:0] & Q[3:0]`
+        // keeps both declaration typespecs (P7/p04), `P[3] & Q[3]` types both
+        // (P7/p06).  Switch R11U779_FOLDPRESCAN_OFF.
+        static const bool on779p = lawOn(779, "R11U779_FOLDPRESCAN_OFF");
+        // § reduceInvalidStopsLaterSelects779 in the whole-fold harvest: a
+        // fully constant tree raises the flag only at an operator the switch
+        // does not list; a later bit-select's base is then not read (golden
+        // G7/g31 `(R[1] ~^ R[0]) & Q[0]` types neither).
+        static const bool on779i = lawOn(779, "R11U779_REDUCEINVALID_OFF");
+        static const bool v779callh =
+            on779i && fixOn(779, "R11V779_CALLRAISE_OFF");
+        static const bool v779divh =
+            on779i && fixOn(779, "R11V779_DIVFIRST_OFF");
+        bool inv779h = false;
+        const Expression* root779h = nullptr;
         std::function<void(const Expression&)> harvest276 =
             [&](const Expression& e0) {
                 const Expression& e = stripImplicitConv(e0);
                 std::vector<const Expression*> ops;
                 if (!srlgOperandsOf49(e, ops)) {
+                    // § userCallArgRaises779v in the whole fold: golden
+                    // `g(B) ^ A[1]` and `g(B) & A[1]` keep A's declaration
+                    // typespec, `g(8'd3) ^ A[1]` types it (D/d06, d22, d21).
+                    if (v779callh && &e0 != root779h &&
+                        callHasNonLiteralArg779v(e)) {
+                        lawTrace(779, "§ userCallArgRaises779v", "fold");
+                        inv779h = true;
+                    }
+                    // § foldPreScanStop779: a user subroutine call that is an
+                    // OPERAND of the reduced tree is reduced by evalFunc,
+                    // whose argument reads retype nothing: golden
+                    // `g(A) & 8'd1` and `p::g(A) ^ 8'd1` keep A's declaration
+                    // typespec (P7/p15, p17; v11u503repro XA a58, a61), `A &
+                    // 8'd1` types it (P7/p16).  A call that IS the right side
+                    // keeps § caUserCallRhsNotReduced276's rule.
+                    if (on779p && &e0 != root779h &&
+                        e.kind == ExpressionKind::Call &&
+                        !e.as<CallExpression>().isSystemCall()) {
+                        lawTrace(779, "§ foldPreScanStop779", "call operand");
+                        return;
+                    }
+                    if (on779i && inv779h &&
+                        e.kind == ExpressionKind::ElementSelect) {
+                        lawTrace(779, "§ reduceInvalidStopsLaterSelects779",
+                                 "fold skip select");
+                        harvest(e.as<ElementSelectExpression>().selector());
+                        return;
+                    }
                     harvest(e0);
                     return;
+                }
+                if (on779p && srlgReduceRecurses276(e)) {
+                    // Only the two operand forms golden shows stopping it: a
+                    // part-select (uhdmpart_select / indexed_part_select) and
+                    // a name with no value.  An explicit cast is a vpiCastOp
+                    // operation the scan steps over (golden r10earl49repro g1
+                    // `W'(G1) & G2` types both), so the classifier's
+                    // conservative Stop for other kinds is not used here.
+                    bool stopped = false;
+                    for (auto* op : ops)
+                        if (op && (srlgClassify49(*op) == SrlgOpnd49::RefStop ||
+                                   stripImplicitConv(*op).kind ==
+                                       ExpressionKind::RangeSelect)) {
+                            stopped = true;
+                            break;
+                        }
+                    if (stopped) {
+                        lawTrace(779, "§ foldPreScanStop779");
+                        for (auto* op : ops) {
+                            if (!op)
+                                break;
+                            auto k = srlgClassify49(*op);
+                            if (k == SrlgOpnd49::RefStop ||
+                                stripImplicitConv(*op).kind ==
+                                    ExpressionKind::RangeSelect)
+                                break;
+                            if (k != SrlgOpnd49::RefConst)
+                                continue;
+                            auto& sym = stripImplicitConv(*op)
+                                            .as<NamedValueExpression>()
+                                            .symbol;
+                            if (sym.kind == SymbolKind::Parameter)
+                                names.insert(sym.name);
+                        }
+                        return;
+                    }
                 }
                 if (!srlgReduceRecurses276(e)) {
                     std::set<std::string_view> before276;
                     if (tracing276())
                         before276 = names;
+                    bool passed779 = true;
                     for (auto* op : ops) {
-                        if (!op)
+                        if (!op) {
+                            passed779 = false;
                             break;
+                        }
                         auto k = srlgClassify49(*op);
                         if (k == SrlgOpnd49::RefConst) {
                             auto& sym = stripImplicitConv(*op)
@@ -55408,8 +55694,12 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                         }
                         if (k == SrlgOpnd49::Skip)
                             continue;
+                        passed779 = false;
                         break;
                     }
+                    // `default: invalidValue = true` once the pre-scan passed.
+                    if (on779i && passed779)
+                        inv779h = true;
                     if (tracing276()) {
                         std::set<std::string_view> w(before276);
                         auto keep = names;
@@ -55423,6 +55713,15 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                                       "fold " + std::string(n));
                     }
                     return;
+                }
+                // § divisorFirst779v in the whole fold: golden `(R[1] ~^
+                // R[0]) / Q[0]` types Q, `(R[1] ~^ R[0]) % Q[0]` does not
+                // (W/w01, w02).
+                if (v779divh && e.kind == ExpressionKind::BinaryOp &&
+                    e.as<BinaryExpression>().op == BinaryOperator::Divide &&
+                    ops.size() == 2) {
+                    lawTrace(779, "§ divisorFirst779v", "fold");
+                    std::swap(ops[0], ops[1]);
                 }
                 for (auto* op : ops)
                     if (op)
@@ -55611,8 +55910,11 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                     // LOCATED).
                     if (genScope)
                         srlgHarvestSelBases50(rhs, names, body);
-                    else if (lawOn(276, "R11U276_REDUCEKIND_OFF"))
+                    else if (lawOn(276, "R11U276_REDUCEKIND_OFF")) {
+                        inv779h = false;  // one reduction, one flag
+                        root779h = &rhs;
                         harvest276(rhs);
+                    }
                     else
                         harvest(rhs);
                     continue;
