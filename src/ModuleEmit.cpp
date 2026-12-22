@@ -48628,10 +48628,30 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             // and re-sizes), and a HEX / BIN / OCT literal
                             // wider than the target (truncated IN PLACE to
                             // `BIN:`) keep the INT mint below.
+                            // § genTernArmKeptParamRead778 (r11u778,
+                            // R11U778_TERNPARAMARM_OFF) — 626's abstention
+                            // for a ternary that reads a parameter or an enum
+                            // constant was kept for the stray location-less
+                            // ref_obj its orphaned clone mints.  Golden keeps
+                            // the sized arm in that case too (grid
+                            // tools/probe/r11u778repro/cases F f02 `(PX ==
+                            // 8'd1) ? 8'd3 : 8'd4`, G g01 `(PS.x == 8'd1)
+                            // ? ...`).  (Verifier v11u778: the orphaned
+                            // ternary IS reached and saved, golden's as ours:
+                            // the installed arm's vpiParent is that ternary,
+                            // which is why the clone is written at all.  Its
+                            // interior is the base emitter's for the same
+                            // expression, which differs from golden's
+                            // elaborated clone where the base's kept ternary
+                            // does: a `$clog2(P)` argument left a ref_obj, an
+                            // indexed part-select width left parentless,
+                            // tools/probe/v11u778repro/cases K k01-k06.)
+                            // The law takes the cell over.
                             if (v22 && genTernBoundArmKept626On() &&
                                 sel22->kind ==
                                     ExpressionKind::IntegerLiteral &&
-                                !genTernReadsParam626(ae.right())) {
+                                (!genTernReadsParam626(ae.right()) ||
+                                 lawOn(778, "R11U778_TERNPARAMARM_OFF"))) {
                                 int32_t lct626 = 0, lsz626 = 0;
                                 std::string raw626 =
                                     rawText(sel22->sourceRange);
@@ -94839,6 +94859,9 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
     // § genScopeConstReadInPlaceTs624: instance full name -> (parameter name
     // -> field indices read by a constant generate-block right side)
     std::map<std::string, std::map<std::string, std::set<std::pair<int, std::string>>>> want624;
+    // § genScopeConstReadSizedTs778: (instance full name, parameter, member)
+    // read WHOLE by some generate-block right side (`assign o = C.m`)
+    std::set<std::tuple<std::string, std::string, std::string>> whole778;
     // § genCondBinaryReadUnnamed683: per instance full name, the binary
     // operations of nested generate conditions that read a member directly
     // (each side: 1 a member read of an instance parameter, 2 a value, 0
@@ -95852,6 +95875,22 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
             };
             // a constant right side: every name a parameter (a genvar's
             // value included), no call of a user subroutine
+            // § genScopeConstReadTypeQuery778v (v11u778, R11V778_TYPEQUERY_OFF)
+            // — a member read only as the argument of a type or array query
+            // system function (IEEE 1800-2017 20.6.2 `$bits`, 20.6.1
+            // `$typename`, 20.7 `$left` `$right` `$low` `$high` `$increment`
+            // `$dimensions` `$unpacked_dimensions`) is no read of the
+            // member's VALUE: Surelog folds the query from the type and
+            // golden leaves the pattern operand bare, sized or unsized.
+            // Golden pairs tools/probe/v11u778repro/cases M m08
+            // `$bits(QP.v) == 8` (bare) against m34 `$clog2(QP.v) == 8`
+            // (typed), sized; m29 against m35, unsized
+            // (§ genScopeConstReadInPlaceTs624's own operand: the base types
+            // it, golden does not); one cell per function m31 m37-m41 m44
+            // m45.  NOT `$size` (20.7 too): golden types the member there
+            // (m36 sized, m43 unsized), it stays a read.
+            static const bool tq778v = lawFixOn(778, "R11V778_TYPEQUERY_OFF");
+            int tqDepth778v = 0;
             auto rhs624 = [&](const Expression& r) {
                 bool ok = true;
                 std::vector<std::tuple<const Symbol*, int, std::string>> got;
@@ -95860,6 +95899,11 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                         int at;
                         std::string mem;
                         if (auto* ps = ownRead(ma, at, mem)) {
+                            if (tqDepth778v > 0) {
+                                lawTrace(778, "§ genScopeConstReadTypeQuery778v",
+                                         full624 + " " + std::string(ps->name) + "." + mem);
+                                return;
+                            }
                             got.emplace_back(ps, at, mem);
                             return;
                         }
@@ -95876,10 +95920,24 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                     [&](auto& v, const CallExpression& ce) {
                         if (!ce.isSystemCall())
                             ok = false;
+                        const auto sn778v = ce.isSystemCall() ? ce.getSubroutineName()
+                                                              : std::string_view();
+                        const bool q778v =
+                            tq778v &&
+                            (sn778v == "$bits" || sn778v == "$left" || sn778v == "$right" ||
+                             sn778v == "$low" || sn778v == "$high" || sn778v == "$increment" ||
+                             sn778v == "$dimensions" || sn778v == "$unpacked_dimensions" ||
+                             sn778v == "$typename");
+                        tqDepth778v += q778v;
                         v.visitDefault(ce);
+                        tqDepth778v -= q778v;
                     }));
                 if (ok)
                     reads624.insert(reads624.end(), got.begin(), got.end());
+                if (ok && got.size() == 1 &&
+                    stripImplicitConv(r).kind == ExpressionKind::MemberAccess)
+                    whole778.insert({full624, std::string(std::get<0>(got[0])->name),
+                                     std::get<2>(got[0])});
             };
             auto dims624 = [&](const Symbol& m) {
                 auto* ds = m.getSyntax();
@@ -96161,10 +96219,38 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                                  mname);
                     continue;
                 }
-                if (c->Typespec() || c->VpiConstType() != vpiUIntConst ||
+                // § genScopeConstReadSizedTs778 (r11u778, R11U778_GENSIZEDREAD_OFF)
+                // — 624's "unsized literal only" clause was measured on whole
+                // reads (`assign o = C.a`, grid G b10), where golden shares the
+                // sized operand with the block's assignment (the parent check
+                // above abstains there already).  When the read stands inside
+                // an operation the reduction folds (`C.a + 8'd1`, a constant
+                // `?:` condition, `~`, a part-select), the operand stays in the
+                // pattern and hierarchicalSelector types it in place whatever
+                // its literal form (UHDM templates/ExprEval.cpp:4285-4320 named,
+                // :4371-4385 positional: the stamp does not look at the
+                // constant's type).  Golden grid tools/probe/r11u778repro/cases
+                // G: typed for a sized decimal, hex and binary operand of a
+                // module localparam, a kid's default, a positional value, a
+                // generate-for over three iterations, an enum-typed member
+                // (g20); bare at module level (g02 g07) and under a
+                // non-constant `?:` (g05 g08), which the 624 scan never
+                // collects.  Abstains where a block reads the member WHOLE:
+                // golden shares the operand with that assignment (g09).
+                // A member some block reads WHOLE is golden's shared object
+                // (the assignment holds the operand itself: 624's b18 and
+                // f02, grid G g09), typed by the block's ref, not in place.
+                const bool whole778r =
+                    whole778.count({std::string(sc->VpiFullName()), ln, mname}) > 0;
+                const bool sized778 = c->VpiConstType() != vpiUIntConst && !whole778r &&
+                                      lawOn(778, "R11U778_GENSIZEDREAD_OFF");
+                if (c->Typespec() || (c->VpiConstType() != vpiUIntConst && !sized778) ||
                     mem->VpiName() != mname || !mem->Typespec() ||
                     !mem->Typespec()->Actual_typespec())
                     continue;
+                if (sized778)
+                    lawTrace(778, "§ genScopeConstReadSizedTs778",
+                             std::string(sc->VpiFullName()) + " " + ln + "." + mname);
                 auto* rt = s.MakeRef_typespec();
                 rt->VpiParent(c);
                 rt->VpiFullName(sc->VpiFullName());

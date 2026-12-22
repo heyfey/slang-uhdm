@@ -16005,6 +16005,101 @@ static bool staticScopedCallRefName314(const slang::ast::Expression& e0, std::st
     out = f + "::" + l;
     return true;
 }
+// § scopedCallIdxDirectClassDrop778 (r11u778, R11U778_SCOPEDCALLDIRECT_OFF) —
+// Surelog v1.96 resolves `C::m()` to a func_call (vpiFunction bound) when its
+// first segment names the method's class ITSELF (its outermost class, an
+// inner class's call included) and that class is declared in the
+// compilation unit: the trailing select's index is then a call, which the
+// name composer drops (`h.idx`, golden r11u314repro SC sc01 sc02 sc08 sc11
+// sc12, v11u314repro VS vs02 vs16-vs20; grid tools/probe/r11u778repro/cases
+// S s01 s05 s06 s08 s09).  The v1.95 render of
+// § trailIdxStaticScopedCallName314 stays where golden keeps it: a class
+// named through a typedef (S s02, VS vs01 `item_t::sget()`), a package class
+// written with its package (S s04, SC sc10 `q::item::sget()`), reached
+// through an import (S s03, VS vs21) or from inside its package (S s10), and
+// a class declared in a module (S s07).  `e0` is a call
+// § staticScopedCallRefName314 accepted.
+static bool scopedCallDirectUnitClass778(const slang::ast::Expression& e0) {
+    using namespace slang::ast;
+    const Expression* e = &e0;
+    while (e->kind == ExpressionKind::Conversion && e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    if (e->kind != ExpressionKind::Call || !e->syntax)
+        return false;
+    auto* sub = std::get_if<const SubroutineSymbol*>(&e->as<CallExpression>().subroutine);
+    if (!sub || !*sub)
+        return false;
+    // the outermost class around the method
+    const Symbol* cls = nullptr;
+    for (auto* sc = (*sub)->getParentScope(); sc; sc = sc->asSymbol().getParentScope()) {
+        auto& sy = sc->asSymbol();
+        if (sy.kind == SymbolKind::ClassType)
+            cls = &sy;
+        else if (sy.kind == SymbolKind::GenericClassDef)
+            cls = &sy;
+        else
+            break;
+    }
+    if (!cls)
+        return false;
+    // a specialization's class type sits under its generic definition
+    const Symbol* outer = cls;
+    if (cls->kind == SymbolKind::ClassType)
+        if (auto* g = cls->as<ClassType>().genericClass)
+            outer = g;
+    // a class of the compilation unit: one declared in a package (VS vs21,
+    // grid S s03 s10) or in a module (grid S s07) keeps the render
+    auto* osc = outer->getParentScope();
+    const bool unitOuter = osc && osc->asSymbol().kind == SymbolKind::CompilationUnit;
+    static const bool unitPrefix778v = lawFixOn(778, "R11V778_UNITPREFIX_OFF");
+    if (!unitOuter && !unitPrefix778v)
+        return false;
+    const slang::syntax::SyntaxNode* cs = e->syntax;
+    if (cs->kind == slang::syntax::SyntaxKind::InvocationExpression)
+        cs = cs->as<slang::syntax::InvocationExpressionSyntax>().left;
+    auto* ns = scopedNameSyntax12(cs);
+    if (!ns)
+        return false;
+    std::string f, l;
+    slang::SourceLocation end;
+    if (!splitScopedName12(*ns, f, l, end))
+        return false;
+    if (unitOuter && f == outer->name)
+        return true;
+    // § scopedCallIdxUnitPrefixClass778v (v11u778, R11V778_UNITPREFIX_OFF) —
+    // the boundary is the FIRST SEGMENT, not the method's class: a class
+    // declared in `$unit` that INHERITS the static method drops the index
+    // as well, whether the method's class is a `$unit` class or a package
+    // class (golden pairs tools/probe/v11u778repro/cases T t02 `subkeyer::
+    // pick()`, `subkeyer extends keyer` both in `$unit`: `st.slot`, against
+    // t22 the same call through `typedef subkeyer sk_t`: `st.slot[sk_t::
+    // pick]`; T t19 `subkeyer extends kp::keyer`: `st.slot`, against t20
+    // `kp::keyer::pick()`: `st.slot[kp::pick]`).  The named class must hold
+    // the method's class on its base chain (a first segment that names
+    // another class is not this call's prefix).
+    if (!unitPrefix778v || (*sub)->getParentScope() == nullptr)
+        return false;
+    const Symbol* mcls = &(*sub)->getParentScope()->asSymbol();
+    if (mcls->kind != SymbolKind::ClassType)
+        return false;
+    for (auto* cu : (*sub)->getParentScope()->getCompilation().getCompilationUnits()) {
+        auto* fs = cu ? cu->find(f) : nullptr;
+        if (!fs)
+            continue;
+        if (fs->kind != SymbolKind::ClassType)
+            return false;
+        for (const Symbol* b = fs; b && b->kind == SymbolKind::ClassType;) {
+            if (b == mcls) {
+                lawTrace(778, "§ scopedCallIdxUnitPrefixClass778v", f + "::" + l);
+                return true;
+            }
+            auto* bt = b->as<ClassType>().getBaseClass();
+            b = bt ? &bt->getCanonicalType() : nullptr;
+        }
+        return false;
+    }
+    return false;
+}
 static bool isPpOperation92(const slang::ast::Expression& e);
 static bool rendersAsItself89(const slang::ast::Expression& e) {
     // § hpIdxOpPrettyPrint92 — VERIFIER FIX to uvm89's list, from ONE source of
@@ -64030,8 +64125,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // below, as before)
                 std::string scn314;
                 static const bool onSc314 = lawOn(314, "R11U314_SCOPEDCALLIDX_OFF");
-                const bool sc314 = !rendersAsItself89(sx89) &&
-                                   staticScopedCallRefName314(sx89, scn314);
+                bool sc314 = !rendersAsItself89(sx89) &&
+                             staticScopedCallRefName314(sx89, scn314);
+                // § scopedCallIdxDirectClassDrop778 — v1.96 binds the call:
+                // the index is dropped as any call's (the arms below)
+                if (sc314 && scopedCallDirectUnitClass778(sx89) &&
+                    lawOn(778, "R11U778_SCOPEDCALLDIRECT_OFF")) {
+                    lawTrace(778, "§ scopedCallIdxDirectClassDrop778", dotted + "[" + scn314 + "]");
+                    sc314 = false;
+                }
                 if (sc314)
                     lawTrace(314, onSc314 ? "SCOPEDCALLIDX" : "SCOPEDCALLIDX_OFF",
                              dotted + "[" + scn314 + "]");
