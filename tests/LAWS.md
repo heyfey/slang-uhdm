@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5215. Cases in the gate: 61505, tied to one law 60244, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4499;
+Laws with a commit on this branch: 4505;
 laws with cases in the gate: 3952.
 
 ## 1. Laws
@@ -17960,7 +17960,7 @@ laws with cases in the gate: 3952.
 - also mentioned by: r11u159verify r11u506repro
 
 ### `hoistHomeIsBodyPkg783`
-- commits: none on this branch
+- commits: df37c196d
 - pass: r11u783repro (verified by v11u783repro)
 - switches: R11U783_HOISTBODYPKG_OFF R11U783_THISHELD_OFF R11V783_ARGPKGIMPORT_OFF R11V783_ARGPKGVAR_OFF
 - source: src/ExprEmit.cpp(2)
@@ -17977,7 +17977,7 @@ laws with cases in the gate: 3952.
 - cases in the evidence (tools/probe/): r11u418repro/cases/HN/hn01/m.sv r11u418repro/cases/HN/hn01/pk.sv r11u418repro/cases/HN/hn02/m.sv r11u418repro/cases/HN/hn02/pk.sv r11u418repro/cases/HN/hn03/m.sv r11u418repro/cases/HN/hn03/pk.sv r11u418repro/cases/HN/hn04/m.sv r11u418repro/cases/HN/hn04/pk.sv r11u418repro/cases/HN/hn05/m.sv r11u418repro/cases/HN/hn05/pk.sv r11u418repro/cases/HN/hn06/m.sv r11u418repro/cases/HN/hn06/pk.sv v11u418repro/cases/VH/vh01/m.sv v11u418repro/cases/VH/vh01/pk.sv v11u418repro/cases/VH/vh02/m.sv v11u418repro/cases/VH/vh02/pk.sv v11u418repro/cases/VH/vh03/m.sv v11u418repro/cases/VH/vh03/pk.sv v11u418repro/cases/VH/vh04/m.sv v11u418repro/cases/VH/vh04/pk.sv v11u418repro/cases/VH/vh05/m.sv v11u418repro/cases/VH/vh05/pk.sv v11u418repro/cases/VH/vh06/m.sv v11u418repro/cases/VH/vh06/pk.sv v11u418repro/cases/VH/vh07/m.sv v11u418repro/cases/VH/vh07/pk.sv
 
 ### `hoistPoolAnyImport783`
-- commits: none on this branch
+- commits: df37c196d
 - pass: r11u783repro (verified by v11u783repro)
 - switches: R11U783_HOISTANYIMPORT_OFF R11V783_ARGPKGIMPORT_OFF R11V783_ARGPKGVAR_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(1)
@@ -20445,7 +20445,7 @@ laws with cases in the gate: 3952.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `impCopyArgLateWire783`
-- commits: none on this branch
+- commits: df37c196d
 - pass: r11u783repro (verified by v11u783repro)
 - switches: R11U783_IMPARGWIRE_OFF R11V783_ARGPKGIMPORT_OFF R11V783_ARGPKGVAR_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -20453,7 +20453,7 @@ laws with cases in the gate: 3952.
 - cases in the evidence (tools/probe/): r11u783repro/cases/M/m03_block_wildcard_import/dut.sv? r11u783repro/cases/M/m12_block_wildcard_first/dut.sv? r11u783repro/cases/M/m14_named_in_function/dut.sv? r11u783repro/cases/M/m21_generate_named_first/dut.sv? r11u783repro/cases/N/n17_chain_interface/dut.sv? r11u783repro/cases/N/n18_chain_pkg_importer/dut.sv? r11u783repro/cases/N/n23_scoped_arg/dut.sv? r11u783repro/cases/N/n30_class_arg_one_path/dut.sv? r11u783repro/cases/N/n32_nested_one_path/dut.sv? r11u783repro/cases/N/n34_program_one_path/dut.sv? r11u783repro/cases/N/n35_unit_import/dut.sv? r11u783repro/cases/N/n36_unit_and_own_import/dut.sv? r11u783repro/cases/N/n38_unit_import_cp_own_up/dut.sv? v11u783repro/cases/A/a11_own_typedef/dut.sv? v11u783repro/cases/A/a12_own_localparam/dut.sv? v11u783repro/cases/A/a15_func_imp_other/dut.sv? v11u783repro/cases/B/b00_none/dut.sv? v11u783repro/cases/B/b01_imp_argpkg_other/dut.sv? v11u783repro/cases/B/b02_imp_home_other/dut.sv? v11u783repro/cases/B/b03_imp_argpkg_arg/dut.sv? v11u783repro/cases/B/b04_wild_argpkg/dut.sv? v11u783repro/cases/B/b05_wild_home/dut.sv? v11u783repro/cases/C/c01_gen_imp_home/dut.sv? v11u783repro/cases/C/c02_task_imp_home/dut.sv? v11u783repro/cases/C/c03_block_wild_home/dut.sv? v11u783repro/cases/C/c08_gen_for_imp_home/dut.sv? v11u783repro/cases/D/d00_none/dut.sv? v11u783repro/cases/D/d01_imp_tp/dut.sv? v11u783repro/cases/D/d02_imp_up/dut.sv? v11u783repro/cases/D/d03_imp_both/dut.sv? v11u783repro/cases/D/d04_cls_none/dut.sv? v11u783repro/cases/D/d05_cls_imp_tp/dut.sv? v11u783repro/cases/D/d06_two_decl_imp_tp/dut.sv? v11u783repro/cases/D/d07_two_decl_none/dut.sv? v11u783repro/cases/D2/d08_cls_imp_cls/dut.sv? v11u783repro/cases/D2/d09_cls_wild_tp/dut.sv? v11u783repro/cases/D2/d10_clstd_imp_tp/dut.sv? v11u783repro/cases/D2/d11_clstd_none/dut.sv? v11u783repro/cases/E/e01_cls_typedef/dut.sv? v11u783repro/cases/E/e02_local_typedef/dut.sv? v11u783repro/cases/E/e10_chain/dut.sv? v11u783repro/cases/E/i04_ifc_in_ifc/dut.sv? v11u783repro/cases/G/g01_clstd_imp_up/dut.sv? v11u783repro/cases/G/g02_loctd_imp_up/dut.sv? v11u783repro/cases/K/k03_imp_param/dut.sv? v11u783repro/cases/K/k07_task_body/dut.sv? v11u783repro/cases/K/k10_ifc_holder/dut.sv? v11u783repro/cases/K/k11_prog_holder/dut.sv? v11u783repro/cases/R/r0_as_is/dut.sv? v11u783repro/cases/R/r1_no_leaf/dut.sv? v11u783repro/cases/R/r2_no_env/dut.sv? v11u783repro/cases/R/r4_no_ll/dut.sv? v11u783repro/cases/R/r5_leaf_no_import/dut.sv? v11u783repro/cases/T/t07_bare_this_only/dut.sv? v11u783repro/cases/W/w01_pkgvar_new/dut.sv? v11u783repro/cases/W/w02_pkgvar_null/dut.sv? v11u783repro/cases/W/w03_pkgvar_new_before_ctor/dut.sv? v11u783repro/cases/W/w05_pkgvar_new_after_ctor/dut.sv? v11u783repro/cases/W/w06_pkgvar_new_parens/dut.sv? v11u783repro/cases/Z/z02_pkgvar_other_before/dut.sv? v11u783repro/landing/z01/dut.sv? v11u783repro/landing/z02/dut.sv?
 
 ### `impCopyArgPkgImported783v`
-- commits: none on this branch
+- commits: df37c196d
 - pass: - (verified by v11u783repro)
 - switches: R11V783_ARGPKGIMPORT_OFF R11V783_ARGPKGVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -20461,7 +20461,7 @@ laws with cases in the gate: 3952.
 - cases in the evidence (tools/probe/): v11u783repro/cases/A/a11_own_typedef/dut.sv? v11u783repro/cases/A/a12_own_localparam/dut.sv? v11u783repro/cases/A/a15_func_imp_other/dut.sv? v11u783repro/cases/B/b00_none/dut.sv? v11u783repro/cases/B/b01_imp_argpkg_other/dut.sv? v11u783repro/cases/B/b02_imp_home_other/dut.sv? v11u783repro/cases/B/b03_imp_argpkg_arg/dut.sv? v11u783repro/cases/B/b04_wild_argpkg/dut.sv? v11u783repro/cases/B/b05_wild_home/dut.sv? v11u783repro/cases/C/c01_gen_imp_home/dut.sv? v11u783repro/cases/C/c02_task_imp_home/dut.sv? v11u783repro/cases/C/c03_block_wild_home/dut.sv? v11u783repro/cases/C/c08_gen_for_imp_home/dut.sv? v11u783repro/cases/D/d00_none/dut.sv? v11u783repro/cases/D/d01_imp_tp/dut.sv? v11u783repro/cases/D/d02_imp_up/dut.sv? v11u783repro/cases/D/d03_imp_both/dut.sv? v11u783repro/cases/D/d04_cls_none/dut.sv? v11u783repro/cases/D/d05_cls_imp_tp/dut.sv? v11u783repro/cases/D/d06_two_decl_imp_tp/dut.sv? v11u783repro/cases/D/d07_two_decl_none/dut.sv? v11u783repro/cases/D2/d08_cls_imp_cls/dut.sv? v11u783repro/cases/D2/d09_cls_wild_tp/dut.sv? v11u783repro/cases/D2/d10_clstd_imp_tp/dut.sv? v11u783repro/cases/D2/d11_clstd_none/dut.sv? v11u783repro/cases/E/e01_cls_typedef/dut.sv? v11u783repro/cases/E/e02_local_typedef/dut.sv? v11u783repro/cases/E/e10_chain/dut.sv? v11u783repro/cases/E/i04_ifc_in_ifc/dut.sv? v11u783repro/cases/G/g01_clstd_imp_up/dut.sv? v11u783repro/cases/G/g02_loctd_imp_up/dut.sv? v11u783repro/cases/K/k03_imp_param/dut.sv? v11u783repro/cases/K/k07_task_body/dut.sv? v11u783repro/cases/K/k10_ifc_holder/dut.sv? v11u783repro/cases/K/k11_prog_holder/dut.sv? v11u783repro/cases/R/r0_as_is/dut.sv? v11u783repro/cases/R/r1_no_leaf/dut.sv? v11u783repro/cases/R/r2_no_env/dut.sv? v11u783repro/cases/R/r4_no_ll/dut.sv? v11u783repro/cases/R/r5_leaf_no_import/dut.sv? v11u783repro/cases/T/t07_bare_this_only/dut.sv? v11u783repro/cases/W/w01_pkgvar_new/dut.sv? v11u783repro/cases/W/w02_pkgvar_null/dut.sv? v11u783repro/cases/W/w03_pkgvar_new_before_ctor/dut.sv? v11u783repro/cases/W/w05_pkgvar_new_after_ctor/dut.sv? v11u783repro/cases/W/w06_pkgvar_new_parens/dut.sv? v11u783repro/cases/Z/z02_pkgvar_other_before/dut.sv? v11u783repro/landing/z01/dut.sv? v11u783repro/landing/z02/dut.sv?
 
 ### `impCopyArgSubrOnly783v`
-- commits: none on this branch
+- commits: df37c196d
 - pass: - (verified by v11u783repro)
 - switches: R11V783_ARGPKGIMPORT_OFF R11V783_ARGPKGVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -38996,7 +38996,7 @@ laws with cases in the gate: 3952.
 - cases in the evidence (tools/probe/): v11u456repro/cases/VT/vt11/dut.sv v11u456repro/cases/VT/vt12/dut.sv
 
 ### `thisHeldByImport783`
-- commits: none on this branch
+- commits: df37c196d
 - pass: r11u783repro (verified by v11u783repro)
 - switches: R11U783_HOISTANYIMPORT_OFF R11U783_THISHELD_OFF R11V783_ARGPKGIMPORT_OFF R11V783_ARGPKGVAR_OFF SLANG_UHDM_DBG38
 - source: src/TypeEmit.cpp(3)
