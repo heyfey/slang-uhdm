@@ -18474,15 +18474,19 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             // clone golden has; there the base's clone stays (abstention: G
             // g07 `f(P, 3)` INT in golden keeps the base's surplus clone).
             auto* c = (UHDM::constant*)r;
-            if (c->VpiConstType() == vpiIntConst && intFoldKnown660().count(c) &&
-                lawOn(660, "R11U660_INTFOLDTS_OFF")) {
+            // § genCallFoldUnbound64_789 (ModuleEmit.cpp): no adjustSize ran,
+            // so nothing cloned the declared typespec
+            const bool unb789 = genUnboundFold789().count(c) != 0;
+            if (unb789 || (c->VpiConstType() == vpiIntConst && intFoldKnown660().count(c) &&
+                lawOn(660, "R11U660_INTFOLDTS_OFF"))) {
                 auto* rt = s.MakeRef_typespec();
                 rt->VpiParent(c);
                 rt->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
                 rt->Actual_typespec(const_cast<UHDM::typespec*>(ts));
                 c->Typespec(rt);
                 ++nf497;
-                lawTrace(660, "§ intFoldSharesRetTs660",
+                lawTrace(unb789 ? 789 : 660,
+                         unb789 ? "§ genCallFoldUnbound64_789" : "§ intFoldSharesRetTs660",
                          std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
                 continue;
             }

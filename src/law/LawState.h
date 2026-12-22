@@ -3876,4 +3876,13 @@ inline std::map<const void*, const void*>& hoistNetPkg792() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 789
+// § genCallFoldUnbound64_789: the generate-scope call folds whose left side
+// binds no variable (no adjustSize: the evaluator's 64 bits, and the typing
+// of § evalFuncFoldRetTs497 binds the declared typespec without a clone)
+inline std::set<const UHDM::constant*>& genUnboundFold789() {
+    static std::set<const UHDM::constant*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

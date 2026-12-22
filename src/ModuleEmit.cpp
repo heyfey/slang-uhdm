@@ -2171,7 +2171,144 @@ struct RqFold216 {
     bool leftBound = false;
     slang::SourceRange callRange;  // § rqParamOpBoundAtCall216v
     bool sized784 = false;  // § ndaUnpackedQueryFold784: a `[N]` dimension
+    bool dim789 = false;    // § rqDimArgFold789: a numbered or element dimension
+    int dimIdx789 = 0;      // its 0-based index, outer to inner
 };
+// § rqDimArgFold789 (r11u789, R11U789_RQDIM_OFF) — a range query that NAMES
+// its dimension, by a second argument (`$high(d, 2)`) or by selecting
+// elements of the operand (`$high(d[0])`), folds to that dimension's bound.
+// The query reaches ExprEval's bound-query arm (third_party/Surelog/
+// third_party/UHDM/templates/ExprEval.cpp, `is_bound_query`): it lists every
+// dimension of the operand outer to inner (the unpacked ones of the array
+// net or variable, then the packed ones of its element typespec), strips one
+// outer dimension per element select, takes the 1-based dimension the second
+// argument reduces to, and hands back that range's own bound object when it
+// is a constant (`compileBound`'s `ranges->at(0)` does not read either
+// form).  Golden grid tools/probe/r11u789repro/cases/D, net declaration
+// assignments: d01 `$high(d, 1)` and d19 `$low(d, 1)` of `d [5]` read 784's
+// size-form constants (unlocated INT:4 / UINT:0); d02 `$high(d, 2)`, d04
+// `$low`, d05 `$left` of `[2:6]`, d06 `$right`, d14 a localparam `2`, d18 a
+// module variable, d17 in a generate-for: the packed bound literal; d03
+// `$high(d[0])` and d20 `$high(d[I])` the same through an element; d07
+// `$high(d, 2)` and d08 `$high(d[0])` of `d [5][3]` the second unpacked
+// dimension (unlocated INT:2); d09 `$high(d, 3)` the packed one; d10 a range
+// `[1:5]` its literal; d12 / d13 / d16 a two-dimensional packed port.  The
+// value is then sized to the net as § ndaRangeQueryFold216's.  Not claimed:
+// a bound that is not an unsized decimal literal or a `[N]` size (d15
+// `[4'd3:0]`: golden hands the range's own constant over, as
+// § unpkQueryVecBoundShares784v names), a dimension the operand does not
+// have.
+static std::optional<RqFold216> rqDimPlan789(const slang::ast::CallExpression& call,
+                                             const std::string& nm,
+                                             slang::SourceRange callRange) {
+    using namespace slang::ast;
+    namespace syn = slang::syntax;
+    auto args = call.arguments();
+    if (args.empty() || args.size() > 2 || !args[0] || (args.size() == 2 && !args[1]))
+        return std::nullopt;
+    const Expression* a = &stripImplicitConv(*args[0]);
+    int strips = 0;
+    while (a->kind == ExpressionKind::ElementSelect) {
+        a = &stripImplicitConv(a->as<ElementSelectExpression>().value());
+        strips++;
+    }
+    if (args.size() == 1 && strips == 0)
+        return std::nullopt;  // the one-argument whole-operand form: 216 / 784
+    if (a->kind != ExpressionKind::NamedValue)
+        return std::nullopt;
+    static const bool on789 = lawOn(789, "R11U789_RQDIM_OFF");
+    if (!on789)
+        return std::nullopt;
+    RqFold216 p;
+    auto& sym = a->as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Net && sym.kind != SymbolKind::Variable)
+        return p;
+    // the dimension number: a literal or a parameter
+    int64_t dim = 1;
+    if (args.size() == 2) {
+        auto& d0 = stripImplicitConv(*args[1]);
+        std::optional<int64_t> dv;
+        if (d0.kind == ExpressionKind::IntegerLiteral)
+            dv = d0.as<IntegerLiteral>().getValue().as<int64_t>();
+        else if (d0.kind == ExpressionKind::NamedValue &&
+                 d0.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter) {
+            auto& cv = d0.as<NamedValueExpression>().symbol.as<ParameterSymbol>().getValue();
+            if (cv.isInteger())
+                dv = cv.integer().as<int64_t>();
+        }
+        if (!dv)
+            return p;
+        dim = *dv;
+    }
+    const DeclaredType* declared = static_cast<const Symbol&>(sym).getDeclaredType();
+    auto* ds = sym.getSyntax();
+    if (!declared || !ds || ds->kind != syn::SyntaxKind::Declarator)
+        return p;
+    // the dimensions, outer to inner: values from the type, spelling from
+    // the declaration (unpacked on the declarator, packed on the type)
+    struct Dim789 { slang::ConstantRange r; const syn::VariableDimensionSyntax* s; };
+    std::vector<Dim789> dims;
+    const Type* t = &sym.getType().getCanonicalType();
+    std::vector<slang::ConstantRange> unp, pk;
+    while (t->kind == SymbolKind::FixedSizeUnpackedArrayType) {
+        unp.push_back(t->as<FixedSizeUnpackedArrayType>().range);
+        t = &t->as<FixedSizeUnpackedArrayType>().elementType.getCanonicalType();
+    }
+    while (t->kind == SymbolKind::PackedArrayType) {
+        pk.push_back(t->as<PackedArrayType>().range);
+        t = &t->as<PackedArrayType>().elementType.getCanonicalType();
+    }
+    if (t->kind != SymbolKind::ScalarType)
+        return p;
+    auto& ud = ds->as<syn::DeclaratorSyntax>().dimensions;
+    const syn::SyntaxList<syn::VariableDimensionSyntax>* pd = nullptr;
+    auto* tsyn = declared->getTypeSyntax();
+    if (tsyn && syn::IntegerTypeSyntax::isKind(tsyn->kind))
+        pd = &tsyn->as<syn::IntegerTypeSyntax>().dimensions;
+    else if (tsyn && tsyn->kind == syn::SyntaxKind::ImplicitType)
+        pd = &tsyn->as<syn::ImplicitTypeSyntax>().dimensions;
+    if (ud.size() != unp.size() || !pd || pd->size() != pk.size())
+        return p;
+    for (size_t i = 0; i < unp.size(); i++)
+        dims.push_back({unp[i], ud[i]});
+    for (size_t i = 0; i < pk.size(); i++)
+        dims.push_back({pk[i], (*pd)[i]});
+    int64_t j = dim - 1 + strips;
+    if (dim < 1 || j < 0 || j >= (int64_t)dims.size())
+        return p;
+    auto& e = dims[(size_t)j];
+    if (!e.s || !e.s->specifier ||
+        e.s->specifier->kind != syn::SyntaxKind::RangeDimensionSpecifier)
+        return p;
+    auto fr = e.r;
+    bool left = nm == "$left" || (nm == "$high" && fr.left > fr.right) ||
+                (nm == "$low" && !(fr.left > fr.right));
+    p.value = left ? fr.left : fr.right;
+    p.leftBound = left;
+    p.arg = &sym;
+    p.callRange = callRange;
+    p.dim789 = true;
+    p.dimIdx789 = (int)j;
+    p.what = nm + "(" + std::string(sym.name) + ") dim " + std::to_string(j + 1);
+    auto& sel = *e.s->specifier->as<syn::RangeDimensionSpecifierSyntax>().selector;
+    if (sel.kind == syn::SyntaxKind::BitSelect && (size_t)j < unp.size()) {
+        if (p.value < 0)
+            return p;
+        p.sized784 = true;
+        p.ok = true;
+    }
+    else if (sel.kind == syn::SyntaxKind::SimpleRangeSelect) {
+        auto& rs = sel.as<syn::RangeSelectSyntax>();
+        const syn::ExpressionSyntax* b = left ? rs.left : rs.right;
+        if (b && b->kind == syn::SyntaxKind::IntegerLiteralExpression) {
+            p.lit = b;
+            p.ok = true;
+        }
+    }
+    if (p.ok)
+        lawTrace(789, "§ rqDimArgFold789", p.what);
+    return p;
+}
 static RqFold216 rqFoldPlan216(const slang::ast::Expression& rhs, bool bareParam) {
     using namespace slang::ast;
     namespace syn = slang::syntax;
@@ -2185,6 +2322,8 @@ static RqFold216 rqFoldPlan216(const slang::ast::Expression& rhs, bool bareParam
         nm.insert(nm.begin(), '$');
     if (nm != "$high" && nm != "$low" && nm != "$left" && nm != "$right")
         return p;
+    if (auto p789 = rqDimPlan789(call, nm, rc.sourceRange))
+        return *p789;
     auto args = call.arguments();
     if (args.size() != 1 || !args[0])
         return p;
@@ -2343,7 +2482,7 @@ static RqFold216 rqFoldPlan216(const slang::ast::Expression& rhs, bool bareParam
 // constant holding the queried value.
 static UHDM::constant* rqNetBound216(const std::map<const slang::ast::Symbol*, UHDM::any*>& nets,
                                      const RqFold216& p) {
-    if (!p.ok || p.bare || p.argParam || !p.arg)
+    if (!p.ok || p.bare || p.argParam || !p.arg || p.dim789)
         return nullptr;
     auto it = nets.find(p.arg);
     if (it == nets.end() || !it->second)
@@ -2362,6 +2501,87 @@ static UHDM::constant* rqNetBound216(const std::map<const slang::ast::Symbol*, U
     if (!rs || rs->empty() || !rs->at(0))
         return nullptr;
     UHDM::expr* b = p.leftBound ? rs->at(0)->Left_expr() : rs->at(0)->Right_expr();
+    if (!b || b->UhdmType() != UHDM::uhdmconstant)
+        return nullptr;
+    std::string v(b->VpiValue());
+    auto col = v.find(':');
+    if (col == std::string::npos || v.compare(col + 1, std::string::npos,
+                                              std::to_string(p.value)) != 0)
+        return nullptr;
+    return (UHDM::constant*)b;
+}
+// § rqDimArgFold789: the operand's own bound object of the named dimension,
+// found as ExprEval's walker lists the dimensions (an array_net's or
+// array_var's own ranges, then its element's typespec ranges and their
+// element typespecs).  Shared where § genScopeRangeQueryFold216 shares the
+// whole-operand bound (d21: golden's generate-scope Rhs is the port
+// typespec's `3`, parented at its range).
+static UHDM::constant* rqDimBound789(const std::map<const slang::ast::Symbol*, UHDM::any*>& nets,
+                                     const RqFold216& p) {
+    if (!p.ok || !p.dim789 || p.sized784 || !p.arg)
+        return nullptr;
+    auto it = nets.find(p.arg);
+    if (it == nets.end() || !it->second)
+        return nullptr;
+    std::vector<UHDM::range*> all;
+    std::function<void(const UHDM::any*)> walkTs = [&](const UHDM::any* t) {
+        if (!t)
+            return;
+        if (t->UhdmType() == UHDM::uhdmref_typespec)
+            t = ((const UHDM::ref_typespec*)t)->Actual_typespec();
+        if (!t)
+            return;
+        UHDM::VectorOfrange* rs = nullptr;
+        const UHDM::ref_typespec* el = nullptr;
+        switch (t->UhdmType()) {
+            case UHDM::uhdmlogic_typespec:
+                rs = ((UHDM::logic_typespec*)t)->Ranges();
+                el = ((UHDM::logic_typespec*)t)->Elem_typespec();
+                break;
+            case UHDM::uhdmbit_typespec: rs = ((UHDM::bit_typespec*)t)->Ranges(); break;
+            case UHDM::uhdmint_typespec: rs = ((UHDM::int_typespec*)t)->Ranges(); break;
+            case UHDM::uhdmpacked_array_typespec:
+                rs = ((UHDM::packed_array_typespec*)t)->Ranges();
+                el = ((UHDM::packed_array_typespec*)t)->Elem_typespec();
+                break;
+            case UHDM::uhdmarray_typespec:
+                rs = ((UHDM::array_typespec*)t)->Ranges();
+                el = ((UHDM::array_typespec*)t)->Elem_typespec();
+                break;
+            default: break;
+        }
+        if (rs)
+            for (auto* r : *rs)
+                all.push_back(r);
+        if (el)
+            walkTs(el->Actual_typespec());
+    };
+    const UHDM::any* o = it->second;
+    if (o->UhdmType() == UHDM::uhdmarray_net) {
+        auto* an = (const UHDM::array_net*)o;
+        if (an->Ranges())
+            for (auto* r : *an->Ranges())
+                all.push_back(r);
+        if (an->Nets() && !an->Nets()->empty() && an->Nets()->at(0)->Typespec())
+            walkTs(an->Nets()->at(0)->Typespec()->Actual_typespec());
+    }
+    else if (o->UhdmType() == UHDM::uhdmarray_var) {
+        auto* av = (const UHDM::array_var*)o;
+        if (av->Ranges())
+            for (auto* r : *av->Ranges())
+                all.push_back(r);
+        if (av->Variables() && !av->Variables()->empty() &&
+            av->Variables()->at(0)->Typespec())
+            walkTs(av->Variables()->at(0)->Typespec()->Actual_typespec());
+    }
+    else if (auto* e = dynamic_cast<const UHDM::expr*>(o)) {
+        if (e->Typespec())
+            walkTs(e->Typespec()->Actual_typespec());
+    }
+    if (p.dimIdx789 < 0 || (size_t)p.dimIdx789 >= all.size() || !all[(size_t)p.dimIdx789])
+        return nullptr;
+    auto* r = all[(size_t)p.dimIdx789];
+    UHDM::expr* b = p.leftBound ? r->Left_expr() : r->Right_expr();
     if (!b || b->UhdmType() != UHDM::uhdmconstant)
         return nullptr;
     std::string v(b->VpiValue());
@@ -7045,6 +7265,72 @@ static bool r287EvalKeeps(const slang::ast::Expression& rhs, const char* site,
             for (auto* a786 : rc786.as<slang::ast::CallExpression>().arguments())
                 if (!a786 || !valuedActual786(*a786))
                     skipS786 = false;
+        }
+    }
+    // § genvarActualFolds789 (r11u789, R11U789_GENVARACT_OFF) — the
+    // generate-scope site of § evalFuncValuedActualFolds786's rule: in a
+    // generate block's continuous assignment evalFunc reduces the genvar (a
+    // value of the block's instance) as it reduces a literal, so an actual
+    // made of the genvar, literals and the values § evalFuncValuedActualFolds786
+    // names binds the formal and the call folds (golden tools/probe/r11u786repro
+    // cases/S s07 `f(i)`, s33 `f(i + 1)`; grid tools/probe/r11u789repro/cases/V:
+    // v01 `f(i)`, v02 `f(i * 2)`, v03 `f(6)` in the block, v04 two actuals,
+    // v06 in a generate-if); the fold is sized by § genCallFoldUnbound64_789.
+    // A module parameter declared with a based literal keeps as at the
+    // module's cell, alone (v05) or beside the genvar (v09 `f(i + Q)`).
+    // Not claimed: any other parameter actual in the generate scope (golden
+    // folds v07 / v11 a localparam of the block, v08 one of a based literal,
+    // v10 a module localparam, but its run also rewrites the parameter's own
+    // value object, typing it with the formal's typespec: the base keeps the
+    // call there), and the location of an iteration whose run copies another
+    // arm than the first iteration's (s33, v01, v02: the compound copy's
+    // location of § compoundCopiesRhsLoc786 is keyed by the assignment's
+    // span, which the iterations share).
+    if (std::string_view(site) == "genscope") {
+        static const bool on789 = lawOn(789, "R11U789_GENVARACT_OFF");
+        auto& rc789 = stripImplicitConv(rhs);
+        // a genvar, or a leaf § evalFuncValuedActualFolds786 folds without
+        // reading a module parameter (valuedLeaf786: literals, package
+        // parameters, operations of them)
+        std::function<bool(const slang::ast::Expression&)> gv789 =
+            [&](const slang::ast::Expression& e0) -> bool {
+            using namespace slang::ast;
+            auto& e = stripImplicitConv(e0);
+            if (e.kind == ExpressionKind::NamedValue) {
+                auto& sy = e.as<NamedValueExpression>().symbol;
+                if (sy.kind == SymbolKind::Parameter &&
+                    sy.as<ParameterSymbol>().isFromGenvar())
+                    return true;
+            }
+            else if (e.kind == ExpressionKind::UnaryOp)
+                return gv789(e.as<UnaryExpression>().operand());
+            else if (e.kind == ExpressionKind::BinaryOp)
+                return gv789(e.as<BinaryExpression>().left()) &&
+                       gv789(e.as<BinaryExpression>().right());
+            // § genvarActualCastFolds789v (v11u789, R11V789_CASTACT_OFF) —
+            // an explicit cast of such an actual is reduced as its operand
+            // is (golden tools/probe/v11u789repro/cases/U u10 `64'(i)`, u24
+            // `64'(6)` fold; u20 `64'(Q)` of a based module parameter keeps)
+            else if (e.kind == ExpressionKind::Conversion &&
+                     fixOn(789, "R11V789_CASTACT_OFF"))
+                return gv789(e.as<ConversionExpression>().operand());
+            return valuedLeaf786(e);
+        };
+        if (on789 && rc789.kind == slang::ast::ExpressionKind::Call &&
+            !rc789.as<slang::ast::CallExpression>().isSystemCall() &&
+            !rc789.as<slang::ast::CallExpression>().arguments().empty()) {
+            bool all789 = true;
+            for (auto* a789 : rc789.as<slang::ast::CallExpression>().arguments())
+                if (!a789 || !gv789(*a789))
+                    all789 = false;
+            if (all789) {
+                const char* armS = nullptr;
+                if (r287EvalPoison(rhs, &armS) && armS && std::string_view(armS) == "S" &&
+                    !r287EvalPoison(rhs, &arm, true)) {
+                    lawTrace(789, "§ genvarActualFolds789", scope);
+                    skipS786 = true;
+                }
+            }
         }
     }
     if (skipS786) {
@@ -50436,6 +50722,302 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         c->VpiConstType(int660 ? vpiIntConst : vpiUIntConst);
                         if (int660) // § intFoldSharesRetTs660 (TaskFuncEmit.cpp)
                             intFoldKnown660().insert(c);
+                        // § genCallFoldUnbound64_789 (r11u789,
+                        // R11U789_GENFOLD64_OFF) — the fold is writeCont_
+                        // assign's reduced constant, parented at the
+                        // assignment, and only adjustSize sizes it: that runs
+                        // when bindVariable finds the left side (a named net
+                        // or variable of the module, caLhsAdjustBind106).  An
+                        // element select or a net declared in the generate
+                        // block binds nothing, so the constant keeps the
+                        // evaluator's 64 bits, and its ref_typespec binds the
+                        // declared typespec itself (no adjustSize, no clone:
+                        // TaskFuncEmit.cpp, § evalFuncFoldRetTs497's loop).
+                        // Golden grid tools/probe/r11u789repro/cases/G: g01
+                        // to g04 and g10 `assign o[i] = f(i)` in a
+                        // generate-for, g09 in a generate-if, g06 / g07 onto
+                        // a net of the block (32 and 8 bits): size 64,
+                        // parent the cont_assign; g11 to g14 onto a variable
+                        // or net of a generate-if or generate-for; g08 onto
+                        // the module's own port keeps its 32 (bound).  Only
+                        // for a function returning a predefined integer type
+                        // (every cell above returns `int`): one returning a
+                        // packed vector (`[31:0]`, `logic [3:0]`) onto a
+                        // variable of the block reads the variable's width
+                        // in golden (tests/probe r11u717repro/cases/E f06,
+                        // v11u282repro/cases/VL/vl04_ips_rhs_call,
+                        // v11u608repro/grid/s03_pkg_fn_in_gen) and keeps the
+                        // base's answer.
+                        static const bool on789g = lawOn(789, "R11U789_GENFOLD64_OFF");
+                        // § genFoldRetKind789v (v11u789, R11V789_RETKIND_OFF)
+                        // — the restriction above is the shape of its cells,
+                        // not golden's boundary.  Golden grid tools/probe/
+                        // v11u789repro/cases/B, `assign o[i] = f(i)` in a
+                        // generate-for: every return type that is not a
+                        // logic (reg) vector or scalar keeps the evaluator's
+                        // 64 bits and binds the declared typespec, as `int`
+                        // does: b08 `bit [31:0]`, b11 `bit [63:0]`, b43 `bit
+                        // signed [7:0]`, b05 `bit`, b14 an enum of int, b41
+                        // an enum of `logic [3:0]` (against b15 `logic
+                        // [31:0]`: the minimal pair).  A logic (reg) return
+                        // keeps ITS OWN width, the value masked to it (b06
+                        // `logic` 1, b07 / b42 / b49 / b53 8, b18 4, b52
+                        // `logic signed [7:0]` -5 as UINT:251), also onto a
+                        // block variable or net of another width (b16 / b45:
+                        // 4 onto 8 bits), and keeps the base's typespec
+                        // clone (golden holds one per iteration).  Not the
+                        // block variable's width: the implementer's vector
+                        // cells (r11u717 E f06, v11u282 vl04, v11u608 s03)
+                        // hold a variable as wide as the return type.  Every
+                        // such fold, bound or not, is parented at the
+                        // cont_assign (b44, b51 bound onto a 16-bit port).
+                        // A struct return keeps the base's answer.
+                        static const bool on789v = fixOn(789, "R11V789_RETKIND_OFF");
+                        int k789 = 0;  // 1: 64 bits, shared; 2: a logic return's width
+                        uint32_t rw789 = 0;
+                        if (on789g && subp3 && *subp3) {
+                            auto& rt789 = (*subp3)->getReturnType().getCanonicalType();
+                            if (rt789.kind == SymbolKind::PredefinedIntegerType)
+                                k789 = 1;
+                            else if (on789v) {
+                                if (rt789.kind == SymbolKind::EnumType)
+                                    k789 = 1;
+                                else {
+                                    const Type* el789 = &rt789;
+                                    while (el789->kind == SymbolKind::PackedArrayType)
+                                        el789 = &el789->as<PackedArrayType>()
+                                                     .elementType.getCanonicalType();
+                                    if (el789->kind == SymbolKind::ScalarType)
+                                        k789 = el789->as<ScalarType>().scalarKind ==
+                                                       ScalarType::Bit
+                                                   ? 1
+                                                   : 2;
+                                }
+                                rw789 = rt789.getBitWidth();
+                                if (k789 == 2 && (int660 || rw789 == 0 || rw789 > 64))
+                                    k789 = 0;
+                            }
+                        }
+                        // § genFoldBasedParamAbstains789v (v11u789,
+                        // R11V789_BASEDPARAM_OFF) — an actual reading a module
+                        // parameter declared with a based or sized literal:
+                        // golden KEEPS the call (tools/probe/v11u789repro/
+                        // cases/B b36 `parameter int Q = 'd3`, `f(Q)` against
+                        // b35 `Q = 3`, which folds at 64), the base folds it,
+                        // and the law's parent made the elaborated view keep
+                        // the other emission's cont_assign, generate scope and
+                        // gen_scope_array (eight objects neither golden nor
+                        // the base has; golden holds that chain only where it
+                        // folds, r11u434 BD bd24).  The law abstains there.
+                        // § genFoldCastWrapAbstains789v (v11u789,
+                        // R11V789_CASTWRAP_OFF) — a call under a cast
+                        // (`int'(f(i))`): golden's Rhs is the reduced cast, a
+                        // constant located at the cast with no parent and no
+                        // typespec (tools/probe/v11u789repro/cases/B b55,
+                        // elaborated view; the other view keeps the cast), not
+                        // evalFunc's constant; the law's parent made the
+                        // elaborated view keep the other emission's
+                        // cont_assign chain.  The law abstains.
+                        if (k789 && callE != &stripImplicitConv(ae.right()) &&
+                            fixOn(789, "R11V789_CASTWRAP_OFF")) {
+                            lawTrace(789, "§ genFoldCastWrapAbstains789v", fullName);
+                            k789 = 0;
+                        }
+                        if (k789 && fixOn(789, "R11V789_BASEDPARAM_OFF")) {
+                            bool based789 = false;
+                            for (auto* a789 : callE->as<CallExpression>().arguments()) {
+                                if (!a789)
+                                    continue;
+                                a789->visit(makeVisitor([&](auto&, const NamedValueExpression& nv) {
+                                    auto& sy = nv.symbol;
+                                    if (sy.kind != SymbolKind::Parameter)
+                                        return;
+                                    auto& pp = sy.as<ParameterSymbol>();
+                                    auto* ps = pp.getParentScope();
+                                    if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody ||
+                                        pp.isOverridden())
+                                        return;
+                                    auto* syn = pp.getSyntax();
+                                    if (!syn || syn->kind != syntax::SyntaxKind::Declarator)
+                                        return;
+                                    auto* init = syn->as<syntax::DeclaratorSyntax>().initializer;
+                                    // `'d3`, `32'd3`: slang's vector literal
+                                    if (init &&
+                                        init->expr->kind ==
+                                            syntax::SyntaxKind::IntegerVectorExpression)
+                                        based789 = true;
+                                }));
+                            }
+                            if (based789) {
+                                lawTrace(789, "§ genFoldBasedParamAbstains789v", fullName);
+                                k789 = 0;
+                            }
+                        }
+                        // § genFoldBodyParamAbstains789v (v11u789,
+                        // R11V789_BODYPARAM_OFF) — a function whose body reads a
+                        // parameter by its simple name (of the module, `int W =
+                        // 31` as well as `logic [7:0] P = 8'hA5`, or an
+                        // imported package parameter) under a select `P[1]`,
+                        // in an if / case condition or inside a loop: golden
+                        // KEEPS the call in the generate scope (tools/probe/
+                        // v11u717repro/cases/E e03, e05, e08, e11, l05;
+                        // r11u717repro/cases/E j04, k06; tools/probe/
+                        // v11u789repro/cases/B b68), the base folds it, and the
+                        // law's parent added the other emission's cont_assign
+                        // chain golden lacks.  A scoped name `pk::PK[1]` folds
+                        // (b67); `r = a * N` folds (v11u287 VM ml_genscope_mul)
+                        // and `a + W` keeps on the base already (b62,
+                        // § evalFuncKeepOwnParamAddCmp287v's face).  The law
+                        // abstains on the first set.
+                        if (k789 && fixOn(789, "R11V789_BODYPARAM_OFF")) {
+                            bool bp789 = false;
+                            auto& call789 = callE->as<CallExpression>();
+                            // `pk::PK[1]`: the read's own text holds `::`
+                            // (slang's value carries no name node here)
+                            std::string why789;
+                            auto simple789 = [&](const NamedValueExpression& nv) {
+                                if (nv.symbol.kind != SymbolKind::Parameter)
+                                    return false;
+                                auto* ps789 = nv.symbol.getParentScope();
+                                auto* sm789 =
+                                    ps789 ? ps789->getCompilation().getSourceManager() : nullptr;
+                                auto r789 = nv.sourceRange;
+                                if (sm789 && r789.start().buffer().valid() &&
+                                    r789.start().buffer() == r789.end().buffer()) {
+                                    auto txt = sm789->getSourceText(r789.start().buffer());
+                                    size_t a = r789.start().offset(), b = r789.end().offset();
+                                    if (a < b && b <= txt.size() &&
+                                        txt.substr(a, b - a).find("::") != std::string_view::npos)
+                                        return false;
+                                }
+                                why789 = std::string(nv.symbol.name);
+                                return true;
+                            };
+                            auto anyP789 = [&](const auto& node) {
+                                bool f = false;
+                                node.visit(makeVisitor(
+                                    [&](auto&, const NamedValueExpression& nv) {
+                                        if (simple789(nv))
+                                            f = true;
+                                    }));
+                                return f;
+                            };
+                            auto selP789 = [&](const Expression& v) {
+                                auto& s = stripImplicitConv(v);
+                                return s.kind == ExpressionKind::NamedValue &&
+                                       simple789(s.as<NamedValueExpression>());
+                            };
+                            if (auto sp789 = std::get_if<const SubroutineSymbol*>(
+                                    &call789.subroutine)) {
+                                (*sp789)->getBody().visit(makeVisitor(
+                                    [&](auto& v, const ElementSelectExpression& es) {
+                                        if (selP789(es.value()))
+                                            bp789 = true;
+                                        v.visitDefault(es);
+                                    },
+                                    [&](auto& v, const RangeSelectExpression& rs) {
+                                        if (selP789(rs.value()))
+                                            bp789 = true;
+                                        v.visitDefault(rs);
+                                    },
+                                    [&](auto& v, const ConditionalStatement& cs) {
+                                        for (auto& cd : cs.conditions)
+                                            if (anyP789(*cd.expr))
+                                                bp789 = true;
+                                        v.visitDefault(cs);
+                                    },
+                                    [&](auto& v, const CaseStatement& cs) {
+                                        if (anyP789(cs.expr))
+                                            bp789 = true;
+                                        v.visitDefault(cs);
+                                    },
+                                    [&](auto&, const ForLoopStatement& s) {
+                                        if (anyP789(s)) bp789 = true;
+                                    },
+                                    [&](auto&, const WhileLoopStatement& s) {
+                                        if (anyP789(s)) bp789 = true;
+                                    },
+                                    [&](auto&, const DoWhileLoopStatement& s) {
+                                        if (anyP789(s)) bp789 = true;
+                                    },
+                                    [&](auto&, const RepeatLoopStatement& s) {
+                                        if (anyP789(s)) bp789 = true;
+                                    }));
+                            }
+                            if (bp789) {
+                                lawTrace(789, "§ genFoldBodyParamAbstains789v",
+                                         fullName + " " + why789);
+                                k789 = 0;
+                            }
+                        }
+                        if (k789) {
+                            int32_t bw789 = 0;
+                            std::string ln789;
+                            c->VpiParent(ca);
+                            if (!caLhsAdjustBind106(ae.left(), bw789, ln789)) {
+                                // the call's own value (the right side
+                                // carries the conversion to the target)
+                                auto callVal789 = [&]() {
+                                    ConstantValue cv = tryEval557(gctx, *callE);
+                                    if (!cv) {
+                                        EvalContext ectx789(gctx, EvalFlags::IsScript);
+                                        ectx789.flags |= rc557(callE);
+                                        cv = callE->eval(ectx789);
+                                    }
+                                    return cv;
+                                };
+                                if (k789 == 1) {
+                                    c->VpiSize(64);
+                                    genUnboundFold789().insert(c);
+                                    lawTrace(789, "§ genCallFoldUnbound64_789", fullName);
+                                    // § genFoldUnboundKeepsCallValue789v (v11u789,
+                                    // R11V789_CALLVAL_OFF) — no adjustSize, so a
+                                    // target narrower than the call does not
+                                    // truncate the value (golden tools/probe/
+                                    // v11u789repro/cases/B b26 `o[i] = f(i)`
+                                    // onto a bit of a 2-bit port: UINT:1,
+                                    // UINT:2 at 64 bits; ours 1, 0)
+                                    const uint32_t cw789 = callE->type
+                                                               ? callE->type->getBitWidth()
+                                                               : 0;
+                                    if (ae.left().type &&
+                                        ae.left().type->getBitWidth() < cw789 &&
+                                        fixOn(789, "R11V789_CALLVAL_OFF")) {
+                                        ConstantValue cv789 = callVal789();
+                                        if (cv789 && cv789.isInteger() &&
+                                            !cv789.integer().hasUnknown()) {
+                                            auto iv789 = cv789.integer();
+                                            iv789.setSigned(int660);
+                                            std::string d789 =
+                                                iv789.toString(LiteralBase::Decimal, false);
+                                            c->VpiDecompile(d789);
+                                            c->VpiValue((int660 ? "INT:" : "UINT:") + d789);
+                                            lawTrace(789, "§ genFoldUnboundKeepsCallValue789v",
+                                                     fullName);
+                                        }
+                                    }
+                                }
+                                else {
+                                    ConstantValue cv789 = callVal789();
+                                    if (cv789 && cv789.isInteger() &&
+                                        !cv789.integer().hasUnknown()) {
+                                        auto iv789 = cv789.integer();
+                                        iv789.setSigned(false);
+                                        if (auto u789 = iv789.as<uint64_t>()) {
+                                            uint64_t v789 = *u789;
+                                            if (rw789 < 64)
+                                                v789 &= ((uint64_t)1 << rw789) - 1;
+                                            c->VpiDecompile(std::to_string(v789));
+                                            c->VpiValue("UINT:" + std::to_string(v789));
+                                            c->VpiSize((int32_t)rw789);
+                                            lawTrace(789, "§ genFoldRetKind789v",
+                                                     fullName + " logic " +
+                                                         std::to_string(rw789));
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         rhs = c;
                     }
                 }
@@ -52215,7 +52797,8 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 return emitSyntaxExpr(n, par);
                             },
                             [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); },
-                            rqNetBound216(netMap, plan216));
+                            plan216.dim789 ? rqDimBound789(netMap, plan216)
+                                           : rqNetBound216(netMap, plan216));
                         if (rhs)
                             lawTrace(216, "genScopeRangeQueryFold216",
                                      fullName + " " + plan216.what +
