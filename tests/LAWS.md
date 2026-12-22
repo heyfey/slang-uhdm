@@ -20,9 +20,9 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5225. Cases in the gate: 61820, tied to one law 60559, listed with `?`
+Laws: 5226. Cases in the gate: 61820, tied to one law 60559, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4513;
+Laws with a commit on this branch: 4516;
 laws with cases in the gate: 3961.
 
 ## 1. Laws
@@ -17907,7 +17907,7 @@ laws with cases in the gate: 3961.
 - also mentioned by: r11u210repro
 
 ### `hierBaseKeepsOwnFormal788`
-- commits: none on this branch
+- commits: 751f89190
 - pass: r11u788repro (verified by v11u788repro)
 - switches: R11U788_HIERBASEOWN_OFF
 - source: src/TypeEmit.cpp(2)
@@ -17915,7 +17915,7 @@ laws with cases in the gate: 3961.
 - cases in the evidence (tools/probe/): r11u788repro/cases/P/p19_generate_block_import/dut.sv v11u788repro/cases/A/a17_param_class_method/dut.sv v11u788repro/cases/A/a20_explicit_import/dut.sv v11u788repro/cases/A/a24_program_importer/dut.sv v11u788repro/cases/D/d07_assoc_exists_local/dut.sv v11u788repro/cases/R/r01_prop_typedef_two_imports/dut.sv? v11u788repro/cases/R/r02_prop_typedef_used_in_importer/dut.sv? v11u788repro/cases/R/r03_prop_typedef_used_typedef/dut.sv? v11u788repro/landing/z01/dut.sv? v11u788repro/landing/z02/dut.sv?
 
 ### `hierCallArgProviderDef788`
-- commits: none on this branch
+- commits: 751f89190
 - pass: r11u788repro (verified by v11u788repro)
 - switches: R11U788_HIERARGDEF_OFF
 - source: src/TypeEmit.cpp(2)
@@ -34633,6 +34633,13 @@ laws with cases in the gate: 3961.
 - pass: -
 - source: src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(1)
 - corpus tests: Rggen
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): none
+
+### `reHomeLateDrain476`
+- commits: 751f89190
+- pass: -
+- source: not in the source
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 
