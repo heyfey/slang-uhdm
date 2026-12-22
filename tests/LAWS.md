@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5256. Cases in the gate: 62238, tied to one law 60977, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4540;
+Laws with a commit on this branch: 4546;
 laws with cases in the gate: 3984.
 
 ## 1. Laws
@@ -4046,7 +4046,7 @@ laws with cases in the gate: 3984.
 - cases in the evidence (tools/probe/): r11u428repro/cases/SC/sc15/dut.sv
 
 ### `caXzParamWidenClone793`
-- commits: none on this branch
+- commits: b9b0dca06
 - pass: r11u793repro (verified by v11u793repro)
 - switches: R11U793_XZWIDEN_OFF
 - source: src/ModuleEmit.cpp(7) src/UhdmExporter.cpp(2)
@@ -12105,7 +12105,7 @@ laws with cases in the gate: 3984.
 - also mentioned by: r11u445repro
 
 ### `elabPropCycleGuard793`
-- commits: none on this branch
+- commits: b9b0dca06
 - pass: r11u793repro (verified by v11u793repro)
 - switches: R11U793_ELABCYCLE_OFF
 - source: uhdm_main.cpp(2)
@@ -28047,7 +28047,7 @@ laws with cases in the gate: 3984.
 - cases in the evidence (tools/probe/): v11u427repro/cases/VD/vd04/dut.sv
 
 ### `ovUintAbove63Keeps64_793`
-- commits: none on this branch
+- commits: b9b0dca06
 - pass: r11u793repro (verified by v11u793repro)
 - switches: R11U793_UINT64_OFF
 - source: src/ParamEmit.cpp(8)
@@ -41736,7 +41736,7 @@ laws with cases in the gate: 3984.
 - also mentioned by: r11u104repro
 
 ### `uintUnsizedOperand793v`
-- commits: none on this branch
+- commits: b9b0dca06
 - pass: - (verified by v11u793repro)
 - switches: R11U793_OFF R11V793_UNSZOPND_OFF
 - source: src/ParamEmit.cpp(2)
@@ -42334,7 +42334,7 @@ laws with cases in the gate: 3984.
 - also mentioned by: r11u202repro r11u208verify
 
 ### `unitBoundGenScope793`
-- commits: none on this branch
+- commits: b9b0dca06
 - pass: r11u793repro (verified by v11u793repro)
 - switches: R11U793_UNITGEN_OFF
 - source: src/TypeEmit.cpp(5)
@@ -44966,7 +44966,7 @@ laws with cases in the gate: 3984.
 - cases in the evidence (tools/probe/): r11u427repro/cases/XP/xp02/dut.sv r11u427repro/cases/XP/xp05/dut.sv r11u427repro/cases/XP/xp06/dut.sv v11u427repro/cases/VP/vp02/dut.sv v11u427repro/cases/VP/vp03/dut.sv v11u427repro/cases/VP/vp05/dut.sv v11u427repro/cases/VP/vp06/dut.sv v11u427repro/cases/VP/vp07/dut.sv v11u427repro/cases/VP/vp09/dut.sv v11u427repro/cases/VP/vp11/dut.sv v11u427repro/cases/VP/vp13/dut.sv v11u427repro/cases/VP/vp14/dut.sv v11u427repro/cases/VP/vp15/dut.sv v11u427repro/cases/VP/vp18/dut.sv v11u427repro/cases/VP/vp19/dut.sv v11u427repro/cases/VP/vp20/dut.sv v11u427repro/cases/VP/vp21/dut.sv v11u427repro/cases/VP/vp22/dut.sv
 
 ### `xzWidenUnszDefault793v`
-- commits: none on this branch
+- commits: b9b0dca06
 - pass: - (verified by v11u793repro)
 - switches: R11V793_UNSZDEF_OFF
 - source: src/ModuleEmit.cpp(2)
