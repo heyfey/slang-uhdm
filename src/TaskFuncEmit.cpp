@@ -18490,8 +18490,33 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                          std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
                 continue;
             }
+            // § foldCloneSkipsBitMidAlias796v (v11u796, R11V796_FOLDCLONE_OFF;
+            // case tools/probe/v11u796repro/cases/A/a04_func_bit, CLAUSES) —
+            // the clone does not follow the alias § pkgTdOfTdBitMidAlias796
+            // gave a bare BIT middle: golden writes no clone for a non-logic
+            // return (§ 516's verifier reading of evalFunc; a04_func_bit:
+            // no typespec under the fold's constant, its logic twin
+            // a04_func_logic the three-link chain), and the base's surplus
+            // clone of a bit return would grow by a third link golden lacks.
+            // The alias is detached for the copy and put back.
+            std::vector<std::pair<UHDM::typespec*, UHDM::ref_typespec*>> cut796;
+            if (!bitMidRefs796v().empty() && fixOn(796, "R11V796_FOLDCLONE_OFF"))
+                for (auto* t = const_cast<UHDM::typespec*>(ts); t;) {
+                    auto* al = t->Typedef_alias();
+                    if (!al)
+                        break;
+                    if (bitMidRefs796v().count(al)) {
+                        cut796.emplace_back(t, al);
+                        t->Typedef_alias(nullptr);
+                        lawTrace(796, "§ foldCloneSkipsBitMidAlias796v", std::string(t->VpiName()));
+                        break;
+                    }
+                    t = (UHDM::typespec*)al->Actual_typespec();
+                }
             UHDM::ElaboratorContext ctx497(&s, false, /*muteErrors=*/true);
             auto* cl = (UHDM::typespec*)UHDM::clone_tree(ts, &ctx497);
+            for (auto& [t796, al796] : cut796)
+                t796->Typedef_alias(al796);
             if (!cl)
                 continue;
             auto* rt = s.MakeRef_typespec();

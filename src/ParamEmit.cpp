@@ -59954,6 +59954,87 @@ void UhdmExporter::drainNoDefOvRhs() {
 // masked to its own width (§ dpDepPreDefparamValue487 re-values that Rhs).
 // A constant shared with the param_assign (an INT, adjusted in place) is not
 // a pending entry and already reads the Rhs.
+// § impTdOfTdChainCopy796 (law text at impTdTdChain796, UhdmExporter.cpp) —
+// the parameter's shape: a package parameter declared with a typedef whose
+// target is itself a typedef, over an integral packed vector.
+UHDM::typespec* impTdTdChain796(UHDM::Serializer& s, const UHDM::typespec* src,
+                                UHDM::BaseClass* parentRef, const std::string& refName,
+                                const char* sep, UHDM::instance* inst,
+                                UHDM::instance* inst2 = nullptr);
+// § tdTdLinkOwnHome796v (v11u796, R11V796_LINKHOME_OFF; cases
+// {tests,tools}/probe/v11u796repro/cases/X, I/i03, CLAUSES) — the homes whose
+// packages instance the chain: the HEAD typedef's package for the head link,
+// the TARGET typedef's package for the links after it.  Golden: a parameter
+// of package t typed by up's `ff_t` (X/x02, I/i03) has every link at up, not
+// at t; a target that is p0's typedef read through `import p0::*` (X/x01) has
+// its links at p0.  Off: the parameter's own package for every link (the
+// implementer's rule; the two coincide where the parameter and both typedefs
+// share one package).
+static void tdTdHomes796v(const ParameterSymbol& ps, const void*& hHead, const void*& hTgt) {
+    hHead = hTgt = &ps.getParentScope()->asSymbol();
+    if (!fixOn(796, "R11V796_LINKHOME_OFF"))
+        return;
+    auto& ta = ps.getDeclaredType()->getType().as<slang::ast::TypeAliasType>();
+    if (auto* s1 = ta.getParentScope())
+        hHead = &s1->asSymbol();
+    auto& tb = ta.targetType.getType();
+    if (tb.kind == SymbolKind::TypeAlias)
+        if (auto* s2 = tb.as<slang::ast::TypeAliasType>().getParentScope())
+            hTgt = &s2->asSymbol();
+}
+// A typedef of a typedef whose target is written as a plain name (not
+// `p1::f0_t`, `up::f0_t`: golden's listing then aliases the target's
+// listing with no bare middle copy, grid T t18, t21, t22, where our listing
+// keeps the middle).
+static bool tdTdUnqualified796(const slang::ast::TypeAliasType& ta) {
+    auto& tgt = ta.targetType;
+    if (tgt.getType().kind != SymbolKind::TypeAlias)
+        return false;
+    auto* sx = tgt.getTypeSyntax();
+    return sx && sx->kind == syntax::SyntaxKind::NamedType &&
+           sx->as<syntax::NamedTypeSyntax>().name->kind == syntax::SyntaxKind::IdentifierName;
+}
+// The target typedef's own target: a packed array whose element is not a
+// scalar keyword (`typedef f1_t [1:0] f0_t`, t20: golden lists that target
+// as a packed_array_typespec, ours as its element's kind).
+static bool tdTdTargetArrOfTd796(const slang::ast::TypeAliasType& ta) {
+    auto& t2 = ta.targetType.getType().as<slang::ast::TypeAliasType>().targetType.getType();
+    if (t2.kind != SymbolKind::PackedArrayType)
+        return false;
+    const slang::ast::Type* el = &t2.as<slang::ast::PackedArrayType>().elementType;
+    // § tdTdTwoDimVector796v (v11u796, R11V796_TWODVEC_OFF; cases
+    // tests/probe/v11u796repro/cases/V/v04_2d, CLAUSES) — a multi-dimensional
+    // packed vector of a scalar keyword (`typedef bit [1:0][3:0] f0_t`) is
+    // not a packed array of a typedef: its element is itself a packed array,
+    // and golden copies its chain like a one-dimensional vector's.
+    if (fixOn(796, "R11V796_TWODVEC_OFF"))
+        while (el->kind == SymbolKind::PackedArrayType)
+            el = &el->as<slang::ast::PackedArrayType>().elementType;
+    return el->kind != SymbolKind::ScalarType;
+}
+
+static bool impTdOfTd796(const ParameterSymbol& ps) {
+    auto d = ps.getDeclaredType();
+    auto& t = d->getType();
+    if (t.kind != SymbolKind::TypeAlias)
+        return false;
+    auto& ta = t.as<slang::ast::TypeAliasType>();
+    // Abstains: a qualified target (t18, t21, t22) or one whose own target
+    // is a packed array of a typedef (t20).
+    if (!tdTdUnqualified796(ta) || tdTdTargetArrOfTd796(ta))
+        return false;
+    // Abstains: the target typedef's own target is not a packed vector (a
+    // typedef: depth 3, t03, whose listing chain is not golden's shape).
+    auto& t2 = ta.targetType.getType().as<slang::ast::TypeAliasType>().targetType.getType();
+    if (t2.kind != SymbolKind::PackedArrayType)
+        return false;
+    auto& ct = t.getCanonicalType();
+    if (ct.kind != SymbolKind::PackedArrayType || !ct.isIntegral())
+        return false;
+    auto* hs = ps.getParentScope();
+    return hs && hs->asSymbol().kind == SymbolKind::Package;
+}
+
 void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                                        const InstanceBodySymbol* ownBody,
                                        bool descendants) {
@@ -60205,6 +60286,38 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                 if (auto titA = typedefTs.find(&dtA); titA != typedefTs.end()) {
                     its = titA->second;
                     sharedPkgTs = true; // shared: keeps its own parent
+                    // § impTdOfTdChainCopy796 — this queue holds module and
+                    // interface listings only, so a package parameter here is
+                    // an import copy: the elaborated listing's own chain,
+                    // instanced at the home's elaborated package.
+                    // A second listing of the same parameter in one scope
+                    // (an `export up::*` route, grid T t19: golden lists it
+                    // once) keeps the share.
+                    const UHDM::any* sc796 =
+                        prt->VpiParent() ? prt->VpiParent()->VpiParent() : nullptr;
+                    if (impTdOfTd796(*ps) && lawOn(796, "R11U796_TDTDCHAIN_OFF") &&
+                        tdTdElabSeen796().insert({sc796, std::string(ps->name)}).second) {
+                        const void* h796 = nullptr;
+                        const void* hT796 = nullptr;
+                        tdTdHomes796v(*ps, h796, hT796);
+                        auto topOf796 = [&](const void* h) -> UHDM::instance* {
+                            if (auto t796 = pkgTopMap.find(h); t796 != pkgTopMap.end())
+                                return (UHDM::instance*)t796->second;
+                            if (auto d796 = pkgDefMap.find(h); d796 != pkgDefMap.end())
+                                return (UHDM::instance*)d796->second;
+                            return nullptr;
+                        };
+                        UHDM::instance* i796 = topOf796(h796);
+                        UHDM::instance* iT796 = topOf796(hT796);
+                        if (i796)
+                            if (auto* c796 = impTdTdChain796(s, its, prt,
+                                                             std::string(prt->VpiFullName()),
+                                                             ".", i796, iT796)) {
+                                its = c796;
+                                lawTrace(796, "§ impTdOfTdChainCopy796",
+                                         "elab " + std::string(prt->VpiFullName()));
+                            }
+                    }
                 }
         }
         if (aggParam) {
@@ -62107,6 +62220,68 @@ static UHDM::array_typespec* lhsCloneArrayTs140(UHDM::Serializer& s,
     return b;
 }
 
+// § impTdOfTdChainCopy796 — an ELABORATED package listing's import copy
+// (golden l02 `t#TOP`: the parameter and its param_assign's Rhs constant)
+// holds its own chain where its definition twin holds one; ours shared the
+// typedef's listing object there (no drain covers TopPackages).  Each copy
+// takes the twin's chain's instance (the home's elaborated package).
+static void tdTdTopPkg796(UHDM::Serializer& s, UHDM::design* d) {
+    if (!d || !d->AllPackages() || !d->TopPackages() || tdTdCopies796().empty() ||
+        !lawOn(796, "R11U796_TDTDCHAIN_OFF"))
+        return;
+    auto own = [](const UHDM::ref_typespec* rt) -> const UHDM::typespec* {
+        auto* a = rt ? rt->Actual_typespec() : nullptr;
+        return a && tdTdCopies796().count(a) ? a : nullptr;
+    };
+    for (auto* tp : *d->TopPackages()) {
+        if (!tp || !tp->Parameters())
+            continue;
+        UHDM::package* dp = nullptr;
+        for (auto* p : *d->AllPackages())
+            if (p && p != tp && p->VpiName() == tp->VpiName()) {
+                dp = p;
+                break;
+            }
+        if (!dp || !dp->Parameters())
+            continue;
+        auto twin = [&](std::string_view nm) -> const UHDM::typespec* {
+            for (auto* a : *dp->Parameters())
+                if (a && a->UhdmType() == UHDM::uhdmparameter && a->VpiName() == nm)
+                    if (auto* t = own(((UHDM::parameter*)a)->Typespec()))
+                        return t;
+            return nullptr;
+        };
+        auto give = [&](UHDM::ref_typespec* rt, const UHDM::typespec* src) {
+            if (!rt || !src || own(rt))
+                return;
+            // § tdTdLinkOwnHome796v: the links after the head take the
+            // twin chain's second link's instance (the target's home).
+            auto* s2v796 = src->Typedef_alias() ? src->Typedef_alias()->Actual_typespec() : nullptr;
+            if (auto* c = impTdTdChain796(s, src, rt, std::string(rt->VpiFullName()), "::",
+                                          (UHDM::instance*)src->Instance(),
+                                          s2v796 ? (UHDM::instance*)s2v796->Instance() : nullptr)) {
+                rt->Actual_typespec(c);
+                lawTrace(796, "§ impTdOfTdChainCopy796", "top " + std::string(rt->VpiFullName()));
+            }
+        };
+        for (auto* a : *tp->Parameters()) {
+            if (!a || a->UhdmType() != UHDM::uhdmparameter)
+                continue;
+            auto* p = (UHDM::parameter*)a;
+            if (p->VpiImported().empty() || p->VpiParent() != tp)
+                continue;
+            if (auto* src = twin(p->VpiName())) {
+                give(p->Typespec(), src);
+                if (tp->Param_assigns())
+                    for (auto* pa : *tp->Param_assigns())
+                        if (pa && pa->Lhs() && pa->Lhs()->VpiName() == p->VpiName() && pa->Rhs() &&
+                            pa->Rhs()->UhdmType() == UHDM::uhdmconstant)
+                            give(((UHDM::constant*)pa->Rhs())->Typespec(), src);
+            }
+        }
+    }
+}
+
 static void impPaLhsDisjointClone133(UHDM::Serializer& s, UHDM::design* d) {
     static const bool on = lawOn(133, "R11U133_LHSCLONE_OFF");
     if (!on || !d)
@@ -62183,6 +62358,41 @@ static void impPaLhsDisjointClone133(UHDM::Serializer& s, UHDM::design* d) {
                 nrt->Actual_typespec(rt->Actual_typespec());
                 nrt->VpiParent(c);
                 c->Typespec(nrt);
+                // § impTdOfTdChainCopy796 — the Lhs copy of a parameter that
+                // holds its own typedef-of-typedef chain holds one too
+                // (golden l02 `t#DEF` param_assign Lhs), instanced at the
+                // home's DEFINITION package in a package definition listing,
+                // at the chain's own instance elsewhere.
+                if (auto* a796 = rt->Actual_typespec();
+                    a796 && tdTdCopies796().count(a796) && a796->Instance()) {
+                    UHDM::instance* i796 = (UHDM::instance*)a796->Instance();
+                    // § tdTdLinkOwnHome796v: the links after the head follow
+                    // the source chain's second link's instance.
+                    auto* s2v796 = a796->Typedef_alias() ? a796->Typedef_alias()->Actual_typespec()
+                                                         : nullptr;
+                    UHDM::instance* iT796 =
+                        s2v796 && s2v796->Instance() ? (UHDM::instance*)s2v796->Instance() : i796;
+                    if (sc->UhdmType() == UHDM::uhdmpackage && !((UHDM::package*)sc)->VpiTop() &&
+                        d->AllPackages()) {
+                        UHDM::instance* i0796 = i796;
+                        for (auto* hp : *d->AllPackages())
+                            if (hp && hp->VpiName() == i0796->VpiName()) {
+                                i796 = hp;
+                                break;
+                            }
+                        for (auto* hp : *d->AllPackages())
+                            if (hp && hp->VpiName() == iT796->VpiName()) {
+                                iT796 = hp;
+                                break;
+                            }
+                    }
+                    const bool pk796 = sc->UhdmType() == UHDM::uhdmpackage;
+                    if (auto* c796 = impTdTdChain796(s, a796, nrt, std::string(nrt->VpiFullName()),
+                                                     pk796 ? "::" : ".", i796, iT796)) {
+                        nrt->Actual_typespec(c796);
+                        lawTrace(796, "§ impTdOfTdChainCopy796", "lhs " + std::string(nrt->VpiFullName()));
+                    }
+                }
             }
             c->VpiParent(pa);
             pa->Lhs(c);
@@ -63873,6 +64083,7 @@ void UhdmExporter::drainShareDefParamTs() {
             ((UHDM::ref_typespec*)rt618)->Actual_typespec(a618);
     elabOpTsPrtPairs618v().clear();
     shareDefOwn262().clear();
+    tdTdTopPkg796(s, d);  // § impTdOfTdChainCopy796
     impPaLhsDisjointClone133(s, d);  // § impPaLhsDisjointClone133
     arrTsLhsOwnCopy140(s, d);  // § impLhsCloneArrayTsOwnCopy140
     // § tpAnonStructLastParamUser167 — A TYPE PARAMETER'S ANONYMOUS PACKED
@@ -65202,6 +65413,63 @@ void UhdmExporter::drainDefParamTs() {
         if (pd.rhsRt)
             pd.rhsRt->Actual_typespec(f1s111 ? f1s111 : its);
         pd.prt->Actual_typespec(f1s111 ? f1s111 : its); if (f1s111 && !(enumArrOuter646().count(f1s111) && fixOn(646, "R11V646_ELABRHS_OFF"))) f1DefBare111()[pd.prt] = its;
+        // § impTdOfTdChainCopy796 (law text at impTdTdChain796,
+        // UhdmExporter.cpp) — a definition listing's import copy that shared
+        // the listing object records its references; their chains are
+        // written once the alias targets bind.  Golden instances every link
+        // at the home's elaborated package, but a package DEFINITION
+        // listing's param_assign (its Lhs and its Rhs constant) at the home's
+        // definition package (grid T t04, t17: `t#DEF`).
+        if (importCopy0 && sharedTs && !f1s111 && pd.prt && impTdOfTd796(*pd.ps) &&
+            lawOn(796, "R11U796_TDTDCHAIN_OFF")) {
+            const void* h796 = nullptr;
+            const void* hT796 = nullptr;
+            tdTdHomes796v(*pd.ps, h796, hT796);
+            auto d796 = pkgDefMap.find(h796);
+            auto t796 = pkgTopMap.find(h796);
+            UHDM::instance* top796 =
+                t796 != pkgTopMap.end()   ? (UHDM::instance*)t796->second
+                : d796 != pkgDefMap.end() ? (UHDM::instance*)d796->second
+                                          : nullptr;
+            UHDM::instance* def796 =
+                d796 != pkgDefMap.end() ? (UHDM::instance*)d796->second : top796;
+            // § tdTdLinkOwnHome796v: the same pair for the target's home.
+            auto dT796 = pkgDefMap.find(hT796);
+            auto tT796 = pkgTopMap.find(hT796);
+            UHDM::instance* topT796 =
+                tT796 != pkgTopMap.end()   ? (UHDM::instance*)tT796->second
+                : dT796 != pkgDefMap.end() ? (UHDM::instance*)dT796->second
+                                           : top796;
+            UHDM::instance* defT796 =
+                dT796 != pkgDefMap.end() ? (UHDM::instance*)dT796->second : topT796;
+            const bool pkgDef796 = pd.inPackage && pd.m &&
+                                   pd.m->UhdmType() == UHDM::uhdmpackage &&
+                                   !((UHDM::package*)pd.m)->VpiTop();
+            // The Lhs entry: parented at its param_assign, or (a package's)
+            // not one of the scope's listed parameters.
+            bool lhs796 = pd.up && pd.up->VpiParent() &&
+                          pd.up->VpiParent()->UhdmType() == UHDM::uhdmparam_assign;
+            // Abstains: a package parameter that is neither listed nor
+            // parented at a param_assign (y02 `r::PB`, golden's third Lhs,
+            // which ours parents at the package): a chain there would hang
+            // under a parent golden does not have.
+            bool unlisted796 = false;
+            if (!lhs796 && pd.m && pd.m->UhdmType() == UHDM::uhdmpackage && pd.up &&
+                ((UHDM::package*)pd.m)->Parameters()) {
+                auto* pv796 = ((UHDM::package*)pd.m)->Parameters();
+                unlisted796 = std::find(pv796->begin(), pv796->end(), (UHDM::any*)pd.up) == pv796->end();
+            }
+            if (unlisted796)
+                top796 = nullptr;
+            const std::string sep796 = pd.inPackage ? "::" : ".";
+            if (top796) {
+                tdTdRecs796().push_back({pd.prt, pkgDef796 && lhs796 ? def796 : top796, sep796,
+                                         pkgDef796 && lhs796 ? defT796 : topT796});
+                if (pd.rhsRt)
+                    tdTdRecs796().push_back({pd.rhsRt, pkgDef796 ? def796 : top796, sep796,
+                                             pkgDef796 ? defT796 : topT796});
+            }
+        }
         // § pkgEnumArrayElabRhsTs646v (v11u646, R11V646_ELABRHS_OFF;
         // tools/probe/v11u646repro) — the share above does not hand the bare
         // clone `arr_t` to the elaborated Rhs (the definition-share reader of
@@ -68659,7 +68927,47 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 setLoc(bare9, tgtTypeSyn9->sourceRange());
             bare9->VpiName(tgt9.name);
             bare9->Instance((UHDM::instance*)up);
-            if (bare9->UhdmType() == UHDM::uhdmlogic_typespec || kwAlias250) {
+            // § pkgTdOfTdBitMidAlias796 (r11u796, R11U796_BITMIDALIAS_OFF;
+            // cases tools/probe/r11u796repro/cases/T, CLAUSES) — the bare
+            // middle copy of a package alias of a BIT vector typedef
+            // (`typedef bit [3:0] f0_t; typedef f0_t ff_t;`) carries the
+            // Typedef_alias the LOGIC one below carries: golden's `up::ff_t
+            // -> up::up::ff_t -> f0_t` reaches `f0_t -> (f0_t) -> up::f0_t`,
+            // the TARGET's top listing object, for a bit vector and a bit
+            // scalar alike (grid T t01, t23 against the logic t06); ours left
+            // the bit copy without one (uhdm-cmp `RHS: <null>` at the
+            // middle's alias, the first divergence of every bit cell of grid
+            // T).  Abstains where golden's listing has no such middle: a
+            // qualified target (t18, t22) and a target that is a packed array
+            // of a typedef (t20).
+            bool bitMid796 = bare9->UhdmType() == UHDM::uhdmbit_typespec &&
+                             tdTdUnqualified796(ta) && !tdTdTargetArrOfTd796(ta) &&
+                             lawOn(796, "R11U796_BITMIDALIAS_OFF");
+            // § pkgTdOfTdBitMidHeadFirst796v (v11u796, R11V796_HEADFIRST_OFF;
+            // cases {tests,tools}/probe/v11u796repro/cases/C, CLAUSES) — abstains
+            // where a package whose name sorts before this one declares a
+            // typedef of the head's name.  Golden's definition-package walk
+            // (§ topPkgTdDefWalkKeepsDef231) reaches a parameter's head `ff_t`
+            // by NAME at the first package by name that declares it, so the
+            // later package's target listing keeps its elaborated package
+            // (golden C/c01 `up2::f0_t` TOP, c02 with the head renamed DEF;
+            // the earlier `ff_t` may be an int, v11u796 S/r12); ours walked
+            // its own chain through this alias to the target and re-pointed
+            // it to the definition package, away from golden.  The logic
+            // twin does the same in the base (residue, § 231's walk).
+            if (bitMid796 && fixOn(796, "R11V796_HEADFIRST_OFF"))
+                for (auto* pk796 : comp.getPackages())
+                    if (pk796 && pk796 != &pkg && pk796->name < pkg.name)
+                        if (auto* m796 = pk796->find(ta.name);
+                            m796 && m796->kind == SymbolKind::TypeAlias) {
+                            bitMid796 = false;
+                            lawTrace(796, "§ pkgTdOfTdBitMidHeadFirst796v",
+                                     std::string(pkg.name) + "::" + std::string(ta.name));
+                            break;
+                        }
+            if (bitMid796)
+                lawTrace(796, "§ pkgTdOfTdBitMidAlias796", std::string(ta.name));
+            if (bare9->UhdmType() == UHDM::uhdmlogic_typespec || kwAlias250 || bitMid796) {
                 // ...whose Actual is the TARGET's TOP/module LISTING object
                 // (folded pkg-named twin, module-parented last-writer) —
                 // Surelog binds the alias chain into the elab family, not a
@@ -68671,6 +68979,8 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 pendingAliasChainTgt.emplace_back(tart9,
                                                   (const Symbol*)&tgt9);
                 bare9->Typedef_alias(tart9);
+                if (bitMid796)  // § foldCloneSkipsBitMidAlias796v
+                    bitMidRefs796v().insert(tart9);
             }
             auto* art9 = s.MakeRef_typespec();
             art9->VpiFullName(std::string(d->VpiName()) + "." + prefix +

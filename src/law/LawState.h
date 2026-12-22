@@ -3904,4 +3904,38 @@ inline std::vector<XzWiden793>& xzWiden793() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 796
+// § impTdOfTdChainCopy796: the definition listings' references of an import
+// copy typed by a typedef of a typedef, with the instance and separator of
+// their chain; the chains are written once the alias targets are bound
+// (src/UhdmExporter.cpp, after pendingAliasChainTgt).
+struct TdTdRec796 {
+    UHDM::ref_typespec* rt = nullptr;
+    UHDM::instance* inst = nullptr;
+    std::string sep;
+    // § tdTdLinkOwnHome796v: the instance of the links after the head
+    // (the target typedef's home); null = inst.
+    UHDM::instance* inst2 = nullptr;
+};
+inline std::vector<TdTdRec796>& tdTdRecs796() {
+    static std::vector<TdTdRec796> v;
+    return v;
+}
+// The chain heads the law wrote.
+inline std::set<const void*>& tdTdCopies796() {
+    static std::set<const void*> v;
+    return v;
+}
+// § foldCloneSkipsBitMidAlias796v: the alias references
+// § pkgTdOfTdBitMidAlias796 wrote on bare bit middles.
+inline std::set<const void*>& bitMidRefs796v() {
+    static std::set<const void*> v;
+    return v;
+}
+// The elaborated listings (scope, parameter name) that already hold a chain.
+inline std::set<std::pair<const void*, std::string>>& tdTdElabSeen796() {
+    static std::set<std::pair<const void*, std::string>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

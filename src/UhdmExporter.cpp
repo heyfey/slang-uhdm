@@ -18959,6 +18959,50 @@ UHDM::ref_typespec* impTsChain402(UHDM::Serializer& s,
     return rt;
 }
 
+// § impTdOfTdChainCopy796 (r11u796, R11U796_TDTDCHAIN_OFF; cases
+// tools/probe/r11u796repro/cases/T, CLAUSES) — an IMPORT COPY of a package
+// parameter typed by a vector typedef OF A TYPEDEF (`typedef bit [3:0] f0_t;
+// typedef f0_t ff_t; parameter ff_t PA`) holds a deep copy of the typedef's
+// whole alias chain under each of its references, as Surelog's importPackage
+// clone_tree copies every design copy of the parameter (the copy, the
+// param_assign's Lhs and its Rhs constant): golden `work@top.PA -> ff_t ->
+// work@top.PA.ff_t -> f0_t -> work@top.PA.ff_t.f0_t -> f0_t`, each copy named
+// bare and parented at its reference, each alias reference named by its own
+// copy's bare name (§ impTsAliasRefOwnName402v), and the Rhs constant's
+// `work@top -> ff_t -> work@top.ff_t -> f0_t -> ...`.  Ours shared the listing
+// object (the alias-of-alias shares of drainDefParamTs and
+// patchParamTypespecs, measured for a module's OWN typedef, which keeps them).
+// Every link takes `inst`.  Null when a link's kind is not one impTsCopy402
+// copies (the caller keeps the share).
+// § tdTdLinkOwnHome796v (v11u796, R11V796_LINKHOME_OFF; cases
+// tests/probe/v11u796repro/cases/X, CLAUSES) — `inst2`, when given, instances
+// every link after the head: golden instances each link at the elaborated
+// package of the typedef that link copies (X/x01: `ff_t` at up, both `f0_t`
+// links at p0, where the target is p0's typedef read through `import p0::*`).
+UHDM::typespec* impTdTdChain796(UHDM::Serializer& s, const UHDM::typespec* src,
+                                UHDM::BaseClass* parentRef, const std::string& refName,
+                                const char* sep, UHDM::instance* inst,
+                                UHDM::instance* inst2) {
+    if (!src || !src->Typedef_alias() || !src->Typedef_alias()->Actual_typespec())
+        return nullptr;
+    auto* cp = impTsCopy402(s, src);
+    if (!cp)
+        return nullptr;
+    auto* rt2 = impTsChain402(s, src->Typedef_alias(), cp,
+                              refName + sep + std::string(cp->VpiName()), 1, sep);
+    if (!rt2)
+        return nullptr;
+    cp->VpiParent(parentRef);
+    cp->Typedef_alias(rt2);
+    for (UHDM::typespec* t = cp; t;) {
+        t->Instance(t != cp && inst2 ? inst2 : inst);
+        auto* al = t->Typedef_alias();
+        t = al ? (UHDM::typespec*)al->Actual_typespec() : nullptr;
+    }
+    tdTdCopies796().insert(cp);
+    return cp;
+}
+
 static UHDM::parameter* designImportParamCopy146(UHDM::Serializer& s,
                                                  UHDM::any* src,
                                                  UHDM::BaseClass* parent,
@@ -25291,6 +25335,17 @@ UHDM::design* UhdmExporter::exportDesign() {
             rt9->Actual_typespec(t9);
     }
     pendingAliasChainTgt.clear();
+    // § impTdOfTdChainCopy796 — the definition listings' chains, now that
+    // every alias target above is bound.
+    for (auto& r796 : tdTdRecs796()) {
+        if (auto* c796 = impTdTdChain796(s, r796.rt->Actual_typespec(), r796.rt,
+                                         std::string(r796.rt->VpiFullName()),
+                                         r796.sep.c_str(), r796.inst, r796.inst2)) {
+            r796.rt->Actual_typespec(c796);
+            lawTrace(796, "§ impTdOfTdChainCopy796", "def " + std::string(r796.rt->VpiFullName()));
+        }
+    }
+    tdTdRecs796().clear();
     // Class property typespecs materialize post-elab (write phase).
     for (auto& pc : pendingClassPropTs) {
         auto* ts = makeTypespec(*pc.sym);
