@@ -167,7 +167,7 @@ pointer-keyed maps, which follows the heap layout of the run and not the
 database: `canon_rtlil` in the script), EQUIVALENT (texts differ but uhdm2rtlil's `test_equivalence.sh`
 proves the netlists equivalent), DIVERGENT, STATUS_DIFF, SLANG_REJECT or
 SURELOG_FAIL (no reference). Every test must be IDENTICAL or the verdict
-`results/downstream_uhdm2rtlil.csv` records for it (a reviewed exception, or
+`results/downstream_uhdm2rtlil.csv` records for it (a reviewed verdict, or
 a recorded SLANG_REJECT): a row that leaves IDENTICAL for SLANG_REJECT fails,
 since the downstream command line (`-DSYNTHESIS`) can reach a rejection the
 corpus stages never see, and so does a baseline test the run did not produce
@@ -239,33 +239,33 @@ run of other stages does not need it.
 The statuses: `EQUAL` (both accept, uhdm-cmp equal and strict-equal),
 `STRICT_NOTEQUAL` (both accept, uhdm-cmp equal, the strict verdict in `strict`),
 `DIFFERENT` (both accept, uhdm-cmp not equal), `SLANG_ONLY`, `SURELOG_ONLY`,
-`BOTH_REJECT`, `SLANG_CRASH`, `SURELOG_CRASH`, `TIMEOUT`. The two goals of the
-campaign (user 2026-10-15) order them: what slang accepts, slang-uhdm must
+`BOTH_REJECT`, `SLANG_CRASH`, `SURELOG_CRASH`, `TIMEOUT`. Two goals order
+them: what slang accepts, slang-uhdm must
 accept (a row leaving an accepting status for `SURELOG_ONLY`, `BOTH_REJECT` or
 `SLANG_CRASH` is a REGRESSION); both-accepted pairs converge (`EQUAL` >
 `STRICT_NOTEQUAL` > `DIFFERENT`, a step down a REGRESSION, a step up a
 CONVERSION). Any other move is a CHANGE and is printed. The baseline of
 this pin set reads EQUAL 1952, DIFFERENT 7, SURELOG_ONLY 48, BOTH_REJECT 330,
 SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1: every both-accepted row is EQUAL
-except the seven sv-tests rows of "Known exceptions" below. A landing
-promotes a conversion with
+except the seven sv-tests rows of "Tests that are not equal" below. A
+landing promotes a conversion with
 `check_svtests.py --write` or by copying the sweep's `svtests.csv` over the
 baseline after a gate that read only the intended conversions.
 
-## Known exceptions
+## Tests that are not equal
 
-A test both tools compile that is not equal is an open row, unless the
-user decided it is an exception. The 23 tests below are the exceptions
-of this pin set (user decisions of 2026-11-02, 2026-12-10 and
-2026-12-22), in both modes: 5 of the Surelog suite (S), 11 of
-uhdm2rtlil (U), 7 of sv-tests (V). With the three fenced tests of the
-Surelog suite that are not equal (FENCED.md) they are every
-both-compile test that is not EQUAL. The baselines keep the measured
-status of an exception; no pass takes one as a target and a release
-may hold them. "Blocked by" names the tool whose behaviour no rule of
-the exporter can meet: Surelog where its database contradicts IEEE
-1800-2017 (the exporter does not copy a wrong value), slang where it
-gives the exporter nothing to export. The analyses and the minimal
+26 tests that both tools compile are not EQUAL on this pin set, in both
+modes: the 23 below (5 of the Surelog suite, S; 11 of uhdm2rtlil, U; 7
+of sv-tests, V) and three of the four fenced tests (FENCED.md, which
+gives their causes). They fail, and the counts of README.md count them
+as failing. For each the cause is known and lies in slang or in
+Surelog, not in the exporter, so no pass takes them as a target; the
+baselines keep their measured status. A both-compile test that is not
+equal and is not listed here is an open row: a target, and a release
+has none. "Blocked by" names the tool: Surelog where its database
+contradicts IEEE 1800-2017 (the exporter does not copy a wrong value),
+slang where it gives the exporter nothing to export. A test enters the
+list with its cause shown on a minimal source; the analyses and
 reproductions are kept outside the repository.
 
 | Blocked by | Cause | Tests |

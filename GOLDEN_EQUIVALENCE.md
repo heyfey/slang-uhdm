@@ -120,7 +120,7 @@ imply slang work we are not doing.
 
 ### 2.5b Five memory-giant tests are DEFERRED to a late phase
 
-User decision 2026-07-27: `Earlgrey_nexysvideo`, `Earlgrey_Verilator_01_05_21`,
+`Earlgrey_nexysvideo`, `Earlgrey_Verilator_01_05_21`,
 `Rsd`, `Xgate`, `YosysSmallBoom` emit status `DEFERRED` and run neither tool.
 Their golden generation OOMs or times out on this machine; failures are
 uncacheable by design, so every sweep re-ran them to the timeout — ~25 min of
@@ -241,8 +241,10 @@ set. A pin move is recorded by the commit that makes it: the csvs of the
 full sweep replace the baselines and a file names every row the pin moved.
 From then on the gate (`tests/sweep.sh`, exit 0) holds every equal row and
 each landing promotes what it converted. A row that is not equal is listed
-as not equal: an open row, counted in every report. A release has none
-(or only the exceptions the user decided, tests/README.md). So the gate can
+as not equal and counted in every report. It is an open row unless its
+cause is shown to lie in slang or in Surelog and it is listed with that
+cause (tests/README.md, "Tests that are not equal"); a release has no open
+row. So the gate can
 judge any commit from a fresh clone, on any machine, with nothing but the
 repository; a matrix in convergence is a `dev/` branch and says so.
 
@@ -255,9 +257,9 @@ does the same since pass 669 (`--nogc` opts out). A test is equal when
 golden and ours are equal as both tools write them by default. What a
 file holds only with the collection off is not part of the target and
 is not measured: the two tools leave different leftovers behind (their
-compilers differ), and no consumer walks to them. Decided by the user
-on 2026-12-11, after five passes had been sent back for unreached
-objects that only existed because our save did not collect them.
+compilers differ), and no consumer walks to them. This was settled
+after five passes had been sent back for unreached objects that only
+existed because our save did not collect them.
 
 ## 3. Status
 
@@ -368,8 +370,9 @@ Denominator accounting (every excluded test is one of): `SLANG_REJECT`
 (unimplemented UHDM-relevant flags, §3.2, testflags only), `SURELOG_FAIL` /
 `NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). The rows that
 are not `CMP_EQUAL` are three of the four fenced tests (6 row-modes of the
-Surelog suite) and the known exceptions of tests/README.md (5 tests of the
-Surelog suite, 11 of uhdm2rtlil; two row-modes each).
+Surelog suite) and the tests tests/README.md lists as not equal with
+their cause (5 tests of the Surelog suite, 11 of uhdm2rtlil; two row-modes
+each).
 
 Byte identity (`dump=match`) is tracked on `CMP_EQUAL` rows only (phase-3
 metric; not-equal rows deliberately skip the dump).
@@ -546,8 +549,8 @@ identity residue is zero: every `STRICT_NOTEQUAL` row names an emitter site.
 The relabelling changed no uhdm-cmp verdict and no strict verdict (proof and
 gates: `tools/probe/r11u135flip`).
 
-**A reference's target is part of the strict contract (2026-12-06, the
-user's decision).** The listener enters an object once, so a reference
+**A reference's target is part of the strict contract (since
+2026-12-06).** The listener enters an object once, so a reference
 whose target the walk had already visited (its declaration, almost always)
 added no record for the target, and two databases whose references bind
 different objects read `STRICT_EQUAL`: measured on the equal rows of the

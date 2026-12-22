@@ -12,8 +12,8 @@ in place of `surelog -parse`.
 ## Every result is verified
 
 The claim: for every test slang and Surelog both compile, the two generated
-databases are equal, except a short list of tests whose cause lies in one
-of the two tools (see Test status). "Equal" is measured, never asserted.
+databases are equal. The tests where they are not are counted and listed
+with their cause (see Test status). "Equal" is measured, never asserted.
 
 - **Surelog is the golden.** The pinned Surelog writes the reference
   database. Surelog, UHDM and slang are never patched.
@@ -50,12 +50,12 @@ measured by the gate on these pins (default mode).
   slang and Surelog both accept: only these can be compared. **Equal**
   are the tests whose two databases both comparators read equal.
 - **26 compared tests are not equal**: 8 of the Surelog suite, 11 of
-  uhdm2rtlil, 7 of sv-tests. Each has a known cause outside the
-  exporter: 18 are blocked by Surelog (its database contradicts IEEE
+  uhdm2rtlil, 7 of sv-tests. Each has a known cause in one of the two
+  tools: 18 are blocked by Surelog (its database contradicts IEEE
   1800-2017 there, and the exporter does not copy a wrong value), 4 by
   slang, 1 by both preprocessors, and 3 are fenced tests (below).
-  [tests/README.md](tests/README.md#known-exceptions) lists them with
-  the blocking tool and a one-line cause.
+  [tests/README.md](tests/README.md#tests-that-are-not-equal) lists them
+  with the blocking tool and a one-line cause.
 - **Downstream synthesis:** the 2 tests that are not equivalent are
   among those 26.
 - **Probe cases** are this project's own minimal sources, one rule of
@@ -71,7 +71,6 @@ Not claimed:
   for the counts).
 - **Four fenced tests** where slang and Surelog evaluate a constant
   differently before the exporter runs ([tests/FENCED.md](tests/FENCED.md)).
-- **The 23 known exceptions** counted above.
 - **Surelog's non-database output:** caching, logging, preprocessor dumps.
 
 ## Quick start

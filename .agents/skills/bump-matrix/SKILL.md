@@ -126,8 +126,9 @@ is promoted by the commit that earned it. Census the open rows
     for f in results/golden_surelog.csv results/golden_uhdm2rtlil.csv; do awk -F, '$3=="CMP_NOTEQUAL"||$3=="STRICT_NOTEQUAL"' $f | wc -l; done
     awk -F, '$2=="NOT_EQUAL"' results/golden_probe.csv | wc -l;  awk -F, '$2=="DIFFERENT"' results/golden_svtests.csv | wc -l
 
-A release needs every both-compile row equal, or named as a user decision in
-tests/README.md (the known exceptions). Until then the branch stays `dev/`,
+A release needs every both-compile row equal, or listed with its cause in
+tests/README.md ("Tests that are not equal": the cause lies in slang or in
+Surelog, not in the exporter). Until then the branch stays `dev/`,
 the README says the matrix is in convergence and gives the measured rates.
 
 ## 5. Cut the release

@@ -96,10 +96,11 @@ procedure is the land-change skill):
 Never edit a baseline row for any other reason. A row leaving EQUAL is a
 regression to fix, not a baseline to update. The one other writer of the
 baselines is the record of a pin move (bump-matrix skill): it copies a whole
-measured sweep and names what the pin moved. Exceptions decided by the user
-are recorded in tests/README.md and README.md (the four fenced tests, Tnoc,
-stamped_gen_param, three sv-tests rows, BlackParrotComplex, MacroPasteName);
-do not add to that list.
+measured sweep and names what the pin moved. The tests that are not equal
+for a cause in slang or in Surelog are listed in tests/README.md ("Tests
+that are not equal") beside the four fenced tests; they keep their measured
+status, and a test enters that list only on the user's word, with its cause
+shown on a minimal source: do not add to it yourself.
 
 ## What is not a claim
 
