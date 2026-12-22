@@ -342,7 +342,8 @@ error handler. It cannot change the database.
 
 ### 3.3 Measured baseline — GENERATED, do not hand-edit numbers
 
-> Regenerated 2026-11-04 at `9889dcaad` (the convergence stop) by
+> Regenerated 2026-12-22 on the baselines of the pin set slang v12.2,
+> Surelog and UHDM v1.96, uhdm2rtlil v0.71.4 by
 > `python3 scripts/accounting.py --md`. For the probe and sv-tests stages see
 > tests/README.md.
 
@@ -354,10 +355,10 @@ exists.
 
 | Corpus | Mode | Total | Status breakdown | Comparable | Judge-equal | Strict-equal (`CMP_EQUAL`) |
 |---|---|---|---|---|---|---|
-| Surelog suite | default | 798 | CMP_EQUAL=480 SLANG_REJECT=284 SURELOG_FAIL=25 DEFERRED=5 CMP_NOTEQUAL=4 | 484 | 480 (99.2%) | 480 (99.2%) |
-| Surelog suite | testflags | 798 | CMP_EQUAL=474 SLANG_REJECT=285 SURELOG_FAIL=23 DEFERRED=5 CMP_NOTEQUAL=4 NO_DATABASE=3 UNTRANSLATABLE=2 TIMEOUT=1 NO_UHDM=1 | 478 | 474 (99.2%) | 474 (99.2%) |
-| uhdm2rtlil | default | 871 | CMP_EQUAL=803 SLANG_REJECT=67 CMP_NOTEQUAL=1 | 804 | 803 (99.9%) | 803 (99.9%) |
-| uhdm2rtlil | testflags | 871 | CMP_EQUAL=803 SLANG_REJECT=67 CMP_NOTEQUAL=1 | 804 | 803 (99.9%) | 803 (99.9%) |
+| Surelog suite | default | 973 | CMP_EQUAL=621 SLANG_REJECT=315 SURELOG_FAIL=24 CMP_NOTEQUAL=8 DEFERRED=5 | 629 | 621 (98.7%) | 621 (98.7%) |
+| Surelog suite | testflags | 973 | CMP_EQUAL=615 SLANG_REJECT=316 SURELOG_FAIL=22 CMP_NOTEQUAL=8 DEFERRED=5 NO_DATABASE=3 UNTRANSLATABLE=2 TIMEOUT=1 NO_UHDM=1 | 623 | 615 (98.7%) | 615 (98.7%) |
+| uhdm2rtlil | default | 1699 | CMP_EQUAL=1580 SLANG_REJECT=108 CMP_NOTEQUAL=10 STRICT_NOTEQUAL=1 | 1591 | 1581 (99.4%) | 1580 (99.3%) |
+| uhdm2rtlil | testflags | 1699 | CMP_EQUAL=1580 SLANG_REJECT=108 CMP_NOTEQUAL=10 STRICT_NOTEQUAL=1 | 1591 | 1581 (99.4%) | 1580 (99.3%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.
@@ -365,11 +366,10 @@ Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 Denominator accounting (every excluded test is one of): `SLANG_REJECT`
 (out of scope, §2.5), `DEFERRED` (5 memory giants, §2.5b), `UNTRANSLATABLE`
 (unimplemented UHDM-relevant flags, §3.2, testflags only), `SURELOG_FAIL` /
-`NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). Within
-`CMP_NOTEQUAL`, the four slang-fenced tests (out of scope) account for 8 of the
-row-modes; the rest are on active head chains (the old "documented-unreachable
-BuildUVMPkg/SeqDriver/SimpleUVM PPCache" claim is OBSOLETE since 2026-08-16 —
-r10uvm83 brought the UVM container wall from 1.45M cmp lines to 54; see the pass READMEs under tools/probe/).
+`NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). The rows that
+are not `CMP_EQUAL` are three of the four fenced tests (6 row-modes of the
+Surelog suite) and the known exceptions of tests/README.md (5 tests of the
+Surelog suite, 11 of uhdm2rtlil; two row-modes each).
 
 Byte identity (`dump=match`) is tracked on `CMP_EQUAL` rows only (phase-3
 metric; not-equal rows deliberately skip the dump).
