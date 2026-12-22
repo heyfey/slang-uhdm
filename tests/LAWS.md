@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5199. Cases in the gate: 61272, tied to one law 60011, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4485;
+Laws with a commit on this branch: 4489;
 laws with cases in the gate: 3936.
 
 ## 1. Laws
@@ -13330,7 +13330,7 @@ laws with cases in the gate: 3936.
 - cases in the evidence (tools/probe/): r11u691repro/cases/HP/h01_dotted_portact_localparam/dut.sv? r11u691repro/cases/HP/h02_plain_portact_localparam/dut.sv? r11u691repro/cases/HP/h03_dotted_ca_localparam/dut.sv? r11u691repro/cases/LS/l14_decl_init/dut.sv? r11u691repro/cases/LS/l15_begin_local/dut.sv? r11u691repro/cases/RC/c11_bit_vector/dut.sv? r11u691repro/cases/RC/c12_second_hop/dut.sv? v11u691repro/cases/RO/o02_positional_second/dut.sv? v11u691repro/cases/RO/o03_positional_first/dut.sv? v11u691repro/cases/RO/o10_relay_in_genfor_positional_mix/dut.sv? v11u691repro/cases/RS/r01_struct_default/dut.sv? v11u691repro/cases/RS/r02_enum_default/dut.sv? v11u691repro/cases/SF/s01_case_arm_store/dut.sv? v11u691repro/cases/SF/s02_other_pkg_typedef/dut.sv? v11u691repro/cases/SF/s06_param_init_call/dut.sv? v11u691repro/cases/SF/s07_mod_fn_imported_td_two_inst/dut.sv? v11u691repro/cases/SF/s08_if_else_store_genfor/dut.sv? v11u691repro/landing/m01_first_instance_by_source_order/dut.sv? v11u691repro/landing/m02_definition_order_and_instance_array/dut.sv? v11u691repro/landing/m03_two_tops/dut.sv? v11u691repro/landing/m04_type_parameter_relays/dut.sv? v11u691repro/landing/m05_literals_stored_in_typedef_locals/dut.sv? v11u691repro/landing/m06_generate_before_direct_two_definitions/dut.sv? v11u691repro/landing/m07_two_tops_generate_top_first/dut.sv?
 
 ### `evalStmtSkipsDisplay784`
-- commits: none on this branch
+- commits: 583ab10d7
 - pass: r11u784repro (verified by v11u784repro)
 - switches: R11U784_DISPLAYSKIP_OFF
 - source: src/EmitHelpers.h(2) src/ExprEmit.cpp(2) src/TaskFuncEmit.cpp(2)
@@ -25915,7 +25915,7 @@ laws with cases in the gate: 3936.
 - cases in the evidence (tools/probe/): v11u585repro/cases/BS/b01_countones/dut.sv? v11u585repro/cases/BS/b02_userfunc/dut.sv? v11u585repro/cases/BS/b03_onehot/dut.sv? v11u585repro/cases/BS/b04_paren/dut.sv? v11u585repro/cases/BS/b05_bitsel/dut.sv? v11u585repro/cases/BS/b06_gen/dut.sv? v11u585repro/cases/BS/b07_countbits/dut.sv? v11u585repro/cases/BS/b08_userfunc_op/dut.sv? v11u585repro/cases/BS/b09_concat/dut.sv? v11u585repro/cases/BS/b10_clog2/dut.sv? v11u585repro/cases/BS/b11_wsel/dut.sv? v11u585repro/cases/BS/b12_signed/dut.sv? v11u585repro/cases/BS/b13_child/dut.sv v11u585repro/cases/BS/b14_child_packed/dut.sv v11u585repro/cases/BS/b15_top_packed/dut.sv? v11u585repro/cases/CO/p12_signedcast_path/dut.sv? v11u585repro/cases/CO/p13_sys_path_op/dut.sv? v11u585repro/cases/CO/p27_funccall/dut.sv? v11u585repro/cases/CO/q01_sys_op_nopath/dut.sv? v11u585repro/cases/CO/q02_sys_op_refs/dut.sv? v11u585repro/cases/IK/k01_struct/dut.sv? v11u585repro/cases/IK/k02_union/dut.sv? v11u585repro/cases/IK/k03_unpacked/dut.sv? v11u585repro/cases/IK/k04_arr_unpacked/dut.sv? v11u585repro/cases/IK/k05_arr_packed/dut.sv? v11u585repro/cases/IK/k06_output/dut.sv? v11u585repro/cases/IK/k07_signed/dut.sv? v11u585repro/cases/IK/k08_two/dut.sv? v11u585repro/cases/IK/k09_nested/dut.sv? v11u585repro/cases/IK/k12_tagged_spaces/dut.sv? v11u585repro/cases/RE/r14_pkgparam/dut.sv? v11u585repro/cases/RE/r20_wholeparam/dut.sv v11u585repro/cases/RE/r23_struct/dut.sv? v11u585repro/cases/RE/r26_ovr/dut.sv? v11u585repro/cases/RE/r27_ovr_whole/dut.sv? v11u585repro/cases/RE/r28_shortreal/dut.sv? v11u585repro/cases/RE/r29_wholeexp/dut.sv? v11u585repro/cases/RE/r33_negparam/dut.sv? v11u585repro/cases/RE/r34_intparam/dut.sv? v11u585repro/cases/RE/r40_param_expr/dut.sv? v11u585repro/cases/RE/r41_param_chain_whole/dut.sv? v11u585repro/cases/RE/r42_param_chain_frac/dut.sv? v11u585repro/cases/RE/r43_shortreal_whole/dut.sv? v11u585repro/cases/TL/l26_td_time/dut.sv v11u585repro/cases/TL/l27_time_multi/dut.sv v11u585repro/cases/UC/c27_xparam/dut.sv? v11u585repro/cases/UC/c29_signed_call/dut.sv? v11u585repro/cases/UC/c32_defparam/dut.sv? v11u585repro/cases/UC/c33_typeparam/dut.sv? v11u585repro/cases/UC/c54_signed_cast_pos/dut.sv? v11u585repro/cases/UC/c60_import/dut.sv? v11u585repro/cases/landing/m2_wholeparam_same_name/dut.sv v11u585repro/cases/landing/m3_wholelit_same_value/dut.sv
 
 ### `ndaUnpackedQueryFold784`
-- commits: none on this branch
+- commits: 583ab10d7
 - pass: r11u784repro (verified by v11u784repro)
 - switches: R11U784_CLSPROPACT_OFF R11U784_UNPKQUERY_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -26887,7 +26887,7 @@ laws with cases in the gate: 3936.
 - cases in the evidence (tools/probe/): v11u455repro/cases/VG/vg02/dut.sv
 
 ### `oobClsPropActualShares784`
-- commits: none on this branch
+- commits: 583ab10d7
 - pass: r11u784repro (verified by v11u784repro)
 - switches: R11U784_CLSPROPACT_OFF R11U784_UNPKQUERY_OFF
 - source: src/ExprEmit.cpp(4)
@@ -43395,7 +43395,7 @@ laws with cases in the gate: 3936.
 - cases in the evidence (tools/probe/): v11u687repro/cases/ct/c01_vec_mod/dut.sv? v11u687repro/cases/ct/c03_rhs/dut.sv? v11u687repro/cases/ct/c06_fnlocal/dut.sv? v11u687repro/cases/ct/c07_genfor/dut.sv? v11u687repro/cases/ct/c10_unsized/dut.sv? v11u687repro/cases/ct/c11_base_noelem/dut.sv? v11u687repro/cases/ct/c13_part_ident_noelem/dut.sv? v11u687repro/cases/ct/c14_genfor_noelem/dut.sv? v11u687repro/cases/et/e01_pqual/dut.sv? v11u687repro/cases/et/e02_enum/dut.sv? v11u687repro/cases/et/e03_union/dut.sv? v11u687repro/cases/et/e06_alias/dut.sv? v11u687repro/cases/et/e07_tparam/dut.sv? v11u687repro/cases/et/e08_vec/dut.sv? v11u687repro/cases/et/e09_2d/dut.sv? v11u687repro/cases/et/e14_scalar/dut.sv? v11u687repro/cases/et/e18_unpk_vec/dut.sv? v11u687repro/cases/et/e19_2d_enum/dut.sv? v11u687repro/cases/et/e20_vec_asc/dut.sv? v11u687repro/cases/ip/i06_fn_local/dut.sv? v11u687repro/cases/ip/i07_blk_vecpkg/dut.sv? v11u687repro/cases/ip/i08_blk_qual/dut.sv? v11u687repro/cases/up/u03_gen/dut.sv? v11u687repro/cases/up/u04_pqual/dut.sv? v11u687repro/cases/up/u05_fnlocal/dut.sv? v11u687repro/landing/e01_local_homes/dut.sv? v11u687repro/landing/e02_element_types/dut.sv? v11u687repro/landing/e03_local_against_other_homes/dut.sv? v11u687repro/landing/s01_write_forms/dut.sv? v11u687repro/landing/s02_base_and_member_shapes/dut.sv? v11u687repro/landing/s03_deeper_members_reads_and_generate/dut.sv?
 
 ### `unpkQueryVecBoundShares784v`
-- commits: none on this branch
+- commits: 583ab10d7
 - pass: - (verified by v11u784repro)
 - switches: R11V784_VECBOUND_OFF
 - source: src/ModuleEmit.cpp(2)
