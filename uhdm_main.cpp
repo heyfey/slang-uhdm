@@ -26,6 +26,7 @@
 #include <uhdm/UhdmAdjuster.h>
 #include <uhdm/UhdmLint.h>
 #include <uhdm/UhdmListener.h>
+#include <unordered_map>
 #include <unordered_set>
 #include <uhdm/uhdm.h>
 
@@ -2068,9 +2069,113 @@ static int realMain(int argc, char** argv) {
                                 p698->VpiParent() == cd698)
                                 ((UHDM::type_parameter*)p698)->VpiFullName("");
                 });
+            // § elabPropCycleGuard793 (r11u793, R11U793_ELABCYCLE_OFF; cases
+            // tools/probe/r11u793repro/cases/X) — a guard, not a rule of
+            // golden.  UHDM's ElaboratorListener::enterVariables
+            // (templates/ElaboratorListener.cpp:107-127) hands every
+            // param_assign of an in-hierarchy class_var's class_typespec to
+            // propagateParamAssign (:34-105).  That function walks class_defn
+            // -> extends' class_typespec / variables -> class_var -> its
+            // typespec -> class_typespec -> class_defn with no visited set, so
+            // a class graph with a cycle (a property typed by the class's own
+            // specialization, through a typedef, through a second class or a
+            // base class) recurses until the stack overflows.  Our binary died
+            // that way under --elabuhdm on v11u769repro D/d16 and on X/x01 x02
+            // x03 x05 x07; Surelog dies the same way on each (-elabuhdm,
+            // rc 139), so golden has no elaborated view there.  The parse
+            // view, which is the same as golden's, is what we keep: the
+            // param_assigns of such a class_typespec are hidden from the
+            // elaborator and put back on the same object afterwards.  This
+            // works because uniquifyTypespec(false) shares the typespec with
+            // every clone.  No object we write changes.  The only change is
+            // that the walk, which would never end, does not run.  A design
+            // without such a cycle keeps the base's bytes.
+            std::vector<std::pair<UHDM::class_typespec*, UHDM::VectorOfparam_assign*>>
+                hidden793;
+            if (slang_uhdm::lawOn(793, "R11U793_ELABCYCLE_OFF")) {
+                // 0 unseen, 1 on the walk's path, 2 done without a cycle,
+                // 3 done and reaches a cycle; the walk is propagateParamAssign's.
+                std::unordered_map<const UHDM::any*, int> st793;
+                std::function<bool(const UHDM::any*)> cyc793 =
+                    [&](const UHDM::any* t) -> bool {
+                    if (!t)
+                        return false;
+                    const auto k = t->UhdmType();
+                    if (k != UHDM::uhdmclass_defn && k != UHDM::uhdmclass_var &&
+                        k != UHDM::uhdmclass_typespec)
+                        return false;
+                    int& s = st793[t];
+                    if (s == 1 || s == 3)
+                        return true;
+                    if (s == 2)
+                        return false;
+                    s = 1;
+                    bool r = false;
+                    if (k == UHDM::uhdmclass_defn) {
+                        auto* d = (const UHDM::class_defn*)t;
+                        if (const UHDM::extends* e = d->Extends())
+                            if (const UHDM::ref_typespec* rt = e->Class_typespec())
+                                r = cyc793(rt->Actual_typespec<UHDM::class_typespec>());
+                        if (auto* vs = d->Variables())
+                            for (auto* v : *vs)
+                                if (!r)
+                                    r = cyc793(v);
+                    } else if (k == UHDM::uhdmclass_var) {
+                        if (const UHDM::ref_typespec* rt = ((const UHDM::class_var*)t)->Typespec())
+                            r = cyc793(rt->Actual_typespec());
+                    } else {
+                        r = cyc793(((const UHDM::class_typespec*)t)->Class_defn());
+                    }
+                    st793[t] = r ? 3 : 2;
+                    return r;
+                };
+                // The walk's starts are enterVariables': a class_var that the
+                // listener reaches inside the hierarchy.  That is a variable
+                // whose nearest enclosing instance is a hierarchy instance
+                // (named; the listener's flat test treats an unnamed one as a
+                // definition), with no class_defn or package between them.
+                auto inHier793 = [](const UHDM::any* v) -> bool {
+                    for (const UHDM::any* p = v->VpiParent(); p; p = p->VpiParent()) {
+                        switch (p->UhdmType()) {
+                            case UHDM::uhdmmodule_inst:
+                            case UHDM::uhdminterface_inst:
+                            case UHDM::uhdmprogram:
+                                return !p->VpiName().empty();
+                            case UHDM::uhdmclass_defn:
+                            case UHDM::uhdmpackage:
+                            case UHDM::uhdmdesign:
+                                return false;
+                            default:
+                                break;
+                        }
+                    }
+                    return false;
+                };
+                std::set<UHDM::class_typespec*> seen793;
+                serializer.ForEachObject(UHDM::uhdmclass_var, [&](UHDM::BaseClass* k) {
+                    auto* cv = (UHDM::class_var*)k;
+                    if (!inHier793(cv))
+                        return;
+                    const UHDM::ref_typespec* rt = cv->Typespec();
+                    auto* ct = rt ? (UHDM::class_typespec*)rt->Actual_typespec<UHDM::class_typespec>()
+                                  : nullptr;
+                    if (!ct || !ct->Param_assigns() || ct->Param_assigns()->empty() ||
+                        !seen793.insert(ct).second)
+                        return;
+                    if (cyc793(ct->Class_defn())) {
+                        slang_uhdm::lawTrace(793, "§ elabPropCycleGuard793",
+                                             std::string(cv->VpiName()));
+                        hidden793.emplace_back(ct, ct->Param_assigns());
+                    }
+                });
+                for (auto& h : hidden793)
+                    h.first->Param_assigns(nullptr);
+            }
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);
+            for (auto& h : hidden793)
+                h.first->Param_assigns(h.second);
             if (gc641v) {
                 struct Reach641v final : public UHDM::UhdmListener {};
                 Reach641v reach641v;

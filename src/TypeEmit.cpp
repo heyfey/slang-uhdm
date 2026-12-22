@@ -151,6 +151,7 @@ static const Type* writtenElem608(const Type* t) {
 }
 
 static int32_t mapSyntaxUnaryOp(syntax::SyntaxKind k);  // § unitTdPkgBoundKept581
+static bool genScopeInInstance793(const Scope* sc);     // § unitBoundGenScope793
 static int32_t mapSyntaxBinOp(syntax::SyntaxKind k);    // § unitTdPkgBoundKept581
 static bool clsScopedRangeKept474(const syntax::SyntaxNode* bsyn, const Scope* scope);  // § clsScopedRangeKept474
 // § elabParamClsScopedSubst474 — true while ModuleEmit's emitInterfaceInstance
@@ -10136,8 +10137,13 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                              declSymbol.kind == SymbolKind::Variable) &&
                             !elabInstanceTs && !g474IfaceElab && !tfContext &&
                             declSymbol.getParentScope() &&
-                            declSymbol.getParentScope()->asSymbol().kind ==
-                                SymbolKind::InstanceBody &&
+                            (declSymbol.getParentScope()->asSymbol().kind ==
+                                 SymbolKind::InstanceBody ||
+                             // § unitBoundGenScope793 (n14), the name from
+                             // the parent chain only (§ unitBoundRefNameFromChain671)
+                             (genScopeInInstance793(declSymbol.getParentScope()) &&
+                              lawOn(671, "R11U671_UNITREFCHAIN_OFF") &&
+                              lawOn(793, "R11U793_UNITGEN_OFF"))) &&
                             lawOn(520, "R11U520_UNITBOUND_OFF")) {
                             const syntax::ExpressionSyntax* in520 = bsyn;
                             while (in520 && in520->kind ==
@@ -10181,6 +10187,11 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             const bool chain671 =
                                 lawOn(671, "R11U671_UNITREFCHAIN_OFF") &&
                                 !(td671v && fixOn(671, "R11V671_UNITREFTD_OFF"));
+                            // § unitBoundGenScope793: a generate-block
+                            // declaration takes only the chain name
+                            const bool body793 = declSymbol.getParentScope()->asSymbol().kind ==
+                                                 SymbolKind::InstanceBody;
+                            if (body793 || chain671)
                             if (auto* cl520 = unitParamBoundClone520(
                                     in520, *declSymbol.getParentScope(), r,
                                     chain671 ? std::string() :
@@ -15396,6 +15407,26 @@ static bool clsScopedRangeKept474(const syntax::SyntaxNode* bsyn, const Scope* s
     };
     scan(*bsyn);
     return hit && !bad;
+}
+
+// § unitBoundGenScope793 (r11u793, R11U793_UNITGEN_OFF; cases
+// tests/probe/r11u793repro/cases/N) — the scope test of the two
+// § unitParamBoundKeepsTs520 sites.  Surelog's `$unit` lookup
+// (CompileExpression.cpp:3774-3806) is reached from the declaration's own
+// compile, so a net or variable declared in a GENERATE block of a module or
+// interface (if, for, nested) is compiled the same way as one in the body:
+// golden N/n06 `if (1) begin : g logic [3:0] r[D]; end` has the clone (size
+// 32, ref_typespec `work@m.g.r` onto the parameter's int_typespec) that
+// n01's module-body `r[D]` has, where ours kept the 64-bit fold.  True when
+// `sc` is a generate block whose enclosing generate blocks end at an
+// instance body.  A class member (n05) is another scope and abstains.
+static bool genScopeInInstance793(const Scope* sc) {
+    int depth = 0;
+    while (sc && depth++ < 64 &&
+           (sc->asSymbol().kind == SymbolKind::GenerateBlock ||
+            sc->asSymbol().kind == SymbolKind::GenerateBlockArray))
+        sc = sc->asSymbol().getParentScope();
+    return depth > 1 && sc && sc->asSymbol().kind == SymbolKind::InstanceBody;
 }
 
 // § unitParamBoundKeepsTs520 — the bound itself: `n` a bare name that
@@ -45193,7 +45224,9 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
          parent->UhdmType() == UHDM::uhdmarray_net) &&
         (sym.kind == SymbolKind::Variable || sym.kind == SymbolKind::Net) &&
         sym.getParentScope() &&
-        sym.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody &&
+        (sym.getParentScope()->asSymbol().kind == SymbolKind::InstanceBody ||
+         // § unitBoundGenScope793 (n06 n11 n12 n13 n16 n18)
+         (genScopeInInstance793(sym.getParentScope()) && lawOn(793, "R11U793_UNITGEN_OFF"))) &&
         lawOn(520, "R11U520_UNITBOUND_OFF") && fixOn(520, "R11V520_UNPACKDIM_OFF")) {
         auto& dd520 = dsyn->as<syntax::DeclaratorSyntax>();
         std::string own520(parent->UhdmType() == UHDM::uhdmarray_var

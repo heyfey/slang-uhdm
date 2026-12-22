@@ -28230,6 +28230,52 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     bool bareDecOv8 = false;
                     bool castOv532 = false;
                     bool sgnOv586 = false;
+                    // § ovUintAbove63Keeps64_793 (value below)
+                    std::optional<uint64_t> big793;
+                    // § uintUnsizedOperand793v (v11u793, R11V793_UNSZOPND_OFF;
+                    // cases tools/probe/v11u793repro/cases/W) — UHDM's ExprEval
+                    // (ExprEval.cpp:6717-6760) masks a negative operand to the
+                    // reduced constant's OWN size: 64 only for an operand built
+                    // of unsized literals.  A sized operand keeps its width
+                    // (golden W/w02 `unsigned'(-8'sd3)`: UINT 253 size 8, where
+                    // the law wrote 2^64-3 size 64; W/w01 `$unsigned(-8'sd3)`,
+                    // w03 `-32'sd3`, w05 `-16'sd3`, w17 `-4'sd1` the same), a
+                    // cast operand is another fold (W/w23 `byte'(-3)`: golden
+                    // keeps the call), and so is a parameter (W/w24 `-N`: size
+                    // 32).  Pair: W/k01 `unsigned'(-3)` (fires, STRICT_EQUAL)
+                    // against W/w02 `unsigned'(-8'sd3)` (abstains).
+                    std::function<bool(const Expression&)> unszOp793v =
+                        [&](const Expression& e) -> bool {
+                        switch (e.kind) {
+                            case ExpressionKind::IntegerLiteral:
+                                return e.as<IntegerLiteral>().isDeclaredUnsized;
+                            case ExpressionKind::UnaryOp:
+                                return unszOp793v(e.as<UnaryExpression>().operand());
+                            case ExpressionKind::BinaryOp:
+                                return unszOp793v(e.as<BinaryExpression>().left()) &&
+                                       unszOp793v(e.as<BinaryExpression>().right());
+                            case ExpressionKind::Conversion:
+                                return e.as<ConversionExpression>().isImplicit() &&
+                                       unszOp793v(e.as<ConversionExpression>().operand());
+                            default:
+                                return false;
+                        }
+                    };
+                    auto neg64of793 = [&](const Expression& a) -> std::optional<uint64_t> {
+                        if (fixOn(793, "R11V793_UNSZOPND_OFF") && !unszOp793v(a)) {
+                            lawTrace(793, "§ uintUnsizedOperand793v",
+                                     "abstain sized operand " + std::string(ps.name));
+                            return std::nullopt;
+                        }
+                        ASTContext vx793(comp.getRoot(), LookupLocation::max);
+                        auto av = tryEval557(vx793, a);
+                        if (!av || !av.isInteger() || av.integer().hasUnknown())
+                            return std::nullopt;
+                        auto& ai = av.integer();
+                        if (!ai.isSigned() || !ai.isNegative() || ai.getBitWidth() > 64)
+                            return std::nullopt;
+                        return ai.extend(64, true).as<uint64_t>();
+                    };
                     if (overridden && boundInit) {
                         auto& bo8 = stripImplicitConv(*boundInit);
                         if (bo8.kind == ExpressionKind::IntegerLiteral)
@@ -28256,6 +28302,14 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             bareDecOv8 = true;
                             castOv532 = true;
                             lawTrace(532, "castOvSimpleValue532", std::string(ps.name));
+                            // § ovUintAbove63Keeps64_793: a signedness cast
+                            // `unsigned'(x)` of a negative operand (u05).
+                            if (bo8.syntax &&
+                                bo8.syntax->kind == syntax::SyntaxKind::SignedCastExpression &&
+                                bo8.type && bo8.type->isIntegral() && !bo8.type->isSigned() &&
+                                lawOn(793, "R11U793_UINT64_OFF"))
+                                big793 = neg64of793(
+                                    bo8.as<ConversionExpression>().operand());
                         }
                         // § ovSysCallSimpleValue586 (r11u586, R11U586_OVSYSCALL_OFF;
                         // tests/probe/r11u586repro/cases/OV, Surelog test
@@ -28421,6 +28475,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 return 0;
                             };
                             int e586 = enc586(bo8);
+                            // § ovUintAbove63Keeps64_793: `$unsigned(x)` of a
+                            // negative operand (u01 u04 u11).
+                            if (e586 && lawOn(793, "R11U793_UINT64_OFF")) {
+                                auto& cx793 = bo8.as<CallExpression>();
+                                std::string nm793(cx793.getSubroutineName());
+                                if (!nm793.empty() && nm793[0] != '$')
+                                    nm793.insert(nm793.begin(), '$');
+                                if (nm793 == "$unsigned" && cx793.arguments().size() == 1)
+                                    big793 = neg64of793(*cx793.arguments()[0]);
+                            }
                             // Verifier fix (v11u586, R11V586_REALDEF_OFF;
                             // cases/AO o20 against o19) — over a REAL default
                             // golden sizes the value by the real_typespec
@@ -28469,7 +28533,39 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                          std::string(ps.name) + " " + std::to_string(dw8));
                         }
                     }
-                    if (sgnOv586) {
+                    // § ovUintAbove63Keeps64_793 (r11u793, R11U793_UINT64_OFF;
+                    // cases tests/probe/r11u793repro/cases/U) — UHDM's ExprEval
+                    // reduces `$unsigned(x)` and `unsigned'(x)` on 64 bits, so a
+                    // negative operand gives the UINT 2^64 + x (golden u01
+                    // `$unsigned(-3)`: 18446744073709551613).  Since v1.95 an
+                    // untyped parameter's override is not adjustSize'd to the
+                    // default (§ untypedOvValueSize615), and a value that does
+                    // not fit 32 bits keeps the evaluator's 64: UINT, the full
+                    // value, size 64, whatever the default's width (u03 over
+                    // `8'hff`, u09 over `65'h1`, u08 over an expression
+                    // default) and whatever operator class the operand has
+                    // (u11 `$unsigned(1 - 4)`, which the INT arm of
+                    // § ovSysCallSimpleValue586 wrote).  The value is slang's
+                    // operand sign-extended to 64 bits.
+                    // Pairs: u01 against u02 `$unsigned(3)` (masked to the
+                    // default's 32, as before); u05 `unsigned'(-1)` against u06
+                    // `unsigned'(1)`; a size cast `8'(-1)` masks first (u07,
+                    // 255, unchanged).  Abstains: any other actual whose 64-bit
+                    // value reaches 2^63 (u15 `64'h0 | (1 << 63)`, golden UINT
+                    // 2^63 size 64, ours the unsized INT).  This contradicts
+                    // IEEE 1800-2017 11.4.3 and 20.5 (the result has the
+                    // operand's width), and golden is the specification.
+                    if (big793 && *big793 >= (1ull << 63) && defaultInit &&
+                        (bareDecOv8 || sgnOv586)) {
+                        std::string d793 = std::to_string(*big793);
+                        c->VpiValue("UINT:" + d793);
+                        c->VpiDecompile(d793);
+                        c->VpiConstType(vpiUIntConst);
+                        c->VpiSize(64);
+                        lawTrace(793, "§ ovUintAbove63Keeps64_793",
+                                 std::string(ps.name) + " " + d793);
+                    }
+                    else if (sgnOv586) {
                         c->VpiValue("INT:" + digits);
                         c->VpiDecompile(digits);
                         c->VpiConstType(vpiIntConst);
@@ -64690,6 +64786,22 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
         std::string val(c->VpiValue());
         const bool isU = val.rfind("UINT:", 0) == 0, isI = val.rfind("INT:", 0) == 0;
         int size = c->VpiSize();
+        // § ovUintAbove63Keeps64_793: a value § ovUintAbove63Keeps64_793
+        // wrote from the evaluator's 64 bits does not fit 32 bits, so the
+        // fits-32 step keeps its 64; slang's narrower value (the size read
+        // below) is another evaluator's (golden u04 `$unsigned(~5)`, u11
+        // `$unsigned(1 - 4)`: 64)
+        if (isU && c->VpiSize() == 64 && lawOn(793, "R11U793_UINT64_OFF")) {
+            unsigned long long v793 = 0;
+            std::string_view d793(val);
+            d793.remove_prefix(5);
+            auto [e793, ec793] = std::from_chars(d793.data(), d793.data() + d793.size(), v793);
+            if (ec793 == std::errc() && e793 == d793.data() + d793.size() &&
+                v793 >= (1ULL << 63)) {
+                lawTrace(793, "§ ovUintAbove63Keeps64_793", "615 keeps 64 " + std::string(ps.name));
+                continue;
+            }
+        }
         std::optional<uint64_t> newU;  // the unmasked value, when ours was masked
         if (u == 1)
             size = -1;

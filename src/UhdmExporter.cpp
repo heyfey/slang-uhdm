@@ -252,6 +252,7 @@ bool v11u171Law(const char* sw) {
     return getenv(sw) == nullptr;
 }
 void castRhsCloneDrain176(UHDM::Serializer& s); // § castRhsClonePerInst176 (ModuleEmit.cpp)
+void xzWidenCloneDrain793(UHDM::Serializer& s); // § caXzParamWidenClone793 (ModuleEmit.cpp)
 void structParamCaDrain279(UHDM::Serializer& s); // § structParamCaReadsPaValue279 (ModuleEmit.cpp)
 void caElemMemberDrain725(UHDM::Serializer& s); // § caElemMemberFoldsLeaf725 (ModuleEmit.cpp)
 void tpValueTsDrain725(UHDM::Serializer& s); // § tpValueTsIsDefault725 (ModuleEmit.cpp)
@@ -31580,6 +31581,9 @@ UHDM::design* UhdmExporter::exportDesign() {
     // § castRhsClonePerInst176 (r11u176) — design-final, after every drain
     // that writes a definition cont_assign (law and decode at ModuleEmit.cpp).
     castRhsCloneDrain176(s);
+    // § caXzParamWidenClone793 (r11u793) — design-final (law and decode at
+    // ModuleEmit.cpp).
+    xzWidenCloneDrain793(s);
     // § fnRetLitRhsSharesDefConst273 (r11u273) — design-final (law and
     // decode at ModuleEmit.cpp).
     retLitShareDrain273(s);

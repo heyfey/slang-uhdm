@@ -3885,4 +3885,23 @@ inline std::set<const UHDM::constant*>& genUnboundFold789() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 793
+// § caXzParamWidenClone793: the continuous assignments whose right side reads
+// a parameter's x/z binary constant into a wider whole-name left side; at the
+// design-final drain each gets a widened clone of that constant (the
+// UHDM::constant, the UHDM::cont_assign, the left side's width, and the
+// constant's value and size when the assignment read it: a later reader may
+// truncate the shared constant in place).
+struct XzWiden793 {
+    void* c;
+    void* ca;
+    int w;
+    std::string v;
+    int orig;
+};
+inline std::vector<XzWiden793>& xzWiden793() {
+    static std::vector<XzWiden793> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

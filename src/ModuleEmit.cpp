@@ -3937,6 +3937,49 @@ void castRhsCloneDrain176(UHDM::Serializer& s) {
     }
     castClone176.clear();
 }
+// § caXzParamWidenClone793 (r11u793, R11U793_XZWIDEN_OFF) — the drain (law
+// text at the reuse site in emitContAssigns).  It runs design-final, so the
+// clone copies the parameter's constant and its typespec as the later drains
+// left them, as Surelog's write-time clone copies the compiled object.
+void xzWidenCloneDrain793(UHDM::Serializer& s) {
+    for (auto& r : xzWiden793()) {
+        auto* pc = (UHDM::constant*)r.c;
+        auto* ca = (UHDM::cont_assign*)r.ca;
+        if (!pc || !ca || ca->Rhs() != pc)
+            continue;
+        std::string_view sv = r.v;
+        const int32_t orig = r.orig;
+        if (sv.rfind("BIN:", 0) != 0 || orig <= 0 || r.w <= orig)
+            continue;
+        std::string v(sv.substr(4));
+        if (v.empty() || v.size() > (size_t)r.w ||
+            v.find_first_of("xXzZ?") == std::string::npos)
+            continue;
+        // CompileHelper::adjustSize's x/z arm: the most significant digit
+        // x/z-extends the value to the constant's own width, then zeros
+        // (an unsigned literal; a signed one abstains at the site) fill it
+        // to the target's.
+        const char msd = v[0];
+        const bool xz = msd == 'x' || msd == 'X' || msd == 'z' || msd == 'Z' || msd == '?';
+        while ((int32_t)v.size() < orig)
+            v.insert(v.begin(), xz ? msd : '0');
+        while ((int32_t)v.size() < r.w)
+            v.insert(v.begin(), '0');
+        UHDM::ElaboratorContext ctx(&s, false, true);
+        auto* c = (UHDM::constant*)UHDM::clone_tree(pc, &ctx);
+        if (!c)
+            continue;
+        c->VpiParent(ca);
+        c->VpiValue("BIN:" + v);
+        c->VpiDecompile(std::to_string(r.w) + "'b" + v);
+        c->VpiConstType(vpiBinaryConst);
+        c->VpiSize(r.w);
+        ca->Rhs(c);
+        lawTrace(793, "§ caXzParamWidenClone793",
+                 std::to_string(orig) + "->" + std::to_string(r.w) + " " + v);
+    }
+    xzWiden793().clear();
+}
 // § structParamCaReadsPaValue279 (r11u279) — AN ELABORATED CONTINUOUS
 // ASSIGNMENT THAT READS A WHOLE STRUCT- OR UNION-TYPED PARAMETER WHOSE VALUE
 // IS WRITTEN AS THE NAME OF ANOTHER PARAMETER TAKES THE INSTANCE'S
@@ -71028,6 +71071,123 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // row as well: cells p6_narrow (target 4 < param 20 -> golden's
         // param_assign Rhs is sz 4), p7_wide (target 32 -> sz 32) and
         // q1_bin_narrow (BIN digits truncated 20 -> 4 IN PLACE).
+        // § caXzParamWidenClone793 (r11u793, R11U793_XZWIDEN_OFF; cases
+        // tests/probe/r11u793repro/cases/B) — the reuse above holds for every
+        // encoding adjustSize changes in place, but Surelog v1.96's
+        // CompileHelper::adjustSize (CompileHelper.cpp:4547-4583) gained an arm
+        // for a binary constant with an x/z digit: into a target WIDER than
+        // the constant it CLONES the constant (uniquify, the clone_tree that
+        // writeCont_assign asks for) and gives the clone the target's width.
+        // The value is x/z-extended from its most significant digit to its
+        // own width and then zero-filled (`4'b1x0x` onto 8 bits:
+        // `8'b00001x0x`, size 8).  The clone carries a copy of the
+        // constant's typespec.  The parameter's param_assign keeps its own
+        // constant (golden B/b01: two located constants; ours shared one).
+        // Clauses, each a golden pair: the target is wider (b01 against b02
+        // equal and b03 narrower, both shared in place); a digit is x or z
+        // (b01, b04 against b05 `4'b1101`, which keeps the in-place int arm);
+        // a whole-name left side lends its typespec (b01 against b14
+        // `o[7:0]`: no typespec, no adjustSize); a sized literal (b01 against
+        // b20 `'b1x0x`, size -1).  Abstains: a signed literal (b06
+        // `4'sb1x0x`: golden keeps size 4 under a 32-digit value, not
+        // modelled).  The clone is made design-final (xzWidenCloneDrain793).
+        if (!rhs && caReuseParamConst9 && !reuseSel301 && topView &&
+            lawOn(793, "R11U793_XZWIDEN_OFF")) {
+            auto* pc793 = caReuseParamConst9;
+            auto& l793 = stripImplicitConv(ae.left());
+            std::string_view v793 = pc793->VpiValue();
+            std::string_view d793 = pc793->VpiDecompile();
+            const size_t q793 = d793.find('\'');
+            bool sgn793 = q793 != std::string_view::npos && q793 + 1 < d793.size() &&
+                          (d793[q793 + 1] == 's' || d793[q793 + 1] == 'S');
+            // the literal's own signing is in the written initializer (the
+            // override's actual, else the default): our constant's decompile
+            // has lost the `s` (b06).  An UNSIZED literal (`'b10z`, no
+            // digits before the quote) is the size -1 constant golden
+            // adjusts in place and shares (tests/probe/v11u533repro/cases/
+            // UPB b10z_*, b20); ours writes it size 32 here and -1 later,
+            // so the written text decides
+            bool unsz793 = false;
+            if (auto& r793 = stripImplicitConv(ae.right());
+                r793.kind == ExpressionKind::NamedValue &&
+                r793.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                if (auto* i793 = r793.as<NamedValueExpression>()
+                                     .symbol.as<ParameterSymbol>()
+                                     .getInitializer()) {
+                    const std::string t793 = rawText(i793->sourceRange);
+                    sgn793 = sgn793 || t793.find("'s") != std::string::npos ||
+                             t793.find("'S") != std::string::npos;
+                    const size_t tq793 = t793.find('\'');
+                    unsz793 = tq793 != std::string::npos &&
+                              t793.find_first_not_of(" \t") == tq793;
+                }
+            // § xzWidenUnszDefault793v (v11u793, R11V793_UNSZDEF_OFF; cases
+            // tools/probe/v11u793repro/cases/L) — the law abstains when the
+            // parameter's DECLARED default is an unsized based literal
+            // (`parameter Q = 'b0000`) and an override supplies the sized x/z
+            // value.  Golden clones there too (`8'b00001x0x` on the
+            // cont_assign, L/l28), but its constant carries no typespec, and
+            // ours already writes an int_typespec with a range on that
+            // parameter's constant (the base, L/l51 with a known override).
+            // The clone copied it: an int_typespec, a range, two constants
+            // and a ref_typespec above golden's and the base's count.  Pair:
+            // L/l49 (default `4'b0000`: the law fires, STRICT_EQUAL) against
+            // L/l28 (default `'b0000`: abstains, the base's bytes).
+            bool unszDef793v = false;
+            if (fixOn(793, "R11V793_UNSZDEF_OFF"))
+                if (auto& r793 = stripImplicitConv(ae.right());
+                    r793.kind == ExpressionKind::NamedValue &&
+                    r793.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                    if (auto* ds793 = r793.as<NamedValueExpression>().symbol.getSyntax();
+                        ds793 && ds793->kind == syntax::SyntaxKind::Declarator)
+                        if (auto* in793 = ds793->as<syntax::DeclaratorSyntax>().initializer;
+                            in793 && in793->expr) {
+                            const std::string d793v = rawText(in793->expr->sourceRange());
+                            const size_t q793v = d793v.find('\'');
+                            unszDef793v = q793v != std::string::npos &&
+                                          d793v.find_first_not_of(" \t") == q793v;
+                        }
+            const int32_t o793 = pc793->VpiSize();
+            if (l793.kind == ExpressionKind::NamedValue && l793.type &&
+                l793.type->isIntegral() && pc793->VpiConstType() == vpiBinaryConst &&
+                v793.rfind("BIN:", 0) == 0 && o793 > 0 &&
+                v793.find_first_of("xXzZ?") != std::string_view::npos) {
+                const int32_t w793 = (int32_t)l793.type->getBitWidth();
+                // the parameter's own type is no wider than the constant:
+                // a constant narrower than its parameter's type (`parameter
+                // [7:0] P` overridden by `4'b1x`, v11u427 VX/vx21) is
+                // widened by golden at the param_assign in place, the
+                // cont_assign then shares it; ours keeps 4 bits there, so
+                // the law abstains (the base's bytes)
+                int32_t pw793 = -1;
+                if (auto& r793 = stripImplicitConv(ae.right());
+                    r793.kind == ExpressionKind::NamedValue)
+                    if (auto& t793 = r793.as<NamedValueExpression>().symbol.getType();
+                        t793.isIntegral())
+                        pw793 = (int32_t)t793.getBitWidth();
+                if (w793 > o793 && v793.size() - 4 <= (size_t)w793 && unsz793) {
+                    lawTrace(793, "§ caXzParamWidenClone793", "abstain unsized literal");
+                }
+                else if (w793 > o793 && v793.size() - 4 <= (size_t)w793 && unszDef793v) {
+                    lawTrace(793, "§ xzWidenUnszDefault793v", "abstain unsized default");
+                }
+                else if (w793 > o793 && v793.size() - 4 <= (size_t)w793 && pw793 > o793) {
+                    lawTrace(793, "§ caXzParamWidenClone793",
+                             "abstain parameter type wider " + std::to_string(pw793));
+                }
+                else if (w793 > o793 && v793.size() - 4 <= (size_t)w793) {
+                    if (sgn793) {
+                        lawTrace(793, "§ caXzParamWidenClone793", "abstain signed literal");
+                    } else {
+                        xzWiden793().push_back({pc793, ca, w793, std::string(v793), o793});
+                        rhs = pc793;
+                        lawTrace(793, "§ caXzParamWidenClone793",
+                                 prefix + " " + std::to_string(o793) + "->" +
+                                     std::to_string(w793));
+                    }
+                }
+            }
+        }
         if (!rhs && caReuseParamConst9) {
             auto* pcR9 = caReuseParamConst9;
             pcR9->VpiParent(ca);

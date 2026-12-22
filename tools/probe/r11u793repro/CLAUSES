@@ -1,0 +1,27 @@
+elabPropCycleGuard793 | B | a class_var in the hierarchy whose class_typespec has param_assigns and whose class reaches itself on the elaborator's own walk (class_defn, extends, variables, class_var, typespec, class_typespec) gets no propagation; a generic property without a cycle keeps it | tools/probe/v11u769repro/cases/D/d16_selfref_module_var | tools/probe/r11u793repro/cases/X/x11_noncyclic_generic
+elabPropCycleGuard793 | B | the start is a class_var in the hierarchy only; a cyclic generic declared as a procedural local is not a start | tools/probe/r11u793repro/cases/X/x01_selfref_other_params | tools/probe/r11u793repro/cases/X/x10_selfref_task_local
+caXzParamWidenClone793 | B | the parameter's binary value has an x or z bit | tests/probe/r11u793repro/cases/B/b01_x_wider | tests/probe/r11u793repro/cases/B/b05_known_wider
+caXzParamWidenClone793 | B | a z bit as an x bit | tests/probe/r11u793repro/cases/B/b04_z_wider | tests/probe/r11u793repro/cases/B/b05_known_wider
+caXzParamWidenClone793 | B | the left side is wider than the constant | tests/probe/r11u793repro/cases/B/b01_x_wider | tests/probe/r11u793repro/cases/B/b02_x_equal
+caXzParamWidenClone793 | B | a narrower left side is no widening | tests/probe/r11u793repro/cases/B/b01_x_wider | tests/probe/r11u793repro/cases/B/b03_x_narrower
+caXzParamWidenClone793 | B | the left side is a whole named value, not a select | tests/probe/r11u793repro/cases/B/b01_x_wider | tests/probe/r11u793repro/cases/B/b14_x_select_lhs
+caXzParamWidenClone793 | B | a continuous assignment, not a procedural one | tests/probe/r11u793repro/cases/B/b01_x_wider | tests/probe/r11u793repro/cases/B/b09_x_procedural
+caXzParamWidenClone793 | B | the pad is the most significant digit up to the constant's size when that digit is x or z, then zero | tests/probe/r11u793repro/cases/B/b13_x_msd_wider | tests/probe/r11u793repro/cases/B/b01_x_wider
+caXzParamWidenClone793 | B | a parameter type no wider than the constant (an equal-width literal under a wider type is the same rule) | tests/probe/r11u793repro/cases/B/b22_x_typed_equal_lit | tests/probe/r11u793repro/cases/B/b21_x_typed_wider_than_lit
+caXzParamWidenClone793 | A | a signed literal (golden pads with its sign digit; ours has lost the s in the decompile) | tools/probe/r11u793repro/cases/B/b06_x_signed_lit_wider
+caXzParamWidenClone793 | A | an override narrower than a ranged parameter type (golden widens the param_assign constant in place) | tests/probe/v11u427repro/cases/VX/vx21
+caXzParamWidenClone793 | B | a sized literal (an unsized one is adjusted in place and shared) | tests/probe/r11u793repro/cases/B/b01_x_wider | tests/probe/v11u533repro/cases/UPB/b10z_l40
+caXzParamWidenClone793 | A | an unsized literal where ours writes another shape | tools/probe/r11u793repro/cases/B/b20_x_unsized_lit
+caXzParamWidenClone793 | A | a net declaration assignment | tools/probe/r11u793repro/cases/B/b08_x_net_decl_assign
+caXzParamWidenClone793 | A | a generate block or interface reader, written by ours as a ref_obj | tools/probe/r11u793repro/cases/B/b10_x_genblock | tools/probe/r11u793repro/cases/B/b11_x_interface
+ovUintAbove63Keeps64_793 | B | the override actual is $unsigned of a negative constant operand | tests/probe/r11u793repro/cases/U/u01_uns_neg_d32 | tests/probe/r11u793repro/cases/U/u02_uns_pos_d32
+ovUintAbove63Keeps64_793 | B | or an unsigned cast of a negative constant operand | tests/probe/r11u793repro/cases/U/u05_unscast_neg_d32 | tests/probe/r11u793repro/cases/U/u06_unscast_pos_d32
+ovUintAbove63Keeps64_793 | B | a size cast is no sign cast | tests/probe/r11u793repro/cases/U/u05_unscast_neg_d32 | tests/probe/r11u793repro/cases/U/u07_sizecast_neg_d32
+ovUintAbove63Keeps64_793 | B | the parameter is untyped | tests/probe/r11u793repro/cases/U/u01_uns_neg_d32 | tests/probe/r11u793repro/cases/U/u12_uns_neg_typed
+ovUintAbove63Keeps64_793 | A | an actual that is no sign cast of its own (a shift reaching bit 63) | tools/probe/r11u793repro/cases/U/u15_bare_shl63_d32
+ovUintAbove63Keeps64_793 | A | the copy a continuous assignment reads in the child (golden masks it to the default's width) | tools/probe/r11u793repro/cases/U/u14_uns_neg_read
+unitBoundGenScope793 | B | the declaration is in a generate block of a module, the bound a $unit parameter | tests/probe/r11u793repro/cases/N/n06_unit_lp_genblock | tests/probe/r11u793repro/cases/N/n15_mod_lp_genblock
+unitBoundGenScope793 | B | a packed bound in a generate block | tests/probe/r11u793repro/cases/N/n14_unit_lp_genblock_packed | tests/probe/r11u793repro/cases/N/n15_mod_lp_genblock
+unitBoundGenScope793 | B | a generate block of an interface | tests/probe/r11u793repro/cases/N/n18_unit_lp_interface_genblock | tests/probe/r11u793repro/cases/N/n15_mod_lp_genblock
+unitBoundGenScope793 | A | a class member | tools/probe/r11u793repro/cases/N/n05_unit_lp_class_member
+unitBoundGenScope793 | A | residue, not an abstention: a packed bound of a generate-block variable that a continuous assignment drives gets the clone, but golden also stores the reference's name there and ours leaves it to the chain | tools/probe/r11u671repro/cases/ax/f04_chain_genblock
