@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5238. Cases in the gate: 61971, tied to one law 60710, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4525;
+Laws with a commit on this branch: 4528;
 laws with cases in the gate: 3972.
 
 ## 1. Laws
@@ -1990,7 +1990,7 @@ laws with cases in the gate: 3972.
 - also mentioned by: r11u792repro
 
 ### `blockImportSpliceCuOrder792v`
-- commits: none on this branch
+- commits: b0b120319
 - pass: - (verified by v11u792repro)
 - switches: R11U792_OFF R11U792_SPLICEPOS_OFF R11V792_LATEWIRE_OFF R11V792_OFF R11V792_SPLICECU_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -1998,7 +1998,7 @@ laws with cases in the gate: 3972.
 - cases in the evidence (tools/probe/): v11u792repro/cases/X/x08_gen_if_construct/dut.sv? v11u792repro/cases/X/x09_gen_for_construct/dut.sv? v11u792repro/cases/X/x10_gen_inst_mod_construct/dut.sv? v11u792repro/cases/X/x15_inst_array/dut.sv? v11u792repro/cases/X/x18_nettype_tri/dut.sv? v11u792repro/cases/X/x22_block_and_func/dut.sv? v11u792repro/cases/X/x24_export/dut.sv? v11u792repro/cases/X/x28_interface_holder/dut.sv? v11u792repro/cases/X/x29_interface_holder_assign/dut.sv? v11u792repro/cases/X/x34_macro_inst_after/dut.sv? v11u792repro/cases/Z/z14_ifhold_ifc_then_assign/dut.sv? v11u792repro/cases/Z/z15_ifhold_assign_then_ifc/dut.sv? v11u792repro/cases/Z/z16_gen_scope_ifc_then_act/dut.sv? v11u792repro/cases/Z/z17_gen_scope_act_then_ifc/dut.sv?
 
 ### `blockImportSplicePos792`
-- commits: none on this branch
+- commits: b0b120319
 - pass: r11u792repro (verified by v11u792repro)
 - switches: R11U792_OFF R11U792_SPLICEPOS_OFF R11V792_LATEWIRE_OFF R11V792_SPLICECU_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -22619,7 +22619,7 @@ laws with cases in the gate: 3972.
 - cases in the evidence (tools/probe/): v11u312repro/cases/VF/vf07_mod_gen_ca/dut.sv v11u312repro/cases/VL/vl16_concat/dut.sv
 
 ### `lateWireSourceOrder792v`
-- commits: none on this branch
+- commits: b0b120319
 - pass: - (verified by v11u792repro)
 - switches: R11U792_OFF R11U792_SPLICEPOS_OFF R11V792_LATEWIRE_OFF R11V792_OFF R11V792_SPLICECU_OFF
 - source: src/ModuleEmit.cpp(2)
