@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5223. Cases in the gate: 61745, tied to one law 60484, listed with `?`
+Laws: 5225. Cases in the gate: 61820, tied to one law 60559, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
 Laws with a commit on this branch: 4513;
-laws with cases in the gate: 3959.
+laws with cases in the gate: 3961.
 
 ## 1. Laws
 
@@ -6329,7 +6329,7 @@ laws with cases in the gate: 3959.
 - corpus tests: BuildUVMPkg Earlgrey_0_1 MiniAmiq Scoreboard SeqDriver SimpleUVM hier_path
 - cases in the gate (tests/probe/): r11u241repro/cases/CF/e02 r11u241repro/cases/CF/e03 r11u241repro/cases/CF/e04 r11u241repro/cases/CF/e09 r11u241repro/cases/CF/e10 r11u241repro/cases/CF/e11 r11u241repro/cases/CF/e12 r11u241repro/cases/CF/e13 v11u241repro/cases/AG/g02 v11u241repro/cases/AG/g05 v11u241repro/cases/AG/g08 v11u241repro/cases/AG/g09 v11u241repro/cases/AG/g11 v11u241repro/cases/AG/g15 v11u241repro/cases/AG/g17 v11u241repro/cases/AG/g18 v11u241repro/cases/AR/r16
 - cases in the evidence (tools/probe/): v11u241repro/cases/AG/g01/dut.sv v11u241repro/cases/AG/g06/dut.sv
-- also mentioned by: r11u265repro r11u285repro r11u450repro r11u775repro v11u265repro
+- also mentioned by: r11u265repro r11u285repro r11u450repro r11u775repro r11u788repro v11u265repro
 
 ### `cloneAliasCopyBareName484`
 - commits: 1e8a21012
@@ -6862,7 +6862,7 @@ laws with cases in the gate: 3959.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u465repro/cases/LV/lv01 r11u465repro/cases/LV/lv03 r11u465repro/cases/LV/lv04 r11u465repro/cases/LV/lv05 r11u465repro/cases/LV/lv06 r11u465repro/cases/LV/lv07 r11u465repro/cases/LV/lv08 v11u465repro/cases/VL/vl01 v11u465repro/cases/VL/vl02 v11u465repro/cases/VL/vl03 v11u465repro/cases/VL/vl04 v11u465repro/cases/VL/vl05 v11u465repro/cases/VL/vl06 v11u465repro/cases/VL/vl07 v11u465repro/cases/VL/vl08 v11u465repro/cases/VL/vl09 v11u465repro/cases/VL/vl10 v11u465repro/cases/VL/vl12 v11u465repro/cases/VL/vl13 v11u465repro/cases/VL/vl14 v11u465repro/cases/VL/vl15 v11u465repro/cases/VL/vl17 v11u465repro/cases/VL/vl18 v11u465repro/cases/VL/vl19 v11u465repro/cases/VL/vl20 v11u465repro/cases/VL/vl21 v11u465repro/cases/VL/vl22 v11u465repro/cases/VL/vl24
 - cases in the evidence (tools/probe/): r11u465repro/cases/LV/lv02/dut.sv v11u465repro/cases/VL/vl11/dut.sv v11u465repro/cases/VL/vl16/dut.sv v11u465repro/cases/VL/vl23/dut.sv
-- also mentioned by: r11u467repro
+- also mentioned by: r11u467repro r11u788repro
 
 ### `cloneMembEnumAtHomeListing265`
 - commits: 7d6db9cad
@@ -7188,11 +7188,11 @@ laws with cases in the gate: 3959.
 - commits: b20e61b5c
 - pass: r11u476repro (verified by v11u476repro)
 - switches: R11U247_HOMEVARDUP_OFF R11U253_MINTHOME_OFF R11U253_TFITEMOWN_OFF R11U474_CLONEPARNAME_OFF R11U476_CLONEPROVIDER_OFF R11U476_FILELEN_OFF R11U476_FORINITHOME_OFF R11U476_OFF SLANG_UHDM_DBG17
-- source: src/TypeEmit.cpp(8) src/UhdmExporter.cpp(4)
+- source: src/TypeEmit.cpp(9) src/UhdmExporter.cpp(4)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u476repro/cases/CC/cc01 r11u476repro/cases/CC/cc02 r11u476repro/cases/CC/cc03 r11u476repro/cases/CC/cc04 r11u476repro/cases/CC/cc05 r11u476repro/cases/CC/cc06 r11u476repro/cases/CC/cc07 r11u476repro/cases/CC/cc08 r11u476repro/cases/CC/cc10 r11u476repro/cases/CC/cc11 r11u476repro/cases/CC/cc12 r11u476repro/cases/CC/cc13 v11u476repro/cases/VP/vp02 v11u476repro/cases/VP/vp03 v11u476repro/cases/VP/vp04 v11u476repro/cases/VP/vp05 v11u476repro/cases/VP/vp07 v11u476repro/cases/VP/vp08 v11u476repro/cases/VP/vp11 v11u476repro/cases/VP/vp12 v11u476repro/cases/VP/vp13 v11u476repro/cases/VP/vp14 v11u476repro/cases/VP/vp15 v11u476repro/cases/VP/vp16 v11u476repro/cases/VP/vp17 v11u476repro/cases/VP/vp18 v11u476repro/cases/VP/vp19 v11u476repro/cases/VP/vp20 v11u476repro/cases/VP/vp23 v11u476repro/cases/VP/vp24 v11u476repro/cases/VP/vp26 v11u476repro/cases/VP/vp27 v11u476repro/cases/VP/vp28 v11u476repro/cases/VP/vp29
 - cases in the evidence (tools/probe/): v11u476repro/cases/VP/vp01/dut.sv v11u476repro/cases/VP/vp06/dut.sv v11u476repro/cases/VP/vp09/dut.sv v11u476repro/cases/VP/vp10/dut.sv v11u476repro/cases/VP/vp25/dut.sv v11u476repro/cases/VP/vp30/dut.sv
-- also mentioned by: r11u478repro v11u608repro
+- also mentioned by: r11u478repro r11u788repro v11u608repro
 
 ### `cloneWithOperandChainName248`
 - commits: de5694638
@@ -17905,6 +17905,22 @@ laws with cases in the gate: 3959.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 - also mentioned by: r11u210repro
+
+### `hierBaseKeepsOwnFormal788`
+- commits: none on this branch
+- pass: r11u788repro (verified by v11u788repro)
+- switches: R11U788_HIERBASEOWN_OFF
+- source: src/TypeEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u788repro/cases/P/p01_for_cond_len r11u788repro/cases/P/p02_return_len r11u788repro/cases/P/p03_one_level r11u788repro/cases/P/p04_plain_ref r11u788repro/cases/P/p05_foreach_formal r11u788repro/cases/P/p06_task_len r11u788repro/cases/P/p07_three_levels r11u788repro/cases/P/p08_class_member r11u788repro/cases/P/p09_direct_import_too r11u788repro/cases/P/p10_indexed_base r11u788repro/cases/P/p11_member_after_formal r11u788repro/cases/P/p17_local_base_parenless r11u788repro/cases/P/p18_local_base v11u788repro/cases/A/a00_input_formal v11u788repro/cases/A/a01_output_formal v11u788repro/cases/A/a02_inout_formal v11u788repro/cases/A/a03_ref_formal v11u788repro/cases/A/a04_constref_formal v11u788repro/cases/A/a05_default_formal v11u788repro/cases/A/a06_queue_size v11u788repro/cases/A/a07_dynarr_size v11u788repro/cases/A/a08_enum_name v11u788repro/cases/A/a09_struct_member v11u788repro/cases/A/a10_local_top v11u788repro/cases/A/a11_local_nested_begin v11u788repro/cases/A/a12_static_fn_formal v11u788repro/cases/A/a13_static_fn_local v11u788repro/cases/A/a14_pkg_var_base v11u788repro/cases/A/a15_class_inbody_method v11u788repro/cases/A/a16_class_outbody_method v11u788repro/cases/A/a18_four_levels v11u788repro/cases/A/a19_export_star v11u788repro/cases/A/a21_diamond v11u788repro/cases/A/a22_module_importer v11u788repro/cases/A/a23_interface_importer v11u788repro/cases/A/a25_cond_loopbound v11u788repro/cases/A/a26_lhs_member v11u788repro/cases/A/a27_arg_of_call v11u788repro/cases/A/a28_chain_method v11u788repro/cases/A/a29_two_paths_formal_local v11u788repro/cases/A/a30_generate_module v11u788repro/cases/A/a31_called_from_module v11u788repro/cases/A/a32_own_name_base v11u788repro/cases/D/d03_foreach_formal_member v11u788repro/cases/D/d04_oob_method_formal v11u788repro/cases/D/d05_direct_import_after v11u788repro/cases/D/d08_local_queue_arg v11u788repro/cases/E/e01_oob_pass_dotted v11u788repro/cases/E/e02_oob_pass_dotted_3lv v11u788repro/cases/E/e03_pkgfn_pass_dotted
+- cases in the evidence (tools/probe/): r11u788repro/cases/P/p19_generate_block_import/dut.sv v11u788repro/cases/A/a17_param_class_method/dut.sv v11u788repro/cases/A/a20_explicit_import/dut.sv v11u788repro/cases/A/a24_program_importer/dut.sv v11u788repro/cases/D/d07_assoc_exists_local/dut.sv v11u788repro/cases/R/r01_prop_typedef_two_imports/dut.sv? v11u788repro/cases/R/r02_prop_typedef_used_in_importer/dut.sv? v11u788repro/cases/R/r03_prop_typedef_used_typedef/dut.sv? v11u788repro/landing/z01/dut.sv? v11u788repro/landing/z02/dut.sv?
+
+### `hierCallArgProviderDef788`
+- commits: none on this branch
+- pass: r11u788repro (verified by v11u788repro)
+- switches: R11U788_HIERARGDEF_OFF
+- source: src/TypeEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u788repro/cases/P/p12_arg_bound_to_base r11u788repro/cases/P/p13_arg_same_name_formal r11u788repro/cases/P/p14_arg_local r11u788repro/cases/P/p16_arg_own_formal v11u788repro/cases/B/b00_home_only v11u788repro/cases/B/b01_one_level v11u788repro/cases/B/b02_two_levels v11u788repro/cases/B/b03_getc v11u788repro/cases/B/b04_second_position v11u788repro/cases/B/b05_compare v11u788repro/cases/B/b06_user_method v11u788repro/cases/B/b08_arg_pkg_var v11u788repro/cases/B/b09_arg_literal v11u788repro/cases/B/b10_base_local v11u788repro/cases/B/b11_base_pkg_var v11u788repro/cases/B/b12_two_calls v11u788repro/cases/B/b13_call_in_arg v11u788repro/cases/B/b14_putc_task v11u788repro/cases/B/b15_arg_is_base v11u788repro/cases/B/b16_three_levels v11u788repro/cases/B/b17_arg_local v11u788repro/cases/B/b18_arg_operation v11u788repro/cases/D/d01_substr_same_arg_twice v11u788repro/cases/D/d02_substr_loopvar v11u788repro/cases/D/d06_member_method_arg
+- cases in the evidence (tools/probe/): r11u788repro/cases/P/p19_generate_block_import/dut.sv v11u788repro/cases/B/b07_with_method/dut.sv v11u788repro/cases/D/d09_formal_assoc_exists/dut.sv v11u788repro/cases/R/r01_prop_typedef_two_imports/dut.sv? v11u788repro/cases/R/r02_prop_typedef_used_in_importer/dut.sv? v11u788repro/cases/R/r03_prop_typedef_used_typedef/dut.sv? v11u788repro/landing/z01/dut.sv? v11u788repro/landing/z02/dut.sv?
 
 ### `hierCallArgTakesBase39`
 - commits: none on this branch
@@ -45998,6 +46014,7 @@ lists it under the law).
 | r11u784repro |  | `evalStmtSkipsDisplay784` `ndaUnpackedQueryFold784` `oobClsPropActualShares784` | 50 | 60 |
 | r11u785repro |  | `ternArmOwnEnc785` | 39 | 5 |
 | r11u786repro |  | `cloneRetPassArgShare786` `compoundCopiesRhsLoc786` `evalFuncValuedActualFolds786` | 41 | 69 |
+| r11u788repro |  | `hierBaseKeepsOwnFormal788` `hierCallArgProviderDef788` | 17 | 1 |
 | r11u78repro |  | `caSubstLeafCtSeesParens78` `castHopSizeFollowsLiteral78` `castOperandCarriesItsTypespec78` `patOperandUnsignedArmValue78` `redShiftIsUnsignedSixtyFour78` | 0 | 9 |
 | r11u79repro |  | `caPkgListingIsTheSignalVector79` `caPkgListingKindTable79` `caPkgListingNetTypeIsPerView79` | 1 | 37 |
 | r11u7repro |  | `ifacePortViewAggregateFlattens` | 0 | 5 |
@@ -46625,6 +46642,7 @@ lists it under the law).
 | v11u784repro | r11u784repro | `evalStmtSkipsDisplay784` `ndaUnpackedQueryFold784` `oobClsPropActualShares784` `unpkQueryVecBoundShares784v` | 47 | 77 |
 | v11u785repro | r11u785repro | `ternArmBitNegVal785v` `ternArmInsideRange785v` `ternArmOwnEnc785` `ternArmSelLhsTop785v` | 18 | 6 |
 | v11u786repro | r11u786repro | `cloneRetPassArgShare786` `compoundCopiesRhsLoc786` `compoundIntBindsDeclTs786v` `compoundIntExact786v` `compoundLocalCopyTs786v` `compoundLogicRetUint786v` `evalFuncUnknownBitsKeep786v` `evalFuncValuedActualFolds786` | 199 | 66 |
+| v11u788repro | r11u788repro | `hierBaseKeepsOwnFormal788` `hierCallArgProviderDef788` | 58 | 11 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 29 | 16 |
 | v11u94repro | r11u106repro | `structPatternOpTsBoundFold106` `typedefArrayVarElabFold106` | 1 | 7 |

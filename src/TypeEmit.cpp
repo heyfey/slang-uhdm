@@ -21161,9 +21161,89 @@ void reHomeLateDrain476(UHDM::Serializer& s) {
             // every element bound to a formal: the base, and a member name
             // the clone resolved to a formal of that name (golden
             // `m_type_overrides[index].replace` -> sfr_agent_pkg's `replace`)
+            //
+            // § hierBaseKeepsOwnFormal788 (r11u788, R11U788_HIERBASEOWN_OFF;
+            // cases tests/probe/r11u788repro/cases/P) — the path's FIRST
+            // element keeps the clone's own formal.  Surelog v1.96's golden
+            // binds the base of a dotted read in a package reached through a
+            // provider (`package b; import a::*;` with a importing up) to b's
+            // own copy of the formal, in both views: P/p02 `s.len()`, p06 a
+            // task, p07 three import levels, p08 `s.v` over a class handle,
+            // p11 `q.n` (golden b::h's q -> b::h's own io_decl).  Only a
+            // LATER element resolved to a formal of its name keeps the
+            // provider's (p11 `n` -> a::h's `n`).  The base was moved to the
+            // provider's top clone here (pass 476, measured on an earlier
+            // Surelog).  UVM uvm_oneway_hash `string_in.len()` (uvm_misc.svh
+            // 162) in tb_params_pkg's copy (uvm_param_vif_config_db).
+            const bool baseOwn788 = lawOn(788, "R11U788_HIERBASEOWN_OFF");
+            // § hierCallArgProviderDef788 (r11u788, R11U788_HIERARGDEF_OFF;
+            // cases tests/probe/r11u788repro/cases/P) — a reference written
+            // directly as an argument of a method call in the path
+            // (`str.substr(s, e-1)`), bound to a formal of the clone, keeps
+            // what the clone's SOURCE bound when Surelog bound it to the path
+            // base's formal: the provider's copy the clone was
+            // made from (§ cloneViaProviderTopClone476's top-view clone), so
+            // its formal of the name the argument is bound to (golden P/p12
+            // b::h's `s` -> a::h's `str`, a formal p13 and a local p14 alike,
+            // both views of b), not the clone's own.  An operand inside an
+            // argument expression (`s + 1`) stays the clone's own (p12).  UVM
+            // uvm_split_string `str.substr(s,e-1)` (uvm_globals.svh 553) in
+            // tb_params_pkg's copy.
+            if (baseOwn788 && lawOn(788, "R11U788_HIERARGDEF_OFF"))
+                if (auto pv788 = providerOf476().find(tf); pv788 != providerOf476().end())
+                    if (const UHDM::task_func* def788 = pv788->second;
+                        def788 && def788->Io_decls() && tf->Io_decls() && !pe->empty() &&
+                        (*pe)[0] && (*pe)[0]->UhdmType() == UHDM::uhdmref_obj)
+                        for (auto* e : *pe) {
+                            if (!e || e->UhdmType() != UHDM::uhdmmethod_func_call)
+                                continue;
+                            auto* args = ((UHDM::method_func_call*)e)->Tf_call_args();
+                            if (!args)
+                                continue;
+                            for (auto* a : *args) {
+                                if (!a || a->UhdmType() != UHDM::uhdmref_obj)
+                                    continue;
+                                auto* r = (UHDM::ref_obj*)a;
+                                const UHDM::any* act = r->Actual_group();
+                                // only the quirk binding: the argument bound
+                                // to the path base's own formal (p12 `s` ->
+                                // `str`); an argument bound to its own formal
+                                // stays the clone's (p15, UVM
+                                // `uvm_random_seed_table_lookup.exists(inst_id)`)
+                                if (!act ||
+                                    act != ((UHDM::ref_obj*)(*pe)[0])->Actual_group() ||
+                                    act->UhdmType() != UHDM::uhdmio_decl ||
+                                    std::find(tf->Io_decls()->begin(), tf->Io_decls()->end(),
+                                              (UHDM::io_decl*)act) == tf->Io_decls()->end())
+                                    continue;
+                                for (auto* di : *def788->Io_decls())
+                                    if (di && di->VpiName() == act->VpiName()) {
+                                        r->Actual_group(di);
+                                        lawTrace(788, "§ hierCallArgProviderDef788",
+                                                 std::string(r->VpiName()) + "@" +
+                                                     std::to_string(r->VpiLineNo()) + ":" +
+                                                     std::to_string(r->VpiColumnNo()));
+                                        break;
+                                    }
+                            }
+                        }
+            bool first788 = true;
             for (auto* e : *pe) {
+                const bool isBase788 = first788;
+                first788 = false;
                 if (!e || e->UhdmType() != UHDM::uhdmref_obj)
                     continue;
+                // a base bound to a body LOCAL still moves (pass 476's
+                // `p_.get_randstate()`, P/p17)
+                if (isBase788 && baseOwn788 && ((UHDM::ref_obj*)e)->Actual_group() &&
+                    ((UHDM::ref_obj*)e)->Actual_group()->UhdmType() == UHDM::uhdmio_decl) {
+                    if (t->second.count(((UHDM::ref_obj*)e)->Actual_group()))
+                        lawTrace(788, "§ hierBaseKeepsOwnFormal788",
+                                 std::string(e->VpiName()) + "@" +
+                                     std::to_string(o->VpiLineNo()) + ":" +
+                                     std::to_string(o->VpiColumnNo()));
+                    continue;
+                }
                 auto* r = (UHDM::ref_obj*)e;
                 const UHDM::any* act = r->Actual_group();
                 if (!act)
