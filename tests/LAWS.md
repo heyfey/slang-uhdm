@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5205. Cases in the gate: 61342, tied to one law 60081, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4489;
+Laws with a commit on this branch: 4495;
 laws with cases in the gate: 3942.
 
 ## 1. Laws
@@ -6501,7 +6501,7 @@ laws with cases in the gate: 3942.
 - also mentioned by: r10uvm191repro r10uvm193repro r10uvm194repro r10v186repro r10v193repro r11u476repro r11u777repro
 
 ### `cloneBuiltinTsInstHomeTop782`
-- commits: none on this branch
+- commits: b85fbb0c1
 - pass: r11u782repro (verified by v11u782repro)
 - switches: R11U782_CLONEBUILTINTOP_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -6509,7 +6509,7 @@ laws with cases in the gate: 3942.
 - cases in the evidence (tools/probe/): r11u782repro/cases/IC/c08_typedef_queue/dut.sv? r11u782repro/cases/PA/a23_program_emptyhdr/dut.sv? v11u782repro/cases/R/j_explicit_import/dut.sv v11u782repro/cases/R/j_genblock_importer/dut.sv v11u782repro/cases/R/j_struct_loc/dut.sv v11u782repro/landing/z01/dut.sv? v11u782repro/landing/z02/dut.sv?
 
 ### `cloneBuiltinTsLoopVarAbstain782v`
-- commits: none on this branch
+- commits: b85fbb0c1
 - pass: - (verified by v11u782repro)
 - switches: R11V782_CLONETSKEYWORD_OFF R11V782_CLONETSLOOPVAR_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -6517,7 +6517,7 @@ laws with cases in the gate: 3942.
 - cases in the evidence (tools/probe/): v11u782repro/landing/z01/dut.sv? v11u782repro/landing/z02/dut.sv?
 
 ### `cloneBuiltinTsWrittenKeyword782v`
-- commits: none on this branch
+- commits: b85fbb0c1
 - pass: - (verified by v11u782repro)
 - switches: R11V782_CLONETSKEYWORD_OFF R11V782_CLONETSLOOPVAR_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -17813,7 +17813,7 @@ laws with cases in the gate: 3942.
 - also mentioned by: v11u306repro
 
 ### `hdrListImportPaLast782`
-- commits: none on this branch
+- commits: b85fbb0c1
 - pass: r11u782repro (verified by v11u782repro)
 - switches: R11U782_HDRIMPLAST_OFF
 - source: src/ParamEmit.cpp(3)
@@ -29462,7 +29462,7 @@ laws with cases in the gate: 3942.
 - also mentioned by: v11u748repro
 
 ### `phantomHdrKeptReadsCopy782v`
-- commits: none on this branch
+- commits: b85fbb0c1
 - pass: r11u782repro (verified by v11u782repro)
 - switches: R11U782_OFF R11V782_KEPT643_OFF
 - source: src/ParamEmit.cpp(1)
@@ -29470,7 +29470,7 @@ laws with cases in the gate: 3942.
 - cases in the evidence (tools/probe/): r11u782repro/cases/IC/c08_typedef_queue/dut.sv? r11u782repro/cases/PA/a23_program_emptyhdr/dut.sv? v11u782repro/landing/z01/dut.sv? v11u782repro/landing/z02/dut.sv?
 
 ### `phantomHdrListImportTs782`
-- commits: none on this branch
+- commits: b85fbb0c1
 - pass: r11u782repro (verified by v11u782repro)
 - switches: R11U782_PHHDRTS_OFF
 - source: src/ParamEmit.cpp(7) uhdm_main.cpp(2)
