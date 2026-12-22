@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5261. Cases in the gate: 62337, tied to one law 61076, listed with `?`
+Laws: 5266. Cases in the gate: 62411, tied to one law 61150, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4546;
-laws with cases in the gate: 3985.
+Laws with a commit on this branch: 4551;
+laws with cases in the gate: 3989.
 
 ## 1. Laws
 
@@ -8374,7 +8374,7 @@ laws with cases in the gate: 3985.
 - cases in the evidence (tools/probe/): v11u779repro/cases/R/a28_concat_nested_first_fold/dut.sv v11u779repro/landing/z01/dut.sv? v11u779repro/landing/z02/dut.sv?
 
 ### `condArmExecutedRet795`
-- commits: none on this branch
+- commits: bbf16e68e
 - pass: r11u795repro (verified by v11u795repro)
 - switches: R11U795_CONDRET_OFF
 - source: src/ModuleEmit.cpp(7)
@@ -8382,7 +8382,7 @@ laws with cases in the gate: 3985.
 - cases in the evidence (tools/probe/): r11u795repro/cases/F/f01_ret_lit/dut.sv r11u795repro/cases/F/f02_ret_lit_nocall/dut.sv r11u795repro/cases/F/f03_ret_var/dut.sv r11u795repro/cases/F/f04_ret_sized/dut.sv r11u795repro/cases/F/f05_ret_lit_arg/dut.sv r11u795repro/cases/F/f06_ret_lit_constarg/dut.sv r11u795repro/cases/F/f07_ret_param/dut.sv r11u795repro/cases/F/f08_ret_lit_localparam/dut.sv r11u795repro/cases/F/f09_ret_lit_pkg/dut.sv r11u795repro/cases/F/f10_ret_bits/dut.sv r11u795repro/cases/F/f19_ret_if_lparam/dut.sv r11u795repro/cases/F/f20_ret_if_pkg/dut.sv r11u795repro/cases/F/f21_ret_if_param/dut.sv r11u795repro/cases/F/f22_case_default_hit/dut.sv r11u795repro/cases/F/f24_if_negative/dut.sv r11u795repro/cases/F/f26_if_param_cond/dut.sv r11u795repro/cases/F/f28_if_hex/dut.sv r11u795repro/cases/F/f30_if_unsized/dut.sv r11u795repro/cases/F/f32_if_negative_lit/dut.sv r11u795repro/cases/F/f33_ret_unsized_noif/dut.sv r11u795repro/cases/F/f35_ret_hex_noif/dut.sv r11u795repro/cases/F/f36_if_false_hex_after/dut.sv r11u795repro/cases/F/f40_case_param_item/dut.sv r11u795repro/cases/F/f43_if_op_actual/dut.sv r11u795repro/cases/F/f44_if_local_hex_after/dut.sv r11u795repro/cases/F/f46_if_matches/dut.sv r11u795repro/cases/F/f47_casez/dut.sv r11u795repro/cases/F/f48_if_call_cond/dut.sv v11u795repro/cases/C/c08_ternary_ret/dut.sv? v11u795repro/cases/C/c10_formal_lit_write/dut.sv? v11u795repro/cases/C/c11_formal_expr_write/dut.sv? v11u795repro/cases/C/c12_formal_write_in_arm/dut.sv? v11u795repro/cases/C/c13_formal_loop_write/dut.sv? v11u795repro/cases/C/c14_formal_compound/dut.sv? v11u795repro/cases/C/c15_formal_incr/dut.sv? v11u795repro/cases/C/c17_call_in_arm/dut.sv? v11u795repro/cases/C/c19_local_cond/dut.sv? v11u795repro/cases/C/c23_local_hex_arm/dut.sv? v11u795repro/cases/C/c25_while_before/dut.sv? v11u795repro/cases/R/r03_pkg_localparam/dut.sv? v11u795repro/cases/R/r04_unit_localparam/dut.sv? v11u795repro/cases/R/r06_dim_bound/dut.sv? v11u795repro/cases/R/r07_gen_cond/dut.sv? v11u795repro/cases/R/r08_genfor_genvar/dut.sv? v11u795repro/cases/R/r12_param_actual/dut.sv? v11u795repro/cases/R/r13_cast_actual/dut.sv? v11u795repro/cases/R/r16_interface_func/dut.sv? v11u795repro/cases/V/v17_unsigned_gt_neg/dut.sv? v11u795repro/cases/V/v19_xactual/dut.sv? v11u795repro/cases/V/v20_unsigned_sub_eq0/dut.sv? v11u795repro/cases/V/v24_inside/dut.sv? v11u795repro/cases/V/v26_bitnot_sized/dut.sv? v11u795repro/cases/V/v28_add_wrap/dut.sv? v11u795repro/cases/V/v36_wrap_actual_gt0/dut.sv? v11u795repro/cases/V/v39_int_overflow/dut.sv? v11u795repro/cases/W/w03_unsized_ones/dut.sv? v11u795repro/cases/W/w05_string/dut.sv? v11u795repro/cases/W/w06_real/dut.sv? v11u795repro/cases/W/w09_octal/dut.sv? v11u795repro/cases/W/w10_unsized_hex/dut.sv? v11u795repro/cases/W/w11_bin_x/dut.sv? v11u795repro/cases/W/w14_wide_ret_narrow_lit/dut.sv? v11u795repro/cases/W/w15_enum_ret/dut.sv? v11u795repro/cases/W/w16_pkg_param_ret/dut.sv? v11u795repro/cases/W/w19_member_write_arm/dut.sv? v11u795repro/cases/W/w21_plusassign_arm/dut.sv? v11u795repro/cases/Y/y10_pkg_one_reader_logic8/dut.sv? v11u795repro/cases/Y/y13_pkg_two_body_logic8/dut.sv? v11u795repro/cases/Y/y14_pkg_elem_and_gen/dut.sv? v11u795repro/cases/Y/y15_pkg_elem_one/dut.sv? v11u795repro/cases/Y/y18_pkg_elem_and_gen_straight/dut.sv? v11u795repro/cases/Y/y1_pkg_one_reader/dut.sv? v11u795repro/cases/Y/y2_pkg_two_readers_body/dut.sv? v11u795repro/cases/Y/y3_pkg_body_and_gen/dut.sv? v11u795repro/cases/Y/y4_pkg_body_and_gen_labels/dut.sv? v11u795repro/cases/Y/y6_pkg_gen_only/dut.sv? v11u795repro/cases/Y/y7_pkg_if_body_and_gen/dut.sv? v11u795repro/cases/Y/y9_pkg_body_and_gen_logic8/dut.sv? v11u795repro/landing/z01/dut.sv v11u795repro/landing/z02/dut.sv
 
 ### `condArmLitForm795v`
-- commits: none on this branch
+- commits: bbf16e68e
 - pass: - (verified by v11u795repro)
 - switches: R11V795_FORMALWRITE_OFF R11V795_INT64AGREE_OFF R11V795_LITFORM_OFF R11V795_PKGCALLEE_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -8390,7 +8390,7 @@ laws with cases in the gate: 3985.
 - cases in the evidence (tools/probe/): v11u795repro/cases/C/c08_ternary_ret/dut.sv? v11u795repro/cases/C/c10_formal_lit_write/dut.sv? v11u795repro/cases/C/c11_formal_expr_write/dut.sv? v11u795repro/cases/C/c12_formal_write_in_arm/dut.sv? v11u795repro/cases/C/c13_formal_loop_write/dut.sv? v11u795repro/cases/C/c14_formal_compound/dut.sv? v11u795repro/cases/C/c15_formal_incr/dut.sv? v11u795repro/cases/C/c17_call_in_arm/dut.sv? v11u795repro/cases/C/c19_local_cond/dut.sv? v11u795repro/cases/C/c23_local_hex_arm/dut.sv? v11u795repro/cases/C/c25_while_before/dut.sv? v11u795repro/cases/R/r03_pkg_localparam/dut.sv? v11u795repro/cases/R/r04_unit_localparam/dut.sv? v11u795repro/cases/R/r06_dim_bound/dut.sv? v11u795repro/cases/R/r07_gen_cond/dut.sv? v11u795repro/cases/R/r08_genfor_genvar/dut.sv? v11u795repro/cases/R/r12_param_actual/dut.sv? v11u795repro/cases/R/r13_cast_actual/dut.sv? v11u795repro/cases/R/r16_interface_func/dut.sv? v11u795repro/cases/V/v17_unsigned_gt_neg/dut.sv? v11u795repro/cases/V/v19_xactual/dut.sv? v11u795repro/cases/V/v20_unsigned_sub_eq0/dut.sv? v11u795repro/cases/V/v24_inside/dut.sv? v11u795repro/cases/V/v26_bitnot_sized/dut.sv? v11u795repro/cases/V/v28_add_wrap/dut.sv? v11u795repro/cases/V/v36_wrap_actual_gt0/dut.sv? v11u795repro/cases/V/v39_int_overflow/dut.sv? v11u795repro/cases/W/w03_unsized_ones/dut.sv? v11u795repro/cases/W/w05_string/dut.sv? v11u795repro/cases/W/w06_real/dut.sv? v11u795repro/cases/W/w09_octal/dut.sv? v11u795repro/cases/W/w10_unsized_hex/dut.sv? v11u795repro/cases/W/w11_bin_x/dut.sv? v11u795repro/cases/W/w14_wide_ret_narrow_lit/dut.sv? v11u795repro/cases/W/w15_enum_ret/dut.sv? v11u795repro/cases/W/w16_pkg_param_ret/dut.sv? v11u795repro/cases/W/w19_member_write_arm/dut.sv? v11u795repro/cases/W/w21_plusassign_arm/dut.sv? v11u795repro/cases/Y/y10_pkg_one_reader_logic8/dut.sv? v11u795repro/cases/Y/y13_pkg_two_body_logic8/dut.sv? v11u795repro/cases/Y/y14_pkg_elem_and_gen/dut.sv? v11u795repro/cases/Y/y15_pkg_elem_one/dut.sv? v11u795repro/cases/Y/y18_pkg_elem_and_gen_straight/dut.sv? v11u795repro/cases/Y/y1_pkg_one_reader/dut.sv? v11u795repro/cases/Y/y2_pkg_two_readers_body/dut.sv? v11u795repro/cases/Y/y3_pkg_body_and_gen/dut.sv? v11u795repro/cases/Y/y4_pkg_body_and_gen_labels/dut.sv? v11u795repro/cases/Y/y6_pkg_gen_only/dut.sv? v11u795repro/cases/Y/y7_pkg_if_body_and_gen/dut.sv? v11u795repro/cases/Y/y9_pkg_body_and_gen_logic8/dut.sv?
 
 ### `condArmPkgCallee795v`
-- commits: none on this branch
+- commits: bbf16e68e
 - pass: - (verified by v11u795repro)
 - switches: R11V795_INT64AGREE_OFF R11V795_LITFORM_OFF R11V795_PKGCALLEE_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -8398,7 +8398,7 @@ laws with cases in the gate: 3985.
 - cases in the evidence (tools/probe/): v11u795repro/cases/C/c08_ternary_ret/dut.sv? v11u795repro/cases/C/c10_formal_lit_write/dut.sv? v11u795repro/cases/C/c11_formal_expr_write/dut.sv? v11u795repro/cases/C/c12_formal_write_in_arm/dut.sv? v11u795repro/cases/C/c13_formal_loop_write/dut.sv? v11u795repro/cases/C/c14_formal_compound/dut.sv? v11u795repro/cases/C/c15_formal_incr/dut.sv? v11u795repro/cases/C/c17_call_in_arm/dut.sv? v11u795repro/cases/C/c19_local_cond/dut.sv? v11u795repro/cases/C/c23_local_hex_arm/dut.sv? v11u795repro/cases/C/c25_while_before/dut.sv? v11u795repro/cases/R/r03_pkg_localparam/dut.sv? v11u795repro/cases/R/r04_unit_localparam/dut.sv? v11u795repro/cases/R/r06_dim_bound/dut.sv? v11u795repro/cases/R/r07_gen_cond/dut.sv? v11u795repro/cases/R/r08_genfor_genvar/dut.sv? v11u795repro/cases/R/r12_param_actual/dut.sv? v11u795repro/cases/R/r13_cast_actual/dut.sv? v11u795repro/cases/R/r16_interface_func/dut.sv? v11u795repro/cases/V/v17_unsigned_gt_neg/dut.sv? v11u795repro/cases/V/v19_xactual/dut.sv? v11u795repro/cases/V/v20_unsigned_sub_eq0/dut.sv? v11u795repro/cases/V/v24_inside/dut.sv? v11u795repro/cases/V/v26_bitnot_sized/dut.sv? v11u795repro/cases/V/v28_add_wrap/dut.sv? v11u795repro/cases/V/v36_wrap_actual_gt0/dut.sv? v11u795repro/cases/V/v39_int_overflow/dut.sv? v11u795repro/cases/W/w03_unsized_ones/dut.sv? v11u795repro/cases/W/w05_string/dut.sv? v11u795repro/cases/W/w06_real/dut.sv? v11u795repro/cases/W/w09_octal/dut.sv? v11u795repro/cases/W/w10_unsized_hex/dut.sv? v11u795repro/cases/W/w11_bin_x/dut.sv? v11u795repro/cases/W/w14_wide_ret_narrow_lit/dut.sv? v11u795repro/cases/W/w15_enum_ret/dut.sv? v11u795repro/cases/W/w16_pkg_param_ret/dut.sv? v11u795repro/cases/W/w19_member_write_arm/dut.sv? v11u795repro/cases/W/w21_plusassign_arm/dut.sv? v11u795repro/cases/Y/y10_pkg_one_reader_logic8/dut.sv? v11u795repro/cases/Y/y13_pkg_two_body_logic8/dut.sv? v11u795repro/cases/Y/y14_pkg_elem_and_gen/dut.sv? v11u795repro/cases/Y/y15_pkg_elem_one/dut.sv? v11u795repro/cases/Y/y18_pkg_elem_and_gen_straight/dut.sv? v11u795repro/cases/Y/y1_pkg_one_reader/dut.sv? v11u795repro/cases/Y/y2_pkg_two_readers_body/dut.sv? v11u795repro/cases/Y/y3_pkg_body_and_gen/dut.sv? v11u795repro/cases/Y/y4_pkg_body_and_gen_labels/dut.sv? v11u795repro/cases/Y/y6_pkg_gen_only/dut.sv? v11u795repro/cases/Y/y7_pkg_if_body_and_gen/dut.sv? v11u795repro/cases/Y/y9_pkg_body_and_gen_logic8/dut.sv?
 
 ### `condFormalWritten795v`
-- commits: none on this branch
+- commits: bbf16e68e
 - pass: - (verified by v11u795repro)
 - switches: R11V795_FORMALWRITE_OFF R11V795_INT64AGREE_OFF R11V795_LITFORM_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -8406,7 +8406,7 @@ laws with cases in the gate: 3985.
 - cases in the evidence (tools/probe/): v11u795repro/cases/C/c08_ternary_ret/dut.sv? v11u795repro/cases/C/c10_formal_lit_write/dut.sv? v11u795repro/cases/C/c11_formal_expr_write/dut.sv? v11u795repro/cases/C/c12_formal_write_in_arm/dut.sv? v11u795repro/cases/C/c13_formal_loop_write/dut.sv? v11u795repro/cases/C/c14_formal_compound/dut.sv? v11u795repro/cases/C/c15_formal_incr/dut.sv? v11u795repro/cases/C/c17_call_in_arm/dut.sv? v11u795repro/cases/C/c19_local_cond/dut.sv? v11u795repro/cases/C/c23_local_hex_arm/dut.sv? v11u795repro/cases/C/c25_while_before/dut.sv? v11u795repro/cases/R/r03_pkg_localparam/dut.sv? v11u795repro/cases/R/r04_unit_localparam/dut.sv? v11u795repro/cases/R/r06_dim_bound/dut.sv? v11u795repro/cases/R/r07_gen_cond/dut.sv? v11u795repro/cases/R/r08_genfor_genvar/dut.sv? v11u795repro/cases/R/r12_param_actual/dut.sv? v11u795repro/cases/R/r13_cast_actual/dut.sv? v11u795repro/cases/R/r16_interface_func/dut.sv? v11u795repro/cases/V/v17_unsigned_gt_neg/dut.sv? v11u795repro/cases/V/v19_xactual/dut.sv? v11u795repro/cases/V/v20_unsigned_sub_eq0/dut.sv? v11u795repro/cases/V/v24_inside/dut.sv? v11u795repro/cases/V/v26_bitnot_sized/dut.sv? v11u795repro/cases/V/v28_add_wrap/dut.sv? v11u795repro/cases/V/v36_wrap_actual_gt0/dut.sv? v11u795repro/cases/V/v39_int_overflow/dut.sv? v11u795repro/cases/W/w03_unsized_ones/dut.sv? v11u795repro/cases/W/w05_string/dut.sv? v11u795repro/cases/W/w06_real/dut.sv? v11u795repro/cases/W/w09_octal/dut.sv? v11u795repro/cases/W/w10_unsized_hex/dut.sv? v11u795repro/cases/W/w11_bin_x/dut.sv? v11u795repro/cases/W/w14_wide_ret_narrow_lit/dut.sv? v11u795repro/cases/W/w15_enum_ret/dut.sv? v11u795repro/cases/W/w16_pkg_param_ret/dut.sv? v11u795repro/cases/W/w19_member_write_arm/dut.sv? v11u795repro/cases/W/w21_plusassign_arm/dut.sv? v11u795repro/cases/Y/y10_pkg_one_reader_logic8/dut.sv? v11u795repro/cases/Y/y13_pkg_two_body_logic8/dut.sv? v11u795repro/cases/Y/y14_pkg_elem_and_gen/dut.sv? v11u795repro/cases/Y/y15_pkg_elem_one/dut.sv? v11u795repro/cases/Y/y18_pkg_elem_and_gen_straight/dut.sv? v11u795repro/cases/Y/y1_pkg_one_reader/dut.sv? v11u795repro/cases/Y/y2_pkg_two_readers_body/dut.sv? v11u795repro/cases/Y/y3_pkg_body_and_gen/dut.sv? v11u795repro/cases/Y/y4_pkg_body_and_gen_labels/dut.sv? v11u795repro/cases/Y/y6_pkg_gen_only/dut.sv? v11u795repro/cases/Y/y7_pkg_if_body_and_gen/dut.sv? v11u795repro/cases/Y/y9_pkg_body_and_gen_logic8/dut.sv?
 
 ### `condInt64Agrees795v`
-- commits: none on this branch
+- commits: bbf16e68e
 - pass: - (verified by v11u795repro)
 - switches: R11V795_FORMALWRITE_OFF R11V795_INT64AGREE_OFF R11V795_LITFORM_OFF R11V795_PKGCALLEE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -17352,6 +17352,14 @@ laws with cases in the gate: 3985.
 - cases in the evidence (tools/probe/): r11u213verify/cases/GS/s01/dut.sv r11u213verify/cases/GS/s02/dut.sv r11u213verify/cases/GV/v05/dut.sv r11u213verify/cases/GV/v06/dut.sv
 - also mentioned by: r11u213verify
 
+### `genScopeConnImplicitNet794`
+- commits: none on this branch
+- pass: r11u794repro (verified by v11u794repro)
+- switches: R11U794_GENIMPLNET_OFF R11U794_IFCHILD_OFF R11U794_IMPLNETTYPE_OFF R11U794_OFF R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
+- source: src/EmitHelpers.h(1) src/ModuleEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u794repro/cases/A/a01_genif_inst r11u794repro/cases/G/g02_genfor3 r11u794repro/cases/G/g03_gencase r11u794repro/cases/G/g04_nested r11u794repro/cases/G/g05_unnamed r11u794repro/cases/G/g06_assign_lhs r11u794repro/cases/G/g07_gate_out r11u794repro/cases/G/g09_block_and_after r11u794repro/cases/G/g10_module_first r11u794repro/cases/G/g11_decl_after r11u794repro/cases/G/g12_assign_then_actual r11u794repro/cases/G/g13_else_branch r11u794repro/cases/G/g14_positional r11u794repro/cases/G/g15_decl_before r11u794repro/cases/G/g16_two_inst r11u794repro/cases/G/g17_actual_then_assign r11u794repro/cases/G/g18_reversed_named r11u794repro/cases/G/g19_sibling_blocks r11u794repro/cases/G/g20_gate_then_inst r11u794repro/cases/G/g21_inst_then_gate r11u794repro/cases/G/g22_inst_array r11u794repro/cases/G/g23_genfor1 r11u794repro/cases/G/g24_expr_actual r11u794repro/cases/G/g26_child_twice r11u794repro/cases/G/g27_outer_then_nested r11u794repro/cases/G/g28_module_assign_after r11u794repro/cases/G/g29_udp_terminal r11u794repro/cases/G/g30_not_actual r11u794repro/cases/G/p01_gate_term r11u794repro/cases/G/p02_assign_same r11u794repro/cases/N/g_tri_gen r11u794repro/cases/N/g_wire_gen v11u794repro/cases/L/k04_gen_tri0 v11u794repro/cases/L/l01_not_taken v11u794repro/cases/L/l02_concat_actual v11u794repro/cases/L/l03_unconnected_inout v11u794repro/cases/L/l05_under_inst_array v11u794repro/cases/L/l06_assign_nested v11u794repro/cases/L/l08_same_name_two_iters_gate v11u794repro/cases/L/l09_genvar_param_child v11u794repro/cases/L/l10_wide_port_implicit
+- cases in the evidence (tools/probe/): v11u794repro/cases/R/j01_child_array/dut.sv? v11u794repro/cases/R/k01_two_modules_two_types/dut.sv? v11u794repro/cases/R/k02_gate_array_gen_wand/dut.sv? v11u794repro/cases/R/k03_iface_tri1/dut.sv? v11u794repro/cases/R/k05_resetall_bug/dut.sv? v11u794repro/cases/R/k06_resetall_wire_ctl/dut.sv? v11u794repro/cases/R/l04_iface_genblk/dut.sv? v11u794repro/cases/R/m01_mod_import_proc/dut.sv? v11u794repro/cases/R/m02_iface_import_proc/dut.sv? v11u794repro/cases/R/p2_nonest_param_port/dut.sv? v11u794repro/landing/z01/dut.sv? v11u794repro/landing/z02/dut.sv? v11u794repro/landing/z03/dut.sv?
+
 ### `genScopeConnPsDirectBoundKeepsRef71`
 - commits: 3f5088846
 - pass: r10earl71repro (verified by r10vearl71repro)
@@ -19348,6 +19356,30 @@ laws with cases in the gate: 3985.
 - cases in the gate (tests/probe/): r11u413repro/cases/MI/mi01 r11u413repro/cases/MI/mi02 r11u413repro/cases/MI/mi03 r11u413repro/cases/MI/mi04 r11u413repro/cases/MI/mi05 r11u413repro/cases/MI/mi06 r11u413repro/evidence/residue_cases/FB/fb02? r11u413repro/evidence/residue_cases/FB/fb05? r11u413repro/evidence/residue_cases/GP/gp01? r11u413repro/evidence/residue_cases/GP/gp02? r11u413repro/evidence/residue_cases/GP/gp03? r11u413repro/evidence/residue_cases/GP/gp04? r11u413repro/evidence/residue_cases/GP/gp05? r11u413repro/evidence/residue_cases/GP/gp06? r11u413repro/evidence/residue_cases/GP/gp07? r11u413repro/evidence/residue_cases/GP/gp08? r11u413repro/evidence/residue_cases/TP/tp01? r11u413repro/evidence/residue_cases/TP/tp02? r11u413repro/evidence/residue_cases/TP/tp03? r11u413repro/evidence/residue_cases/TP/tp04? r11u413repro/evidence/residue_cases/TP/tp06? r11u413repro/evidence/residue_cases/UD/ud01? r11u413repro/evidence/residue_cases/UD/ud02? r11u413repro/evidence/residue_cases/UD/ud03? r11u413repro/evidence/residue_cases/UD/ud04? v11u413repro/cases/VI/vi01 v11u413repro/cases/VI/vi03 v11u413repro/cases/VI/vi04 v11u413repro/cases/VI/vi05
 - cases in the evidence (tools/probe/): r11u413repro/evidence/residue_cases/FB/fb01/dut.sv? r11u413repro/evidence/residue_cases/FB/fb03/dut.sv? r11u413repro/evidence/residue_cases/FB/fb04/dut.sv? r11u413repro/evidence/residue_cases/TP/tp05/dut.sv? r11u413repro/evidence/residue_cases/UD/ud05/dut.sv? v11u413repro/cases/VI/vi02/dut.sv v11u413repro/cases/VI/vi06/dut.sv
 
+### `ifaceChildAbstain794v`
+- commits: none on this branch
+- pass: - (verified by v11u794repro)
+- switches: R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
+- source: src/EmitHelpers.h(1)
+- cases in the gate (tests/probe/): none
+- cases in the evidence (tools/probe/): v11u794repro/cases/R/j01_child_array/dut.sv? v11u794repro/cases/R/k01_two_modules_two_types/dut.sv? v11u794repro/cases/R/k02_gate_array_gen_wand/dut.sv? v11u794repro/cases/R/k03_iface_tri1/dut.sv? v11u794repro/cases/R/k05_resetall_bug/dut.sv? v11u794repro/cases/R/k06_resetall_wire_ctl/dut.sv? v11u794repro/cases/R/l04_iface_genblk/dut.sv? v11u794repro/cases/R/m01_mod_import_proc/dut.sv? v11u794repro/cases/R/m02_iface_import_proc/dut.sv? v11u794repro/cases/R/p2_nonest_param_port/dut.sv? v11u794repro/landing/z01/dut.sv? v11u794repro/landing/z02/dut.sv? v11u794repro/landing/z03/dut.sv?
+
+### `ifaceChildConnHolderScope794v`
+- commits: none on this branch
+- pass: - (verified by v11u794repro)
+- switches: R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
+- source: src/ModuleEmit.cpp(1)
+- cases in the gate (tests/probe/): v11u794repro/cases/Y/j08_child_in_gen_two v11u794repro/cases/Y/yg1_child_gen v11u794repro/cases/Y/yg3_child_top
+- cases in the evidence (tools/probe/): v11u794repro/cases/R/j01_child_array/dut.sv? v11u794repro/cases/R/k01_two_modules_two_types/dut.sv? v11u794repro/cases/R/k02_gate_array_gen_wand/dut.sv? v11u794repro/cases/R/k03_iface_tri1/dut.sv? v11u794repro/cases/R/k05_resetall_bug/dut.sv? v11u794repro/cases/R/k06_resetall_wire_ctl/dut.sv? v11u794repro/cases/R/l04_iface_genblk/dut.sv? v11u794repro/cases/R/m01_mod_import_proc/dut.sv? v11u794repro/cases/R/m02_iface_import_proc/dut.sv? v11u794repro/cases/R/p2_nonest_param_port/dut.sv? v11u794repro/landing/z01/dut.sv? v11u794repro/landing/z02/dut.sv? v11u794repro/landing/z03/dut.sv?
+
+### `ifaceChildIfaceInst794`
+- commits: none on this branch
+- pass: r11u794repro (verified by v11u794repro)
+- switches: R11U794_GENIMPLNET_OFF R11U794_IFCHILD_OFF R11U794_IMPLNETTYPE_OFF R11U794_OFF R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
+- source: src/EmitHelpers.h(2) src/ModuleEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u794repro/cases/I/i03_nested_only r11u794repro/cases/I/i05_modport r11u794repro/cases/I/i07_in_gen r11u794repro/cases/I/i08_uninst r11u794repro/cases/I/i09_child_array r11u794repro/cases/I/i10_two_levels r11u794repro/cases/I/i11_with_content r11u794repro/cases/I/i12_simple_import r11u794repro/cases/I/i13_nested_import v11u794repro/cases/J/j02_two_children_param v11u794repro/cases/J/j03_three_levels_gen v11u794repro/cases/J/j04_holder_port_passed v11u794repro/cases/J/j05_func_and_gen v11u794repro/cases/J/j06_child_ports_modport v11u794repro/cases/J/j07_genif_child_var v11u794repro/cases/J/p1_nest_param_port
+- cases in the evidence (tools/probe/): v11u794repro/cases/R/j01_child_array/dut.sv? v11u794repro/cases/R/k01_two_modules_two_types/dut.sv? v11u794repro/cases/R/k02_gate_array_gen_wand/dut.sv? v11u794repro/cases/R/k03_iface_tri1/dut.sv? v11u794repro/cases/R/k05_resetall_bug/dut.sv? v11u794repro/cases/R/k06_resetall_wire_ctl/dut.sv? v11u794repro/cases/R/l04_iface_genblk/dut.sv? v11u794repro/cases/R/m01_mod_import_proc/dut.sv? v11u794repro/cases/R/m02_iface_import_proc/dut.sv? v11u794repro/cases/R/p2_nonest_param_port/dut.sv? v11u794repro/landing/z01/dut.sv? v11u794repro/landing/z02/dut.sv? v11u794repro/landing/z03/dut.sv?
+
 ### `ifaceClassExtendsBase595`
 - commits: bbd746120
 - pass: r11u595repro (verified by v11u595repro)
@@ -21276,6 +21308,14 @@ laws with cases in the gate: 3985.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 Gates LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam hier_undriven_port mriscv_bind_sva prefix stamped_gen_param
 - cases in the gate (tests/probe/): r11u404repro/cases/IN/in01 r11u404repro/cases/IN/in02 r11u404repro/cases/IN/in03 r11u404repro/cases/IN/in05 r11u404repro/cases/IN/in06 r11u404repro/cases/IN/in07 r11u404repro/cases/IN/in08 r11u404repro/cases/IN/in09 r11u404repro/cases/IN/in10 v11u404repro/cases/VN/vn05 v11u404repro/cases/VN/vn07 v11u404repro/cases/VN/vn15
 - cases in the evidence (tools/probe/): r11u404repro/cases/IN/in04/dut.sv v11u404repro/cases/VN/vn01/dut.sv v11u404repro/cases/VN/vn02/dut.sv v11u404repro/cases/VN/vn03/dut.sv v11u404repro/cases/VN/vn04/dut.sv v11u404repro/cases/VN/vn08/dut.sv v11u404repro/cases/VN/vn12/dut.sv v11u404repro/cases/VN/vn13/dut.sv v11u404repro/cases/VN/vn14/dut.sv
+
+### `implicitNetDefaultNetType794`
+- commits: none on this branch
+- pass: r11u794repro (verified by v11u794repro)
+- switches: R11U794_GENIMPLNET_OFF R11U794_IFCHILD_OFF R11U794_IMPLNETTYPE_OFF R11U794_OFF R11V794_CHILDCONN_OFF R11V794_IFCHILDABST_OFF
+- source: src/EmitHelpers.h(1)
+- cases in the gate (tests/probe/): r11u794repro/cases/N/a_tri_assign r11u794repro/cases/N/a_wire_assign r11u794repro/cases/N/child_tri r11u794repro/cases/N/g_tri_gen r11u794repro/cases/N/g_wire_gen r11u794repro/cases/N/gate_tri r11u794repro/cases/N/n_tri r11u794repro/cases/N/n_tri0 r11u794repro/cases/N/n_tri1 r11u794repro/cases/N/n_triand r11u794repro/cases/N/n_trior r11u794repro/cases/N/n_trireg r11u794repro/cases/N/n_uwire r11u794repro/cases/N/n_wand r11u794repro/cases/N/n_wire r11u794repro/cases/N/n_wor
+- cases in the evidence (tools/probe/): r11u794repro/cases/I/i01_if_assign/dut.sv r11u794repro/cases/I/i02_if_inst_actual/dut.sv r11u794repro/cases/I/i06_port_pass/dut.sv r11u794repro/cases/I/i14_genfor_simple/dut.sv r11u794repro/cases/I/i15_genfor_child/dut.sv v11u794repro/cases/R/j01_child_array/dut.sv? v11u794repro/cases/R/k01_two_modules_two_types/dut.sv? v11u794repro/cases/R/k02_gate_array_gen_wand/dut.sv? v11u794repro/cases/R/k03_iface_tri1/dut.sv? v11u794repro/cases/R/k05_resetall_bug/dut.sv? v11u794repro/cases/R/k06_resetall_wire_ctl/dut.sv? v11u794repro/cases/R/l04_iface_genblk/dut.sv? v11u794repro/cases/R/m01_mod_import_proc/dut.sv? v11u794repro/cases/R/m02_iface_import_proc/dut.sv? v11u794repro/cases/R/p2_nonest_param_port/dut.sv? v11u794repro/landing/z01/dut.sv? v11u794repro/landing/z02/dut.sv? v11u794repro/landing/z03/dut.sv?
 
 ### `implicitNetDefaultType485`
 - commits: 791b52f79
@@ -46319,6 +46359,7 @@ lists it under the law).
 | r11u791repro |  | `clsPropCopyHomeTop791` `ownAliasTargetInstOfHead791` | 27 | 5 |
 | r11u792repro |  | `blockImportSplicePos792` | 24 | 7 |
 | r11u793repro |  | `caXzParamWidenClone793` `elabPropCycleGuard793` `ovUintAbove63Keeps64_793` `unitBoundGenScope793` | 42 | 30 |
+| r11u794repro |  | `genScopeConnImplicitNet794` `ifaceChildIfaceInst794` `implicitNetDefaultNetType794` | 55 | 5 |
 | r11u795repro |  | `condArmExecutedRet795` | 24 | 28 |
 | r11u79repro |  | `caPkgListingIsTheSignalVector79` `caPkgListingKindTable79` `caPkgListingNetTypeIsPerView79` | 1 | 37 |
 | r11u7repro |  | `ifacePortViewAggregateFlattens` | 0 | 5 |
@@ -46953,6 +46994,7 @@ lists it under the law).
 | v11u791repro | r11u791repro | `clsPropCopyHomeTop791` `ownAliasHeadNotElem791v` `ownAliasTargetInstOfHead791` | 22 | 9 |
 | v11u792repro | r11u792repro | `blockImportSpliceCuOrder792v` `blockImportSplicePos792` `lateWireSourceOrder792v` | 47 | 16 |
 | v11u793repro | r11u793repro | `caXzParamWidenClone793` `elabPropCycleGuard793` `ovUintAbove63Keeps64_793` `uintUnsizedOperand793v` `unitBoundGenScope793` `xzWidenUnszDefault793v` | 54 | 93 |
+| v11u794repro | r11u794repro | `genScopeConnImplicitNet794` `ifaceChildAbstain794v` `ifaceChildConnHolderScope794v` `ifaceChildIfaceInst794` `implicitNetDefaultNetType794` | 19 | 13 |
 | v11u795repro | r11u795repro | `condArmExecutedRet795` `condArmLitForm795v` `condArmPkgCallee795v` `condFormalWritten795v` `condInt64Agrees795v` | 75 | 52 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 31 | 16 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 29 | 16 |

@@ -47532,6 +47532,8 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         // § genRegRefUnbound546's dropped netMap entries, filed again around
         // the block's net-declaration initializers (verifier fix v11u546).
         std::vector<std::pair<const Symbol*, UHDM::any*>> genRegNda546v;
+        const bool on794GenNet = lawOn(794, "R11U794_GENIMPLNET_OFF");
+        std::set<const Symbol*> genImplicit794;
         for (auto& gm : blk.members()) {
             bool caVar = gm.kind == SymbolKind::Variable && caDrivenVar(gm);
             bool structVar = gm.kind == SymbolKind::Variable &&
@@ -47546,8 +47548,13 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // generate block) never materializes as a gen_scope vpiNet:
             // Surelog leaves the assignment's Lhs a bare ref_obj in BOTH views
             // (ElabCParam's `assign depth = 1'b0;` in gen_passthru).
-            if (gm.kind == SymbolKind::Net && gm.as<NetSymbol>().isImplicit)
+            if (gm.kind == SymbolKind::Net && gm.as<NetSymbol>().isImplicit) {
+                // § genScopeConnImplicitNet794 — kept aside: the block's
+                // connection sites decide below whether it is written.
+                if (on794GenNet)
+                    genImplicit794.insert(&gm);
                 continue;
+            }
             // § caNetDeclStrengthDropped90 — the GENERATE scope's net listing
             // (module home and interface home alike: one loop serves both).
             // A gen-scope member is never a port, so the port guard is
@@ -48122,6 +48129,86 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     ca->Lhs(lnet);
                 }
                 ndaCas.push_back(ca);
+            }
+        }
+        // § genScopeConnImplicitNet794 (r11u794, R11U794_GENIMPLNET_OFF;
+        // grid tools/probe/r11u794repro/cases/G) — an implicit net whose
+        // name a generate block's own module instance or gate primitive
+        // connects (a port actual, a gate terminal) is a vpiNet of that
+        // block's ELABORATED gen_scope: Surelog's NetlistElaboration::bind_net_
+        // (NetlistElaboration.cpp:3456-3494) mints it into the netlist of the
+        // scope that holds the connection, the generate block's own
+        // ModuleInstance, and the highconn binds it.  The net is a bare
+        // logic_net: name, the default net type, the span of the FIRST
+        // connection that names it (g12: an earlier `assign gn = ...` is not
+        // its anchor), no typespec; it follows the block's declared nets
+        // (g11, g15) in connection order (g16).  A name only a continuous
+        // assignment's left side uses gets none (g06 against g01: lateBinding,
+        // UhdmWriter.cpp:4080, mints for module_inst / interface_inst /
+        // program, never for a gen_scope), and the assignment's own
+        // reference stays unbound (g12, g17: the net is in genScopeNets only,
+        // never netMap).  A name the module declared implicitly before the
+        // block is the module's (g10: slang makes no block net either).
+        if (!genImplicit794.empty()) {
+            std::vector<std::pair<const Expression*, const Symbol*>> anc794;
+            std::set<const Symbol*> seen794;
+            auto take794 = [&](const Expression* pe) {
+                if (!pe)
+                    return;
+                if (pe->kind == ExpressionKind::Assignment)
+                    pe = &pe->as<AssignmentExpression>().left();
+                auto& be = stripImplicitConv(*pe);
+                if (be.kind != ExpressionKind::NamedValue)
+                    return;
+                auto* sy = &be.as<NamedValueExpression>().symbol;
+                if (!genImplicit794.count(sy) || !seen794.insert(sy).second)
+                    return;
+                anc794.emplace_back(&be, sy);
+            };
+            for (auto& im : blk.members()) {
+                std::vector<const Expression*> conns794;
+                // An instance array connects through its first element (g22:
+                // one net per name, as for a single instance).
+                const Symbol* ie794 = &im;
+                while (ie794->kind == SymbolKind::InstanceArray &&
+                       !ie794->as<InstanceArraySymbol>().elements.empty())
+                    ie794 = ie794->as<InstanceArraySymbol>().elements[0];
+                if (ie794->kind == SymbolKind::Instance) {
+                    for (auto pc : ie794->as<InstanceSymbol>().getPortConnections())
+                        conns794.push_back(pc->getExpression());
+                }
+                else if (im.kind == SymbolKind::PrimitiveInstance) {
+                    for (auto* pe : im.as<PrimitiveInstanceSymbol>().getPortConnections())
+                        conns794.push_back(pe);
+                }
+                else
+                    continue;
+                // The connections in the order they are written.
+                std::stable_sort(conns794.begin(), conns794.end(),
+                                 [](const Expression* a, const Expression* b) {
+                                     if (!a || !b)
+                                         return a && !b;
+                                     auto la = a->sourceRange.start();
+                                     auto lb = b->sourceRange.start();
+                                     return la.buffer() == lb.buffer() &&
+                                            la.offset() < lb.offset();
+                                 });
+                for (auto* pe : conns794)
+                    take794(pe);
+            }
+            for (auto& [be, sy] : anc794) {
+                std::string ifull = fullName + "." + std::string(sy->name);
+                auto* in = s.MakeLogic_net();
+                in->VpiName(sy->name);
+                in->VpiFullName(ifull);
+                in->VpiParent(gs);
+                setLoc(in, be->sourceRange);
+                // A wire whatever `default_nettype says (g_tri_gen: golden
+                // 1 under `default_nettype tri`).
+                in->VpiNetType(vpiWire);
+                lawTrace(794, "§ genScopeConnImplicitNet794", ifull);
+                genScopeNets[sy] = in;
+                gnets->push_back(in);
             }
         }
         if (!gnets->empty())
@@ -90718,6 +90805,58 @@ ifaceProcsDone283:
     // HOME view carries them; a reference-style port view does not.
     if (!portView)
         emitGenScopes(body, iface, prefix, netMap);
+    // § ifaceChildIfaceInst794 (r11u794, R11U794_IFCHILD_OFF; grid
+    // tools/probe/r11u794repro/cases/I) — an interface instance's own child
+    // interface instances (`interface hold; bif BUS(); endinterface`) are
+    // the vpiInterface list of the ELABORATED interface_inst, each parented
+    // to it; the definition lists nothing of them (golden i03: no ref_module
+    // under work@hold).  Before this law such an interface fell through to
+    // the module path and was written as a module_inst (isSimpleInterfaceBody
+    // in EmitHelpers.h takes the other half of the law).
+    if (!portView && lawOn(794, "R11U794_IFCHILD_OFF") &&
+        !ifaceChildAbstain794v(body)) {
+        UHDM::VectorOfinterface_inst* kids794 = nullptr;
+        const Scope* cs794 = currentScope;
+        // § ifaceChildConnHolderScope794v (v11u794, R11V794_CHILDCONN_OFF;
+        // tools/probe/v11u794repro cases yg1, j08) — a child's port actual
+        // is named through the HOLDER (work@top.g.gm.clk), also when the
+        // holder stands in a generate block: the gen-scope connection prefix
+        // the holder was emitted under (genIfaceConnGenScopeName313) is
+        // the holder's own connections', not its children's (golden yg1
+        // against yg3; ours wrote work@top.g.clk).
+        const bool cc794v = fixOn(794, "R11V794_CHILDCONN_OFF");
+        const bool gcf794v = genvarConnFold;
+        const std::string gcp794v = genConnPrefix;
+        if (cc794v) {
+            genvarConnFold = false;
+            genConnPrefix.clear();
+        }
+        for (auto& cm794 : body.members()) {
+            if (cm794.kind != SymbolKind::Instance)
+                continue;
+            auto& ci794 = cm794.as<InstanceSymbol>();
+            if (!ci794.isInterface())
+                continue;
+            auto* ii794 = emitInterfaceInstance(
+                ci794, prefix + "." + std::string(ci794.name), iface, &netMap,
+                nullptr);
+            currentScope = cs794;
+            // parented only: no vpiInstance back-reference (i03, i10)
+            ii794->VpiParent(iface);
+            ii794->Instance(nullptr);
+            ifaceInstMap[&ci794] = ii794;
+            lawTrace(794, "§ ifaceChildIfaceInst794", prefix + "." + std::string(ci794.name));
+            if (!kids794)
+                kids794 = s.MakeInterface_instVec();
+            kids794->push_back(ii794);
+        }
+        if (cc794v) {
+            genvarConnFold = gcf794v;
+            genConnPrefix = gcp794v;
+        }
+        if (kids794)
+            iface->Interfaces(kids794);
+    }
     // § modportPortViewParamDef164 (r11u164, pass-158 sister face S6:
     // iface_param_port_width, interface_array, interface_array_fanout) — A
     // MODPORT-QUALIFIED PORT VIEW THAT READS THE DECLARATION DEFAULTS NAMES ITS

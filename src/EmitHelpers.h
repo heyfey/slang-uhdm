@@ -4142,8 +4142,32 @@ inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
     if (internal.kind == SymbolKind::Net) {
         // Implicitly-declared nets (created by an undeclared name in an assign
         // or port connection) print as a bare wire.
-        if (internal.as<NetSymbol>().isImplicit)
+        if (internal.as<NetSymbol>().isImplicit) {
+            // § implicitNetDefaultNetType794 (r11u794,
+            // R11U794_IMPLNETTYPE_OFF; grid tools/probe/r11u794repro/cases/N)
+            // — the implicit net carries the `default_nettype in force:
+            // Surelog stamps getVpiNetType(m_defaultNetType) on both of its
+            // mints (UhdmWriter.cpp:4092, NetlistElaboration.cpp:3482):
+            // tri 4, wand 2, wor 3, tri0 5, tri1 6, trireg 7, triand 8,
+            // trior 9, uwire 13 (n_<kind> against n_wire).  A generate
+            // scope's net keeps its wire (§ genScopeConnImplicitNet794
+            // stamps vpiWire itself: g_tri_gen).
+            if (lawOn(794, "R11U794_IMPLNETTYPE_OFF")) {
+                switch (internal.as<NetSymbol>().netType.netKind) {
+                    case NetType::WAnd: return vpiWand;
+                    case NetType::WOr: return vpiWor;
+                    case NetType::Tri: return vpiTri;
+                    case NetType::TriAnd: return vpiTriAnd;
+                    case NetType::TriOr: return vpiTriOr;
+                    case NetType::Tri0: return vpiTri0;
+                    case NetType::Tri1: return vpiTri1;
+                    case NetType::TriReg: return vpiTriReg;
+                    case NetType::UWire: return vpiUwire;
+                    default: break;
+                }
+            }
             return vpiWire;
+        }
         // DEF view only (net_types; the ELAB/top view keeps real kinds):
         // a PREDEFINED-INTEGER net (wire integer x) prints NO net type; a
         // net declared via a MODULE-LOCAL vector typedef prints 36
@@ -5632,6 +5656,26 @@ struct NetOrderItem {
 // An interface handled by the interface_inst path: variables/nets/parameters/
 // ports/cont-assigns/processes are supported; child instances, generate, and
 // modports still fall through to the (incomplete) module_inst path.
+// § ifaceChildAbstain794v (v11u794, R11V794_IFCHILDABST_OFF; grid
+// tools/probe/v11u794repro) — § ifaceChildIfaceInst794 abstains on an
+// interface whose own items also hold an implicit net (z14, z15, i02) or a
+// generate-for (v11u685 q02, i15): golden writes an interface_inst there too,
+// but the interface path's writing of those two items has objects golden
+// lacks (a definition-view net and an instance-net logic_typespec; a
+// definition-view `begin` under the gen_for), so the interface keeps the
+// module path's bytes until that writing is golden's.
+inline bool ifaceChildAbstain794v(const InstanceBodySymbol& body) {
+    if (!fixOn(794, "R11V794_IFCHILDABST_OFF"))
+        return false;
+    for (auto& m : body.members()) {
+        if (m.kind == SymbolKind::GenerateBlockArray)
+            return true;
+        if (m.kind == SymbolKind::Net && m.as<NetSymbol>().isImplicit)
+            return true;
+    }
+    return false;
+}
+
 inline bool isSimpleInterfaceBody(const InstanceBodySymbol& body) {
     for (auto& m : body.members()) {
         switch (m.kind) {
@@ -5640,6 +5684,14 @@ inline bool isSimpleInterfaceBody(const InstanceBodySymbol& body) {
             // blocks are now handled by the interface path (def-view gen_stmts +
             // elab gen_scope_arrays).
             case SymbolKind::Instance:
+                // § ifaceChildIfaceInst794 — an interface whose child
+                // instances are interfaces (the only kind 1800-2017 25.3
+                // lets an interface instantiate) is an interface_inst in
+                // golden (grid tools/probe/r11u794repro/cases/I i03).
+                if (m.as<InstanceSymbol>().isInterface() &&
+                    lawOn(794, "R11U794_IFCHILD_OFF") &&
+                    !ifaceChildAbstain794v(body))
+                    break;
                 return false;
             default:
                 break;
