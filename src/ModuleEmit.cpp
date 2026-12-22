@@ -12622,6 +12622,186 @@ static bool pkgVarTdUnseen635(const InstanceBodySymbol& body, const Symbol& v635
     return true;
 }
 
+// § impCopyArgLateWire783 (r11u783, R11U783_IMPARGWIRE_OFF; grid
+// tools/probe/r11u783repro/cases/N) — THE LATE-BINDING WIRE OF AN IMPORTED
+// COPY'S TYPE ARGUMENT.  An importing module's or interface's copy of a
+// package declaration typed by a class specialization (`res#(it_t) tmp`,
+// the copies § caImportedPkgNetHoist77 lists) carries its ordered type
+// arguments as names the importer resolves late; a name the importer cannot
+// see (`it_t` of `up`, reached only through `import cp::*` where cp imports
+// up) is minted as a wire, as § ifcUnitVarRefMintsNet424 mints an unbound
+// `$unit` variable: logic_net <importer>.<name>, vpiNetType 1, no typespec,
+// the name's span, no file, after the importer's own nets, once per name.
+// A module lists it on its definition (golden N/n11, n12 a top, n21 and n29
+// an instantiated module), an interface on its FIRST elaborated instance
+// (n17, n28; n27 two instances, the first only).  Pairs: n12 against n05
+// and n13 (the importer imports the declaring package: the name binds),
+// n22 (an explicit import of the name), n30 a class argument, n31 each of
+// two arguments in order, n32 the argument of a nested specialization (not
+// the nested class's own name), n37 a local in a begin block.  The copy is
+// reached through the importer's OWN wildcard import (n36, beside a
+// file-level import of another package): a copy reached only through a
+// file-level `$unit` import mints nothing (n35, n38).  Abstains, as golden
+// does: a keyword argument (n33), a scoped name (n23), a value parameter's
+// argument (n24), a named assignment (n26), a package importer (n18), a
+// program (n34).  A default net type other than wire is not measured: no
+// wire then.  Each entry: the name and its identifier syntax.
+using ArgWires783 = std::vector<std::pair<std::string, const syntax::SyntaxNode*>>;
+// § impCopyArgPkgImported783v (v11u783, R11V783_ARGPKGIMPORT_OFF; grid
+// tools/probe/v11u783repro/cases/A, B, D, G) — the package golden binds a
+// TYPEDEF argument through: the package that declares the typedef at its
+// own scope (D/d01 `import tp::ot_t` drops it_t of tp and keeps xt_t of
+// up; d02 the converse) or in the body of one of its routines (G/g02 a
+// typedef local to `comp::new`); a typedef of a class binds through none
+// (G/g01 keeps lt_t under `import up::res`), nor does a class name
+// (D/d05, d08, d09: golden mints `tc` even when the importer imports it).
+static const Symbol* impArgTdPkg783(const Scope& dsc, std::string_view nm) {
+    auto* s = Lookup::unqualified(dsc, nm);
+    if (!s || s->kind != SymbolKind::TypeAlias || !s->getParentScope())
+        return nullptr;
+    const Symbol* p = &s->getParentScope()->asSymbol();
+    if (p->kind == SymbolKind::Package)
+        return p;
+    if (p->kind != SymbolKind::Subroutine && p->kind != SymbolKind::StatementBlock)
+        return nullptr;
+    while (p && p->kind != SymbolKind::Package)
+        p = p->getParentScope() ? &p->getParentScope()->asSymbol() : nullptr;
+    return p;
+}
+// The packages an importer holds by ANY import item outside a generate
+// block: at its own scope (explicit of any name, A/a03 to a07), in a begin
+// block of a process (A/a08, a14; C/c04 an always block) and in a function
+// or task body (A/a15, C/c02).  A generate block's import holds nothing
+// (C/c01 generate-if, c08 generate-for: golden keeps the wire); an import of
+// another package changes nothing (A/a09, a13).
+static void impArgHeldPkgs783(const Scope& sc, std::set<const Symbol*>& out) {
+    for (auto& im : sc.members()) {
+        if (im.kind == SymbolKind::ExplicitImport) {
+            if (auto* q = im.as<ExplicitImportSymbol>().package())
+                out.insert(q);
+        }
+        else if (im.kind == SymbolKind::WildcardImport) {
+            if (auto* q = im.as<WildcardImportSymbol>().getPackage())
+                out.insert(q);
+        }
+        else if (im.kind == SymbolKind::StatementBlock)
+            impArgHeldPkgs783(im.as<StatementBlockSymbol>(), out);
+        else if (im.kind == SymbolKind::Subroutine)
+            impArgHeldPkgs783(im.as<SubroutineSymbol>(), out);
+    }
+}
+static void impCopyArgNames783(const InstanceBodySymbol& body, const ClassType& ct,
+                               const syntax::ParameterValueAssignmentSyntax& pva,
+                               ArgWires783& out, std::set<std::string>& seen,
+                               const Scope* dsc = nullptr,
+                               const std::set<const Symbol*>* held = nullptr) {
+    std::vector<const Symbol*> formals;
+    for (auto& fm : ct.members())
+        if ((fm.kind == SymbolKind::TypeParameter &&
+             fm.as<TypeParameterSymbol>().isPortParam()) ||
+            (fm.kind == SymbolKind::Parameter && fm.as<ParameterSymbol>().isPortParam()))
+            formals.push_back(&fm);
+    size_t idx = 0;
+    for (auto* pa : pva.parameters) {
+        const size_t i = idx++;
+        if (pa->kind != syntax::SyntaxKind::OrderedParamAssignment || i >= formals.size() ||
+            formals[i]->kind != SymbolKind::TypeParameter)
+            continue;
+        const syntax::ExpressionSyntax* ex = pa->as<syntax::OrderedParamAssignmentSyntax>().expr;
+        if (ex->kind == syntax::SyntaxKind::IdentifierName) {
+            std::string nm(ex->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+            if (nm.empty() || seen.count(nm) || Lookup::unqualified(body, nm))
+                continue;
+            if (dsc && held) {
+                if (auto* tp = impArgTdPkg783(*dsc, nm); tp && held->count(tp)) {
+                    lawTrace(783, "§ impCopyArgPkgImported783v", nm);
+                    continue;
+                }
+            }
+            seen.insert(nm);
+            out.emplace_back(nm, ex);
+        }
+        else if (ex->kind == syntax::SyntaxKind::ClassName) {
+            auto& tg = formals[i]->as<TypeParameterSymbol>().targetType.getType().getCanonicalType();
+            if (tg.kind == SymbolKind::ClassType)
+                impCopyArgNames783(body, tg.as<ClassType>(),
+                                   *ex->as<syntax::ClassNameSyntax>().parameters, out, seen,
+                                   dsc, held);
+        }
+    }
+}
+static ArgWires783 impCopyArgWires783(const InstanceBodySymbol& body,
+                                      const std::vector<const Symbol*>& sigs) {
+    ArgWires783 out;
+    std::set<std::string> seen;
+    if (body.getDefinition().defaultNetType.netKind != NetType::Wire)
+        return out;
+    // the packages the importer's OWN wildcard imports reach, through the
+    // packages' wildcard imports (a copy reached only through a file-level
+    // `$unit` import mints nothing: N/n35, n38 against n36)
+    std::set<const Symbol*> reach;
+    std::function<void(const PackageSymbol&)> walk = [&](const PackageSymbol& p) {
+        if (!reach.insert(&p).second)
+            return;
+        for (auto& pm : p.members())
+            if (pm.kind == SymbolKind::WildcardImport)
+                if (auto* q = pm.as<WildcardImportSymbol>().getPackage())
+                    walk(*q);
+    };
+    for (auto& bm : body.members())
+        if (bm.kind == SymbolKind::WildcardImport)
+            if (auto* q = bm.as<WildcardImportSymbol>().getPackage())
+                walk(*q);
+    const bool tdImp783v = fixOn(783, "R11V783_ARGPKGIMPORT_OFF");
+    const bool subrOnly783v = fixOn(783, "R11V783_ARGPKGVAR_OFF");
+    std::set<const Symbol*> held783v;
+    if (tdImp783v)
+        impArgHeldPkgs783(body, held783v);
+    for (auto* sg : sigs) {
+        const Symbol* home = sg;
+        // § impCopyArgSubrOnly783v (v11u783, R11V783_ARGPKGVAR_OFF; grid
+        // tools/probe/v11u783repro/cases/E, F, W) — a declaration in the
+        // body of a package routine carries late-binding arguments, a
+        // package VARIABLE only when its initializer constructs the
+        // specialization: `res#(it_t) pv;` gives golden no wire (E/e04
+        // against e00, the constructor's local; F/f04 both, the local's
+        // wire only), nor does `= null` (W/w02), while `= new` does (W/w01,
+        // its own span; w03 ahead of the constructor's local).
+        bool inSubr783v = false;
+        while (home && home->kind != SymbolKind::Package) {
+            if (home->kind == SymbolKind::Subroutine)
+                inSubr783v = true;
+            home = home->getParentScope() ? &home->getParentScope()->asSymbol() : nullptr;
+        }
+        if (!home || !reach.count(home))
+            continue;
+        if (subrOnly783v && !inSubr783v && sg->kind == SymbolKind::Variable) {
+            auto* ini = sg->as<VariableSymbol>().getInitializer();
+            if (ini && ini->kind == ExpressionKind::NewClass)
+                inSubr783v = true;
+        }
+        if (subrOnly783v && !inSubr783v) {
+            lawTrace(783, "§ impCopyArgSubrOnly783v", std::string(sg->name));
+            continue;
+        }
+        auto* dt = sg->getDeclaredType();
+        auto* ts = dt ? dt->getTypeSyntax() : nullptr;
+        if (!ts || ts->kind != syntax::SyntaxKind::NamedType)
+            continue;
+        const syntax::NameSyntax* nm = ts->as<syntax::NamedTypeSyntax>().name;
+        if (nm->kind != syntax::SyntaxKind::ClassName)
+            continue;
+        auto& ct = dt->getType().getCanonicalType();
+        if (ct.kind != SymbolKind::ClassType)
+            continue;
+        impCopyArgNames783(body, ct.as<ClassType>(),
+                           *nm->as<syntax::ClassNameSyntax>().parameters, out, seen,
+                           tdImp783v ? sg->getParentScope() : nullptr,
+                           tdImp783v ? &held783v : nullptr);
+    }
+    return out;
+}
+
 // § impCopySpecSpanByView769 (r11u769, R11U769_IMPSPECSPAN_OFF; grid
 // tools/probe/r11u769repro/cases/M) — an importing MODULE's, INTERFACE's or
 // PROGRAM's two copies of a package declaration (a hoisted out-of-body
@@ -14993,6 +15173,24 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                 else
                     break;
             }
+        }
+    }
+    // § impCopyArgLateWire783 (decode at impCopyArgWires783) — a module's
+    // wires, on the definition, after its own nets.
+    if (def.definitionKind == DefinitionKind::Module &&
+        lawOn(783, "R11U783_IMPARGWIRE_OFF")) {
+        std::vector<const Symbol*> sigs783;
+        collectImportedPkgVars(body, *sm, &sigs783, !pkgNetOff77(), !hoistKindOff77());
+        for (auto& [nm783, sy783] : impCopyArgWires783(body, sigs783)) {
+            auto* n783 = s.MakeLogic_net();
+            n783->VpiName(nm783);
+            n783->VpiFullName(prefix + "." + nm783);
+            n783->VpiParent(m);
+            n783->VpiNetType(1);
+            setLoc(n783, sy783->sourceRange());
+            n783->VpiFile("");  // the late-binding wire has no file
+            nets->push_back(n783);
+            lawTrace(783, "§ impCopyArgLateWire783", prefix + "." + nm783);
         }
     }
     if (!nets->empty())
@@ -23470,6 +23668,42 @@ void UhdmExporter::bindHoistedClassPropRefs(const InstanceBodySymbol& body,
     for (auto& [pkg9, cnt9] : collectMaterializedPkgs(body)) {
         (void)cnt9;
         pkgs9.insert(pkg9);
+    }
+    // § hoistPoolAnyImport783 (r11u783, R11U783_HOISTANYIMPORT_OFF; grid
+    // tests/probe/r11u783repro/cases/M, residues m03 m12 m14 under
+    // tools/probe/r11u783repro/cases/M) — `CompileHelper::importPackage`
+    // splices the package's late-binding list into the importer for EVERY
+    // import item the module holds, not only a wildcard at module scope:
+    // an explicit import (of a class or a variable, m07, m09, m13), one in a
+    // begin block of a process (m06, m15; the sv-tests rows' hdl_top
+    // `import uvm_pkg::uvm_config_db;` in an initial block) and one in a
+    // function body (m14) make the module a holder of the forwarded wires,
+    // and the first holder in the design's module order mints them
+    // (§ hoistNetsFirstModule418: golden m08 work@hdl_top.v with hvl_top
+    // first in the source, as m11 with two wildcards).  The walk follows the
+    // module's statement blocks and subroutines; a generate block's import
+    // makes no holder (golden m21 keeps the wire in the later wildcard
+    // importer, tools/probe/r11u783repro/cases/M/m21_generate_named_first).
+    if (lawOn(783, "R11U783_HOISTANYIMPORT_OFF")) {
+        std::function<void(const Scope&)> walk783 = [&](const Scope& sc) {
+            for (auto& im : sc.members()) {
+                const PackageSymbol* q783 = nullptr;
+                if (im.kind == SymbolKind::ExplicitImport)
+                    q783 = im.as<ExplicitImportSymbol>().package();
+                else if (im.kind == SymbolKind::WildcardImport && &sc != &body)
+                    q783 = im.as<WildcardImportSymbol>().getPackage();
+                else if (im.kind == SymbolKind::StatementBlock)
+                    walk783(im.as<StatementBlockSymbol>());
+                else if (im.kind == SymbolKind::Subroutine)
+                    walk783(im.as<SubroutineSymbol>());
+                if (q783 && pkgs9.insert(q783).second) {
+                    heldPkgs783()[(const void*)m].insert(std::string(q783->name));
+                    lawTrace(783, "§ hoistPoolAnyImport783",
+                             prefix + " " + std::string(q783->name));
+                }
+            }
+        };
+        walk783(body);
     }
     if (pkgs9.empty())
         return;
@@ -85381,6 +85615,24 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     // Only the FIRST elaborated instance of the definition mints (golden
     // UI/ui02: two instances, one wire, work@top.u1.label), the one whose
     // processes every instance shares.
+    // § impCopyArgLateWire783 (decode at impCopyArgWires783) — an
+    // interface's wires, on its first elaborated instance, after its nets.
+    if (!portView && elabNets && lawOn(783, "R11U783_IMPARGWIRE_OFF") &&
+        impArgWireDefs783().insert((const void*)&def).second) {
+        std::vector<const Symbol*> sigs783;
+        collectImportedPkgVars(body, *sm, &sigs783, !pkgNetOff77(), !hoistKindOff77());
+        for (auto& [nm783, sy783] : impCopyArgWires783(body, sigs783)) {
+            auto* n783 = s.MakeLogic_net();
+            n783->VpiName(nm783);
+            n783->VpiFullName(prefix + "." + nm783);
+            n783->VpiParent(iface);
+            n783->VpiNetType(1);
+            setLoc(n783, sy783->sourceRange());
+            n783->VpiFile("");  // the late-binding wire has no file
+            elabNets->push_back(n783);
+            lawTrace(783, "§ impCopyArgLateWire783", prefix + "." + nm783);
+        }
+    }
     if (!portView && lawOn(424, "R11U424_IFCUNITVAR_OFF") &&
         ifcUnitVarDefs424().insert(&def).second) {
         auto* nets = elabNets;

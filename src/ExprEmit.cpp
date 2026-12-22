@@ -46541,6 +46541,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (auto* ps9 = csc9->asSymbol().getParentScope();
                         ps9 && ps9->asSymbol().kind == SymbolKind::Package)
                         hp9 = &ps9->asSymbol();
+                    // § hoistHomeIsBodyPkg783 (r11u783, R11U783_HOISTBODYPKG_OFF;
+                    // grid tests/probe/r11u783repro/cases/H) — the unresolved
+                    // name enters the late-binding list of the package that
+                    // compiled the BODY (`CompilePackage` collects the
+                    // package's own out-of-body bodies), not of the package
+                    // whose class declares the property: an inherited
+                    // property read in q's `d::g` (d extends p::c) is minted
+                    // by the module that holds q (golden H/h01
+                    // work@hvl_top.v with hdl_top importing p alone first;
+                    // h02 both, each module its own; sv-tests uvm_slave_agent
+                    // hvl_top `m_sequencer@67:5` for apb_slave_sequence::body
+                    // reading uvm_sequence_item's m_sequencer).
+                    if (classBodyHomePkg75 && classBodyHomePkg75 != hp9 &&
+                        lawOn(783, "R11U783_HOISTBODYPKG_OFF")) {
+                        lawTrace(783, "§ hoistHomeIsBodyPkg783",
+                                 std::string(nv.symbol.name) + " " +
+                                     std::string(classBodyHomePkg75->name));
+                        hp9 = classBodyHomePkg75;
+                    }
                     classPropRefs.push_back({ref, std::string(nv.symbol.name),
                                              expr.sourceRange, hp9});
                 }

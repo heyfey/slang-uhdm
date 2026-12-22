@@ -22165,7 +22165,8 @@ void UhdmExporter::thisImplicitNetBoth38(UHDM::design* d) {
         fprintf(stderr, "DBG38 defTfs=%zu topTfs=%zu defMod=%zu topMod=%zu\n",
                 defTfs.size(), topTfs.size(), defModTfs.size(),
                 topModTfs.size());
-    if (defModTfs.empty() && topModTfs.empty())
+    if (defModTfs.empty() && topModTfs.empty() &&
+        (heldPkgs783().empty() || !lawOn(783, "R11U783_THISHELD_OFF")))
         return;
     // Every implicit net lives in the DEF-view listing of the top module (the
     // AllModules shell, whose vpiName is empty and whose vpiDefName names the
@@ -22190,6 +22191,51 @@ void UhdmExporter::thisImplicitNetBoth38(UHDM::design* d) {
     // Collected first: minting into the serializer while walking its own
     // object table is not allowed.
     std::vector<UHDM::ref_obj*> hits38;
+    // § thisHeldByImport783's holder test (law text below): a routine no
+    // module lists still qualifies when a definition holds its package.
+    const bool held783 = lawOn(783, "R11U783_THISHELD_OFF");
+    auto pkgOf783 = [](const UHDM::BaseClass* q) -> std::string {
+        for (; q; q = q->VpiParent())
+            if (q->UhdmType() == UHDM::uhdmpackage)
+                return std::string(q->VpiName());
+        return std::string();
+    };
+    // Only the class-parented original of a routine: a package-parented
+    // clone (`cls::f` out of body) no module lists stays unbound, as
+    // golden uvm_wait_for_signal's uvm_pkg::uvm_agent::build_phase
+    // `this@56:63` (§ thisFirstGroupOrigToo456's clone/original split).
+    auto heldAny783 = [&](const UHDM::ref_obj* r) {
+        if (!held783)
+            return false;
+        const UHDM::BaseClass* q = r->VpiParent();
+        while (q && q->UhdmType() != UHDM::uhdmfunction && q->UhdmType() != UHDM::uhdmtask)
+            q = q->VpiParent();
+        if (!q || !q->VpiParent() || q->VpiParent()->UhdmType() != UHDM::uhdmclass_defn)
+            return false;
+        // ... of an OUT-OF-BODY routine: its package lists the `cls::f`
+        // definition (golden m18 binds c::f's `this`; uvm_agent's in-body
+        // build_phase `this@56:63` stays unbound in uvm_wait_for_signal).
+        // (Either view's package object: the clone may sit in the other.)
+        std::string p = pkgOf783(r);
+        const std::string oob = std::string(q->VpiParent()->VpiName()) + "::" +
+                                std::string(q->VpiName());
+        bool listed = false;
+        for (auto* pkv : {d->AllPackages(), d->TopPackages()})
+            if (pkv)
+                for (auto* pk : *pkv)
+                    if (pk && !listed && pk->VpiName() == p && pk->Task_funcs())
+                        for (auto* f : *pk->Task_funcs())
+                            if (f && f->VpiName() == oob) {
+                                listed = true;
+                                break;
+                            }
+        if (!listed)
+            return false;
+        for (auto& kv : heldPkgs783())
+            if (kv.second.count(p))
+                return true;
+        return false;
+    };
     // § thisHitsIdOrder608 (v11u608) — the anchor below is the FIRST hit of
     // the smallest file:line:col, and hits that tie on it (one source
     // position read in several clones of the routine) differ in their
@@ -22224,12 +22270,37 @@ void UhdmExporter::thisImplicitNetBoth38(UHDM::design* d) {
                     std::string(tf->VpiFullName()).c_str(),
                     (int)defTfs.count(tf), (int)topTfs.count(tf),
                     (int)defModTfs.count(tf), (int)topModTfs.count(tf));
-        if (!inMod38 || !inPkg38)
+        if ((!inMod38 && !heldAny783(r)) || !inPkg38)
             continue;
         hits38.push_back(r);
     }
     if (hits38.empty())
         return;
+    // § thisHeldByImport783 (r11u783, R11U783_THISHELD_OFF; grid
+    // tests/probe/r11u783repro/cases/T) — a definition that holds a package
+    // only through an explicit, block-level or subroutine import
+    // (§ hoistPoolAnyImport783) lists none of its routines, yet its late
+    // binding reaches the package's forwarded list like a wildcard
+    // importer's: in the design's module order it binds the unresolved
+    // `this` of the package's routines first and mints the wire (golden m16
+    // work@hdl_top.this for `import p::cfg;` in an initial block ahead of
+    // hvl_top's `import p::*`, m18 work@top.this for `import p::c;` alone,
+    // as m17 with two wildcards; sv-tests uvm_wait_for_signal and the two
+    // uvm_slave_agent rows `this@915:29`).  A hit belongs to a holder when
+    // the package that encloses its routine is one the holder imports.
+    auto holds783 = [&](const UHDM::module_inst* m, const UHDM::ref_obj* r) {
+        if (!held783)
+            return false;
+        auto it = heldPkgs783().find((const void*)m);
+        if (it == heldPkgs783().end())
+            return false;
+        if (r)
+            return it->second.count(pkgOf783(r)) != 0;
+        for (auto* h : hits38)
+            if (it->second.count(pkgOf783(h)))
+                return true;
+        return false;
+    };
     // § thisNetFirstListingModule418 (r11u418) — THE WIRE'S HOME IS THE FIRST
     // DEFINITION THAT LISTS THE ROUTINE, not the top.  Every module of the
     // file a `$unit` `import p::*;` sits in lists p's routines
@@ -22255,6 +22326,8 @@ void UhdmExporter::thisImplicitNetBoth38(UHDM::design* d) {
                     break;
                 }
         auto lists418 = [&](const UHDM::module_inst* m) {
+            if (holds783(m, nullptr))
+                return true;
             if (m->Task_funcs())
                 for (auto* f : *m->Task_funcs())
                     if (hitTfs418.count(f))
@@ -22412,6 +22485,18 @@ void UhdmExporter::thisImplicitNetBoth38(UHDM::design* d) {
                 for (auto* t : *d->TopModules())
                     if (t && t->VpiDefName() == home38->VpiDefName())
                         addTfs(t);
+            // § thisHeldByImport783: a holder's late-binding list holds the
+            // routines of the packages it imports though it lists none
+            // (golden uvm_wait_for_signal work@hdl_top.this at 915:29, the
+            // anchor its hvl_top listing gave before).
+            for (auto* r : hits38)
+                if (holds783(home38, r))
+                    for (const UHDM::BaseClass* q = r->VpiParent(); q; q = q->VpiParent())
+                        if (q->UhdmType() == UHDM::uhdmfunction ||
+                            q->UhdmType() == UHDM::uhdmtask) {
+                            homeTfs243v.insert((const UHDM::task_func*)q);
+                            break;
+                        }
         }
         for (auto* r : hits38) {
             const UHDM::task_func* tf = nullptr;
@@ -22663,7 +22748,7 @@ void UhdmExporter::thisImplicitNetBoth38(UHDM::design* d) {
                             lists452.insert(f);
             std::vector<UHDM::ref_obj*> g452;
             for (auto* r : hits38)
-                if (!done452.count(r) && lists452.count(tfOf452[r])) {
+                if (!done452.count(r) && (lists452.count(tfOf452[r]) || holds783(m, r))) {
                     g452.push_back(r);
                     done452.insert(r);
                 }

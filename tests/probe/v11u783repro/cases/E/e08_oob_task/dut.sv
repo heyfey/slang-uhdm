@@ -1,0 +1,26 @@
+package up;
+  typedef logic signed [63:0] it_t;
+  class res #(type T=int);
+  endclass
+  class comp;
+    extern task t();
+  endclass
+  task comp::t();
+    res#(it_t) tmp;
+  endtask
+endpackage
+package cp;
+  import up::*;
+  int k;
+endpackage
+module sub(input logic clk);
+  import cp::*;
+  logic d;
+  always @(posedge clk) d <= ~d;
+endmodule
+module top;
+  logic clk;
+  sub s(clk);
+  up::comp c;
+  initial c = new;
+endmodule

@@ -3833,4 +3833,20 @@ inline std::map<std::string, PhHdr782>& phHdrRec782() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 783
+// § impCopyArgLateWire783: the interface definitions whose first elaborated
+// instance has written its late-binding wires (later instances mint none).
+inline std::set<const void*>& impArgWireDefs783() {
+    static std::set<const void*> v;
+    return v;
+}
+// § hoistPoolAnyImport783 / § thisHeldByImport783: per module definition
+// listing (the def-view module_inst), the packages it holds only through an
+// explicit, block-level or subroutine import (the forwarded late-binding
+// list without the routines' listing).
+inline std::map<const void*, std::set<std::string>>& heldPkgs783() {
+    static std::map<const void*, std::set<std::string>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
