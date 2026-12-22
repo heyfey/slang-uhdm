@@ -34,8 +34,7 @@
 #
 # Both arguments are --workdir directories of tests/sweep.sh runs that kept
 # their databases (probe, surelog, uhdm2rtlil, svtests). The scan is a
-# harness run over every row: start it through scripts/sweep_lock.sh. Fenced
-# tests are left out by scripts/fence.py.
+# harness run over every row: start it through scripts/sweep_lock.sh.
 set -u
 [ $# -ge 3 ] || { echo "usage: $0 <sweep dir> <control sweep dir> <out file> [jobs]" >&2; exit 2; }
 A=$(realpath "$1"); B=$(realpath "$2"); OUT=$3; JOBS=${4:-6}
@@ -66,7 +65,7 @@ NA=$(basename "$A"); NB=$(basename "$B")
 export -f one; export A B S NA NB
 stages=$(cd "$A" && ls -d probe surelog uhdm2rtlil svtests 2>/dev/null)
 (cd "$A" && find $stages -name '*.uhdm' ! -path '*/slpp_all/*' ! -name 'surelog.uhdm' ! -name 'golden.uhdm') \
-    | python3 "$ROOT/scripts/fence.py" | xargs -P "$JOBS" -I{} bash -c 'one "$1"' _ {} > "$OUT"
+    | xargs -P "$JOBS" -I{} bash -c 'one "$1"' _ {} > "$OUT"
 # A pair that ended without a verdict line (the comparator was killed: two
 # large databases beside other work is the machine's memory, not content) is
 # read once more, alone. What has no verdict then stays NO_VERDICT and counts

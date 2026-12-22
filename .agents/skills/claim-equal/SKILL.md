@@ -98,7 +98,7 @@ regression to fix, not a baseline to update. The one other writer of the
 baselines is the record of a pin move (bump-matrix skill): it copies a whole
 measured sweep and names what the pin moved. The tests that are not equal
 for a cause in slang or in Surelog are listed in tests/README.md ("Tests
-that are not equal") beside the four fenced tests; they keep their measured
+that are not equal"); they keep their measured
 status, and a test enters that list only on the user's word, with its cause
 shown on a minimal source: do not add to it yourself.
 
@@ -111,7 +111,6 @@ shown on a minimal source: do not add to it yourself.
 - A result from a binary whose build printed no `Built target`, or from a
   sweep whose `cmds.txt` names a different binary.
 - A count from a filtered compare without the same `--filter`.
-- Any number about a fenced test (tests/FENCED.md) other than its csv row.
 
 ## Gotchas that cost passes
 

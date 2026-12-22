@@ -27,9 +27,7 @@ land the second one hollow.
     git apply -3 $P && git reset -q                     # --3way STAGES; unstage so the commit takes explicit paths
     grep -c '<<<<<<<' $(git diff --name-only -- src include) # 0
 
-Audit the patch: fence scan (every file of the patch, names from the
-`FENCED=` line of `tools/probe/r11u107repro/canaudit.sh`, count 0); no edits
-under `results/`; no `.uhdm`, no `.patch`, no header under `src/` other than
+Audit the patch: no edits under `results/`; no `.uhdm`, no `.patch`, no header under `src/` other than
 the two in `src/law/`; the surface is production files plus
 `tools/probe/r11u<N>repro/`, `tools/probe/v11u<N>repro/` and the cases moved
 into `tests/probe/`.

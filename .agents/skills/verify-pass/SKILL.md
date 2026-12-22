@@ -20,9 +20,7 @@ Parallelism comes from the machine and the operator (AGENTS.md, "Machine and ope
    own binaries: the grid verdicts per cell, the predicted movers, the gate
    counts. A number you cannot reproduce is a finding, not a typo.
 3. Audit the patch for collateral: edits to `results/*.csv`, stray files,
-   drivers hard-coding another pass's paths, `rm -rf` on shared scratch, any
-   command that dispatches a fenced test (tests/FENCED.md; names only from
-   the `FENCED=` line of `tools/probe/r11u107repro/canaudit.sh`).
+   drivers hard-coding another pass's paths, `rm -rf` on shared scratch.
 
 ## 2. Attack the law
 

@@ -42,13 +42,12 @@ gate on any machine.
 | `tools/uhdm-strictcmp/` | the strict comparator |
 | `tests/sweep.sh`, `scripts/*.py` | the five-stage gate and its harnesses |
 | `scripts/setup_svtests.sh` | prepares the sv-tests checkout of the fifth stage (pinned commit, generated tests) |
-| `scripts/census.py`, `scripts/fence.py` | the first-divergence census of a sweep; the filter that keeps fenced tests out of any list |
+| `scripts/census.py` | the first-divergence census of a sweep |
 | `scripts/content_scan.sh` | our databases of one sweep against our databases of a control sweep: the rows whose content a change moved, open rows included |
 | `results/golden_*.csv`, `results/downstream_uhdm2rtlil.csv` | the committed baselines |
 | `tests/probe/<pass>/.../dut.sv` + `LAW` | the probe cases (one law each), stage one of the gate |
 | `tools/probe/<pass>repro/` | per-pass evidence: README, grid scripts, measurements, residue cases |
 | `tests/LAWS.md` | generated law index: law to pass, commits, switches, source sites, cases |
-| `tests/FENCED.md` | the four fenced tests |
 | `third_party/` | slang, Surelog (with UHDM), uhdm2rtlil |
 
 ## Build and gate
@@ -176,12 +175,11 @@ See `.agents/skills/fix-one-test/SKILL.md`.
   of what equal means is the user's decision; its commit measures the
   baselines again the same way and names the rows it opened
   (`results/opened_by_reference_target.txt` is the one so far).
-- **The four fenced tests** (`tests/FENCED.md`): never run, open, copy, debug
-  or spell them, and never print their names. `scripts/fence.py` filters
-  any list (it reads the names from the `FENCED=` line of
-  `tools/probe/r11u107repro/canaudit.sh`); every scan over corpus trees and
-  every listing of sweep rows goes through it before a file is opened or a
-  line is printed.
+- **The tests listed as blocked** (tests/README.md, "Tests that are not
+  equal") have their cause in slang or in Surelog: no pass takes one as a
+  target, and nothing in the exporter is fitted to one test. A test enters
+  that table only on the user's word, with its cause shown on a minimal
+  source; any other both-compile test that is not equal is an open row.
 - **Never commit** a `.uhdm` golden (tied to the UHDM commit; the cache builds
   it), a patch file whose content landed in `src/`, or a file that names a
   path of one machine (a home directory, a session scratch directory): a
@@ -234,4 +232,4 @@ Claude Code reads them through `.claude/skills`, Cursor through
 | GOLDEN_EQUIVALENCE.md | the definition of the target, the two modes, the flag policy, the decisions |
 | tests/README.md | the gate: stages, statuses, baselines, golden cache, downstream and sv-tests stages |
 | tests/probe/README.md, tools/probe/README.md | the probe set and the evidence tree |
-| tests/LAWS.md, tests/FENCED.md | the law index; the fenced tests |
+| tests/LAWS.md | the law index |

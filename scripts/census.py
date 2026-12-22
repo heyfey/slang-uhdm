@@ -13,8 +13,8 @@ law; a head with one test is one face.
 
 SWEEP_DIR is the --workdir of a tests/sweep.sh run (its surelog.csv,
 uhdm2rtlil.csv and row directories). --exclude names a file of test names to
-leave out (rows a pass in flight already claims). Fenced tests are left out
-by scripts/fence.py and never printed. uhdm-cmp resolves as in verify_golden.py.
+leave out (rows a pass in flight already claims, the tests tests/README.md
+lists as blocked). uhdm-cmp resolves as in verify_golden.py.
 """
 import argparse
 import collections
@@ -28,7 +28,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import verify_golden as vg  # noqa: E402
-from fence import fenced  # noqa: E402
 
 
 def kind_of(block):
@@ -90,7 +89,7 @@ def main():
         for r in csv.DictReader(open(path)):
             if r['status'] not in ('CMP_NOTEQUAL', 'STRICT_NOTEQUAL'):
                 continue
-            if fenced(r['name']) or r['name'] in excl:
+            if r['name'] in excl:
                 continue
             if r['status'] == 'STRICT_NOTEQUAL':
                 field = re.sub(r'\(.*', '', r['strict'].replace('differ:', ''))

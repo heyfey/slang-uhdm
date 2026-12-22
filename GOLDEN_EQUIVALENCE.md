@@ -369,10 +369,8 @@ Denominator accounting (every excluded test is one of): `SLANG_REJECT`
 (out of scope, §2.5), `DEFERRED` (5 memory giants, §2.5b), `UNTRANSLATABLE`
 (unimplemented UHDM-relevant flags, §3.2, testflags only), `SURELOG_FAIL` /
 `NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). The rows that
-are not `CMP_EQUAL` are three of the four fenced tests (6 row-modes of the
-Surelog suite) and the tests tests/README.md lists as not equal with
-their cause (5 tests of the Surelog suite, 11 of uhdm2rtlil; two row-modes
-each).
+are not `CMP_EQUAL` are the tests tests/README.md lists as not equal (8
+tests of the Surelog suite, 11 of uhdm2rtlil; two row-modes each).
 
 Byte identity (`dump=match`) is tracked on `CMP_EQUAL` rows only (phase-3
 metric; not-equal rows deliberately skip the dump).

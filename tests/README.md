@@ -255,18 +255,22 @@ baseline after a gate that read only the intended conversions.
 ## Tests that are not equal
 
 26 tests that both tools compile are not EQUAL on this pin set, in both
-modes: the 23 below (5 of the Surelog suite, S; 11 of uhdm2rtlil, U; 7
-of sv-tests, V) and three of the four fenced tests (FENCED.md, which
-gives their causes). They fail, and the counts of README.md count them
-as failing. For each the cause is known and lies in slang or in
-Surelog, not in the exporter, so no pass takes them as a target; the
-baselines keep their measured status. A both-compile test that is not
-equal and is not listed here is an open row: a target, and a release
-has none. "Blocked by" names the tool: Surelog where its database
-contradicts IEEE 1800-2017 (the exporter does not copy a wrong value),
-slang where it gives the exporter nothing to export. A test enters the
-list with its cause shown on a minimal source; the analyses and
-reproductions are kept outside the repository.
+modes: 8 of the Surelog suite (S), 11 of uhdm2rtlil (U), 7 of sv-tests
+(V). They fail, and the counts of README.md count them as failing.
+
+One of them is an open row, a target for the exporter: `FileLocalParam`
+(S). With two parameters at compilation-unit scope, slang takes the
+generate branch as Surelog does, and our database lacks the branch's
+instance.
+
+For the other 25 the cause is known and lies in slang or in Surelog, not
+in the exporter, so no pass takes them as a target; the baselines keep
+their measured status. "Blocked by" names the tool: Surelog where its
+database contradicts IEEE 1800-2017 (the exporter does not copy a wrong
+value), slang where it gives the exporter nothing to export, both where
+the two evaluate differently and the standard decides for neither. A
+test enters the table with its cause shown on a minimal source; the
+analyses and reproductions are kept outside the repository.
 
 | Blocked by | Cause | Tests |
 |---|---|---|
@@ -281,9 +285,10 @@ reproductions are kept outside the repository.
 | Surelog | The class-scoped return type of an out-of-block method binds a `$unit` typedef of the same name (8.24) | V `hdlconvertor_std2012_p154_1`, `hdlconvertor_std2017_p190` |
 | Surelog | An assertion in a module binds a clocking block's property of the same name | V `hdlconvertor_std2017_p482` |
 | Surelog | A defparam written in a second top-level module is not applied (23.10.1) | V `hdlconvertor_std2017_p733` |
-| slang | A module whose value or type parameter has no default gets no top instance (Surelog elaborates one) | U `valueless_param_ref_not_a_signal`; V `hdlconvertor_std2017_p737` |
+| slang | A module whose value or type parameter has no default gets no top instance (Surelog elaborates one) | S `TopParam`; U `valueless_param_ref_not_a_signal`; V `hdlconvertor_std2017_p737` |
 | slang | A nested interface port gets no scope, so two modules of the design and the three instantiated under them cannot be listed | S `Tnoc`; V `generated/tnoc/tnoc.sv` |
 | slang and Surelog | A macro name built by a `` paste beside another expansion: the two preprocessors paste in different orders and 22.5.1 orders neither | S `MacroPasteName` |
+| slang and Surelog | A signed 64-bit parameter compared with an unsized decimal literal above 2^63: slang widens the literal (the comparison is false), Surelog compares 64 bits (true); 5.7.1 gives an unsized literal "at least 32 bits"; a generate branch is chosen on the result | S `UnsignedParam` |
 
 One sv-tests row is not compared at all:
 `generated/uvm-examples/uvm_tb_build_ss_tb.sv` (`TIMEOUT`): Surelog
@@ -337,7 +342,7 @@ in `results/opened_by_reference_target.txt`.
 ## Updating the scoreboards
 
 `results/golden_*.csv` change only when a row's status changes on purpose (a
-conversion or a deliberate fence). Edit the exact row, then regenerate the
+conversion). Edit the exact row, then regenerate the
 `GOLDEN_EQUIVALENCE.md` table with `python3 scripts/accounting.py --md` in the
 same commit.
 

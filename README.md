@@ -50,10 +50,11 @@ measured by the gate on these pins (default mode).
   slang and Surelog both accept: only these can be compared. **Equal**
   are the tests whose two databases both comparators read equal.
 - **26 compared tests are not equal**: 8 of the Surelog suite, 11 of
-  uhdm2rtlil, 7 of sv-tests. Each has a known cause in one of the two
+  uhdm2rtlil, 7 of sv-tests. 25 have a known cause in one of the two
   tools: 18 are blocked by Surelog (its database contradicts IEEE
-  1800-2017 there, and the exporter does not copy a wrong value), 4 by
-  slang, 1 by both preprocessors, and 3 are fenced tests (below).
+  1800-2017 there, and the exporter does not copy a wrong value), 5 by
+  slang, and in 2 the two tools evaluate differently where the standard
+  decides for neither. 1 is open: a gap of the exporter.
   [tests/README.md](tests/README.md#tests-that-are-not-equal) lists them
   with the blocking tool and a one-line cause.
 - **Downstream synthesis:** the 2 tests that are not equivalent are
@@ -69,8 +70,6 @@ Not claimed:
 - **Sources slang rejects.** slang-uhdm compiles what slang compiles. Tests
   Surelog accepts and slang diagnoses are out of scope (see tests/README.md
   for the counts).
-- **Four fenced tests** where slang and Surelog evaluate a constant
-  differently before the exporter runs ([tests/FENCED.md](tests/FENCED.md)).
 - **Surelog's non-database output:** caching, logging, preprocessor dumps.
 
 ## Quick start
@@ -119,7 +118,6 @@ Surelog and uhdm2rtlil are built only to run the gate.
 | [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md) | the target, the two modes, the flag policy |
 | [tests/README.md](tests/README.md) | the gate: stages, statuses, baselines, golden cache |
 | [tests/LAWS.md](tests/LAWS.md) | every law, its pass, commits, switches and cases |
-| [tests/FENCED.md](tests/FENCED.md) | the four fenced tests |
 | [AGENTS.md](AGENTS.md), [.agents/skills/](.agents/skills/) | how agents work here: the rules, and the skills to claim EQUAL, fix one test, converge a group |
 
 ## License

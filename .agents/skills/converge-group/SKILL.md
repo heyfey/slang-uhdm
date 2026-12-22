@@ -28,7 +28,7 @@ column of the baseline is a census you get for free:
 
 `scripts/census.py <sweep dir> --out census.md` does this for the Surelog suite
 and uhdm2rtlil in one run: every not-equal row reduced to its head, the heads
-ranked by rows, fenced tests left out. Use it rather than a census of your
+ranked by rows. Use it rather than a census of your
 own, so that every agent of a campaign ranks the same heads the same way.
 
 Calibrate any scorer golden-versus-golden first (must read 0).
@@ -128,8 +128,8 @@ agent you spawn.
 ## 6. Done means zero or named
 
 The group is converged when every row both tools compile is EQUAL, except
-the fenced tests and the tests tests/README.md lists as not equal with a
-cause in slang or in Surelog ("Tests that are not equal").
+the tests tests/README.md lists as not equal with a cause in slang or in
+Surelog ("Tests that are not equal").
 Everything short of that is a residue: a row or case named in the pass README
 and in tests/LAWS.md under the law that reaches it, with its first differing
 object. Residue cases stay under `tools/probe/<pass>repro/`; none may occur
