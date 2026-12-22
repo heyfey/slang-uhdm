@@ -543,6 +543,21 @@ static bool clsPropActual784(bool cls457, const slang::ast::Symbol& as,
              std::string(caller->name) + " " + std::string(as.name));
     return true;
 }
+// § cloneRetPassArgShare786 (r11u786, R11U786_CLONEPROPACT_OFF) — the same
+// share in an importing package's COPY of the out-of-body method (import-
+// CloneRetCallCopiesShare457's window).  `CompileHelper::importPackage`
+// clone_trees the ELABORATED home's task_funcs, whose return statement holds
+// the property actual oobClsPropActualShares784 handed back; the copy holds
+// a clone_tree of it: the ref_obj named under the copy, with the formal's
+// typespec evalFunc stamped, PARENTED AT THE COPY'S RETURN STATEMENT (the
+// discarded call is not cloned) and re-bound by name in the copy (golden
+// tests/probe/v11u455repro/cases/VG vg01, vg04, vg05 and v11u460repro VO
+// vo17 against the base, which kept the call: 784's clause was read in the
+// class's own copy only; grid tools/probe/r11u786repro/cases/R).
+static bool cloneProp786(bool clone457) {
+    static const bool on = lawOn(786, "R11U786_CLONEPROPACT_OFF");
+    return on && clone457;
+}
 static int retShareKind300(const slang::ast::SubroutineSymbol& sub, std::string& why) {
     using namespace slang::ast;
     const Statement* st = &body557(sub);
@@ -53254,6 +53269,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // clone of the method are not this law.
                 // R11U457_OOBCLSRETSHARE_OFF.
                 passCall457() = nullptr;  // § pkgRetCallPassArgShare457
+                clonePassCall786() = nullptr;
                 const bool home300 =
                     pkgTopEmit && !inClassBodyEmit && !pkgImportCloneEmit;
                 static const bool on457 =
@@ -53400,7 +53416,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         if (sc300->asSymbol().kind == SymbolKind::Package)
                                             break;
                                     }
-                                if (!own300 && clsPropActual784(cls457, as300, currentSubSym))
+                                if (!own300 &&
+                                    clsPropActual784(cls457 || cloneProp786(clone457),
+                                                     as300, currentSubSym))
                                     own300 = prop784 = true;
                                 if (!own300) {
                                     ok300 = false;
@@ -53542,7 +53560,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         if (sc->asSymbol().kind == SymbolKind::Package)
                                             break;
                                     }
-                                if (!own && clsPropActual784(cls457, as, currentSubSym))
+                                if (!own &&
+                                    clsPropActual784(cls457 || cloneProp786(clone457), as,
+                                                     currentSubSym))
                                     own = true;
                                 if (!own) {
                                     vfold300 = true;
@@ -53655,6 +53675,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 passCall457() = &call;
                                 passIdx457() = pidx457;
                                 lawTrace(457, "PASSRETSHARE", at300);
+                                // § cloneRetPassArgShare786: in the copy the
+                                // actual sits at the call's own parent
+                                if (clone457 && prop784 && cloneProp786(true))
+                                    clonePassCall786() = &call;
                             }
                             else {
                                 lawTrace(457, "PASSRETSHARE_ABSTAIN",
@@ -57420,6 +57444,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // § pkgRetCallPassArgShare457 — consumed here, once
                 const bool pass457 = passCall457() == &call;
                 passCall457() = nullptr;
+                const bool clone786 = pass457 && clonePassCall786() == (const void*)&call;
+                clonePassCall786() = nullptr;
                 UHDM::tf_call* fc = isFunc ? (UHDM::tf_call*)s.MakeFunc_call()
                                            : (UHDM::tf_call*)s.MakeTask_call();
                 // Reachability bookkeeping for the in-body operation-arg
@@ -60458,8 +60484,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     fc->Tf_call_args(args);
                 // § pkgRetCallPassArgShare457 — the actual replaces the call
                 if (pass457 && passIdx457() < args->size() &&
-                    (*args)[passIdx457()])
-                    return (*args)[passIdx457()];
+                    (*args)[passIdx457()]) {
+                    auto* a457 = (*args)[passIdx457()];
+                    if (clone786 && fc->VpiParent()) {
+                        a457->VpiParent(fc->VpiParent());
+                        lawTrace(786, "§ cloneRetPassArgShare786",
+                                 std::string(call.getSubroutineName()));
+                    }
+                    return a457;
+                }
                 return fc;
             }
             bool stmtCtx = callStmtContext;

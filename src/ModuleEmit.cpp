@@ -6526,7 +6526,83 @@ static bool r237PkgSelKeeps(const slang::ast::Expression& rhs0, const char* site
 // tests/probe r10rgg6repro/cells one_none_n4_yes_typed_ca,
 // top_none_n4_yes_typed_ca, r2_ca_outer, r10vrgg6repro/cells/w_two_ctx_order,
 // r11u108repro/grid/pk k17_func_in_pkg and k20_cfg_func_width.
-static bool r287EvalPoison(const slang::ast::Expression& rhs0, const char** arm) {
+// § evalFuncValuedActualFolds786 (r11u786, R11U786_VALUEDACT_OFF) — rule S
+// above holds only while the selected formal has no value: evalFunc's "set
+// args" loop reduces every actual in the callee's scope (third_party/Surelog/
+// third_party/UHDM/templates/ExprEval.cpp evalFunc, `reduceExpr(ioexp, ...,
+// modinst, ...)`), and an actual it reduces to a constant is bound, so the
+// select of the formal reads that constant and the call folds.  Golden grid
+// tools/probe/r11u786repro/cases/S (a module function, `nn += ((a[1] != 0) ?
+// 1 : 0)`): the call folds for a literal actual of any base and size (s01
+// `64'h4`, s02 `4`, s03 `64'd4`, s24), an operation of literals (s06) or of
+// a package parameter and literals (s29), a package parameter (s21), and a
+// module parameter or localparam declared with an UNSIZED DECIMAL literal
+// (s12 `int Q = 4`, s15, s18 `bit [63:0] Q = 4`, s37 untyped `Q = 4`), with
+// any formal type (s22) and with every actual valued (s11); it keeps for a
+// module parameter declared with a based or sized literal (s04, s05, s16,
+// s17, s19, s25 `64'd4`, s26 `64'b100`, s27 `'h4`, s28), with an
+// expression or another parameter (s36 `2 + 2`, s31, s38), and for an
+// operation reading a module parameter (s08, s20: golden's argument stays the
+// unreduced operation, stamped with the formal's typespec).  Not claimed: an
+// overridden parameter (golden folds with the DEFINITION's value, s35, s39,
+// s40: a Surelog bug, IEEE 1800-2017 23.10), a genvar actual and the
+// generate scope's site (golden sizes the fold 64, s07, s33).
+static bool valuedLeaf786(const slang::ast::Expression& e0) {
+    using namespace slang::ast;
+    auto& e = stripImplicitConv(e0);
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral: {
+            // § evalFuncUnknownBitsKeep786v (v11u786, R11V786_XZKEEP_OFF) —
+            // a literal with an x or z bit is no value evalFunc binds: golden
+            // keeps the call (tools/probe/v11u786repro/cases/A b01 `64'hx6`,
+            // b02 `64'hz` against b20 `'h6` and s01 `64'h4`, which fold)
+            static const bool xz786v = fixOn(786, "R11V786_XZKEEP_OFF");
+            if (xz786v && e.as<IntegerLiteral>().getValue().hasUnknown()) {
+                lawTrace(786, "§ evalFuncUnknownBitsKeep786v", "");
+                return false;
+            }
+            return true;
+        }
+        case ExpressionKind::NamedValue: {
+            auto& sy = e.as<NamedValueExpression>().symbol;
+            if (sy.kind != SymbolKind::Parameter)
+                return false;
+            auto* ps = sy.getParentScope();
+            return ps && ps->asSymbol().kind == SymbolKind::Package;
+        }
+        case ExpressionKind::UnaryOp:
+            return valuedLeaf786(e.as<UnaryExpression>().operand());
+        case ExpressionKind::BinaryOp:
+            return valuedLeaf786(e.as<BinaryExpression>().left()) &&
+                   valuedLeaf786(e.as<BinaryExpression>().right());
+        default:
+            return false;
+    }
+}
+static bool valuedActual786(const slang::ast::Expression& a0) {
+    using namespace slang::ast;
+    auto& a = stripImplicitConv(a0);
+    if (valuedLeaf786(a))
+        return true;
+    if (a.kind != ExpressionKind::NamedValue)
+        return false;
+    auto& sy = a.as<NamedValueExpression>().symbol;
+    if (sy.kind != SymbolKind::Parameter)
+        return false;
+    auto& p = sy.as<ParameterSymbol>();
+    auto* ps = p.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody || p.isOverridden())
+        return false;
+    auto* syn = p.getSyntax();
+    if (!syn || syn->kind != slang::syntax::SyntaxKind::Declarator)
+        return false;
+    auto* init = syn->as<slang::syntax::DeclaratorSyntax>().initializer;
+    if (!init || init->expr->kind != slang::syntax::SyntaxKind::IntegerLiteralExpression)
+        return false;
+    return true;
+}
+static bool r287EvalPoison(const slang::ast::Expression& rhs0, const char** arm,
+                           bool skipS786 = false) {
     using namespace slang::ast;
     auto& rhs = stripImplicitConv(rhs0);
     if (rhs.kind != ExpressionKind::Call)
@@ -6584,6 +6660,8 @@ static bool r287EvalPoison(const slang::ast::Expression& rhs0, const char** arm)
     const char* hit = nullptr;
     // S: an assignment's right side
     auto scanS = [&](const Expression& r) {
+        if (skipS786)
+            return;
         r.visit(makeVisitor(
             [&](auto& v, const BinaryExpression& be) {
                 if (!hit && isCmp(be.op) && (ownSel(be.left()) || ownSel(be.right())))
@@ -6935,7 +7013,27 @@ static bool r287EvalKeeps(const slang::ast::Expression& rhs, const char* site,
     if (!lawOn(287, "R11U287_EVALKEEP_OFF"))
         return false;
     const char* arm = nullptr;
-    if (!r287EvalPoison(rhs, &arm))
+    // § evalFuncValuedActualFolds786: at the module's cell, rule S is not
+    // read when every actual is one evalFunc reduces to a value
+    bool skipS786 = false;
+    if (std::string_view(site) == "module") {
+        static const bool on786 = lawOn(786, "R11U786_VALUEDACT_OFF");
+        auto& rc786 = stripImplicitConv(rhs);
+        if (on786 && rc786.kind == slang::ast::ExpressionKind::Call &&
+            !rc786.as<slang::ast::CallExpression>().arguments().empty()) {
+            skipS786 = true;
+            for (auto* a786 : rc786.as<slang::ast::CallExpression>().arguments())
+                if (!a786 || !valuedActual786(*a786))
+                    skipS786 = false;
+        }
+    }
+    if (skipS786) {
+        const char* armS = nullptr;
+        if (r287EvalPoison(rhs, &armS) && armS && std::string_view(armS) == "S" &&
+            !r287EvalPoison(rhs, &arm, true))
+            lawTrace(786, "§ evalFuncValuedActualFolds786", std::string(scope));
+    }
+    if (!r287EvalPoison(rhs, &arm, skipS786))
         return false;
     lawTrace(287, "evalFuncUnreducedOperandKeepsCall287",
           std::string(site) + " " + scope + " arm=" + (arm ? arm : "?"));

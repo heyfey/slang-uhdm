@@ -13572,6 +13572,21 @@ struct Emu497 {
     // § typedParamRetLitSize646: the calls whose returned constant IS a body
     // literal (the object a store left in the return variable, uncopied)
     std::map<const CallExpression*, const Expression*> retLit646;
+    // § compoundCopiesRhsLoc786: the calls whose returned constant is the
+    // copy an arithmetic compound assignment made of a located right-hand
+    // object: that object's span, and whether the copy is INT (`-= *= /=`)
+    std::map<const CallExpression*, std::pair<slang::SourceRange, bool>> retLoc786;
+    // § compoundIntExact786v: the calls whose returned copy carries
+    // evalFunc's 64-bit result of the compound
+    std::map<const CallExpression*, int64_t> retExact786v;
+    static bool exactOn786v() {
+        static const bool on = fixOn(786, "R11V786_INTEXACT_OFF");
+        return on;
+    }
+    static bool locOn786() {
+        static const bool on = lawOn(786, "R11U786_COMPOUNDLOC_OFF");
+        return on;
+    }
     static bool retLitOn646() {
         static const bool on = lawOn(646, "R11U646_RETLITSIZE_OFF");
         return on;
@@ -13809,6 +13824,14 @@ struct Emu497 {
         // § evalFuncUnvaluedOpStops702: the formals whose actual reads a
         // signal (a net, a variable, a port, or such a formal of the caller)
         std::set<const slang::ast::Symbol*> sigArg702;
+        // § compoundCopiesRhsLoc786: per variable, the span of the object an
+        // arithmetic compound's copy keeps (and INT for `-= *= /=`); per
+        // formal bound to a literal actual, that literal's span
+        std::map<const slang::ast::Symbol*, std::pair<slang::SourceRange, bool>> loc786;
+        std::map<const slang::ast::Symbol*, slang::SourceRange> act786;
+        // § compoundIntExact786v: per variable, evalFunc's signed 64-bit
+        // result of the arithmetic compound whose copy it holds
+        std::map<const slang::ast::Symbol*, int64_t> exact786v;
     };
     // § varSelWriteClobbers559 (r11u559, R11U559_VARSELCLOB_OFF) — A
     // SELECT-OF-SELECT WRITE OF A FUNCTION-LOCAL UNPACKED ARRAY REPLACES THE
@@ -14728,6 +14751,42 @@ struct Emu497 {
             owner = lhsSym;
         auto* vs = &lhsSym->as<slang::ast::ValueSymbol>();
         std::optional<slang::ConstantValue> v;
+        // § compoundIntExact786v (v11u786, R11V786_INTEXACT_OFF) — `-= *= /=`
+        // compute in setValueInInstance on int64 operands (ExprEval.cpp, the
+        // opType arms: prevVal - valI, prevVal * valI, wrapSDiv) and are
+        // never wrapped at the variable's width: golden B2 n_sub_neg_b8
+        // `INT:-2` in a `bit [7:0]`, B3 o_mul_ovf_int `INT:4294967294` in an
+        // int, o_mul_ovf_b8 `INT:300`, o_div_neg_int `INT:-3`
+        std::optional<int64_t> ex786v;
+        if (ae && arith && locOn786() && exactOn786v() && ae->op &&
+            (*ae->op == slang::ast::BinaryOperator::Subtract ||
+             *ae->op == slang::ast::BinaryOperator::Multiply ||
+             *ae->op == slang::ast::BinaryOperator::Divide) &&
+            pureExpr(*ae, *f.sub, true) && allSet(f, *ae))
+            if (auto* pv = f.ctx->findLocal(vs); pv && pv->isInteger() &&
+                                                 !pv->integer().hasUnknown()) {
+                auto& w = stripImplicitConv(ae->right());
+                if (w.kind == ExpressionKind::BinaryOp &&
+                    stripImplicitConv(w.as<slang::ast::BinaryExpression>().left()).kind ==
+                        ExpressionKind::LValueReference) {
+                    slang::ConstantValue rv =
+                        slangEval(f, w.as<slang::ast::BinaryExpression>().right());
+                    auto a = pv->integer().as<int64_t>();
+                    std::optional<int64_t> b;
+                    if (rv && rv.isInteger() && !rv.integer().hasUnknown())
+                        b = rv.integer().as<int64_t>();
+                    if (a && b) {
+                        if (*ae->op == slang::ast::BinaryOperator::Subtract)
+                            ex786v = (int64_t)((uint64_t)*a - (uint64_t)*b);
+                        else if (*ae->op == slang::ast::BinaryOperator::Multiply)
+                            ex786v = (int64_t)((uint64_t)*a * (uint64_t)*b);
+                        else if (*b == 0)
+                            ex786v = 0;
+                        else if (!(*a == INT64_MIN && *b == -1))
+                            ex786v = *a / *b;
+                    }
+                }
+            }
         if (ae && arith) {
             if (f.ctx->findLocal(vs) && pureExpr(*ae, *f.sub, true) && allSet(f, *ae)) {
                 slang::ConstantValue cv = slangEval(f, *ae);
@@ -14773,6 +14832,109 @@ struct Emu497 {
                 f.lit646[lhsSym] = l646;
             else
                 f.lit646.erase(lhsSym);
+        }
+        // § compoundCopiesRhsLoc786 (r11u786, R11U786_COMPOUNDLOC_OFF) — an
+        // arithmetic compound assignment (`+= -= *= /=`) stores a COPY of the
+        // constant its right-hand side reduced to, with that constant's size,
+        // typespec and SOURCE SPAN, and the new value written into it: UINT
+        // for `+=`, INT for the others (third_party/Surelog/third_party/UHDM/
+        // templates/ExprEval.cpp setValueInInstance, the copy of
+        // chipsalliance/Surelog#4214 and the opType arms after it).  A literal
+        // reduces to itself, a formal to the literal actual evalFunc bound, a
+        // conditional to its taken arm, a local to the object it holds; any
+        // other right-hand side to a fresh constant with no span.  A return
+        // of the variable hands the copy back, and the continuous assignment
+        // takes it: golden tools/probe/r11u786repro/cases/L l01 (the `1` of
+        // `nn += 1`), l03 (the call's actual `3` for `nn += a`), l05 (the
+        // second of two), l08 (the arm taken), l10 (the function's own
+        // name), l11 (a loop), l12 (a package function), l04 (`-=`: INT);
+        // unlocated: l02 `nn = nn + 1`, l06 a plain write after the compound,
+        // l09 `return nn + 0`.  Any other compound operator stores the
+        // right-hand side itself, the l07 `|=` (a Surelog bug, not claimed).
+        if (locOn786() && lhsSym) {
+            std::optional<std::pair<slang::SourceRange, bool>> l786;
+            if (ae && ae->isCompound()) {
+                if (arith) {
+                    // the copy keeps the copied object's typespec too: a
+                    // formal's actual carries the formal's (golden l03)
+                    const slang::ast::Symbol* from786 = nullptr;
+                    std::function<std::optional<slang::SourceRange>(const Expression&)> obj =
+                        [&](const Expression& x0) -> std::optional<slang::SourceRange> {
+                        auto& x = stripImplicitConv(x0);
+                        if (x.kind == ExpressionKind::IntegerLiteral)
+                            return x.sourceRange;
+                        if (x.kind == ExpressionKind::ConditionalOp) {
+                            auto& co = x.as<slang::ast::ConditionalExpression>();
+                            if (co.conditions.size() != 1 || co.conditions[0].pattern)
+                                return std::nullopt;
+                            auto cv = evalCond521(f, *co.conditions[0].expr);
+                            if (!cv)
+                                return std::nullopt;
+                            return obj(sval(*cv) > 0 ? co.left() : co.right());
+                        }
+                        if (x.kind == ExpressionKind::NamedValue) {
+                            auto* s = &x.as<slang::ast::NamedValueExpression>().symbol;
+                            if (auto it = f.loc786.find(s); it != f.loc786.end()) {
+                                from786 = s;
+                                return it->second.first;
+                            }
+                            if (auto it = f.act786.find(s); it != f.act786.end()) {
+                                from786 = s;
+                                return it->second;
+                            }
+                            if (auto it = f.lit646.find(s); it != f.lit646.end() && it->second) {
+                                // § compoundLocalCopyTs786v (v11u786,
+                                // R11V786_LOCALTS_OFF) — a local's stored
+                                // object carries the type the store
+                                // attached: the copy keeps it (golden
+                                // tools/probe/v11u786repro/cases/B
+                                // b_sub_local_int: `int k;` k's typespec,
+                                // not the variable's)
+                                static const bool lts786v = fixOn(786, "R11V786_LOCALTS_OFF");
+                                if (lts786v)
+                                    from786 = s;
+                                return it->second->sourceRange;
+                            }
+                        }
+                        return std::nullopt;
+                    };
+                    // slang's right side of `a op= b` is `a op b` over an
+                    // lvalue reference: the operand is its right
+                    auto& w786 = stripImplicitConv(ae->right());
+                    if (w786.kind == ExpressionKind::BinaryOp &&
+                        stripImplicitConv(w786.as<slang::ast::BinaryExpression>().left()).kind ==
+                            ExpressionKind::LValueReference)
+                        if (auto r = obj(w786.as<slang::ast::BinaryExpression>().right())) {
+                            l786 = std::make_pair(*r, *ae->op != slang::ast::BinaryOperator::Add);
+                            if (from786)
+                                if (auto it = f.own.find(from786); it != f.own.end() && it->second)
+                                    f.own[lhsSym] = it->second;
+                        }
+                }
+            }
+            else if (!ae || !ae->isCompound()) {
+                // a bare read of a variable hands its object over
+                auto& r786 = stripImplicitConv(rhs);
+                if (r786.kind == ExpressionKind::NamedValue)
+                    if (auto it = f.loc786.find(&r786.as<slang::ast::NamedValueExpression>().symbol);
+                        it != f.loc786.end()) {
+                        l786 = it->second;
+                        // § compoundIntExact786v: the object handed over
+                        // keeps its value
+                        auto ie = f.exact786v.find(it->first);
+                        ex786v.reset();
+                        if (ie != f.exact786v.end())
+                            ex786v = ie->second;
+                    }
+            }
+            if (l786)
+                f.loc786[lhsSym] = *l786;
+            else
+                f.loc786.erase(lhsSym);
+            if (l786 && ex786v)
+                f.exact786v[lhsSym] = *ex786v;
+            else
+                f.exact786v.erase(lhsSym);
         }
         // § evalFuncSelBinForm553: the stored object is BIN when the Rhs is a
         // select of a local, a bare read of a BIN-holding local, or a call
@@ -15870,6 +16032,11 @@ struct Emu497 {
             ctx.createLocal(formals[i],
                             vals[i]->convertToInt((bitwidth_t)ft.getBitWidth(), ft.isSigned(),
                                                   ft.isFourState()));
+            // § compoundCopiesRhsLoc786: a literal actual is the very object
+            // evalFunc binds (reduceExpr hands a constant back as itself)
+            if (locOn786() && !outer && i < args.size() && args[i] &&
+                stripImplicitConv(*args[i]).kind == ExpressionKind::IntegerLiteral)
+                f.act786[formals[i]] = stripImplicitConv(*args[i]).sourceRange;
         }
         // § arrayFormalHoldsActual681 (r11u681, R11U681_ARRAYFORMAL_OFF) — AN
         // UNPACKED-ARRAY FORMAL HOLDS ITS ACTUAL'S VALUE IN THE REPLAY.
@@ -15962,6 +16129,19 @@ struct Emu497 {
                 ro = it->second;
         }
         retOwner[&ce] = ro;
+        if (locOn786()) {
+            auto it = sub.returnValVar ? f.loc786.find(sub.returnValVar) : f.loc786.end();
+            if (!f.invalid && !outer && it != f.loc786.end())
+                retLoc786[&ce] = it->second;
+            else
+                retLoc786.erase(&ce);
+            // § compoundIntExact786v
+            auto ie = sub.returnValVar ? f.exact786v.find(sub.returnValVar) : f.exact786v.end();
+            if (!f.invalid && !outer && it != f.loc786.end() && ie != f.exact786v.end())
+                retExact786v[&ce] = ie->second;
+            else
+                retExact786v.erase(&ce);
+        }
         if (retLitOn646()) {
             auto it = sub.returnValVar ? f.lit646.find(sub.returnValVar) : f.lit646.end();
             if (!f.invalid && it != f.lit646.end())
@@ -16783,6 +16963,12 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // § evalFuncFoldRetTs497 — per continuous assignment span, the declared
     // type the folded call's returned constant carries
     std::map<Key, std::pair<const SubroutineSymbol*, const slang::ast::Symbol*>> folds;
+    // § compoundCopiesRhsLoc786: per folded continuous assignment, the span
+    // and INT form of the compound copy its call returned
+    std::map<Key, std::pair<const CallExpression*, std::pair<slang::SourceRange, bool>>> locs786;
+    // § compoundIntExact786v: per folded continuous assignment, the 64-bit
+    // result its INT copy holds
+    std::map<Key, int64_t> exacts786v;
     // § evalFuncSelBinForm553 — the continuous assignments whose folded call
     // returned a BIN-form constant
     std::map<Key, int> binFolds553;
@@ -17054,6 +17240,13 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                 if (k[0])
                     folds.emplace(Key{f, k[0], k[1], k[2], k[3]},
                                   std::make_pair(*sp, it->second));
+                if (k[0])
+                    if (auto l786 = emu.retLoc786.find(ce); l786 != emu.retLoc786.end()) {
+                        locs786.emplace(Key{f, k[0], k[1], k[2], k[3]},
+                                        std::make_pair(ce, l786->second));
+                        if (auto x786 = emu.retExact786v.find(ce); x786 != emu.retExact786v.end())
+                            exacts786v.emplace(Key{f, k[0], k[1], k[2], k[3]}, x786->second);
+                    }
                 if (k[0] && emu.retBin553.count(ce))
                     binFolds553.emplace(Key{f, k[0], k[1], k[2], k[3]}, emu.retBin553[ce]);
             }
@@ -18305,6 +18498,96 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             c->Typespec(rt);
             ++nf497;
             lawTrace(497, "§ evalFuncFoldRetTs497",
+                     std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
+        }
+        // § compoundCopiesRhsLoc786 — the folded Rhs is the compound's copy:
+        // it keeps the span of the object copied (the fold minted it with
+        // none), and a `-= *= /=` copy is INT whatever the return type
+        // (golden L l19 `bit [31:0]`, l20 `logic [31:0]`)
+        for (auto& [ca, sc] : elabCas) {
+            (void)sc;
+            if (locs786.empty() || !Emu497::locOn786())
+                break;
+            auto it = locs786.find(keyOf(ca));
+            if (it == locs786.end())
+                continue;
+            auto* r = ca->Rhs();
+            // the fold's own constant: an unlocated one, or the clone of a
+            // body literal callFoldStateUnknown539's same-value keep took
+            // (a loop that ran its compound: golden r11u287 EV l07 locates
+            // the arm `0` the last `+=` copied, not the `nn = 0` before it)
+            if (!r || r->UhdmType() != UHDM::uhdmconstant ||
+                (r->VpiLineNo() != 0 && r->VpiParent() != (const UHDM::any*)ca))
+                continue;
+            auto* c = (UHDM::constant*)r;
+            bool int786 = it->second.second.second;
+            // § compoundLogicRetUint786v (v11u786, R11V786_LOGICUINT_OFF) —
+            // a function whose RETURN type is a logic (or reg) vector or
+            // scalar hands the `-= *= /=` copy back UINT (golden
+            // tools/probe/v11u786repro/cases/B t_sub_lit_l32 against
+            // t_sub_lit_b32, B2 n_logic_ret_bit_var_sub against
+            // n_bit_ret_logic_var_sub, n_typedef_logic_ret_sub against
+            // n_typedef_bit_ret_sub, n_reg8_sub; `integer` is INT)
+            const slang::ast::Type* rt786v = nullptr;
+            if (auto sp = std::get_if<const SubroutineSymbol*>(&it->second.first->subroutine);
+                sp && *sp)
+                rt786v = &(*sp)->getReturnType().getCanonicalType();
+            if (int786 && rt786v && fixOn(786, "R11V786_LOGICUINT_OFF")) {
+                const slang::ast::Type* e = rt786v;
+                while (e->kind == SymbolKind::PackedArrayType)
+                    e = &e->as<slang::ast::PackedArrayType>().elementType.getCanonicalType();
+                if (e->kind == SymbolKind::ScalarType &&
+                    (e->as<slang::ast::ScalarType>().scalarKind ==
+                         slang::ast::ScalarType::Logic ||
+                     e->as<slang::ast::ScalarType>().scalarKind == slang::ast::ScalarType::Reg)) {
+                    int786 = false;
+                    lawTrace(786, "§ compoundLogicRetUint786v",
+                             std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
+                }
+            }
+            std::string v(c->VpiValue());
+            if (int786 && c->VpiConstType() == vpiUIntConst && v.rfind("UINT:", 0) == 0) {
+                std::string iv = v.substr(5);
+                // § compoundIntExact786v: the INT copy holds evalFunc's
+                // signed 64-bit result, not ours wrapped at the variable's
+                // width (golden B2 n_sub_neg_int, n_sub_neg_b8 `INT:-2`, B3
+                // o_mul_ovf_b8 `INT:300`; the decompile alike)
+                if (Emu497::exactOn786v())
+                    if (auto xe = exacts786v.find(keyOf(ca)); xe != exacts786v.end()) {
+                        const std::string xs = std::to_string(xe->second);
+                        if (xs != iv) {
+                            iv = xs;
+                            c->VpiDecompile(iv);
+                            lawTrace(786, "§ compoundIntExact786v", iv);
+                        }
+                    }
+                c->VpiValue("INT:" + iv);
+                c->VpiConstType(vpiIntConst);
+                // § compoundIntBindsDeclTs786v (v11u786, R11V786_INTNOCLONE_OFF)
+                // — intFoldSharesRetTs660's rule for the copy made INT
+                // here: an INT fold binds the declared typespec itself; the
+                // clone evalFuncFoldRetTs497 made for the base's UINT is
+                // let go (golden B b_sub_formal_int, b_sub_lit_int: no
+                // typespec parented at the fold's ref_typespec; the UINT
+                // twin b_add_formal_int keeps it)
+                static const bool nc786v = fixOn(786, "R11V786_INTNOCLONE_OFF");
+                if (nc786v && c->Typespec())
+                    if (auto fit = folds.find(keyOf(ca)); fit != folds.end() && fit->second.second)
+                        if (auto* dts = ownerTs(*fit->second.second)) {
+                            auto* rtc = const_cast<UHDM::ref_typespec*>(c->Typespec());
+                            auto* a = rtc->Actual_typespec();
+                            if (a && a != dts && a->VpiParent() == (const UHDM::any*)rtc) {
+                                rtc->Actual_typespec(const_cast<UHDM::typespec*>(dts));
+                                lawTrace(786, "§ compoundIntBindsDeclTs786v",
+                                         std::string(ca->VpiFile()) + ":" +
+                                             std::to_string(ca->VpiLineNo()));
+                            }
+                        }
+            }
+            else if (int786 != (c->VpiConstType() == vpiIntConst))
+                continue;
+            setLoc(c, it->second.second.first);
+            lawTrace(786, "§ compoundCopiesRhsLoc786",
                      std::string(ca->VpiFile()) + ":" + std::to_string(ca->VpiLineNo()));
         }
         // § evalFuncSelBinForm553 — the folded Rhs is the BIN constant the

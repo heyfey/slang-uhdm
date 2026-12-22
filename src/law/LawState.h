@@ -3849,4 +3849,13 @@ inline std::map<const void*, std::set<std::string>>& heldPkgs783() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 786
+// § cloneRetPassArgShare786: the call (a slang CallExpression) of an
+// importer's copy whose actual pkgRetCallPassArgShare457 hands back; the
+// actual is moved to the call's own parent
+inline const void*& clonePassCall786() {
+    static const void* v = nullptr;
+    return v;
+}
+
 }  // namespace slang_uhdm
