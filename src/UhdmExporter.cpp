@@ -28969,6 +28969,34 @@ UHDM::design* UhdmExporter::exportDesign() {
                 if (!cp)
                     continue;
                 cp->Instance(x->Instance());
+                // § clsPropCopyHomeTop791 (r11u791, R11U791_PROPHOMETOP_OFF;
+                // grid tools/probe/r11u791repro/cases/A, B, C) — the
+                // property's own copy is instanced at the ELABORATED (top)
+                // view of the package that DECLARES the typedef, not at the
+                // instance of the shared copy it is made from (that one is
+                // the importer whose listing clone LAW S memoized, a DEF
+                // view).  Golden, both views: home#TOP with one importer
+                // (a02), two (b02) and anti-sorted (b03), an explicit
+                // import (b05), a chain (b13), no module import (b10), a
+                // static property (b12), bit / logic / int typedefs (a02,
+                // b08, b09), the class in the importer (c01) or a module
+                // (c02), and reached from the home's own DEF listing
+                // (b14).  uhdm-cmp reads it only when a DEF-view package
+                // reaches the class (a class_typespec of a formal or a
+                // variable) before the home's top package is visited.
+                // The rule is read off golden; Surelog's class bodies hang
+                // under the top package only (no DEF package lists a
+                // class_defn in any cell), which is where the copy points.
+                if (lawOn(791, "R11U791_PROPHOMETOP_OFF")) {
+                    if (auto h791 = lawSCopyHome36.find(cp);
+                        h791 != lawSCopyHome36.end())
+                        if (auto t791 = pkgTopMap.find(h791->second);
+                            t791 != pkgTopMap.end() && t791->second) {
+                            cp->Instance(t791->second);
+                            lawTrace(791, "§ clsPropCopyHomeTop791",
+                                     std::string(var->VpiFullName()));
+                        }
+                }
                 // Golden parents the copy at the property (s01:
                 // `string_typespec (str_t)` under `string_var p::b::m_al`).
                 cp->VpiParent(var);
@@ -40067,6 +40095,99 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         }
         aliasCloneLoc690v().clear();
+        // § ownAliasTargetInstOfHead791 (r11u791, R11U791_CHAININST_OFF; grid
+        // tools/probe/r11u791repro/cases/F, the row uvm_param_vif_config_db)
+        // -- an OWN alias link: a typespec copy T whose Typedef_alias
+        // reference is parented at T, that reference's target A parented at
+        // the reference (the chain a copy of a typedef'd parameter carries:
+        // `parameter ff_t PA` copied into an importer, a class listing, a
+        // module, a specialization's param_assign: T `ff_t` -> its reference
+        // -> its own bare `ff_t`).  When T is instanced at a package and A
+        // is the same typedef, golden gives A the vpiInstance of T: the
+        // links of the row's golden and the cached goldens of every probe
+        // case read so (tools/probe/r11u791repro/bin/cmpwhy --pairs -v),
+        // none differs.  Ours gave A the instance of the object it was copied
+        // from (impTsChain402: the importer's shared alias target, the LAST
+        // importer's DEF view), so the row's specialization SFR_cfg_t
+        // reached uvm_field_flag_t at sfr_test_pkg where golden has uvm_pkg.
+        // Here, the last step every exit of exportDesign runs, after every
+        // writer of T's own instance and every clone; to a fixed point, so a
+        // longer chain takes its head's instance link by link.
+        if (lawOn(791, "R11U791_CHAININST_OFF")) {
+            std::vector<UHDM::typespec*> links791;
+            for (auto& kv : s.AllObjects()) {
+                auto* o = (UHDM::any*)kv.first;
+                if (!o || o->UhdmType() == UHDM::uhdmref_typespec)
+                    continue;
+                auto* t = dynamic_cast<UHDM::typespec*>(o);
+                if (!t || !t->Typedef_alias())
+                    continue;
+                auto* al = t->Typedef_alias();
+                auto* a = al->Actual_typespec();
+                if (al->VpiParent() != t || !a || a->VpiParent() != al)
+                    continue;
+                links791.push_back(t);
+            }
+            std::sort(links791.begin(), links791.end(), [](const auto* x, const auto* y) {
+                return x->UhdmId() < y->UhdmId();
+            });
+            const bool headElem791 = fixOn(791, "R11V791_HEADELEM_OFF");
+            for (int pass791 = 0; pass791 < 6; pass791++) {
+                bool moved791 = false;
+                for (auto* t : links791) {
+                    auto* a = (UHDM::typespec*)t->Typedef_alias()->Actual_typespec();
+                    if (a->Instance() == t->Instance())
+                        continue;
+                    // only a head instanced at a package: golden keeps a
+                    // module_inst target under a head with no instance
+                    // (tests/probe/r11u112repro/grid/t/t01_ccs,
+                    // r11u644repro/cases/RV/rv13_local_td,
+                    // r11u733repro/cases/A/a01_loop_2d, r11u729repro R/r0)
+                    if (!t->Instance() || t->Instance()->UhdmType() != UHDM::uhdmpackage)
+                        continue;
+                    // only a link to the same typedef (the copy's own bare
+                    // copy): a typedef of another package's typedef keeps
+                    // its target at that typedef's home
+                    // (tests/probe/v11u478repro/cases/VF/vf11)
+                    if (t->VpiName() != a->VpiName())
+                        continue;
+                    // § ownAliasHeadNotElem791v (v11u791, R11V791_HEADELEM_OFF)
+                    // -- abstain where the head is the ELEMENT type of another
+                    // typespec (its reference is parented at a typespec that
+                    // does not hold it as its alias: `typedef f_t [0:1] a_t`,
+                    // the element copy of a packed array of a typedef).
+                    // Golden gives the target its head's instance there too,
+                    // but ours' head takes its instance from another writer
+                    // and disagrees with golden's in
+                    // tests/probe/r11u708repro/cases/A/a15, A/a08,
+                    // tests/probe/r11u737repro/cases/A/a17,
+                    // tests/probe/v11u708repro/cases/S/s05,
+                    // tests/probe/v11u279repro/cases/VB/vb07_imported_struct_in_module,
+                    // tests/probe/v11u737repro/cases/V/v11_bodylp (head DEF
+                    // where golden has TOP, or TOP where golden has DEF);
+                    // copying it moved targets that were right away from
+                    // golden.  The law keeps the base's target there (where
+                    // ours' head happens to be right, e.g. r11u737 A/a03, the
+                    // target stays where the base had it).
+                    if (headElem791) {
+                        auto* hp791 = t->VpiParent();
+                        if (hp791 && hp791->UhdmType() == UHDM::uhdmref_typespec) {
+                            auto* hpp791 = hp791->VpiParent();
+                            auto* hts791 = hpp791 ? dynamic_cast<UHDM::typespec*>(hpp791) : nullptr;
+                            if (hts791 && hpp791->UhdmType() != UHDM::uhdmref_typespec &&
+                                hts791->Typedef_alias() != hp791)
+                                continue;
+                        }
+                    }
+                    a->Instance(t->Instance());
+                    moved791 = true;
+                    lawTrace(791, "§ ownAliasTargetInstOfHead791",
+                             std::string(t->VpiName()));
+                }
+                if (!moved791)
+                    break;
+            }
+        }
         return d587;
     };
     if (!lawOn(146, "R11U146_TFARGTD_OFF"))

@@ -2082,7 +2082,7 @@ generated/uvm-examples/uvm_interrupts_simple.sv,SURELOG_ONLY,sv-tests/third_part
 generated/uvm-examples/uvm_many_to_one.sv,EQUAL,,equal
 generated/uvm-examples/uvm_messaging_example.sv,EQUAL,,equal
 generated/uvm-examples/uvm_overriding.sv,EQUAL,,equal
-generated/uvm-examples/uvm_param_vif_config_db.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_param_vif_config_db.sv,EQUAL,,equal
 generated/uvm-examples/uvm_priority_arbitration.sv,EQUAL,,equal
 generated/uvm-examples/uvm_priority_grab_lock.sv,EQUAL,,equal
 generated/uvm-examples/uvm_register_mem_example.sv,SURELOG_ONLY,third_party/Surelog/third_party/UVM/1800.2-2020.3.1/src/uvm_pkg.sv:54:9: error: design element does not have a time scale defined but others in the design do,
