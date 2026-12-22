@@ -3867,4 +3867,13 @@ inline std::map<std::string, std::map<std::string, std::set<std::string>>>& expC
     return v;
 }
 
+// ---------------------------------------------------------------- pass 792
+// § blockImportSplicePos792: each forwarded late-binding wire a module's
+// definition listing minted (bindHoistedClassPropRefs), with the package
+// (a slang PackageSymbol) whose out-of-body body it came from.
+inline std::map<const void*, const void*>& hoistNetPkg792() {
+    static std::map<const void*, const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

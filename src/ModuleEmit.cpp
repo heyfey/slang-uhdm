@@ -15318,6 +15318,73 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
     // MINTED at the first reference when the module declares none. They land
     // after every declaration and before the module's own unbindable names
     // (a $dumpvars scope argument), which are minted during process emission.
+    //
+    // § lateWireSourceOrder792v (v11u792, R11V792_LATEWIRE_OFF; cases
+    // tests/probe/v11u792repro/cases/Z) — the module's implicit wires (an
+    // instance's actual, a continuous assignment's or a gate's left side)
+    // and its interface connection-site wires (§ 309, § 696) are all
+    // UhdmWriter::lateBinding mints of one stream, so golden lists them in
+    // the source order of the item that anchors each one (the implicit
+    // net's first use, the connection that anchors the § 696 wire), kinds
+    // interleaved, after the declared nets: golden Z/z01 `BUS y` against
+    // z02 `y BUS`, z06 `BUS z` against z07 `z BUS`, z13 `BUS o`, z08 `B1 y
+    // B2`, z09 `y BUS w`, z04 `d BUS y` (the declared d stays first); ours
+    // listed every implicit wire before every connection-site wire.  The
+    // wires are permuted among the slots they already hold; every other
+    // net keeps its slot.  Abstains when an anchor is unknown or two anchors
+    // do not share a compilation unit.
+    if (sm && nets->size() > 1 && lawOn(792, "R11U792_SPLICEPOS_OFF") &&
+        fixOn(792, "R11V792_LATEWIRE_OFF")) {
+        std::vector<size_t> slot792v;
+        std::vector<std::pair<SourceLocation, UHDM::net*>> lw792v;
+        bool ok792v = true;
+        for (size_t i = 0; i < nets->size(); i++) {
+            auto* n = (*nets)[i];
+            if (!n)
+                continue;
+            SourceLocation at;
+            if (auto it = connLoc696v.find(n); it != connLoc696v.end())
+                at = it->second;
+            else {
+                auto* sy = body.find(n->VpiName());
+                if (!sy || sy->kind != SymbolKind::Net || !sy->as<NetSymbol>().isImplicit)
+                    continue;
+                bool port = false;
+                for (auto* pp : body.getPortList())
+                    if (pp->name == sy->name)
+                        port = true;
+                if (port)
+                    continue;
+                at = sy->location;
+            }
+            if (!at) {
+                ok792v = false;
+                break;
+            }
+            slot792v.push_back(i);
+            lw792v.push_back({at, n});
+        }
+        if (ok792v && lw792v.size() > 1) {
+            for (size_t a = 0; a + 1 < lw792v.size() && ok792v; a++)
+                for (size_t b = a + 1; b < lw792v.size(); b++)
+                    if (!sm->isBeforeInCompilationUnit(lw792v[a].first, lw792v[b].first)
+                             .has_value()) {
+                        ok792v = false;
+                        break;
+                    }
+        }
+        if (ok792v && lw792v.size() > 1) {
+            auto before = [&](auto& x, auto& y) {
+                return *sm->isBeforeInCompilationUnit(x.first, y.first);
+            };
+            if (!std::is_sorted(lw792v.begin(), lw792v.end(), before)) {
+                std::stable_sort(lw792v.begin(), lw792v.end(), before);
+                for (size_t k = 0; k < slot792v.size(); k++)
+                    (*nets)[slot792v[k]] = lw792v[k].second;
+                lawTrace(792, "§ lateWireSourceOrder792v", prefix);
+            }
+        }
+    }
     size_t hoistBegin219 = nets->size();
     bindHoistedClassPropRefs(body, m, prefix, nets);
     if (!nets->empty() && !m->Nets())
@@ -15373,7 +15440,232 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
             auto* n452 = (*nets)[i452];
             (conn452.count(n452) ? moved452 : keep452).push_back(n452);
         }
-        if (!moved452.empty()) {
+        // § blockImportSplicePos792 (r11u792, R11U792_SPLICEPOS_OFF; cases
+        // tests/probe/r11u792repro/cases/W) — the forwarded block enters
+        // the module's late-binding stream where the import that splices it
+        // is COMPILED: `CompileModule::collectModuleObjects_` runs
+        // `CompileHelper::importPackage` for a module-scope or header import
+        // in its FUNCTION pass, ahead of everything (golden w03, w14: `v BUS`),
+        // and so for an import in a task or function body (w11, w12); an
+        // import in a begin block of an initial, always or final construct
+        // splices when that construct is compiled (CompileStmt.cpp, the
+        // `paData_declaration` import arm), in the OTHER pass, in source order
+        // with the instances and continuous assignments whose unresolved
+        // actuals and left sides enter the stream (`needLateBinding`).  So a
+        // connection-site or implicit wire whose item stands BEFORE the
+        // construct of the package's first splicing import precedes that
+        // package's forwarded wires (golden w01, w04, w05, w07, w09, w10,
+        // w18: `BUS v`, against w02, w06, w08, w19 with the construct first:
+        // `v BUS`), a wire after it follows them (w15 `BUS v y`), the first
+        // of two block imports of one package splices (w16), each package
+        // at its own construct (w17, w24 `v BUS u`), and a package reached
+        // through the imported package's own imports splices with it (w22).
+        // The wires keep their relative order within a slot; the block
+        // bookmark spans the forwarded wires (w23 `BUS v this`).  Abstains
+        // (the base's order) when a construct is not in the module's own
+        // file (residue tools/probe/r11u792repro/cases/W/w31), and leaves
+        // the `$dumpvars` scope wire after the block (residue w21).
+        bool done792 = false;
+        if (!moved452.empty() && sm && lawOn(792, "R11U792_SPLICEPOS_OFF")) {
+            using Key792 = std::pair<int64_t, int64_t>;  // (line, column)
+            const Key792 first792{-1, -1};
+            const BufferID defBuf792 =
+                sm->getFullyOriginalLoc(def.location).buffer();
+            bool ok792 = defBuf792.valid();
+            // § blockImportSpliceCuOrder792v (v11u792, R11V792_SPLICECU_OFF;
+            // cases tests/probe/v11u792repro/cases/X) — golden's position is
+            // the place in the compilation unit's flattened text, for the
+            // construct AND for the wire's anchor: a construct written by a
+            // macro stands where the macro is expanded (golden X/x33 `BUS v`,
+            // x35 `n0 m0 v n1 m1`, where the line of the macro's definition
+            // above the module kept the base's order), one from an included
+            // file where the file is included (the residue w31 of the
+            // implementer, golden `BUS v`), and a wire anchored in an
+            // included file where that file is included (golden x31 `v n0
+            // m0` with the include after the construct: the include file's
+            // line 1 put the wire first, a break of a base-equal cell; x32
+            // `n0 m0 v` with the include before it).  Every construct and
+            // every wire anchor is ranked by slang's compilation-unit order;
+            // the law abstains when one has no anchor or two do not share a
+            // compilation unit.
+            const bool cu792v = fixOn(792, "R11V792_SPLICECU_OFF");
+            auto wireAt792v = [&](UHDM::net* n) -> SourceLocation {
+                if (auto it = connLoc696v.find(n); it != connLoc696v.end())
+                    return it->second;
+                if (auto* sy = body.find(n->VpiName()); sy && sy->kind == SymbolKind::Net)
+                    return sy->location;
+                return SourceLocation();
+            };
+            std::vector<SourceLocation> locs792v;
+            if (cu792v) {
+                for (auto& mem : body.members())
+                    if (mem.kind == SymbolKind::ProceduralBlock && mem.getSyntax())
+                        locs792v.push_back(mem.location);
+                for (auto* n : moved452) {
+                    auto at = wireAt792v(n);
+                    if (!at)
+                        ok792 = false;
+                    locs792v.push_back(at);
+                }
+                for (size_t a = 0; ok792 && a + 1 < locs792v.size(); a++)
+                    for (size_t b = a + 1; b < locs792v.size(); b++)
+                        if (!sm->isBeforeInCompilationUnit(locs792v[a], locs792v[b])
+                                 .has_value()) {
+                            ok792 = false;
+                            break;
+                        }
+                if (ok792)
+                    std::stable_sort(locs792v.begin(), locs792v.end(),
+                                     [&](SourceLocation x, SourceLocation y) {
+                                         return *sm->isBeforeInCompilationUnit(x, y);
+                                     });
+            }
+            auto rank792v = [&](SourceLocation l) -> Key792 {
+                for (size_t i = 0; i < locs792v.size(); i++)
+                    if (locs792v[i] == l)
+                        return {(int64_t)i, 0};
+                ok792 = false;
+                return {-1, -1};
+            };
+            auto keyOf792 = [&](SourceLocation l) -> Key792 {
+                if (cu792v)
+                    return ok792 ? rank792v(l) : Key792{-1, -1};
+                l = sm->getFullyOriginalLoc(l);
+                if (l.buffer() != defBuf792) {
+                    ok792 = false;
+                    return first792;
+                }
+                return {(int64_t)sm->getLineNumber(l), (int64_t)sm->getColumnNumber(l)};
+            };
+            // The splice key of each package the module imports directly.
+            std::map<const Symbol*, Key792> pkgKey792;
+            auto note792 = [&](const Symbol* pk, Key792 k) {
+                if (!pk)
+                    return;
+                auto it = pkgKey792.find(pk);
+                if (it == pkgKey792.end() || k < it->second)
+                    pkgKey792[pk] = k;
+            };
+            auto impPkg792 = [](const Symbol& im) -> const Symbol* {
+                if (im.kind == SymbolKind::ExplicitImport)
+                    return im.as<ExplicitImportSymbol>().package();
+                if (im.kind == SymbolKind::WildcardImport)
+                    return im.as<WildcardImportSymbol>().getPackage();
+                return nullptr;
+            };
+            // Imports in a scope compiled as a statement (a begin block) or
+            // in a subroutine (FUNCTION pass: first).
+            std::function<void(const Scope&, std::optional<Key792>)> walk792 =
+                [&](const Scope& sc, std::optional<Key792> site) {
+                    for (auto& im : sc.members()) {
+                        if (auto* pk = impPkg792(im))
+                            note792(pk, site ? *site : first792);
+                        else if (im.kind == SymbolKind::StatementBlock)
+                            walk792(im.as<StatementBlockSymbol>(), site);
+                        else if (im.kind == SymbolKind::Subroutine)
+                            walk792(im.as<SubroutineSymbol>(), first792);
+                    }
+                };
+            std::vector<std::pair<SourceRange, Key792>> procs792;
+            for (auto& mem : body.members())
+                if (mem.kind == SymbolKind::ProceduralBlock)
+                    if (auto* sy = mem.getSyntax())
+                        procs792.push_back({sy->sourceRange(), keyOf792(mem.location)});
+            auto procOf792 = [&](SourceLocation l) -> std::optional<Key792> {
+                for (auto& [r, k] : procs792)
+                    if (r.start().buffer() == l.buffer() && r.start() <= l && l < r.end())
+                        return k;
+                return std::nullopt;
+            };
+            for (auto& mem : body.members()) {
+                if (auto* pk = impPkg792(mem))
+                    // a module-scope import, or one § blockImportOnModule670
+                    // moved out of a construct (its tokens keep their place
+                    // inside the construct's range)
+                    note792(pk, procOf792(mem.location).value_or(first792));
+                else if (mem.kind == SymbolKind::StatementBlock)
+                    walk792(mem.as<StatementBlockSymbol>(),
+                            procOf792(mem.location).value_or(first792));
+                else if (mem.kind == SymbolKind::Subroutine)
+                    walk792(mem.as<SubroutineSymbol>(), first792);
+            }
+            // A package reached through an imported package's imports
+            // splices with it.
+            for (bool grew = true; grew;) {
+                grew = false;
+                for (auto [pk, k] : std::map<const Symbol*, Key792>(pkgKey792)) {
+                    if (pk->kind != SymbolKind::Package)
+                        continue;
+                    for (auto& pm : pk->as<PackageSymbol>().members())
+                        if (auto* q = impPkg792(pm)) {
+                            auto it = pkgKey792.find(q);
+                            if (it == pkgKey792.end() || k < it->second) {
+                                pkgKey792[q] = k;
+                                grew = true;
+                            }
+                        }
+                }
+            }
+            std::vector<std::pair<Key792, UHDM::net*>> fwd792;
+            bool late792 = false;
+            for (size_t i = hoistBegin219; i < hoistEnd452; i++) {
+                auto* n = (*nets)[i];
+                Key792 k = first792;
+                auto hp = hoistNetPkg792().find((const void*)n);
+                if (hp != hoistNetPkg792().end()) {
+                    auto pk = pkgKey792.find((const Symbol*)hp->second);
+                    if (pk != pkgKey792.end())
+                        k = pk->second;
+                }
+                late792 |= (k != first792);
+                fwd792.push_back({k, n});
+            }
+            std::vector<Key792> wireKey792;
+            for (auto* n : moved452)
+                wireKey792.push_back(cu792v ? (ok792 ? rank792v(wireAt792v(n)) : first792)
+                                            : Key792{(int64_t)n->VpiLineNo(),
+                                                     (int64_t)n->VpiColumnNo()});
+            if (ok792 && late792) {
+                std::stable_sort(fwd792.begin(), fwd792.end(),
+                                 [](auto& a, auto& b) { return a.first < b.first; });
+                std::vector<UHDM::net*> out792(keep452);
+                std::vector<bool> used792(moved452.size(), false);
+                size_t fb792 = 0, fe792 = 0;
+                bool any792 = false;
+                for (size_t f = 0; f < fwd792.size(); f++) {
+                    for (size_t w = 0; w < moved452.size(); w++)
+                        if (!used792[w] && wireKey792[w] < fwd792[f].first) {
+                            used792[w] = true;
+                            out792.push_back(moved452[w]);
+                            lawTrace(792, "§ blockImportSplicePos792",
+                                     prefix + "." + std::string(moved452[w]->VpiName()) +
+                                         " before " + std::string(fwd792[f].second->VpiName()));
+                        }
+                    if (!any792)
+                        fb792 = out792.size();
+                    any792 = true;
+                    out792.push_back(fwd792[f].second);
+                    fe792 = out792.size();
+                }
+                for (size_t w = 0; w < moved452.size(); w++)
+                    if (!used792[w])
+                        out792.push_back(moved452[w]);
+                for (size_t i = hoistEnd452; i < nets->size(); i++)
+                    out792.push_back((*nets)[i]);
+                if (out792.size() == nets->size()) {
+                    nets->assign(out792.begin(), out792.end());
+                    if (any792) {
+                        hoistBegin219 = fb792;
+                        hoistEnd452 = fe792;
+                    }
+                    else {
+                        hoistBegin219 = hoistEnd452 = keep452.size();
+                    }
+                    done792 = true;
+                }
+            }
+        }
+        if (!moved452.empty() && !done792) {
             std::vector<UHDM::net*> out452(keep452);
             for (size_t i452 = hoistBegin219; i452 < hoistEnd452; i452++)
                 out452.push_back((*nets)[i452]);
@@ -24177,6 +24469,8 @@ void UhdmExporter::bindHoistedClassPropRefs(const InstanceBodySymbol& body,
             noteLateBindNet119(inet9);  // § implicitNetNoFile119
             nets->push_back(inet9);
             bind9 = inet9;
+            // § blockImportSplicePos792 — the package the wire came from.
+            hoistNetPkg792()[(const void*)inet9] = (const void*)cpr.homePkg;
         }
         // § assocIdxNameHoistNet135 — a REF-LESS entry (an associative index
         // name whose range the elaborated listing PROMOTED to the associative

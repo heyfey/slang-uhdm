@@ -2099,7 +2099,7 @@ generated/uvm-examples/uvm_use_models_pipelined_item_done.sv,SURELOG_ONLY,sv-tes
 generated/uvm-examples/uvm_use_models_unidirectional.sv,EQUAL,,equal
 generated/uvm-examples/uvm_vif_config_db.sv,EQUAL,,equal
 generated/uvm-examples/uvm_virt_seq_find_all.sv,BOTH_REJECT,sv-tests/third_party/tests/uvm-examples/uvm_virt_seq_find_all/top.sv:247:11: error: value of type 'T' (aka 'uvm_sequence_base') cannot be assigned to type 'simp,
-generated/uvm-examples/uvm_wait_for_signal.sv,DIFFERENT,decompile:,
+generated/uvm-examples/uvm_wait_for_signal.sv,EQUAL,,equal
 generated/uvm_classes_0/uvm_agent_class_0.sv,EQUAL,,equal
 generated/uvm_classes_0/uvm_component_class_0.sv,EQUAL,,equal
 generated/uvm_classes_0/uvm_driver_class_0.sv,EQUAL,,equal
