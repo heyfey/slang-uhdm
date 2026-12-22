@@ -244,28 +244,51 @@ campaign (user 2026-10-15) order them: what slang accepts, slang-uhdm must
 accept (a row leaving an accepting status for `SURELOG_ONLY`, `BOTH_REJECT` or
 `SLANG_CRASH` is a REGRESSION); both-accepted pairs converge (`EQUAL` >
 `STRICT_NOTEQUAL` > `DIFFERENT`, a step down a REGRESSION, a step up a
-CONVERSION). Any other move is a CHANGE and is printed. The baseline at the
-convergence stop (2026-11-04) reads EQUAL 1937, DIFFERENT 3, SURELOG_ONLY 75,
-BOTH_REJECT 303, SLANG_ONLY 19, SURELOG_CRASH 8, TIMEOUT 1: every
-both-accepted row is EQUAL except the three known exceptions
-`generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv`, `..._p737.sv` and
-`generated/tnoc/tnoc.sv`, Surelog artefacts the exporter does not copy (user
-decision 2026-11-02). A landing promotes a conversion with
+CONVERSION). Any other move is a CHANGE and is printed. The baseline of
+this pin set reads EQUAL 1952, DIFFERENT 7, SURELOG_ONLY 48, BOTH_REJECT 330,
+SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1: every both-accepted row is EQUAL
+except the seven sv-tests rows of "Known exceptions" below. A landing
+promotes a conversion with
 `check_svtests.py --write` or by copying the sweep's `svtests.csv` over the
 baseline after a gate that read only the intended conversions.
 
 ## Known exceptions
 
-A both-compile row that is not equal is an open row, unless the user
-decided it is an exception. The baselines keep the measured status of
-an exception; no pass takes it as a target and a release may hold it.
-Beside the four fenced tests (FENCED.md) and the three sv-tests rows
-named above, by the user's decision of 2026-12-10, in both modes:
+A test both tools compile that is not equal is an open row, unless the
+user decided it is an exception. The 23 tests below are the exceptions
+of this pin set (user decisions of 2026-11-02, 2026-12-10 and
+2026-12-22), in both modes: 5 of the Surelog suite (S), 11 of
+uhdm2rtlil (U), 7 of sv-tests (V). With the three fenced tests of the
+Surelog suite that are not equal (FENCED.md) they are every
+both-compile test that is not EQUAL. The baselines keep the measured
+status of an exception; no pass takes one as a target and a release
+may hold them. "Blocked by" names the tool whose behaviour no rule of
+the exporter can meet: Surelog where its database contradicts IEEE
+1800-2017 (the exporter does not copy a wrong value), slang where it
+gives the exporter nothing to export. The analyses and the minimal
+reproductions are kept outside the repository.
 
-| Test (Surelog suite) | Why golden cannot be reproduced by a rule of Surelog's output |
-|---|---|
-| `BlackParrotComplex` | Surelog evaluates the unpacked array concatenation `parameter int A3[0:2] = {1, 2, 3}` as a packed vector, so `A3[2]` reads `1'b0` where slang gives 3 (IEEE 1800-2017 10.10); on that value it elaborates a generate branch slang rules false and holds an instance of a module that is defined nowhere. One other difference of the row, the parent of a constant in `top`, stays open for a pass. |
-| `MacroPasteName` | Three independent differences: a macro name built by a `` paste, which slang pastes in another order and leaves unexpanded (22.5.1 does not order a paste against a neighbouring expansion); Surelog's own placeholder text for an undefined macro; an attribute value where ours holds the macro body's text (ours, open for a pass, not converting alone). |
+| Blocked by | Cause | Tests |
+|---|---|---|
+| Surelog | An element select of a multi-dimensional packed parameter folds to one bit of its value (7.4.5) | S `MultiDimParamFuncCall`; U `packed_param_ascending_inner_select`, `param_genscope_localparam_elem_override`, `param_packed_3d_elem_override`; V `generated/rggen/rggen.sv` |
+| Surelog | An unpacked array concatenation parameter is evaluated as a packed vector, and a generate branch is chosen on that value (10.10) | S `BlackParrotComplex` |
+| Surelog | An unsized fill assigned to a struct with a type-parameter member is sized by the parameter's default type in an instance that overrides it (6.20.3) | S `TypeParamMemberAccess` |
+| Surelog | A parameter in an instance array's range, in a generate-if without begin/end, becomes an implicit net (6.10) | U `instance_array_port_slice` |
+| Surelog | A `'{default: v}` actual of an unpacked array port is folded to one constant (10.9.1) | U `port_default_pattern_unpacked_array` |
+| Surelog | `T [d] v` drops `[d]` when `T` is a typedef of a named type with a packed dimension (7.4.1) | U `typedef_chain_dims` |
+| Surelog | Compilation-unit scope (3.12.1): a `$unit` struct member typed through a `$unit` import stays unresolved; `$bits` of a `$unit` typedef in another file binds an implicit net; a `$unit` variable takes a module's typedef of the same name | U `unit_struct_member_pkg_type`, `unit_typedef_bits_port_width`, `unit_typedef_var_shadow` |
+| Surelog | A read of an unpacked struct variable's member is folded to the member's default value (7.2.2) | U `unpacked_struct_member_default` |
+| Surelog | The class-scoped return type of an out-of-block method binds a `$unit` typedef of the same name (8.24) | V `hdlconvertor_std2012_p154_1`, `hdlconvertor_std2017_p190` |
+| Surelog | An assertion in a module binds a clocking block's property of the same name | V `hdlconvertor_std2017_p482` |
+| Surelog | A defparam written in a second top-level module is not applied (23.10.1) | V `hdlconvertor_std2017_p733` |
+| slang | A module whose value or type parameter has no default gets no top instance (Surelog elaborates one) | U `valueless_param_ref_not_a_signal`; V `hdlconvertor_std2017_p737` |
+| slang | A nested interface port gets no scope, so two modules of the design and the three instantiated under them cannot be listed | S `Tnoc`; V `generated/tnoc/tnoc.sv` |
+| slang and Surelog | A macro name built by a `` paste beside another expansion: the two preprocessors paste in different orders and 22.5.1 orders neither | S `MacroPasteName` |
+
+One sv-tests row is not compared at all:
+`generated/uvm-examples/uvm_tb_build_ss_tb.sv` (`TIMEOUT`): Surelog
+runs into the harness's time limit, so no golden exists, and slang
+rejects the sources.
 
 ## The golden cache
 
@@ -297,6 +320,19 @@ a timeout, on a quiet machine.
 Six Surelog tests (`DEFERRED` rows) are skipped by default because their
 golden generation exceeds this machine's memory or the timeout;
 `GOLDEN_DEFER=0` runs them.
+
+## Pin moves
+
+A commit that moves a pin records the rows the move opened or changed:
+`results/moved_by_slang-v12.2.txt` (slang v12.2 with Surelog fixed),
+`results/moved_by_surelog-v1.92.txt`, `results/moved_by_surelog-v1.94.txt`
+(with uhdm2rtlil v0.71.2), `results/moved_by_surelog-v1.95.txt` (with
+uhdm2rtlil v0.71.3) and `results/moved_by_surelog-v1.96.txt` (with
+uhdm2rtlil v0.71.4). UHDM's schema changed in the moves to v1.94 and to
+v1.95, so the prover moved with the anchor; it did not change in the move
+to v1.96, and uhdm2rtlil v0.71.4 pins Surelog v1.96 itself. The rows the
+strict comparator's reference-target field opened (v1.94 matrix) are named
+in `results/opened_by_reference_target.txt`.
 
 ## Updating the scoreboards
 
