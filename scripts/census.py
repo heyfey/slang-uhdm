@@ -13,7 +13,7 @@ law; a head with one test is one face.
 
 SWEEP_DIR is the --workdir of a tests/sweep.sh run (its surelog.csv,
 uhdm2rtlil.csv and row directories). --exclude names a file of test names to
-leave out (rows a pass in flight already claims, the tests tests/README.md
+leave out (rows a pass in flight already claims, the tests results/README.md
 lists as blocked). uhdm-cmp resolves as in verify_golden.py.
 """
 import argparse

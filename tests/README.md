@@ -7,17 +7,17 @@ after the first run.
 
 ## What the repository holds
 
-| path | what | count |
-|---|---|---|
-| `third_party/Surelog` | the pinned Surelog: the producer binary once built, its `tests/` and `third_party/tests/` suites (one `<Name>.sl` command line per test) and `third_party/UVM` | 973 tests |
-| `third_party/uhdm2rtlil` | the pinned uhdm2rtlil checkout; `test/<name>/dut.sv` (or `dut.v`, or a `project.f`) per test | 1699 tests |
-| `results/golden_surelog.csv`, `results/golden_uhdm2rtlil.csv` | the committed scoreboards: one row per test and mode (`name,mode,status,detail,blocked_by,strict`) | 1946 + 3398 rows |
-| `results/golden_probe.csv` | the committed probe baseline: one row per probe case (`case,status,detail,strict`) | one row per case |
-| `results/golden_svtests.csv` | the committed sv-tests baseline: one row per test of the chipsalliance sv-tests suite (`case,status,detail,strict`; see the sv-tests stage below) | 2346 rows |
-| `results/downstream_uhdm2rtlil.csv` | the downstream verdicts (see the downstream gate below) | 1699 rows |
-| `results/gate_uhdm2rtlil.csv` | the uhdm2rtlil testflags rows alone (the older gate, v1.87 matrix) | 871 rows |
-| `tests/probe/<pass>/<grid>/<case>/dut.sv` | the probe-case regression set, judged by uhdm-cmp and uhdm-strictcmp against cached Surelog goldens (see tests/probe/README.md) | see README.md for the count |
-| `tools/probe/` | per-pass evidence (READMEs, scripts, measurements, and the cases that still judge NOT_EQUAL) | |
+| path | what |
+|---|---|
+| `third_party/Surelog` | the pinned Surelog: the producer binary once built, its `tests/` and `third_party/tests/` suites (one `<Name>.sl` command line per test) and `third_party/UVM` |
+| `third_party/uhdm2rtlil` | the pinned uhdm2rtlil checkout; `test/<name>/dut.sv` (or `dut.v`, or a `project.f`) per test |
+| `results/golden_surelog.csv`, `results/golden_uhdm2rtlil.csv` | the committed scoreboards: one row per test and mode (`name,mode,status,detail,blocked_by,strict`) |
+| `results/golden_probe.csv` | the committed probe baseline: one row per probe case (`case,status,detail,strict`) |
+| `results/golden_svtests.csv` | the committed sv-tests baseline: one row per test of the chipsalliance sv-tests suite (`case,status,detail,strict`; see the sv-tests stage below) |
+| `results/downstream_uhdm2rtlil.csv` | the downstream verdicts (see the downstream gate below) |
+| `results/gate_uhdm2rtlil.csv` | the uhdm2rtlil testflags rows alone (the older gate, v1.87 matrix) |
+| `tests/probe/<pass>/<grid>/<case>/dut.sv` | the probe-case regression set, judged by uhdm-cmp and uhdm-strictcmp against cached Surelog goldens (see tests/probe/README.md) |
+| `tools/probe/` | per-pass evidence (READMEs, scripts, measurements, and the cases that still judge NOT_EQUAL) |
 
 Two modes per test. In `default` mode both tools get only the sources. In
 `testflags` mode Surelog gets the test's own command line and slang-uhdm gets
@@ -218,16 +218,15 @@ afterwards.)
 
 Since 2026-10-15 the fifth stage runs the chipsalliance
 [sv-tests](https://github.com/chipsalliance/sv-tests) suite: every test
-listed in `results/golden_svtests.csv` (2346 tests, every `tests/**/*.sv` of
-the checkout at `579f6484`) is run by `scripts/check_svtests.py` through
+listed in `results/golden_svtests.csv` (every `tests/**/*.sv` of
+the pinned checkout) is run by `scripts/check_svtests.py` through
 `scripts/svtests/svtests_matrix.py`: the test header is parsed as sv-tests'
 own runner parses it; Surelog runs with sv-tests' Surelog recipe minus
 `-noelab` (an unelaborated database is never comparable), its golden served
 from the shared cache after the first build; slang-uhdm runs on the same
 sources with the same include paths, defines and top; both tools read
 Surelog's bundled UVM (the one `1800.2-*` tree under
-`third_party/Surelog/third_party/UVM`; `1800.2-2020.3.1` at this pin, it moves
-with the Surelog pin) for the `uvm` tag; then `uhdm-cmp` and `uhdm-strictcmp` judge the pair. The
+`third_party/Surelog/third_party/UVM`, which moves with the Surelog pin) for the `uvm` tag; then `uhdm-cmp` and `uhdm-strictcmp` judge the pair. The
 checkout is not a submodule (only the gate needs it, and it carries 19
 submodules of its own): `scripts/setup_svtests.sh` clones it at the pinned
 commit into `third_party/sv-tests`, fetches the cores and test collections
@@ -244,56 +243,24 @@ them: what slang accepts, slang-uhdm must
 accept (a row leaving an accepting status for `SURELOG_ONLY`, `BOTH_REJECT` or
 `SLANG_CRASH` is a REGRESSION); both-accepted pairs converge (`EQUAL` >
 `STRICT_NOTEQUAL` > `DIFFERENT`, a step down a REGRESSION, a step up a
-CONVERSION). Any other move is a CHANGE and is printed. The baseline of
-this pin set reads EQUAL 1952, DIFFERENT 7, SURELOG_ONLY 48, BOTH_REJECT 330,
-SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1: every both-accepted row is EQUAL
-except the seven sv-tests rows of "Tests that are not equal" below. A
-landing promotes a conversion with
+CONVERSION). Any other move is a CHANGE and is printed. The baseline's
+status counts are in results/README.md. A landing promotes a conversion with
 `check_svtests.py --write` or by copying the sweep's `svtests.csv` over the
 baseline after a gate that read only the intended conversions.
 
 ## Tests that are not equal
 
-26 tests that both tools compile are not EQUAL on this pin set, in both
-modes: 8 of the Surelog suite (S), 11 of uhdm2rtlil (U), 7 of sv-tests
-(V). They fail, and the counts of README.md count them as failing.
-
-One of them is an open row, a target for the exporter: `FileLocalParam`
-(S). With two parameters at compilation-unit scope, slang takes the
-generate branch as Surelog does, and our database lacks the branch's
-instance.
-
-For the other 25 the cause is known and lies in slang or in Surelog, not
-in the exporter, so no pass takes them as a target; the baselines keep
-their measured status. "Blocked by" names the tool: Surelog where its
-database contradicts IEEE 1800-2017 (the exporter does not copy a wrong
-value), slang where it gives the exporter nothing to export, both where
-the two evaluate differently and the standard decides for neither. A
-test enters the table with its cause shown on a minimal source; the
+A test both tools compile that is not EQUAL fails, and every count counts
+it as failing. It is an open row, a target for the exporter, unless its
+cause is shown on a minimal source to lie in slang or in Surelog: Surelog
+where its database contradicts IEEE 1800-2017 (the exporter does not copy a
+wrong value), slang where it gives the exporter nothing to export, both
+where the two evaluate differently and the standard decides for neither.
+Such a test keeps its measured status in the baselines and no pass takes it
+as a target. The tests that are not equal with the pinned versions, each
+with the blocking tool and its cause, are listed in
+[results/README.md](../results/README.md#tests-that-are-not-equal). The
 analyses and reproductions are kept outside the repository.
-
-| Blocked by | Cause | Tests |
-|---|---|---|
-| Surelog | An element select of a multi-dimensional packed parameter folds to one bit of its value (7.4.5) | S `MultiDimParamFuncCall`; U `packed_param_ascending_inner_select`, `param_genscope_localparam_elem_override`, `param_packed_3d_elem_override`; V `generated/rggen/rggen.sv` |
-| Surelog | An unpacked array concatenation parameter is evaluated as a packed vector, and a generate branch is chosen on that value (10.10) | S `BlackParrotComplex` |
-| Surelog | An unsized fill assigned to a struct with a type-parameter member is sized by the parameter's default type in an instance that overrides it (6.20.3) | S `TypeParamMemberAccess` |
-| Surelog | A parameter in an instance array's range, in a generate-if without begin/end, becomes an implicit net (6.10) | U `instance_array_port_slice` |
-| Surelog | A `'{default: v}` actual of an unpacked array port is folded to one constant (10.9.1) | U `port_default_pattern_unpacked_array` |
-| Surelog | `T [d] v` drops `[d]` when `T` is a typedef of a named type with a packed dimension (7.4.1) | U `typedef_chain_dims` |
-| Surelog | Compilation-unit scope (3.12.1): a `$unit` struct member typed through a `$unit` import stays unresolved; `$bits` of a `$unit` typedef in another file binds an implicit net; a `$unit` variable takes a module's typedef of the same name | U `unit_struct_member_pkg_type`, `unit_typedef_bits_port_width`, `unit_typedef_var_shadow` |
-| Surelog | A read of an unpacked struct variable's member is folded to the member's default value (7.2.2) | U `unpacked_struct_member_default` |
-| Surelog | The class-scoped return type of an out-of-block method binds a `$unit` typedef of the same name (8.24) | V `hdlconvertor_std2012_p154_1`, `hdlconvertor_std2017_p190` |
-| Surelog | An assertion in a module binds a clocking block's property of the same name | V `hdlconvertor_std2017_p482` |
-| Surelog | A defparam written in a second top-level module is not applied (23.10.1) | V `hdlconvertor_std2017_p733` |
-| slang | A module whose value or type parameter has no default gets no top instance (Surelog elaborates one) | S `TopParam`; U `valueless_param_ref_not_a_signal`; V `hdlconvertor_std2017_p737` |
-| slang | A nested interface port gets no scope, so two modules of the design and the three instantiated under them cannot be listed | S `Tnoc`; V `generated/tnoc/tnoc.sv` |
-| slang and Surelog | A macro name built by a `` paste beside another expansion: the two preprocessors paste in different orders and 22.5.1 orders neither | S `MacroPasteName` |
-| slang and Surelog | A signed 64-bit parameter compared with an unsized decimal literal above 2^63: slang widens the literal (the comparison is false), Surelog compares 64 bits (true); 5.7.1 gives an unsized literal "at least 32 bits"; a generate branch is chosen on the result | S `UnsignedParam` |
-
-One sv-tests row is not compared at all:
-`generated/uvm-examples/uvm_tb_build_ss_tb.sv` (`TIMEOUT`): Surelog
-runs into the harness's time limit, so no golden exists, and slang
-rejects the sources.
 
 ## The golden cache
 
@@ -328,16 +295,11 @@ golden generation exceeds this machine's memory or the timeout;
 
 ## Pin moves
 
-A commit that moves a pin records the rows the move opened or changed:
-`results/moved_by_slang-v12.2.txt` (slang v12.2 with Surelog fixed),
-`results/moved_by_surelog-v1.92.txt`, `results/moved_by_surelog-v1.94.txt`
-(with uhdm2rtlil v0.71.2), `results/moved_by_surelog-v1.95.txt` (with
-uhdm2rtlil v0.71.3) and `results/moved_by_surelog-v1.96.txt` (with
-uhdm2rtlil v0.71.4). UHDM's schema changed in the moves to v1.94 and to
-v1.95, so the prover moved with the anchor; it did not change in the move
-to v1.96, and uhdm2rtlil v0.71.4 pins Surelog v1.96 itself. The rows the
-strict comparator's reference-target field opened (v1.94 matrix) are named
-in `results/opened_by_reference_target.txt`.
+A commit that moves a pin measures the baselines again and records the rows
+the move opened or changed in `results/moved_by_<pin>.txt`. It also updates
+results/README.md, the page that names the pinned versions and holds
+everything bound to them: the row counts, the tests that are not equal and
+the list of these records.
 
 ## Updating the scoreboards
 

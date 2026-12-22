@@ -97,7 +97,7 @@ Never edit a baseline row for any other reason. A row leaving EQUAL is a
 regression to fix, not a baseline to update. The one other writer of the
 baselines is the record of a pin move (bump-matrix skill): it copies a whole
 measured sweep and names what the pin moved. The tests that are not equal
-for a cause in slang or in Surelog are listed in tests/README.md ("Tests
+for a cause in slang or in Surelog are listed in results/README.md ("Tests
 that are not equal"); they keep their measured
 status, and a test enters that list only on the user's word, with its cause
 shown on a minimal source: do not add to it yourself.

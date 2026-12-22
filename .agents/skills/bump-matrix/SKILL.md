@@ -127,15 +127,16 @@ is promoted by the commit that earned it. Census the open rows
     awk -F, '$2=="NOT_EQUAL"' results/golden_probe.csv | wc -l;  awk -F, '$2=="DIFFERENT"' results/golden_svtests.csv | wc -l
 
 A release needs every both-compile row equal, or listed with its cause in
-tests/README.md ("Tests that are not equal": the cause lies in slang or in
+results/README.md ("Tests that are not equal": the cause lies in slang or in
 Surelog, not in the exporter). Until then the branch stays `dev/`,
 the README says the matrix is in convergence and gives the measured rates.
 
 ## 5. Cut the release
 
 When no row is open: one commit with the documents that state versions:
-README.md (the test-status table and a new row in the Compatibility matrix),
-tests/README.md counts, GOLDEN_EQUIVALENCE.md §3.3
+README.md (the test-status table and a new row in the Versions table),
+results/README.md (the versions in its title, the row counts, the tests
+that are not equal), GOLDEN_EQUIVALENCE.md §3.3
 (`scripts/accounting.py --md`). The tag is the matrix name,
 `slang-v<A>-surelog-v<B>-uhdm-v<B>-uhdm2rtlil-v<C>`, on that commit; the
 branch is `dev/<the same name>`. The row names the four tool versions;

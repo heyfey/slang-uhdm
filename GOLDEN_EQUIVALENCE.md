@@ -243,7 +243,7 @@ From then on the gate (`tests/sweep.sh`, exit 0) holds every equal row and
 each landing promotes what it converted. A row that is not equal is listed
 as not equal and counted in every report. It is an open row unless its
 cause is shown to lie in slang or in Surelog and it is listed with that
-cause (tests/README.md, "Tests that are not equal"); a release has no open
+cause (results/README.md, "Tests that are not equal"); a release has no open
 row. So the gate can
 judge any commit from a fresh clone, on any machine, with nothing but the
 repository; a matrix in convergence is a `dev/` branch and says so.
@@ -347,7 +347,7 @@ error handler. It cannot change the database.
 > Regenerated 2026-12-22 on the baselines of the pin set slang v12.2,
 > Surelog and UHDM v1.96, uhdm2rtlil v0.71.4 by
 > `python3 scripts/accounting.py --md`. For the probe and sv-tests stages see
-> tests/README.md.
+> results/README.md.
 
 The authoritative numbers come from the committed per-test CSVs via
 `python3 scripts/accounting.py` (`--md` for this table). Prose and commit
@@ -369,7 +369,7 @@ Denominator accounting (every excluded test is one of): `SLANG_REJECT`
 (out of scope, §2.5), `DEFERRED` (5 memory giants, §2.5b), `UNTRANSLATABLE`
 (unimplemented UHDM-relevant flags, §3.2, testflags only), `SURELOG_FAIL` /
 `NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). The rows that
-are not `CMP_EQUAL` are the tests tests/README.md lists as not equal (8
+are not `CMP_EQUAL` are the tests results/README.md lists as not equal (8
 tests of the Surelog suite, 11 of uhdm2rtlil; two row-modes each).
 
 Byte identity (`dump=match`) is tracked on `CMP_EQUAL` rows only (phase-3

@@ -175,7 +175,7 @@ See `.agents/skills/fix-one-test/SKILL.md`.
   of what equal means is the user's decision; its commit measures the
   baselines again the same way and names the rows it opened
   (`results/opened_by_reference_target.txt` is the one so far).
-- **The tests listed as blocked** (tests/README.md, "Tests that are not
+- **The tests listed as blocked** (results/README.md, "Tests that are not
   equal") have their cause in slang or in Surelog: no pass takes one as a
   target, and nothing in the exporter is fitted to one test. A test enters
   that table only on the user's word, with its cause shown on a minimal
@@ -231,5 +231,6 @@ Claude Code reads them through `.claude/skills`, Cursor through
 | README.md | the claim, the pass rates, the release matrix |
 | GOLDEN_EQUIVALENCE.md | the definition of the target, the two modes, the flag policy, the decisions |
 | tests/README.md | the gate: stages, statuses, baselines, golden cache, downstream and sv-tests stages |
+| results/README.md | the pinned versions, the row counts of their baselines, the tests that are not equal |
 | tests/probe/README.md, tools/probe/README.md | the probe set and the evidence tree |
 | tests/LAWS.md | the law index |

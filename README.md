@@ -43,7 +43,7 @@ Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests
 
 - 26 tests of the three suites compile in both tools and are not equal.
   In 25 the cause lies in slang or in Surelog. 1 is a gap of the exporter.
-- [tests/README.md](tests/README.md#tests-that-are-not-equal) lists them, each with its cause.
+- [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
 - The 2 downstream tests that are not equivalent are among the 26.
 - The probe cases are this project's own minimal sources, one rule of
   Surelog's output each.
@@ -98,7 +98,8 @@ Surelog and uhdm2rtlil are built only to run the gate.
 | Document | Content |
 |---|---|
 | [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md) | the target, the two modes, the flag policy |
-| [tests/README.md](tests/README.md) | the gate: stages, statuses, baselines, golden cache, the tests that are not equal |
+| [tests/README.md](tests/README.md) | the gate: stages, statuses, baselines, golden cache |
+| [results/README.md](results/README.md) | the measured baselines of the pinned versions, the tests that are not equal |
 | [tests/LAWS.md](tests/LAWS.md) | every law, its pass, commits, switches and cases |
 | [AGENTS.md](AGENTS.md), [.agents/skills/](.agents/skills/) | how agents work here: the rules, and the skills to claim EQUAL, fix one test, converge a group |
 

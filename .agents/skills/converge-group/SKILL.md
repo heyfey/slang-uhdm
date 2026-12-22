@@ -128,7 +128,7 @@ agent you spawn.
 ## 6. Done means zero or named
 
 The group is converged when every row both tools compile is EQUAL, except
-the tests tests/README.md lists as not equal with a cause in slang or in
+the tests results/README.md lists as not equal with a cause in slang or in
 Surelog ("Tests that are not equal").
 Everything short of that is a residue: a row or case named in the pass README
 and in tests/LAWS.md under the law that reaches it, with its first differing
