@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5209. Cases in the gate: 61399, tied to one law 60138, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4495;
+Laws with a commit on this branch: 4499;
 laws with cases in the gate: 3946.
 
 ## 1. Laws
@@ -11305,7 +11305,7 @@ laws with cases in the gate: 3946.
 - also mentioned by: r11u19repro r11u22repro r11u301repro r11u303repro v11u301repro
 
 ### `elabCaTernaryFoldIntConst22`
-- commits: 5c6cea7ca
+- commits: 8c3be267a 5c6cea7ca
 - pass: r11u22repro (verified by r11v22repro)
 - source: src/ModuleEmit.cpp(8)
 - corpus tests: Earlgrey
@@ -15473,7 +15473,7 @@ laws with cases in the gate: 3946.
 - also mentioned by: r10earl_repro r11u423repro
 
 ### `genCaTernaryFoldGenScope22`
-- commits: 5346c1e98
+- commits: 8c3be267a 5346c1e98
 - pass: r11u22repro (verified by r11v22repro)
 - source: src/ModuleEmit.cpp(9)
 - cases in the gate (tests/probe/): r11u22repro/grid/a01_genif_fill0 r11u22repro/grid/a02_mod_fill0 r11u22repro/grid/a03_genif_else_fill0 r11u22repro/grid/a04_genfor_fill0 r11u22repro/grid/a06_child_genif_fill0 r11u22repro/grid/a08_iface_mod_fill0? r11u22repro/grid/a10_genfor_genvarcond_fill0 r11u22repro/grid/b01_fill1_32 r11u22repro/grid/b02_fillx_32 r11u22repro/grid/b03_fillz_32 r11u22repro/grid/b05_fill0_4bit r11u22repro/grid/b06_fill0_truearm r11u22repro/grid/b07_sized32_arm r11u22repro/grid/b08_sized1_arm r11u22repro/grid/b09_op_arm r11u22repro/grid/b10_baresig_arm r11u22repro/grid/b11_partsel_arm r11u22repro/grid/b12_untaken_partsel r11u22repro/grid/b13_bitsel_arm r11u22repro/grid/b14_hierpath_arm r11u22repro/grid/b15_nested_tern_arm r11u22repro/grid/b16_paramref_arm r11u22repro/grid/b17_sysfunc_arm r11u22repro/grid/b18_sigcond r11u22repro/grid/b19_sysfunc_cond r11u22repro/grid/b20_wide_arm r11u22repro/grid/b21_enumref_arm r11u22repro/grid/b22_fill1_1bit r11u22repro/grid/b23_fill1_72bit r11u22repro/grid/b24_fill0_72bit r11u22repro/grid/b25_chain_tern r11u22repro/grid/c01_genlocal_fill0 r11u22repro/grid/c02_genlocal_sized r11u22repro/grid/c09_procedural r11u22repro/grid/c10_wire_lhs r11u22repro/grid/c12_bitvec_lhs r11u22repro/grid/c13_int_lhs r11u22repro/grid/c14_scalar_lhs r11u22repro/grid/d03_xconst_arm r11u22repro/grid/d04_constop_arm r11u22repro/grid/d05_bits_arm? r11u22repro/grid/d06_sysfunc_unlisted_cond r11u22repro/grid/d09_concat_arm r11u22repro/grid/d10_repl_arm r11u22repro/grid/d11_chain_both_const r11u22repro/grid/d12_packed2d_lhs r11u22repro/grid/d14_enumparam_arm r11u22repro/grid/d15_fillcond r11u22repro/grid/d17_untaken_baresig r11u22repro/grid/d18_untaken_idxpartsel r11u22repro/grid/d19_untaken_bare_partsel r11u22repro/grid/d20_64bit_arm r11u22repro/grid/d21_comma_list r11u22repro/grid/d22_signed_lhs r11u22repro/grid/d23_localparam_cond r11u22repro/grid/d24_genlocalparam_cond r11u22repro/grid/d25_varselect_arm r11u22repro/grid/e01_constxor_arm r11u22repro/grid/e02_caseeq_arm? r11u22repro/grid/e03_stream_arm r11u22repro/grid/e04_nested_unhandled r11u22repro/grid/e06_inside_arm r11u22repro/grid/e07_unhandled_cond r11u22repro/grid/e08_taken_partsel r11u22repro/grid/e09_hierpath_in_op r11u22repro/grid/e10_power_arm r11u22repro/grid/e11_wildeq_arm r11u22repro/grid/f02_unnamed_genblk r11u22repro/grid/f03_two_cells r11u22repro/grid/f04_genif_cond_false_branch_lit r11u22repro/grid/g01_sub_negative_arm r11u22repro/grid/g02_neg_param_arm r11u22repro/grid/g06_unsigned_sub_signedlhs r11u22repro/grid/g07_negparam_arm r11u22repro/grid/g08_negenum_arm r11u22repro/grid/g09_clog2_recheck r11v22repro/adv/v07 r11v22repro/adv/v08 r11v22repro/adv/v13 r11v22repro/adv/v17 r11v22repro/adv/v20 r11v22repro/adv/v24 r11v22repro/adv/v38 r11v22repro/adv/v39 r11v22repro/adv/v42 r11v22repro/adv/v43 r11v22repro/adv/v44 r11v22repro/adv/v45 r11v22repro/adv/v46 r11v22repro/adv/v47 r11v22repro/adv/v48 r11v22repro/adv/v50 r11v22repro/adv/v52
@@ -36639,7 +36639,7 @@ laws with cases in the gate: 3946.
 - also mentioned by: r10oth4repro
 
 ### `srlgCondOpInstValueTernFold9`
-- commits: 5c6cea7ca 66f9c73c6
+- commits: 8c3be267a 5c6cea7ca 66f9c73c6
 - pass: r10rgg9repro (verified by r10vrgg9repro)
 - source: src/ModuleEmit.cpp(5)
 - corpus tests: Earlgrey Rggen
@@ -38266,7 +38266,7 @@ laws with cases in the gate: 3946.
 - also mentioned by: r10sd9repro
 
 ### `ternArmBitNegVal785v`
-- commits: none on this branch
+- commits: 8c3be267a
 - pass: - (verified by v11u785repro)
 - switches: R11U785_OFF R11V785_BITNEGVAL_OFF R11V785_INSIDERANGE_OFF R11V785_SELLHSTOP_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -38283,7 +38283,7 @@ laws with cases in the gate: 3946.
 - also mentioned by: r11u537repro
 
 ### `ternArmInsideRange785v`
-- commits: none on this branch
+- commits: 8c3be267a
 - pass: - (verified by v11u785repro)
 - switches: R11U785_OFF R11V785_BITNEGVAL_OFF R11V785_INSIDERANGE_OFF R11V785_SELLHSTOP_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -38291,7 +38291,7 @@ laws with cases in the gate: 3946.
 - cases in the evidence (tools/probe/): v11u785repro/cases/V/vi02_list_range/dut.sv v11u785repro/cases/V/vi04_list_range_gen/dut.sv v11u785repro/cases/V/vi05_list_inst/dut.sv v11u785repro/landing/z01/dut.sv? v11u785repro/landing/z02/dut.sv?
 
 ### `ternArmOwnEnc785`
-- commits: none on this branch
+- commits: 8c3be267a
 - pass: r11u785repro (verified by v11u785repro)
 - switches: R11U785_TERNARMENC_OFF R11V785_BITNEGVAL_OFF R11V785_INSIDERANGE_OFF R11V785_SELLHSTOP_OFF
 - source: src/ModuleEmit.cpp(9)
@@ -38307,7 +38307,7 @@ laws with cases in the gate: 3946.
 - cases in the evidence (tools/probe/): v11u726repro/cases/A/v04/dut.sv? v11u726repro/cases/A/v06/dut.sv? v11u726repro/cases/A/v08/dut.sv? v11u726repro/cases/A/v09/dut.sv? v11u726repro/cases/A/v10/dut.sv? v11u726repro/cases/A/v11/dut.sv? v11u726repro/cases/A/v12/dut.sv? v11u726repro/cases/M/d01/dut.sv? v11u726repro/cases/M/d02/dut.sv? v11u726repro/cases/M/d03/dut.sv? v11u726repro/cases/M/d04/dut.sv? v11u726repro/cases/R/r05/dut.sv? v11u726repro/cases/R/r12/dut.sv? v11u726repro/cases/R/r13/dut.sv? v11u726repro/cases/R/r14/dut.sv? v11u726repro/cases/R/r15/dut.sv? v11u726repro/cases/R/r16/dut.sv? v11u726repro/cases/R/r17/dut.sv? v11u726repro/cases/R/r18/dut.sv? v11u726repro/cases/R/r19/dut.sv? v11u726repro/cases/R/r21/dut.sv? v11u726repro/cases/R/r22/dut.sv? v11u726repro/cases/R/r23/dut.sv? v11u726repro/cases/S/s01/dut.sv? v11u726repro/cases/S/s02/dut.sv? v11u726repro/cases/S/s03/dut.sv? v11u726repro/cases/S/s04/dut.sv? v11u726repro/cases/S/s05/dut.sv? v11u726repro/cases/S/s06/dut.sv? v11u726repro/cases/S/s07/dut.sv? v11u726repro/cases/S/s08/dut.sv? v11u726repro/landing/d01_select_positions_and_shared_operands/dut.sv? v11u726repro/landing/d02_generate_localparam_operators/dut.sv? v11u726repro/landing/d03_relay_levels_and_forms/dut.sv? v11u726repro/landing/d04_ternary_default_arms/dut.sv?
 
 ### `ternArmSelLhsTop785v`
-- commits: none on this branch
+- commits: 8c3be267a
 - pass: - (verified by v11u785repro)
 - switches: R11V785_BITNEGVAL_OFF R11V785_INSIDERANGE_OFF R11V785_SELLHSTOP_OFF
 - source: src/ModuleEmit.cpp(2)
