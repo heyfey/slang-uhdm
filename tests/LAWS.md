@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5231. Cases in the gate: 61872, tied to one law 60611, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4516;
+Laws with a commit on this branch: 4521;
 laws with cases in the gate: 3965.
 
 ## 1. Laws
@@ -3648,7 +3648,7 @@ laws with cases in the gate: 3965.
 - also mentioned by: r11u533repro r11u582repro
 
 ### `caSelLhsTickBinKeepsSize787v`
-- commits: none on this branch
+- commits: 911b2ae1e
 - pass: - (verified by v11u787repro)
 - switches: R11V787_TICKBINSIZE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -13468,7 +13468,7 @@ laws with cases in the gate: 3965.
 - cases in the evidence (tools/probe/): v11u421repro/cases/VE/ve05/dut.sv v11u421repro/cases/VE/ve06/dut.sv v11u421repro/cases/VE/ve10/dut.sv v11u421repro/cases/VE/ve13/dut.sv
 
 ### `explicitImportClassKeyOnly787`
-- commits: none on this branch
+- commits: 911b2ae1e
 - pass: r11u787repro (verified by v11u787repro)
 - switches: R11U670_BLKIMPORT_OFF R11U787_EXPCLSKEY_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -20239,7 +20239,7 @@ laws with cases in the gate: 3965.
 - cases in the evidence (tools/probe/): r11u418repro/cases/IF/if03/dut.sv r11u418repro/cases/IF/if04/a.sv r11u418repro/cases/IF/if04/b.sv r11u418repro/cases/IF/if06/dut.sv v11u418repro/cases/VI/vi02/dut.sv v11u418repro/cases/VI/vi04/dut.sv v11u418repro/cases/VI/vi05/dut.sv v11u418repro/cases/VI/vi06/dut.sv
 
 ### `ifcItemImportOwnTdOnly787`
-- commits: none on this branch
+- commits: 911b2ae1e
 - pass: r11u787repro (verified by v11u787repro)
 - switches: R11U787_IFCITEMTD_OFF R11V787_MODPARENT_OFF R11V787_SUBRWILD_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -20247,7 +20247,7 @@ laws with cases in the gate: 3965.
 - cases in the evidence (tools/probe/): r11u787repro/cases/R/i02_ifc_item_typedef_typed_var/dut.sv? r11u787repro/cases/R/i03_ifc_item_enum_constant/dut.sv? r11u787repro/cases/R/i10_ifc_item_beside_other_wildcard/dut.sv? r11u787repro/cases/R/k11_item_class_scope_this_type/dut.sv? r11u787repro/cases/R/n04_unsized_literal_part_select/dut.sv? r11u787repro/cases/R/s12_unit_item_class/dut.sv? v11u787repro/cases/R/c01_lift_genblk/dut.sv? v11u787repro/cases/R/c02_lift_func/dut.sv? v11u787repro/cases/R/c07_lift_task/dut.sv? v11u787repro/cases/R/c09_lift_func_transitive/dut.sv? v11u787repro/cases/R/c10_lift_func_begin/dut.sv? v11u787repro/cases/R/g01_unit_before_ifc_der/dut.sv? v11u787repro/cases/R/g13_ifc_and_mod_share_der/dut.sv? v11u787repro/cases/R/g16_ifc_der_func_wild/dut.sv? v11u787repro/cases/R/l06_ps_sb1/dut.sv? v11u787repro/cases/R/l14_ps_b1_operand/dut.sv? v11u787repro/cases/R/l22_ifc_ps_b1/dut.sv? v11u787repro/cases/R/w08_implicit_net_block_item_process/dut.sv? v11u787repro/cases/R/w09_declared_net_block_item_process/dut.sv? v11u787repro/landing/z01/dut.sv? v11u787repro/landing/z02/dut.sv?
 
 ### `ifcItemKeyKeepsModuleParent787v`
-- commits: none on this branch
+- commits: 911b2ae1e
 - pass: - (verified by v11u787repro)
 - switches: R11V787_MODPARENT_OFF R11V787_SUBRWILD_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -37644,7 +37644,7 @@ laws with cases in the gate: 3965.
 - cases in the evidence (tools/probe/): v11u608repro/ctx/c01_func_arg_ansi_in/dut.sv? v11u608repro/ctx/c02_func_arg_ansi_nodir/dut.sv? v11u608repro/ctx/c03_func_arg_nonansi/dut.sv? v11u608repro/ctx/c04_task_arg_ansi/dut.sv? v11u608repro/ctx/c05_task_arg_nonansi/dut.sv? v11u608repro/ctx/c06_func_return/dut.sv? v11u608repro/ctx/c07_func_local/dut.sv? v11u608repro/ctx/c08_task_local/dut.sv? v11u608repro/ctx/c09_always_local/dut.sv? v11u608repro/ctx/c10_initial_local/dut.sv? v11u608repro/ctx/c11_named_begin_local/dut.sv? v11u608repro/ctx/c12_class_prop/dut.sv? v11u608repro/ctx/c13_class_method_arg/dut.sv? v11u608repro/ctx/c14_struct_member/dut.sv? v11u608repro/ctx/c15_union_member/dut.sv? v11u608repro/ctx/c17_param_type/dut.sv? v11u608repro/ctx/c18_localparam_type/dut.sv? v11u608repro/ctx/c19_port_ansi/dut.sv? v11u608repro/ctx/c20_port_nonansi/dut.sv? v11u608repro/ctx/c21_iface_var/dut.sv? v11u608repro/ctx/c22_cast_target/dut.sv? v11u608repro/ctx/c23_bits_typedef/dut.sv? v11u608repro/ctx/c24_net/dut.sv? v11u608repro/ctx/c25_gen_loop_var/dut.sv? v11u608repro/ctx/c26_pkg_var/dut.sv? v11u608repro/ctx/c28_checker_var/dut.sv? v11u608repro/ctx/c30_func_arg_output/dut.sv? v11u608repro/ctx/c31_func_arg_orig/dut.sv? v11u608repro/ctx/ha03_var_kw/dut.sv? v11u608repro/ctx/ha07_union/dut.sv? v11u608repro/ctx/ha09_unit_alias/dut.sv? v11u608repro/ctx/ha11_genblk/dut.sv? v11u608repro/ctx/ha12_always_local/dut.sv? v11u608repro/ctx/ha13_func_arg/dut.sv v11u608repro/ctx/ha14_struct_member/dut.sv? v11u608repro/ctx/ha19_class_prop/dut.sv? v11u608repro/ctx/hi01_modport/dut.sv? v11u608repro/ctx/hi02_same_name/dut.sv? v11u608repro/ctx/hi03_two_hops/dut.sv? v11u608repro/ctx/hi04_not_array/dut.sv? v11u608repro/ctx/hi05_union/dut.sv? v11u608repro/ctx/hi06_param_types/dut.sv? v11u608repro/ctx/hi07_local_alias_of_alias/dut.sv? v11u608repro/ctx/hi08_two_fields/dut.sv? v11u608repro/ctx/k01_var/dut.sv? v11u608repro/ctx/k02_func_arg/dut.sv? v11u608repro/ctx/k03_task_arg/dut.sv? v11u608repro/ctx/k04_func_ret/dut.sv? v11u608repro/ctx/k05_func_local/dut.sv? v11u608repro/ctx/k06_always_local/dut.sv? v11u608repro/ctx/k07_struct_member/dut.sv? v11u608repro/ctx/k08_typedef_arr/dut.sv? v11u608repro/ctx/k09_net/dut.sv? v11u608repro/ctx/k10_gen_var/dut.sv? v11u608repro/ctx/k11_modport_member/dut.sv? v11u608repro/ctx/k12_module_port_alias/dut.sv? v11u608repro/grid/d01_nested_and_top_same_name/dut.sv? v11u608repro/grid/e11_ifport_alias_scalar_two/dut.sv? v11u608repro/grid/m07_ifport_alias_unpacked/dut.sv? v11u608repro/grid/n02_iface_member_and_pkg/dut.sv? v11u608repro/grid/n06_iface_array_member/dut.sv? v11u608repro/grid/n10_param_fold_in_gen/dut.sv? v11u608repro/grid/p01_localparam_shadow_import/dut.sv? v11u608repro/grid/p02_same_param_two_gen_branches/dut.sv? v11u608repro/grid/p04_unbased_override/dut.sv? v11u608repro/grid/s01_pkg_and_module_fn/dut.sv? v11u608repro/grid/s05_two_pkgs_same_fn/dut.sv? v11u608repro/grid/t01_ifport_alias/dut.sv? v11u608repro/grid/t03_ifport_alias_rename/dut.sv? v11u608repro/grid/t04_pkg_import_redecl/dut.sv? v11u608repro/grid/t07_class_base/dut.sv? v11u608repro/grid/t08_gen_and_parent/dut.sv? v11u608repro/grid/t09_typeparam_and_typedef/dut.sv? v11u608repro/grid/t10_alias_chain2/dut.sv? v11u608repro/grid/t11_forward_typedef/dut.sv? v11u608repro/grid/t12_ifport_alias_two_ifs/dut.sv? v11u608repro/grid/t13_ifport_alias_modport_use/dut.sv? v11u608repro/grid/t14_ifport_alias_enum/dut.sv? v11u608repro/grid/t15_ifport_alias_vec/dut.sv? v11u608repro/grid/t16_nested_iface_inst_alias/dut.sv? v11u608repro/grid/t17_pkg_and_iface_same_name/dut.sv? v11u608repro/grid/t19_func_local_typedef/dut.sv? v11u608repro/grid/t20_pkg_struct_two_importers/dut.sv? v11u608repro/grid/w02_net_local_orig_arr/dut.sv? v11u608repro/grid/x06_pkg_arr_typedef/dut.sv?
 
 ### `subrWildcardLifts787v`
-- commits: none on this branch
+- commits: 911b2ae1e
 - pass: - (verified by v11u787repro)
 - switches: R11V787_MODPARENT_OFF R11V787_SUBRWILD_OFF
 - source: src/ModuleEmit.cpp(4)
