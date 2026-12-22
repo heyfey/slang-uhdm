@@ -359,6 +359,38 @@ inline bool uninitStaticRead557(const SubroutineSymbol& s);
 // case, if / if-else, begin, named begin, assignment, repeat, for, return,
 // while, do-while, continue, break, `++` / `--` (:8099-8364).
 inline const Expression& stripImplicitConv(const Expression& e);
+// § evalStmtSkipsDisplay784 (r11u784, R11U784_DISPLAYSKIP_OFF) — UHDM v1.94+
+// ExprEval::evalStmt has an arm for a system task call statement
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp, evalStmt's
+// `uhdmsys_func_call` case): `$display`, `$displayb`, `$displayo`,
+// `$displayh`, `$write`, `$writeb`, `$writeo`, `$writeh`, `$strobe`,
+// `$monitor`, `$info` and `$warning` are run as no-ops (their arguments are
+// not read), any other system task sets invalidValue.  So a body that holds
+// such a statement evaluates as the body without it: golden folds a call of
+// `function int f(int a); $display(a); return a; endfunction` exactly as it
+// folds `return a;` (grid tools/probe/r11u784repro/cases/D: a01 `$display`,
+// a04 `$write`, a05 `$strobe`, a06 `$info`, a07 `$warning`, a08
+// `$displayh`, a11 two of them, c01 / c03 / c06 in a loop body; kept: a03
+// `$error`, a09 `$fatal`, a10 and c04 `$strobeb`, c02 `$error`).  Read by the
+// evaluator models that walk a body statement by statement: the loop run of
+// § loopRunsAssigns559 (evalStmtRuns559) and the one-return body of
+// § pkgRetCallFoldSharesCalleeRet300 (retShareKind300, retShareExpr457).
+inline bool evalStmtSkipsDisplay784(const Statement& st) {
+    static const bool on = lawOn(784, "R11U784_DISPLAYSKIP_OFF");
+    if (!on || st.kind != StatementKind::ExpressionStatement)
+        return false;
+    auto& e = stripImplicitConv(st.as<ExpressionStatement>().expr);
+    if (e.kind != ExpressionKind::Call || !e.as<CallExpression>().isSystemCall())
+        return false;
+    static constexpr std::string_view kSkipped[] = {
+        "$display", "$displayb", "$displayo", "$displayh", "$write", "$writeb",
+        "$writeo",  "$writeh",   "$strobe",   "$monitor",  "$info",  "$warning"};
+    std::string_view n = e.as<CallExpression>().getSubroutineName();
+    for (std::string_view k : kSkipped)
+        if (n == k)
+            return true;
+    return false;
+}
 inline bool evalStmtRuns559(const Statement& st) {
     switch (st.kind) {
         case StatementKind::List:
@@ -374,6 +406,10 @@ inline bool evalStmtRuns559(const Statement& st) {
         case StatementKind::Continue:
             return true;
         case StatementKind::ExpressionStatement: {
+            if (evalStmtSkipsDisplay784(st)) {
+                lawTrace(784, "§ evalStmtSkipsDisplay784", "loop run");
+                return true;
+            }
             auto& e = stripImplicitConv(st.as<ExpressionStatement>().expr);
             if (e.kind == ExpressionKind::Assignment)
                 return true;

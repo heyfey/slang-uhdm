@@ -501,17 +501,59 @@ static bool incDecIfaceSym441(const slang::ast::Symbol& sym) {
 //      logical or bitwise operator, a ternary, a unary minus, a nested call,
 //      a declaration or a second statement in the body all keep the call or
 //      are not measured).
+// § evalStmtSkipsDisplay784 — the one statement of a list that evalStmt does
+// not run as a no-op (a display-family system task, EmitHelpers.h), or null
+// when there is not exactly one such; with the law off, the list's only
+// statement.  A list of one is read as before (no trace).
+static const slang::ast::Statement* oneRunStmt784(const slang::ast::StatementList& sl) {
+    auto& l = sl.list;
+    if (l.size() == 1)
+        return l[0];
+    const slang::ast::Statement* one = nullptr;
+    for (auto* s : l) {
+        if (evalStmtSkipsDisplay784(*s))
+            continue;
+        if (one)
+            return nullptr;
+        one = s;
+    }
+    if (one)
+        lawTrace(784, "§ evalStmtSkipsDisplay784", "one-return body");
+    return one;
+}
+// § oobClsPropActualShares784 (r11u784, R11U784_CLSPROPACT_OFF) — in the
+// class_defn's copy of an OUT-OF-BODY method body (§ oobClsRetCallShares-
+// CalleeRet457's window), an actual that is a PROPERTY of the class (its own,
+// a static one or an inherited one: cells D b06, b08, b09) is an unvalued
+// name to evalFunc like a formal or a local of the caller, and a callee
+// `return a;` hands that actual back: the call is replaced by the ref_obj
+// itself, still parented at the discarded call (golden tools/probe/
+// r11u784repro/cases/D b06 `return f(v);` against the base, which abstained:
+// 457's "a class property read as an actual abstains"; the importing module's
+// implicit net the ref_obj binds is already written by the base).  The
+// in-body method keeps the call (b10, Reduce::No), and a callee returning a
+// literal over a property actual is not claimed (b12, the share site).
+static bool clsPropActual784(bool cls457, const slang::ast::Symbol& as,
+                             const slang::ast::SubroutineSymbol* caller) {
+    using namespace slang::ast;
+    static const bool on = lawOn(784, "R11U784_CLSPROPACT_OFF");
+    if (!on || !cls457 || !caller || as.kind != SymbolKind::ClassProperty)
+        return false;
+    lawTrace(784, "§ oobClsPropActualShares784",
+             std::string(caller->name) + " " + std::string(as.name));
+    return true;
+}
 static int retShareKind300(const slang::ast::SubroutineSymbol& sub, std::string& why) {
     using namespace slang::ast;
     const Statement* st = &body557(sub);
     for (int guard = 0; st && guard < 8; guard++) {
         if (st->kind == StatementKind::List) {
-            auto& l = st->as<StatementList>().list;
-            if (l.size() != 1) {
+            const Statement* one = oneRunStmt784(st->as<StatementList>());
+            if (!one) {
                 why = "body-stmts";
                 return 0;
             }
-            st = l[0];
+            st = one;
         }
         else if (st->kind == StatementKind::Block)
             st = &st->as<BlockStatement>().body;
@@ -639,10 +681,9 @@ static const slang::ast::Expression* retShareExpr457(
     const Statement* st = &body557(sub);
     for (int guard = 0; st && guard < 8; guard++) {
         if (st->kind == StatementKind::List) {
-            auto& l = st->as<StatementList>().list;
-            if (l.size() != 1)
+            st = oneRunStmt784(st->as<StatementList>());
+            if (!st)
                 return nullptr;
-            st = l[0];
         }
         else if (st->kind == StatementKind::Block)
             st = &st->as<BlockStatement>().body;
@@ -53262,6 +53303,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         const bool samePkg300 =
                             &cps300->asSymbol() == &sps300->asSymbol();
                         bool ok300 = true;
+                        bool prop784 = false;  // § oobClsPropActualShares784
                         if (samePkg300 && !(cidx457 > sub.getIndex())) {
                             ok300 = false;
                             why300 = "callee-later";
@@ -53339,6 +53381,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         if (sc300->asSymbol().kind == SymbolKind::Package)
                                             break;
                                     }
+                                if (!own300 && clsPropActual784(cls457, as300, currentSubSym))
+                                    own300 = prop784 = true;
                                 if (!own300) {
                                     ok300 = false;
                                     why300 = "arg-not-local";
@@ -53346,6 +53390,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             }
                         }
                         int kind300 = ok300 ? retShareKind300(sub, why300) : 0;
+                        // § oobClsPropActualShares784: only the callee that
+                        // hands its formal back (kind 3) is claimed; a returned
+                        // literal over a property actual abstains (cell D b12)
+                        if (prop784 && kind300 != 3) {
+                            kind300 = 0;
+                            why300 = "prop-actual784";
+                        }
                         // § retAddKeepsCallFormalLeak504 (r11u504) — Surelog v1.88
                         // (UHDM 1794bed, #1157, bumped by Surelog 8ccf0bd18f) keeps
                         // the func_call when evalFunc's result still NAMES a formal
@@ -53472,6 +53523,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                         if (sc->asSymbol().kind == SymbolKind::Package)
                                             break;
                                     }
+                                if (!own && clsPropActual784(cls457, as, currentSubSym))
+                                    own = true;
                                 if (!own) {
                                     vfold300 = true;
                                     vwhy300 = "arg-not-local";

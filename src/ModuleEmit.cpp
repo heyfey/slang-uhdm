@@ -2150,6 +2150,7 @@ struct RqFold216 {
     bool argParam = false;
     bool leftBound = false;
     slang::SourceRange callRange;  // § rqParamOpBoundAtCall216v
+    bool sized784 = false;  // § ndaUnpackedQueryFold784: a `[N]` dimension
 };
 static RqFold216 rqFoldPlan216(const slang::ast::Expression& rhs, bool bareParam) {
     using namespace slang::ast;
@@ -2179,6 +2180,88 @@ static RqFold216 rqFoldPlan216(const slang::ast::Expression& rhs, bool bareParam
     const slang::ast::DeclaredType* declared = static_cast<const Symbol&>(sym).getDeclaredType();
     if (!declared)
         return p;
+    // § ndaUnpackedQueryFold784 (r11u784, R11U784_UNPKQUERY_OFF) — the same
+    // fold for a net or variable of an UNPACKED array type: Surelog's
+    // compileBound takes `ranges->at(0)` of the operand's typespec, and an
+    // array_typespec's first range is the first UNPACKED dimension
+    // (third_party/Surelog/src/DesignCompile/CompileExpression.cpp
+    // compileBound, its `uhdmarray_typespec` arm).  Golden on tools/probe/
+    // r11u784repro/cases/Q: an input port (n01, n02, n17, n18 `[5]`; n03
+    // `[1:5]`; n04 `[5:1]`; n07 `[W]`; n11 `[2][3]`), a module variable
+    // (n05, n06), a net array (n12), the net declaration in a generate-for
+    // (n09), a generate-if (n13) and an interface (n20), a module
+    // instantiated twice (n14), a generate-scope written assignment (n21)
+    // all fold to the bound; the call stays in the definition view.  A
+    // written literal bound is that literal, as for a packed one; the size
+    // form `[N]` is Surelog's range `[0:N-1]` built without a location:
+    // `$left` / `$low` the unlocated `UINT:0`, `$right` / `$high` the
+    // unlocated reduced `N-1`, an `INT`.  Not claimed: an arithmetic bound
+    // (n08, below), a parameter of an unpacked type (n22), and the
+    // module-level written assignment, which no caller of this plan reaches
+    // (n10; its packed twin n15 is not folded either).  The base kept the call: pass 221
+    // (§ ndaPortQueryKeepsStamp221v) measured golden keeping it for a port on
+    // Surelog v1.87; the v1.88 baseline (commit 28bde8815c) records those
+    // cases not equal.
+    if (!isParam &&
+        sym.getType().getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType) {
+        static const bool on784 = lawOn(784, "R11U784_UNPKQUERY_OFF");
+        if (!on784)
+            return p;
+        auto& at784 = sym.getType().getCanonicalType().as<FixedSizeUnpackedArrayType>();
+        auto* ds784 = sym.getSyntax();
+        const syn::SyntaxList<syn::VariableDimensionSyntax>* ud784 = nullptr;
+        if (ds784 && ds784->kind == syn::SyntaxKind::Declarator)
+            ud784 = &ds784->as<syn::DeclaratorSyntax>().dimensions;
+        if (!ud784 || ud784->empty() || !(*ud784)[0]->specifier ||
+            (*ud784)[0]->specifier->kind != syn::SyntaxKind::RangeDimensionSpecifier)
+            return p;
+        auto fr784 = at784.range;
+        bool left784 = nm == "$left" || (nm == "$high" && fr784.left > fr784.right) ||
+                       (nm == "$low" && !(fr784.left > fr784.right));
+        p.value = left784 ? fr784.left : fr784.right;
+        p.what = nm + "(" + std::string(sym.name) + ") unpacked";
+        p.arg = &sym;
+        p.leftBound = left784;
+        p.callRange = rc.sourceRange;
+        auto& sel784 =
+            *(*ud784)[0]->specifier->as<syn::RangeDimensionSpecifierSyntax>().selector;
+        if (sel784.kind == syn::SyntaxKind::BitSelect) {
+            if (p.value < 0)
+                return p;
+            p.sized784 = true;
+            p.ok = true;
+        }
+        else if (sel784.kind == syn::SyntaxKind::SimpleRangeSelect) {
+            auto& rs784 = sel784.as<syn::RangeSelectSyntax>();
+            const syn::ExpressionSyntax* b784 = left784 ? rs784.left : rs784.right;
+            // § unpkQueryVecBoundShares784v (v11u784, R11V784_VECBOUND_OFF) —
+            // a based-literal bound (`[4'd6:4'd2]`, `['h6:'h2]`) is not a
+            // fresh literal in golden: the range's own constant is handed
+            // over, re-parented at the assignment (and resized to the net
+            // when unsized), as for n08's arithmetic bound; a copy here is an
+            // object golden does not write (verifier grid tools/probe/
+            // v11u784repro/cases/QV x16, x29, x30 against the decimal x27,
+            // which folds to a fresh constant; the packed twin x28 is the
+            // base's).  Not claimed.
+            const bool vec784v = b784 && b784->kind == syn::SyntaxKind::IntegerVectorExpression &&
+                                 fixOn(784, "R11V784_VECBOUND_OFF");
+            if (vec784v)
+                lawTrace(784, "§ unpkQueryVecBoundShares784v", p.what);
+            if (b784 && !vec784v &&
+                (b784->kind == syn::SyntaxKind::IntegerLiteralExpression ||
+                 b784->kind == syn::SyntaxKind::IntegerVectorExpression)) {
+                p.lit = b784;
+                p.ok = true;
+            }
+            // an arithmetic bound (`[W-1:0]`) is not claimed: golden hands
+            // the array's own reduced bound object over, re-parented at the
+            // assignment and resized in place (cell Q n08), a share the
+            // packed fold's net-map lookup does not reach for an array
+        }
+        if (p.ok)
+            lawTrace(784, "§ ndaUnpackedQueryFold784", p.what);
+        return p;
+    }
     auto* tsyn = declared->getTypeSyntax();
     const syn::SyntaxList<syn::VariableDimensionSyntax>* dims = nullptr;
     if (tsyn && syn::IntegerTypeSyntax::isKind(tsyn->kind))
@@ -2287,6 +2370,16 @@ static UHDM::constant* rqFoldMake216(
     else if (p.bare) {
         c = s.MakeConstant();
         c->VpiValue("UINT:" + std::to_string(p.value));
+    }
+    else if (p.sized784) {
+        // § ndaUnpackedQueryFold784: `[N]`'s unlocated bounds, `0` an
+        // unsigned literal, `N-1` reduced to an INT
+        c = s.MakeConstant();
+        const bool int784 = !p.leftBound;
+        c->VpiValue((int784 ? "INT:" : "UINT:") + std::to_string(p.value));
+        c->VpiDecompile(std::to_string(p.value));
+        c->VpiSize(64);
+        c->VpiConstType(int784 ? vpiIntConst : vpiUIntConst);
     }
     else if (p.lit && p.lit->kind == syn::SyntaxKind::IntegerLiteralExpression) {
         // An unsized decimal bound: its own token (a pasted `n``1` reads

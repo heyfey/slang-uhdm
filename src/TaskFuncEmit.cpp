@@ -15305,6 +15305,13 @@ struct Emu497 {
             return;
         }
         case SK::ExpressionStatement:
+            // § evalStmtSkipsDisplay784 (EmitHelpers.h): a display-family
+            // system task statement is a no-op of evalStmt's run (grid
+            // tools/probe/r11u784repro/cases/D c01, c03, c06)
+            if (evalStmtSkipsDisplay784(st)) {
+                lawTrace(784, "§ evalStmtSkipsDisplay784", "replay");
+                return;
+            }
             exprStmt(f, st.as<slang::ast::ExpressionStatement>().expr);
             return;
         case SK::Return: {
