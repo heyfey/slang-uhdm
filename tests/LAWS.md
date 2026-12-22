@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5272. Cases in the gate: 62451, tied to one law 61190, listed with `?`
 under several 640, tied to no law 621 (listed at the end).
-Laws with a commit on this branch: 4556;
+Laws with a commit on this branch: 4562;
 laws with cases in the gate: 3994.
 
 ## 1. Laws
@@ -13993,7 +13993,7 @@ laws with cases in the gate: 3994.
 - cases in the evidence (tools/probe/): r11u718repro/cases/G/g03/dut.sv r11u718repro/cases/G/g04/dut.sv r11u718repro/cases/G/g06/dut.sv r11u718repro/cases/G/g11/dut.sv r11u718repro/cases/G/g22/dut.sv r11u718repro/cases/G/g24/dut.sv r11u718repro/cases/G/g28/dut.sv r11u718repro/cases/L/l03/dut.sv? r11u718repro/cases/L/l07/dut.sv? r11u718repro/cases/L/l13/dut.sv? r11u718repro/cases/L/l14/dut.sv? v11u718repro/cases/R/r06/dut.sv? v11u718repro/cases/R/r07/dut.sv? v11u718repro/landing/n01_nested_typed_locals_relay_override/dut.sv? v11u718repro/landing/n02_name_chain_last_instance_differs/dut.sv? v11u718repro/landing/n03_alias_struct_enum_locals_two_modules/dut.sv? v11u718repro/landing/n04_genfor_folds_range_bound/dut.sv?
 
 ### `foldCloneSkipsBitMidAlias796v`
-- commits: none on this branch
+- commits: 5f9a04d96
 - pass: - (verified by v11u796repro)
 - switches: R11U796_BITMIDALIAS_OFF R11U796_TDTDCHAIN_OFF R11V796_FOLDCLONE_OFF R11V796_HEADFIRST_OFF R11V796_TWODVEC_OFF
 - source: src/ParamEmit.cpp(1) src/TaskFuncEmit.cpp(2)
@@ -21226,7 +21226,7 @@ laws with cases in the gate: 3994.
 - cases in the evidence (tools/probe/): r11u252repro/cases/S/s06_no_port_list/dut.sv r11u252repro/decode/S/d01_pkg_def_subst/dut.sv v11u252repro/cases/VS/vs06_ref_other_pkg/dut.sv
 
 ### `impTdOfTdChainCopy796`
-- commits: none on this branch
+- commits: 5f9a04d96
 - pass: r11u796repro (verified by v11u796repro)
 - switches: R11U796_BITMIDALIAS_OFF R11U796_TDTDCHAIN_OFF
 - source: src/ParamEmit.cpp(9) src/UhdmExporter.cpp(3)
@@ -32760,7 +32760,7 @@ laws with cases in the gate: 3994.
 - cases in the evidence (tools/probe/): r11u737repro/cases/A/a09/dut.sv r11u737repro/cases/A/a10/dut.sv v11u737repro/cases/C/c01_base/dut.sv? v11u737repro/cases/C/c02_negsigned/dut.sv? v11u737repro/cases/C/c03_param/dut.sv? v11u737repro/cases/C/c04_two8/dut.sv? v11u737repro/cases/C/c05_repl/dut.sv? v11u737repro/cases/C/c06_xbit/dut.sv? v11u737repro/cases/C/c07_signedcast/dut.sv? v11u737repro/cases/C/c08_zero/dut.sv? v11u737repro/cases/U/u06_aliasalias/dut.sv? v11u737repro/cases/U/u07_twomembers/dut.sv? v11u737repro/cases/U/u08_otherpkg/dut.sv? v11u737repro/cases/U/u09_module/dut.sv? v11u737repro/cases/U/u10_asc_laterdecl/dut.sv? v11u737repro/cases/U/u11_asc_earlierparam/dut.sv? v11u737repro/cases/U/u12_asc_earlieralias/dut.sv? v11u737repro/cases/U/u14_aliasalias_onelevel/dut.sv? v11u737repro/cases/V/v01_rows/dut.sv? v11u737repro/cases/V/v02_sized/dut.sv? v11u737repro/cases/V/v03_zero/dut.sv? v11u737repro/cases/V/v04_cast/dut.sv? v11u737repro/cases/V/v05_hex/dut.sv? v11u737repro/cases/V/v06_pos/dut.sv? v11u737repro/cases/V/v07_rowp/dut.sv? v11u737repro/cases/V/v08_defall/dut.sv? v11u737repro/cases/V/v10_instlit/dut.sv? v11u737repro/cases/W/w01_one/dut.sv? v11u737repro/cases/W/w02_two/dut.sv? v11u737repro/cases/W/w03_override/dut.sv? v11u737repro/cases/W/w04_genloop/dut.sv? v11u737repro/cases/W/w05_twomods/dut.sv? v11u737repro/cases/W/w06_twoparams/dut.sv? v11u737repro/cases/W/w07_genif/dut.sv? v11u737repro/cases/X/x01_modparam_pkgtd/dut.sv? v11u737repro/cases/X/x02_modparam_pkgtd_onelevel/dut.sv?
 
 ### `pkgTdOfTdBitMidAlias796`
-- commits: none on this branch
+- commits: 5f9a04d96
 - pass: r11u796repro (verified by v11u796repro)
 - switches: R11U796_BITMIDALIAS_OFF R11U796_TDTDCHAIN_OFF
 - source: src/ParamEmit.cpp(2) src/TaskFuncEmit.cpp(1)
@@ -32768,7 +32768,7 @@ laws with cases in the gate: 3994.
 - cases in the evidence (tools/probe/): r11u796repro/cases/T/t04_d2_mod_pkg/dut.sv? r11u796repro/cases/T/t11_d2_modown/dut.sv? r11u796repro/cases/T/t12_d2_noimport/dut.sv? r11u796repro/cases/T/t13_d2_class/dut.sv? r11u796repro/cases/T/t15_d2_var/dut.sv? r11u796repro/cases/T/t16_d2_gen/dut.sv? r11u796repro/cases/T/t18_d2_qualtd/dut.sv r11u796repro/cases/T/t20_d2_pkdarr/dut.sv r11u796repro/cases/T/t21_d2_otherpkg_same/dut.sv? v11u796repro/cases/A/a01_var_bit/dut.sv? v11u796repro/cases/A/a01_var_logic/dut.sv? v11u796repro/cases/A/a02_port_bit/dut.sv? v11u796repro/cases/A/a02_port_logic/dut.sv? v11u796repro/cases/A/a04_func_logic/dut.sv? v11u796repro/cases/A/a08_mid_bitsigned/dut.sv? v11u796repro/cases/A/a09_mid_2d/dut.sv? v11u796repro/cases/A/a10_mid_byte/dut.sv? v11u796repro/cases/A/a11_mid_scalar/dut.sv? v11u796repro/cases/A/a13_mid_iface/dut.sv? v11u796repro/cases/A/a14_mid_d3/dut.sv? v11u796repro/cases/C/c01_head_collides/dut.sv? v11u796repro/cases/C/c03_collides_filefirst/dut.sv? v11u796repro/cases/C/c04_collides_earlier_int/dut.sv? v11u796repro/cases/C/c05_collides_imported/dut.sv? v11u796repro/cases/C/c06_earlier_noparam/dut.sv? v11u796repro/cases/I/i01_iface/dut.sv? v11u796repro/cases/I/i02_program/dut.sv? v11u796repro/cases/I/i03_pkg_own/dut.sv? v11u796repro/cases/I/i04_class/dut.sv? v11u796repro/cases/I/i05_unit/dut.sv? v11u796repro/cases/I/i06_genimport/dut.sv? v11u796repro/cases/I/i07_funcimport/dut.sv? v11u796repro/cases/I/i08_two_importers/dut.sv? v11u796repro/cases/I/i09_twice/dut.sv? v11u796repro/cases/I/i10_overrides/dut.sv? v11u796repro/cases/I/i11_read/dut.sv? v11u796repro/cases/I/i12_portwidth/dut.sv? v11u796repro/cases/I/i14_export_one/dut.sv? v11u796repro/cases/I/i15_genfor/dut.sv? v11u796repro/cases/I/i16_geninst/dut.sv? v11u796repro/cases/I/i17_qualref/dut.sv? v11u796repro/cases/I/i18_twohomes/dut.sv? v11u796repro/cases/I/i21_pkg_imports_unused/dut.sv? v11u796repro/cases/I/i22_genif_else/dut.sv? v11u796repro/cases/V/v05_lscalar/dut.sv? v11u796repro/cases/V/v06_integer/dut.sv? v11u796repro/cases/V/v07_byte/dut.sv? v11u796repro/cases/V/v08_union/dut.sv? v11u796repro/cases/V/v14_depth4/dut.sv? v11u796repro/cases/W/w04_array/dut.sv? v11u796repro/cases/W/w07_cast/dut.sv? v11u796repro/cases/X/x02_param_other_home/dut.sv? v11u796repro/cases/X/x04_pkgdef_tgt_other/dut.sv? v11u796repro/cases/X/x06_param_in_home/dut.sv? v11u796repro/landing/z01/dut.sv? v11u796repro/landing/z02/dut.sv?
 
 ### `pkgTdOfTdBitMidHeadFirst796v`
-- commits: none on this branch
+- commits: 5f9a04d96
 - pass: - (verified by v11u796repro)
 - switches: R11U796_BITMIDALIAS_OFF R11U796_TDTDCHAIN_OFF R11V796_FOLDCLONE_OFF R11V796_HEADFIRST_OFF R11V796_LINKHOME_OFF
 - source: src/ParamEmit.cpp(2)
@@ -38727,7 +38727,7 @@ laws with cases in the gate: 3994.
 - cases in the evidence (tools/probe/): r10v107repro/v107_b1.sv r10v107repro/v107_b10.sv r10v107repro/v107_b4.sv r10v107repro/v107_b5.sv
 
 ### `tdTdLinkOwnHome796v`
-- commits: none on this branch
+- commits: 5f9a04d96
 - pass: - (verified by v11u796repro)
 - switches: R11U796_BITMIDALIAS_OFF R11U796_TDTDCHAIN_OFF R11V796_HEADFIRST_OFF R11V796_LINKHOME_OFF
 - source: src/ParamEmit.cpp(4) src/UhdmExporter.cpp(1)
@@ -38735,7 +38735,7 @@ laws with cases in the gate: 3994.
 - cases in the evidence (tools/probe/): v11u796repro/cases/A/a01_var_bit/dut.sv? v11u796repro/cases/A/a01_var_logic/dut.sv? v11u796repro/cases/A/a02_port_bit/dut.sv? v11u796repro/cases/A/a02_port_logic/dut.sv? v11u796repro/cases/A/a04_func_logic/dut.sv? v11u796repro/cases/A/a08_mid_bitsigned/dut.sv? v11u796repro/cases/A/a09_mid_2d/dut.sv? v11u796repro/cases/A/a10_mid_byte/dut.sv? v11u796repro/cases/A/a11_mid_scalar/dut.sv? v11u796repro/cases/A/a13_mid_iface/dut.sv? v11u796repro/cases/A/a14_mid_d3/dut.sv? v11u796repro/cases/C/c01_head_collides/dut.sv? v11u796repro/cases/C/c03_collides_filefirst/dut.sv? v11u796repro/cases/C/c04_collides_earlier_int/dut.sv? v11u796repro/cases/C/c05_collides_imported/dut.sv? v11u796repro/cases/C/c06_earlier_noparam/dut.sv? v11u796repro/cases/I/i01_iface/dut.sv? v11u796repro/cases/I/i02_program/dut.sv? v11u796repro/cases/I/i03_pkg_own/dut.sv? v11u796repro/cases/I/i04_class/dut.sv? v11u796repro/cases/I/i05_unit/dut.sv? v11u796repro/cases/I/i06_genimport/dut.sv? v11u796repro/cases/I/i07_funcimport/dut.sv? v11u796repro/cases/I/i08_two_importers/dut.sv? v11u796repro/cases/I/i09_twice/dut.sv? v11u796repro/cases/I/i10_overrides/dut.sv? v11u796repro/cases/I/i11_read/dut.sv? v11u796repro/cases/I/i12_portwidth/dut.sv? v11u796repro/cases/I/i14_export_one/dut.sv? v11u796repro/cases/I/i15_genfor/dut.sv? v11u796repro/cases/I/i16_geninst/dut.sv? v11u796repro/cases/I/i17_qualref/dut.sv? v11u796repro/cases/I/i18_twohomes/dut.sv? v11u796repro/cases/I/i21_pkg_imports_unused/dut.sv? v11u796repro/cases/I/i22_genif_else/dut.sv? v11u796repro/cases/V/v05_lscalar/dut.sv? v11u796repro/cases/V/v06_integer/dut.sv? v11u796repro/cases/V/v07_byte/dut.sv? v11u796repro/cases/V/v08_union/dut.sv? v11u796repro/cases/V/v14_depth4/dut.sv? v11u796repro/cases/W/w04_array/dut.sv? v11u796repro/cases/W/w07_cast/dut.sv? v11u796repro/cases/X/x02_param_other_home/dut.sv? v11u796repro/cases/X/x04_pkgdef_tgt_other/dut.sv? v11u796repro/cases/X/x06_param_in_home/dut.sv? v11u796repro/landing/z01/dut.sv? v11u796repro/landing/z02/dut.sv?
 
 ### `tdTdTwoDimVector796v`
-- commits: none on this branch
+- commits: 5f9a04d96
 - pass: - (verified by v11u796repro)
 - switches: R11U796_BITMIDALIAS_OFF R11U796_TDTDCHAIN_OFF R11V796_FOLDCLONE_OFF R11V796_TWODVEC_OFF
 - source: src/ParamEmit.cpp(1)
