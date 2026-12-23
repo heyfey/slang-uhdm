@@ -3751,7 +3751,24 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // (r10v103repro/arms/v103_b2.sv:34) emits a span-less, syntax-less
             // fork_stmt through the class-method body path, and golden stamps
             // it vpiJoinType 1.
-            const bool joinTailSeen131 = !bss131 || !bss131->items.empty();
+            //
+            // § emptyForkJoinTail800 (r11u800, R11U800_EMPTYFORKJOIN_OFF) —
+            // Surelog v1.96 no longer has the 131 quirk: its par_block loop
+            // (CompileStmt.cpp:445-475, "An empty `fork ... join : label`
+            // starts at its join keyword") skips compiling a join keyword and
+            // stays on it, so an EMPTY fork types its join keyword
+            // (vpiJoinType 1 or 2) and a named one records its end label like
+            // any other fork.  MEASURED (tests/probe/r11u800repro/cases/F,
+            // both views): golden's empty `fork : n join_any : n` carries
+            // vpiJoinType 2 and vpiEndLabel n, `fork : n join_none` 1 and no
+            // label, unnamed `fork join_none` 1, `fork : n join` neither
+            // (join is 0).  The law takes over every cell law 131's gate held.
+            static const bool on800 =
+                lawOn(800, "R11U800_EMPTYFORKJOIN_OFF");
+            const bool joinTailSeen131 =
+                !bss131 || !bss131->items.empty() || on800;
+            if (isFork && bss131 && bss131->items.empty() && on800)
+                lawTrace(800, "§ emptyForkJoinTail800", "empty fork");
             UHDM::scope* b = nullptr;
             std::string innerPrefix = prefix;
             if (blkSym158 && !blkSym158->name.empty()) {

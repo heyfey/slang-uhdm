@@ -3604,6 +3604,47 @@ static bool lhsTyped273(const UHDM::cont_assign* ca) {
     }
     return false;
 }
+// § sharedRetBinUnsignsIntTs800 — the typespec writeCont_assign hands to
+// adjustSize (`tps`), as lhsTyped273 finds it: the bound signal's typespec
+// for a plain name (bindVariable over the enclosing instances' variables,
+// then nets), else the left side's own.  nullptr when there is none.
+static const UHDM::typespec* lhsTs800(const UHDM::cont_assign* ca) {
+    auto* lhs = ca->Lhs();
+    if (!lhs)
+        return nullptr;
+    const UHDM::typespec* own = nullptr;
+    if (lhs->Typespec())
+        own = lhs->Typespec()->Actual_typespec();
+    if (lhs->UhdmType() != UHDM::uhdmref_obj)
+        return own;
+    for (const UHDM::BaseClass* a = ca->VpiParent(); a; a = a->VpiParent()) {
+        if (a->UhdmType() == UHDM::uhdmdesign)
+            break;
+        if (a->UhdmType() != UHDM::uhdmmodule_inst &&
+            a->UhdmType() != UHDM::uhdminterface_inst)
+            continue;
+        if (a->UhdmType() == UHDM::uhdminterface_inst && a != ca->VpiParent() &&
+            lawOn(275, "R11U275_IFGENUNBOUND_OFF"))
+            continue;
+        auto* mi = (const UHDM::instance*)a;
+        const UHDM::expr* var = nullptr;
+        if (auto* v = mi->Variables())
+            for (auto* x : *v)
+                if (!var && x->VpiName() == lhs->VpiName())
+                    var = x;
+        if (!var)
+            if (auto* v = mi->Nets())
+                for (auto* x : *v)
+                    if (!var && x->VpiName() == lhs->VpiName())
+                        var = x;
+        if (var) {
+            if (var->Typespec() && var->Typespec()->Actual_typespec())
+                return var->Typespec()->Actual_typespec();
+            return own;
+        }
+    }
+    return own;
+}
 struct RetShare273 {
     UHDM::cont_assign* ca;
     UHDM::constant* fresh;
@@ -3720,6 +3761,45 @@ void retLitShareDrain273(UHDM::Serializer& s) {
         r.ca->Rhs(d);
         d->VpiParent(r.ca);
         lawTrace(273, "RETLITSHARE", key(r.fresh) + (same ? "" : " untyped"));
+        // § sharedRetBinUnsignsIntTs800 (r11u800, R11U800_RETBINUNSIGN_OFF) —
+        // adjustSize (CompileHelper.cpp:4613-4626, v1.96) runs on the shared
+        // return constant with the left side's typespec; for a BINARY
+        // constant whose own typespec is an int_typespec it clears that
+        // typespec's vpiSigned when the left side is not signed (`signedLhs`:
+        // an int, logic or bit typespec with vpiSigned, anything else false).
+        // The constant's typespec is the function's RETURN int_typespec, so
+        // the function's return type reads unsigned in golden.  An x/z binary
+        // literal leaves adjustSize before (the x/z widening returns, and its
+        // value is invalid), an untyped left side (a select) never calls it.
+        // Grid tests/probe/r11u800repro/cases/H (residues and the x / select
+        // pairs under tools/probe/r11u800repro/cases/H): h01 `return 1'b1;`
+        // into logic [31:0] unsigned, h07 signed left side kept, h08 `1'h1`
+        // (HEX) kept, h05 `1` (UINT, a copy) kept, h09 an integer return
+        // kept, h17 `1'bx` kept, h18 a part select left side kept; h10 `'0`,
+        // h11 `4'b1010`, h16 bit [31:0], h12 two instances unsigned.  A fold
+        // § fnRetLitRhsSharesDefConst273 does not share (h14, a package
+        // function) is left as it is: golden clears there too (residue).
+        if (typed && d->VpiConstType() == vpiBinaryConst &&
+            d->VpiValue().find_first_of("xXzZ?") == std::string_view::npos &&
+            d->Typespec() && d->Typespec()->Actual_typespec() &&
+            d->Typespec()->Actual_typespec()->UhdmType() == UHDM::uhdmint_typespec) {
+            auto* its800 = (UHDM::int_typespec*)d->Typespec()->Actual_typespec();
+            const UHDM::typespec* lts800 = lhsTs800(r.ca);
+            bool signedLhs800 = false;
+            if (lts800) {
+                if (lts800->UhdmType() == UHDM::uhdmint_typespec)
+                    signedLhs800 = ((const UHDM::int_typespec*)lts800)->VpiSigned();
+                else if (lts800->UhdmType() == UHDM::uhdmlogic_typespec)
+                    signedLhs800 = ((const UHDM::logic_typespec*)lts800)->VpiSigned();
+                else if (lts800->UhdmType() == UHDM::uhdmbit_typespec)
+                    signedLhs800 = ((const UHDM::bit_typespec*)lts800)->VpiSigned();
+            }
+            if (lts800 && !signedLhs800 && its800->VpiSigned() &&
+                lawOn(800, "R11U800_RETBINUNSIGN_OFF")) {
+                its800->VpiSigned(false);
+                lawTrace(800, "§ sharedRetBinUnsignsIntTs800", key(r.fresh));
+            }
+        }
     }
     retShare273.clear();
 }
