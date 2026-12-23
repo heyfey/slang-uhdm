@@ -2951,11 +2951,17 @@ static bool ovf808(const Red808& a, const Red808& b, long double exact) {
         return true;
     return exact >= (long double)(UINT64_C(1) << w);
 }
-static Red808 red808(const Expression& e0, int depth) {
+// § genLpConcatBitLeaf812 (r11u812): a caller's reader of one more operand
+// form (a select), consulted first at every level of the walk; null for
+// every caller of pass 808.
+using Hook812 = std::function<bool(const Expression&, Red808&)>;
+static Red808 red808(const Expression& e0, int depth, const Hook812* hook812 = nullptr) {
     Red808 r;
     if (depth > 16)
         return r;
     auto& e = stripImplicitConv(e0);
+    if (hook812 && (*hook812)(e, r))
+        return r;
     if (e.kind == ExpressionKind::IntegerLiteral) {
         if (!e.syntax || e.syntax->kind != syntax::SyntaxKind::IntegerVectorExpression)
             return r;
@@ -3019,7 +3025,7 @@ static Red808 red808(const Expression& e0, int depth) {
         if (b.op != BinaryOperator::Add && b.op != BinaryOperator::Subtract &&
             b.op != BinaryOperator::Multiply)
             return r;
-        Red808 l = red808(b.left(), depth + 1), rr = red808(b.right(), depth + 1);
+        Red808 l = red808(b.left(), depth + 1, hook812), rr = red808(b.right(), depth + 1, hook812);
         if (!l.ok || !rr.ok)
             return r;
         long double ex = b.op == BinaryOperator::Add        ? (long double)l.v + (long double)rr.v
@@ -3059,6 +3065,47 @@ static bool overflowKeeps808(const BinaryExpression& b) {
         return false;
     lawTrace(808, "§ sizedUnsOverflowKeeps808", "keep");
     return true;
+}
+// § genLpOvfKeeps812 (r11u812, R11U812_GENKEEP_OFF; ModuleEmit.cpp, the
+// generate-scope parameter builder, holds the law's text): how Surelog
+// reduces one node of a generate-scope localparam's initializer, read with
+// § sizedUnsOverflowKeeps808's model (red808, ovf808).  Answers 1 when the
+// node reduces to a constant (its constant type, size and value filled in),
+// 2 when it stays an operation (a `+`, `-` or `*` that overflows, or one
+// whose operand stays an operation), 0 when the model does not read a
+// form of it.  `leaf812` reads the select operands (§ genLpConcatBitLeaf812).
+int genLpClassify812(const Expression& e0,
+                     const std::function<bool(const Expression&, int32_t&, int32_t&, uint64_t&)>* leaf812,
+                     int32_t& ct, int32_t& size, uint64_t& v, int depth) {
+    if (depth > 16)
+        return 0;
+    auto& e = stripImplicitConv(e0);
+    Hook812 hook812 = [&](const Expression& x, Red808& o) {
+        if (!leaf812 || !(*leaf812)(x, o.ct, o.size, o.v))
+            return false;
+        o.ok = true;
+        return true;
+    };
+    Red808 r = red808(e, 0, &hook812);
+    if (r.ok) {
+        ct = r.ct;
+        size = r.size;
+        v = r.v;
+        return 1;
+    }
+    if (e.kind != ExpressionKind::BinaryOp)
+        return 0;
+    auto& b = e.as<BinaryExpression>();
+    if (b.op != BinaryOperator::Add && b.op != BinaryOperator::Subtract &&
+        b.op != BinaryOperator::Multiply)
+        return 0;
+    int32_t c1 = 0, s1 = 0;
+    uint64_t v1 = 0;
+    int l = genLpClassify812(b.left(), leaf812, c1, s1, v1, depth + 1);
+    int rr = genLpClassify812(b.right(), leaf812, c1, s1, v1, depth + 1);
+    if (!l || !rr)
+        return 0;
+    return 2;  // both reduce and red808 refused the node: it overflows
 }
 static bool unreducedOp612Walk(const Expression& e, int depth,
                                const Scope* sc612) {

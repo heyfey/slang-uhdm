@@ -1,0 +1,26 @@
+genLpOvfKeeps812 | B | the exact result of a + of a generate-scope localparam's initializer does not fit the wider operand | tests/probe/r11u812repro/cases/G/g01_for_lit_ovf | tests/probe/r11u812repro/cases/G/g02_for_lit_fit
+genLpOvfKeeps812 | B | the operator is - and its exact result is negative | tests/probe/r11u812repro/cases/G/g16_sub_neg | tests/probe/r11u812repro/cases/G/g16f_sub_fit
+genLpOvfKeeps812 | B | the operator is * and its exact result does not fit | tests/probe/r11u812repro/cases/G/g17_mul_ovf | tests/probe/r11u812repro/cases/G/g17f_mul_fit
+genLpOvfKeeps812 | B | a generate-if block takes the rule | tests/probe/r11u812repro/cases/G/g03_if_lit_ovf | tests/probe/r11u812repro/cases/G/g03f_if_lit_fit
+genLpOvfKeeps812 | B | a block nested in a generate-for takes the rule | tests/probe/r11u812repro/cases/G/g04_nested_lit_ovf | tests/probe/r11u812repro/cases/G/g04f_nested_lit_fit
+genLpOvfKeeps812 | B | an octal literal operand is claimed and written OCT with its text | tests/probe/r11u812repro/cases/G/g26_oct | tests/probe/r11u812repro/cases/G/g26f_oct_fit
+genLpOvfKeeps812 | B | a fitting inner + under the kept one is a UINT constant at its first operand's span, an overflowing one an operation | tests/probe/r11u812repro/cases/G/g13_three_lit | tests/probe/r11u812repro/cases/G/g23_three_lit_kept
+genLpOvfKeeps812 | A | a typed localparam (golden keeps the type's typespec on the parameter and the operation) | tools/probe/r11u812repro/cases/G/g21_typed_lp
+genLpOvfKeeps812 | A | a decimal literal operand under the kept operation | tools/probe/r11u812repro/cases/G/g24_dec_leaf
+genLpOvfKeeps812 | A | a parameter reference operand | tools/probe/r11u812repro/cases/G/g25_param_leaf
+genLpOvfKeeps812 | A | a localparam another parameter of the block reads (golden's reader shares the kept operation) | tools/probe/r11u812repro/cases/G/g14_reader_lp
+genLpOvfKeeps812 | A | a localparam with a reader the base folds (an operand of an operator, a range: golden a ref_obj in the operation or the kept operation) abstains whole, base bytes (verifier: genLpKeptReaders812v) | tools/probe/r11u812repro/cases/G/g15_reader_expr | tools/probe/r11u812repro/cases/G/g19_reader_range
+genLpOvfKeeps812 | A | an operator other than + - * (a case equality) | tools/probe/r11u812repro/cases/G/g18_ceq
+genLpConcatBitLeaf812 | B | the parameter's elaborated value is a nested concatenation walked per index down to a plain constant row (a flat literal value keeps the var_select in golden) | tests/probe/r11u812repro/cases/C/c10_mid_3d | tools/probe/r11u812repro/cases/C/c11_mid_3d_flatlit
+genLpConcatBitLeaf812 | B | the bits reached decide per unrolling and per instance whether the sum overflows | tests/probe/r11u812repro/cases/C/c10_mid_3d | tests/probe/r11u812repro/cases/C/c13_mid_3d_fit
+genLpConcatBitLeaf812 | A | a row select (fewer indices than packed dimensions; golden reduces the row at the package literal's span) | tools/probe/r11u812repro/cases/C/c12_mid_3d_row
+genLpConcatBitLeaf812 | A | a package parameter (golden's span of the qualified name ends a column short; two dimensions keep the var_select) | tools/probe/r11u812repro/cases/C/c09_pkg_direct_3d | tools/probe/r11u812repro/cases/C/c03_cat_pkg_direct
+genLpConcatBitLeaf812 | A | a value that is a folded constant of a two-dimension parameter (golden keeps the var_select) | tools/probe/r11u812repro/cases/C/c04_ovr_pkg_2d | tools/probe/r11u812repro/cases/C/c08_ovr_pkg_mid
+genLpBitSelLeaf812 | B | a one-index bit select of a [N:0] vector parameter is a constant at its value constant's start, one column wide, with a decompile | tests/probe/r11u812repro/cases/G/g05_for_bsel_ovf | tests/probe/r11u812repro/cases/G/g06_for_bsel_fit
+genLpBitSelLeaf812 | B | the selected bit per unrolling decides the overflow | tests/probe/r11u812repro/cases/G/g07_for_bsel_genvar | tests/probe/r11u812repro/cases/G/g06_for_bsel_fit
+genLpBitSelLeaf812 | A | an ascending range (golden reduces it too: for [0:N] the LRM's bit, verifier B b02; for [1:3] another bit, b22) | tools/probe/r11u812repro/cases/G/g29_bsel_ascending | tools/probe/v11u812repro/cases/B/b02_asc_diffbits | tools/probe/v11u812repro/cases/B/b22_asc_offset
+genLpBitSelLeaf812 | A | a range that does not end at 0 (golden reduces it with the offset ignored, not the LRM's bit: verifier B b03) | tools/probe/r11u812repro/cases/G/g30_bsel_offset | tools/probe/v11u812repro/cases/B/b03_offset_diffbits
+genLpBitSelLeaf812 | A | an int parameter (golden reduces its bit too, the LRM's: verifier B b05) | tools/probe/v11u812repro/cases/B/b05_int_param
+genLpBitSelLeaf812 | A | a package parameter | tools/probe/r11u812repro/cases/G/g11_pkg_bsel_ovf
+genLpBitSelLeaf812 | A | a part-select (golden: BIN decompiled without the width, at the name) | tools/probe/r11u812repro/cases/G/g09_for_psel_ovf
+genLpBitSelLeaf812 | A | a select operand of a module-scope localparam (outside the generate builder) | tools/probe/r11u812repro/cases/G/g20_mod_bsel_ovf

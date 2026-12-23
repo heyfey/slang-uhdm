@@ -26,14 +26,14 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-29 tests that both tools compile are not EQUAL, in both modes: 9 of the
+28 tests that both tools compile are not EQUAL, in both modes: 8 of the
 Surelog suite (S), 13 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-4 of them are open rows, targets for the exporter. The move to slang
+3 of them are open rows, targets for the exporter. The move to slang
 v12.3 and Surelog v2.3 opened them:
 
-- S: `FuncStructVal` and `OverriddenTableSelect` left EQUAL.
+- S: `FuncStructVal` left EQUAL.
 - U: `param_unpacked_struct_array_default` and `shift_selfdet_concat` are
   new tests.
 

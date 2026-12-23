@@ -1,0 +1,12 @@
+genLpKeptReaders812v | B | a whole read by a continuous assignment is a reader the law writes (an unbound ref_obj); an operand of an operator there is one the base folds, the law abstains | tests/probe/r11u812repro/cases/G/g01_for_lit_ovf | tools/probe/r11u812repro/cases/G/g15_reader_expr
+genLpKeptReaders812v | B | a select of the localparam at the right-hand side root is a reader golden and the base agree on; under an operator the base folds it | tests/probe/v11u812repro/cases/K/k32_partial | tools/probe/v11u812repro/cases/K/k59_sel_in_binop
+genLpKeptReaders812v | A | an operand of an operator or of a conditional in a continuous assignment (golden a ref_obj in the operation) | tools/probe/v11u812repro/cases/K/k42_two_decl | tools/probe/v11u812repro/cases/K/k55_cond_reader
+genLpKeptReaders812v | A | a range bound (golden the kept operation in the range) | tools/probe/r11u812repro/cases/G/g19_reader_range
+genLpKeptReaders812v | A | a port actual (golden the kept operation in the actual) | tools/probe/v11u812repro/cases/K/k31_port_actual
+genLpKeptReaders812v | A | a variable's initializer (golden a ref_obj) | tools/probe/v11u812repro/cases/K/k36b_logic_var_init
+genLpKeptReaders812v | A | a generate loop bound (golden unrolls no iteration) | tools/probe/v11u812repro/cases/K/k28_loop_bound
+genLpKeptLitText812v | B | the decompile and value of a literal operand hold no underscore (golden 2'b11 for 2'b1_1) | tests/probe/v11u812repro/cases/K/k61_plain_twin | tests/probe/v11u812repro/cases/K/k11_underscore
+genLpKeptLitText812v | B | the decompile and value hold no blank (golden 2'b11 for 2 'b 11) | tests/probe/v11u812repro/cases/K/k61_plain_twin | tests/probe/v11u812repro/cases/K/k46_spaces
+genLpKeptLitText812v | A | an upper-case base letter is written lower-case here; the definition view's operation of another site keeps the base's text | tools/probe/v11u812repro/cases/K/k12_upper
+genLpCatInnerDescDims812v | B | an inner walked dimension [n-1:0] reads the operand of the declared order; an ascending [0:2] one golden reads reversed | tests/probe/v11u812repro/cases/C/cc03d_desc_mid | tools/probe/v11u812repro/cases/C/cc03_asc_mid
+genLpCatInnerDescDims812v | A | an inner offset dimension [3:1] (golden takes operand n-1-index, the last index keeps its var_select) | tools/probe/v11u812repro/cases/C/cc17_mid_offset_only | tools/probe/v11u812repro/cases/C/cc05_offset

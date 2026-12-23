@@ -45739,6 +45739,9 @@ void anonEnumLeftovers661v(UHDM::Serializer& s, UHDM::design* d) {
 }
 
 static bool patValued498(const ParameterSymbol& ps);  // § caConstStructMemberSlice706
+int genLpClassify812(const Expression& e0,
+                     const std::function<bool(const Expression&, int32_t&, int32_t&, uint64_t&)>* leaf812,
+                     int32_t& ct, int32_t& size, uint64_t& v, int depth);  // ParamEmit.cpp
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -46401,6 +46404,8 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         auto* genPas = s.MakeParam_assignVec();
         // Block-localparam fold constants, SHARED into gen CA RHS folds.
         std::map<const Symbol*, UHDM::constant*> genLpConst;
+        // § genLpOvfKeeps812: the block localparams whose operation is kept.
+        std::set<const Symbol*> genLpKept812;
         // REAL localparams list before the genvar localparam (Surelog order).
         for (int lpPass = 0; lpPass < 2; lpPass++)
         for (auto& gm : blk.members()) {
@@ -46911,10 +46916,455 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 ps.getType().getCanonicalType().kind == SymbolKind::PackedStructType &&
                 ps.getInitializer() && lawOn(745, "R11U745_GENLPSTRUCTPAT_OFF"))
                 structPat745 = genLpStructPatOp745(ps, nullptr) != nullptr;
+            // § genLpOvfKeeps812 (r11u812, R11U812_GENKEEP_OFF; grid
+            // tools/probe/r11u812repro/cases/G, cases under
+            // tests/probe/r11u812repro) — § sizedUnsOverflowKeeps808 in a
+            // GENERATE block: Surelog v2.3 (UHDM templates/ExprEval.cpp
+            // `sizedUnsignedFoldOverflows`, read by reduceExpr's vpiAddOp,
+            // vpiSubOp and vpiMultOp arms) does not fold a `+`, `-` or `*` of
+            // two sized unsigned constants whose exact result is negative or
+            // does not fit the wider operand, in the elaborated generate
+            // scope as in a module, per unrolling.  An UNTYPED block
+            // localparam whose initializer keeps such an operation (808's
+            // operand model: sized binary or octal literals, a module
+            // parameter read through its literal, a fitting `+` of those)
+            // is written with no value and no typespec, its param_assign's
+            // RHS the operation with each operand reduced: a literal its own
+            // constant (decompile the text, its digits, no typespec), a
+            // fitting `+` a UINT constant of the wider width at its FIRST
+            // operand's span (decompile the decimal), an overflowing `+`,
+            // `-`, `*` an operation again.  A continuous assignment of the
+            // block that reads the whole localparam reads an unbound
+            // ref_obj.  Golden pairs: G g01 / g02 (`1'b1 + 1'b1` against
+            // `1'b1 + 1'b0`), g03 a generate-if, g04 a nested block, g13 the
+            // fitting inner `+` of three operands, g16 `-`, g17 `*`.
+            // Abstains (base bytes): a typed localparam (golden keeps the
+            // type's typespec on the parameter and the operation, g21); an
+            // operand the model does not read or whose reduced form is not
+            // measured here (hex, decimal or signed literal, a parameter
+            // reference, a fitting `-` or `*`, an x/z digit: g24, g25); a
+            // localparam another parameter of the block reads (golden's
+            // reader shares the kept operation, g14); an operator other than
+            // `+`, `-`, `*` (a case equality, g18).  A reader that is not a whole read keeps the
+            // base's fold (`p + 1`, a range: g15, g19, golden an unbound
+            // ref_obj in the operation).
+            // § genLpConcatBitLeaf812 (r11u812, R11U812_CATBIT_OFF) — a
+            // select operand that selects ONE BIT through every packed
+            // dimension of a parameter whose elaborated value is a nested
+            // concatenation: Surelog's var_select arm (ExprEval.cpp, the
+            // `uhdmvar_select` branch of reduceExpr with
+            // concatElementPosition) walks the concatenation's operands
+            // per index (MSB-first by the declared range) down to a plain
+            // constant row and takes the bit (BIN, size 1, no decompile),
+            // written at the parameter NAME's span (C c10, c14, c16, the
+            // target OverriddenTableSelect).  A value that is a folded
+            // constant (C c04, c05, c08, c11: `{3'b111, 3'b011}` or a
+            // literal; golden keeps the var_select), a row select
+            // (C c12) and a package or `$unit` parameter (C c09: golden's
+            // span of the qualified name ends a column short; C c03, two
+            // dimensions: golden keeps the var_select) abstain.
+            // § genLpBitSelLeaf812 (r11u812, R11U812_BITSEL_OFF) — a ONE-index
+            // bit select of a `[N:0]` vector parameter (not a package's):
+            // UHDM's reduceBitSelect (ExprEval.cpp) makes `BIN:<bit>`, size
+            // 1, decompile `1'b<bit>`, located at the parameter's VALUE
+            // constant's start and one column wide (`VpiEndColumnNo(
+            // op->VpiColumnNo() + 1)`): the declared default's span even when
+            // the parameter is overridden (G g05 a literal default, C c02 a
+            // concatenation, G g08 and C c07 overridden, G g07 per
+            // unrolling, G g12 under a fitting `+`).  An ascending range or
+            // one that does not end at 0 (golden reduces these too, but its
+            // index mapping there is unmeasured: G g29, g30, residues), a
+            // package parameter (G g11) and a
+            // part-select (G g09, `BIN` decompiled without the width, at the
+            // name) abstain.
+            const Expression* init812 = ps.getInitializer();
+            std::function<bool(const Expression&, int32_t&, int32_t&, uint64_t&)> leaf812 =
+                [&](const Expression& x, int32_t& ct812, int32_t& sz812, uint64_t& v812) -> bool {
+                static const bool catOn812 = lawOn(812, "R11U812_CATBIT_OFF");
+                // (v11u812: each switch alone isolates its law; the CATBIT
+                // switch is read below, for the multi-index walk only)
+                if (x.kind != ExpressionKind::ElementSelect)
+                    return false;
+                std::vector<const Expression*> idx;
+                const Expression* cur = &x;
+                while (cur->kind == ExpressionKind::ElementSelect) {
+                    auto& es = cur->as<ElementSelectExpression>();
+                    idx.push_back(&es.selector());
+                    cur = &stripImplicitConv(es.value());
+                }
+                std::reverse(idx.begin(), idx.end());
+                static const bool bitOn812 = lawOn(812, "R11U812_BITSEL_OFF");
+                if ((idx.size() < 2 && !(idx.size() == 1 && bitOn812)) ||
+                    (idx.size() >= 2 && !catOn812) ||
+                    cur->kind != ExpressionKind::NamedValue)
+                    return false;
+                auto& bs = cur->as<NamedValueExpression>().symbol;
+                if (bs.kind != SymbolKind::Parameter || !bs.getParentScope())
+                    return false;
+                // a package or `$unit` parameter abstains (C c03, c09)
+                if (auto k = bs.getParentScope()->asSymbol().kind;
+                    k == SymbolKind::Package || k == SymbolKind::CompilationUnit)
+                    return false;
+                std::vector<slang::ConstantRange> rs;
+                const Type* t = &bs.as<ParameterSymbol>().getType().getCanonicalType();
+                while (t->kind == SymbolKind::PackedArrayType) {
+                    rs.push_back(t->as<PackedArrayType>().range);
+                    t = &t->as<PackedArrayType>().elementType.getCanonicalType();
+                }
+                if (rs.size() != idx.size() || t->kind != SymbolKind::ScalarType)
+                    return false;
+                auto pit = elabParamPa.find(&bs);
+                if (pit == elabParamPa.end() || !pit->second || !pit->second->Rhs())
+                    return false;
+                ASTContext ax812(blk, LookupLocation::max);
+                std::vector<uint64_t> iv;
+                for (auto* ie : idx) {
+                    ConstantValue c = tryEval557(ax812, *ie);
+                    if (!c || !c.isInteger() || c.integer().hasUnknown())
+                        return false;
+                    auto u = c.integer().as<uint64_t>();
+                    if (!u)
+                        return false;
+                    iv.push_back(*u);
+                }
+                if (idx.size() == 1) {
+                    // § genLpBitSelLeaf812: reduceBitSelect on the value
+                    // constant, a [N:0] vector of single bits only
+                    if (pit->second->Rhs()->UhdmType() != UHDM::uhdmconstant ||
+                        rs[0].right != 0 || rs[0].left < 0 || iv[0] > (uint64_t)rs[0].left)
+                        return false;
+                    ConstantValue whole1 = tryEval557(ax812, x);
+                    if (!whole1 || !whole1.isInteger() || whole1.integer().hasUnknown())
+                        return false;
+                    auto b1 = whole1.integer().as<uint64_t>();
+                    if (!b1 || *b1 > 1)
+                        return false;
+                    ct812 = vpiBinaryConst;
+                    sz812 = 1;
+                    v812 = *b1;
+                    return true;
+                }
+                const UHDM::any* obj = pit->second->Rhs();
+                for (size_t k = 0; k + 1 < idx.size(); k++) {
+                    if (obj->UhdmType() != UHDM::uhdmoperation)
+                        return false;
+                    auto* op = (const UHDM::operation*)obj;
+                    if (op->VpiOpType() != vpiConcatOp || op->VpiReordered() || !op->Operands())
+                        return false;
+                    int64_t n = (int64_t)op->Operands()->size();
+                    int64_t L = rs[k].left, R = rs[k].right;
+                    if (std::abs(L - R) + 1 != n)
+                        return false;
+                    // § genLpCatInnerDescDims812v (v11u812,
+                    // R11V812_CATDESC_OFF): past the first dimension golden
+                    // takes operand n-1-index whatever the declared range
+                    // (an ascending `[0:2]` middle dimension reads the rows
+                    // reversed, an offset `[3:1]` one shifted: v11u812repro
+                    // C cc03, cc17 against cc03d); the walk is golden's only
+                    // for an inner dimension `[n-1:0]`.  Otherwise abstain.
+                    static const bool desc812v = fixOn(812, "R11V812_CATDESC_OFF");
+                    if (desc812v && k > 0 && !(L >= R && R == 0))
+                        return false;
+                    int64_t pos = L >= R ? L - (int64_t)iv[k] : (int64_t)iv[k] - L;
+                    if (pos < 0 || pos >= n)
+                        return false;
+                    obj = (*op->Operands())[pos];
+                }
+                if (obj->UhdmType() != UHDM::uhdmconstant)
+                    return false;
+                auto* rc = (const UHDM::constant*)obj;
+                std::string_view rv = rc->VpiValue();
+                if (rc->Typespec() || rv.rfind("BIN:", 0) != 0 || rc->VpiSize() <= 0)
+                    return false;
+                std::string img(rv.substr(4));
+                if (img.find_first_not_of("01") != std::string::npos)
+                    return false;
+                int32_t rsz = rc->VpiSize();
+                if ((int32_t)img.size() < rsz)
+                    img.insert(0, rsz - img.size(), '0');
+                else if ((int32_t)img.size() > rsz)
+                    img.erase(0, img.size() - rsz);
+                if (iv.back() >= (uint64_t)rsz)
+                    return false;
+                char b = img[img.size() - 1 - iv.back()];
+                // the LRM's bit (slang's) must be the one the walk reached
+                ConstantValue whole = tryEval557(ax812, x);
+                if (!whole || !whole.isInteger() || whole.integer().hasUnknown() ||
+                    whole.integer().as<uint64_t>().value_or(9) != (uint64_t)(b - '0'))
+                    return false;
+                ct812 = vpiBinaryConst;
+                sz812 = 1;
+                v812 = (uint64_t)(b - '0');
+                return true;
+            };
+            // build812(e, parent): the reduced node (parent null: only whether
+            // every node has a form this law writes).
+            std::function<UHDM::any*(const Expression&, UHDM::any*)> build812 =
+                [&](const Expression& e0, UHDM::any* parent) -> UHDM::any* {
+                auto& e = stripImplicitConv(e0);
+                int32_t ct = 0, sz = 0;
+                uint64_t v = 0;
+                int k = genLpClassify812(e, &leaf812, ct, sz, v, 0);
+                auto* feasible = (UHDM::any*)&ps;  // non-null marker of a dry run
+                if (k == 2) {
+                    auto& b = e.as<BinaryExpression>();
+                    UHDM::operation* op = nullptr;
+                    if (parent) {
+                        op = s.MakeOperation();
+                        op->VpiOpType(b.op == BinaryOperator::Add        ? vpiAddOp
+                                      : b.op == BinaryOperator::Subtract ? vpiSubOp
+                                                                         : vpiMultOp);
+                        op->VpiParent(parent);
+                        setLoc(op, e.sourceRange);
+                    }
+                    auto* l = build812(b.left(), op);
+                    if (!l)
+                        return nullptr;
+                    auto* r = build812(b.right(), op);
+                    if (!r)
+                        return nullptr;
+                    if (!parent)
+                        return feasible;
+                    auto* opnds = s.MakeAnyVec();
+                    opnds->push_back(l);
+                    opnds->push_back(r);
+                    op->Operands(opnds);
+                    return op;
+                }
+                if (k != 1)
+                    return nullptr;
+                if (e.kind == ExpressionKind::IntegerLiteral) {
+                    if (ct != vpiBinaryConst && ct != vpiOctConst)
+                        return nullptr;
+                    std::string raw = rawText(e.sourceRange);
+                    auto q = raw.find('\'');
+                    if (q == std::string::npos || q + 2 > raw.size())
+                        return nullptr;
+                    char bc = (char)tolower(raw[q + 1]);
+                    if (bc != 'b' && bc != 'o')
+                        return nullptr;  // a signed literal (`'sb`) is not measured here
+                    std::string dg = raw.substr(q + 2);
+                    dg.erase(std::remove(dg.begin(), dg.end(), '_'), dg.end());
+                    std::string dec812 = raw;
+                    // § genLpKeptLitText812v (v11u812, R11V812_LITTEXT_OFF):
+                    // golden writes the literal's decompile as
+                    // `<size>'<lower-case base><digits>` and its value from
+                    // the digits alone: no `_`, no blank, `'B` as `'b`
+                    // (v11u812repro K k11 `2'b1_1`, k12 `1'B1`, k46
+                    // `2 'b 11`, k57 `8'b1111_0000`; the base wrote the
+                    // source text).
+                    static const bool txt812v = fixOn(812, "R11V812_LITTEXT_OFF");
+                    if (txt812v && e.syntax &&
+                        e.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                        auto& iv812 = e.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+                        std::string sz812(iv812.size.rawText());
+                        std::string v812(iv812.value.rawText());
+                        v812.erase(std::remove_if(v812.begin(), v812.end(),
+                                                  [](char ch) { return ch == '_' || isspace((unsigned char)ch); }),
+                                   v812.end());
+                        sz812.erase(std::remove(sz812.begin(), sz812.end(), '_'), sz812.end());
+                        if (sz812.empty() || v812.empty())
+                            return nullptr;
+                        dg = v812;
+                        dec812 = sz812 + "'" + std::string(1, bc) + v812;
+                    }
+                    if (!parent)
+                        return feasible;
+                    auto* c = s.MakeConstant();
+                    c->VpiDecompile(dec812);
+                    c->VpiSize(sz);
+                    c->VpiValue((bc == 'b' ? "BIN:" : "OCT:") + dg);
+                    c->VpiConstType(ct);
+                    c->VpiParent(parent);
+                    setLoc(c, e.sourceRange);
+                    return c;
+                }
+                if (e.kind == ExpressionKind::ElementSelect) {
+                    const Expression* cur = &e;
+                    int nIdx = 0;
+                    while (cur->kind == ExpressionKind::ElementSelect) {
+                        cur = &stripImplicitConv(cur->as<ElementSelectExpression>().value());
+                        nIdx++;
+                    }
+                    if (!parent)
+                        return feasible;
+                    auto* c = s.MakeConstant();
+                    c->VpiSize(1);
+                    c->VpiValue(std::string("BIN:") + (v ? "1" : "0"));
+                    c->VpiConstType(vpiBinaryConst);
+                    c->VpiParent(parent);
+                    if (nIdx == 1) {
+                        // § genLpBitSelLeaf812: at the value constant's
+                        // start, one column wide, with a decompile
+                        c->VpiDecompile(std::string("1'b") + (v ? "1" : "0"));
+                        auto* rv1 = elabParamPa.at(&cur->as<NamedValueExpression>().symbol)->Rhs();
+                        c->VpiFile(std::string(rv1->VpiFile()));
+                        c->VpiLineNo(rv1->VpiLineNo());
+                        c->VpiColumnNo(rv1->VpiColumnNo());
+                        c->VpiEndLineNo(rv1->VpiEndLineNo());
+                        c->VpiEndColumnNo(rv1->VpiColumnNo() + 1);
+                    }
+                    else
+                        setLoc(c, cur->sourceRange);
+                    return c;
+                }
+                if (e.kind == ExpressionKind::BinaryOp && ct == vpiUIntConst) {
+                    if (!parent)
+                        return feasible;
+                    auto* c = s.MakeConstant();
+                    std::string d = std::to_string(v);
+                    c->VpiDecompile(d);
+                    c->VpiSize(sz);
+                    c->VpiValue("UINT:" + d);
+                    c->VpiConstType(vpiUIntConst);
+                    c->VpiParent(parent);
+                    setLoc(c, stripImplicitConv(e.as<BinaryExpression>().left()).sourceRange);
+                    return c;
+                }
+                return nullptr;
+            };
+            bool keep812 = false;
+            if (realLp && selBits9.empty() && !structPat745 && init812 &&
+                lawOn(812, "R11U812_GENKEEP_OFF"))
+                if (auto dt812 = ps.getDeclaredType())
+                    if (auto ty812 = dt812->getTypeSyntax();
+                        ty812 && ty812->kind == syntax::SyntaxKind::ImplicitType &&
+                        !ty812->as<syntax::ImplicitTypeSyntax>().signing.valid() &&
+                        ty812->as<syntax::ImplicitTypeSyntax>().dimensions.empty()) {
+                        int32_t ct = 0, sz = 0;
+                        uint64_t v = 0;
+                        // another parameter that reads it shares the kept
+                        // operation in golden (G g14): abstain
+                        std::function<bool(const Scope&)> lpReads812 = [&](const Scope& sc) {
+                            for (auto& mb : sc.members()) {
+                                if (mb.kind == SymbolKind::Parameter && &mb != &gm)
+                                    if (auto* mi = mb.as<ParameterSymbol>().getInitializer()) {
+                                        bool hit = false;
+                                        mi->visit(makeVisitor([&](auto& w, const NamedValueExpression& nv) {
+                                            if (&nv.symbol == &ps)
+                                                hit = true;
+                                            w.visitDefault(nv);
+                                        }));
+                                        if (hit)
+                                            return true;
+                                    }
+                                if (mb.kind == SymbolKind::GenerateBlock &&
+                                    lpReads812(mb.as<GenerateBlockSymbol>()))
+                                    return true;
+                                if (mb.kind == SymbolKind::GenerateBlockArray)
+                                    for (auto* en : mb.as<GenerateBlockArraySymbol>().entries)
+                                        if (lpReads812(*en))
+                                            return true;
+                            }
+                            return false;
+                        };
+                        // § genLpKeptReaders812v (v11u812, R11V812_READERS_OFF):
+                        // the law writes the localparam with no value, but
+                        // only a whole read by a continuous assignment of the
+                        // block becomes golden's reader (an unbound ref_obj).
+                        // A reader the base writes from the folded value
+                        // would be left holding a constant of a localparam
+                        // that has none, where golden writes the kept
+                        // operation or a ref_obj: an operand of an operator
+                        // or a conditional in a continuous assignment (G
+                        // g15 `p + 1`, K k42 `p + r`, k55 `c ? p : 0`, k59
+                        // `p[0] + 1`), a range (G g19), a port actual (K
+                        // k31), a variable's initializer (k36b), a loop
+                        // bound (k28).  The law abstains (base bytes) unless
+                        // every reference to the name in the module's source
+                        // is one golden and the law agree on: the whole
+                        // right-hand side of a continuous assignment (bare,
+                        // parenthesised, a hierarchical name, a select of
+                        // it, an operand of a concatenation there: K k29,
+                        // k32, k43, k54, k60), a procedural read (k30), a
+                        // generate-if or case condition (k27, k27b) or a net
+                        // initializer (k36).  A reader in another module (a
+                        // hierarchical name into this one, k51) is not
+                        // scanned.
+                        static const bool rd812v = fixOn(812, "R11V812_READERS_OFF");
+                        auto readersOk812v = [&]() -> bool {
+                            if (!rd812v)
+                                return true;
+                            const syntax::SyntaxNode* root = body.getSyntax();
+                            if (!root)
+                                return false;
+                            std::string_view nm = ps.name;
+                            using SK = syntax::SyntaxKind;
+                            auto okAt = [&](const syntax::SyntaxNode& n) -> bool {
+                                const syntax::SyntaxNode* x = &n;
+                                while (x->parent && x->parent->kind == SK::ScopedName)
+                                    x = x->parent;
+                                for (const syntax::SyntaxNode* a = x->parent; a; a = a->parent)
+                                    switch (a->kind) {
+                                        case SK::AlwaysBlock: case SK::AlwaysCombBlock:
+                                        case SK::AlwaysFFBlock: case SK::AlwaysLatchBlock:
+                                        case SK::InitialBlock: case SK::FinalBlock:
+                                            return true;
+                                        default: break;
+                                    }
+                                const syntax::SyntaxNode* y = x;
+                                for (int guard = 0; guard < 64; guard++) {
+                                    const syntax::SyntaxNode* p = y->parent;
+                                    if (!p)
+                                        return false;
+                                    if (p->kind == SK::ParenthesizedExpression) {
+                                        y = p;
+                                        continue;
+                                    }
+                                    if (p->kind == SK::ConcatenationExpression) {
+                                        y = p;
+                                        continue;
+                                    }
+                                    if (p->kind == SK::AssignmentExpression)
+                                        return (const syntax::SyntaxNode*)p->as<syntax::BinaryExpressionSyntax>().right.get() == y &&
+                                               p->parent && p->parent->kind == SK::ContinuousAssign;
+                                    if (p->kind == SK::IfGenerate)
+                                        return (const syntax::SyntaxNode*)p->as<syntax::IfGenerateSyntax>().condition.get() == y;
+                                    if (p->kind == SK::CaseGenerate)
+                                        return (const syntax::SyntaxNode*)p->as<syntax::CaseGenerateSyntax>().condition.get() == y;
+                                    if (p->kind == SK::EqualsValueClause && p->parent &&
+                                        p->parent->kind == SK::Declarator && p->parent->parent &&
+                                        p->parent->parent->kind == SK::NetDeclaration)
+                                        return true;
+                                    return false;
+                                }
+                                return false;
+                            };
+                            bool ok = true;
+                            std::function<void(const syntax::SyntaxNode&)> walk =
+                                [&](const syntax::SyntaxNode& n) {
+                                    if (!ok)
+                                        return;
+                                    if ((n.kind == SK::IdentifierName &&
+                                         n.as<syntax::IdentifierNameSyntax>().identifier.valueText() == nm) ||
+                                        (n.kind == SK::IdentifierSelectName &&
+                                         n.as<syntax::IdentifierSelectNameSyntax>().identifier.valueText() == nm)) {
+                                        if (!okAt(n))
+                                            ok = false;
+                                        return;
+                                    }
+                                    for (size_t ci = 0; ci < n.getChildCount(); ci++)
+                                        if (auto* ch = n.childNode(ci))
+                                            walk(*ch);
+                                };
+                            walk(*root);
+                            if (!ok)
+                                lawTrace(812, "§ genLpKeptReaders812v", fullName + "." + std::string(ps.name));
+                            return ok;
+                        };
+                        if (genLpClassify812(*init812, &leaf812, ct, sz, v, 0) == 2 &&
+                            !lpReads812(blk) && build812(*init812, nullptr) && readersOk812v()) {
+                            keep812 = true;
+                            lawTrace(812, "§ genLpOvfKeeps812", fullName + "." + std::string(ps.name));
+                        }
+                    }
             if (!selBits9.empty())
                 up->VpiValue("BIN:" + selBits9);
             else if (structPat745) {
                 lawTrace(745, "§ genLpStructPatternKept745", fullName + "." + std::string(ps.name));
+            }
+            else if (keep812) {
+                // § genLpOvfKeeps812: no value
             }
             else if (cv.isInteger() && !cv.integer().hasUnknown()) {
                 bool neg = cv.integer().isSigned() && cv.integer().isNegative();
@@ -47026,6 +47476,10 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 rt->VpiFullName(fullName + "." + std::string(ps.name));
                 rt->VpiParent(up);
                 up->Typespec(rt);
+                if (keep812) {
+                    up->Typespec(nullptr);  // § genLpOvfKeeps812: no typespec
+                    rt = nullptr;
+                }
                 params->push_back(up);
                 // § caAsmMemberSliceFoldGenLocalBase75 (r11u75) — the one
                 // record this law needs from the generate-scope parameter
@@ -47257,6 +47711,18 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             (v2.rfind("OCT:", 0) != 0 &&
                              raw2.find('\'') == std::string::npos))
                             genLpPaBySym11[&ps] = pa2;
+                    }
+                    else if (keep812) {
+                        // § genLpOvfKeeps812: the kept operation is the RHS.
+                        auto* pa2 = s.MakeParam_assign();
+                        pa2->VpiParent(gs);
+                        if (auto dsyn = ps.getSyntax();
+                            dsyn && dsyn->kind == syntax::SyntaxKind::Declarator)
+                            setLoc(pa2, dsyn->sourceRange());
+                        pa2->Rhs((UHDM::expr*)build812(*init, pa2));
+                        pa2->Lhs(up);
+                        genPas->push_back(pa2);
+                        genLpKept812.insert(&gm);
                     }
                     else if (cv.isInteger() && !cv.integer().hasUnknown()) {
                         // NON-literal init (localparam PREV = i-1): param_assign
@@ -50105,10 +50571,23 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // § genTernArmReduced626 — the installed literal arm is
             // `res->VpiParent(assign)`'s object: parent it at the cont_assign.
             bool genTernLitParent626 = false;
+            // § genLpOvfKeeps812: the whole read of a kept block localparam
+            // is an unbound ref_obj (golden G g01, g03, g04).
+            if (auto& rc812 = stripImplicitConv(ae.right());
+                rc812.kind == ExpressionKind::NamedValue &&
+                genLpKept812.count(&rc812.as<NamedValueExpression>().symbol)) {
+                auto* ro812 = s.MakeRef_obj();
+                auto nm812 = std::string(rc812.as<NamedValueExpression>().symbol.name);
+                ro812->VpiName(nm812);
+                ro812->VpiFullName(fullName + "." + nm812);
+                ro812->VpiParent(ca);
+                setLoc(ro812, rc812.sourceRange);
+                rhs = ro812;
+            }
             // A gen CA reading a BLOCK localparam SHARES the param_assign's
             // fold constant (its parent becomes this cont_assign).
             if (auto& rcp0 = stripImplicitConv(ae.right());
-                rcp0.kind == ExpressionKind::NamedValue) {
+                !rhs && rcp0.kind == ExpressionKind::NamedValue) {
                 auto& rsym0 = rcp0.as<NamedValueExpression>().symbol;
                 if (auto lit0 = genLpConst.find(&rsym0);
                     lit0 != genLpConst.end()) {

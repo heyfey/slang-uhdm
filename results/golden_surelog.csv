@@ -1179,8 +1179,8 @@ OrderedPortUnkownModule,default,SLANG_REJECT,third_party/Surelog/tests/OrderedPo
 OrderedPortUnkownModule,testflags,SLANG_REJECT,third_party/Surelog/tests/OrderedPortUnkownModule/dut.sv:2:3: error: unknown module 'unkown_module',,
 OutputPortInitializer,default,CMP_EQUAL,,,equal
 OutputPortInitializer,testflags,CMP_EQUAL,,,equal
-OverriddenTableSelect,default,CMP_NOTEQUAL,decompile:,,
-OverriddenTableSelect,testflags,CMP_NOTEQUAL,decompile:,,
+OverriddenTableSelect,default,CMP_EQUAL,,,equal
+OverriddenTableSelect,testflags,CMP_EQUAL,,,equal
 OVMSwitch,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 OVMSwitch,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 PackageBind,default,CMP_EQUAL,,,equal
