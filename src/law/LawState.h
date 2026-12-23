@@ -4086,4 +4086,24 @@ inline std::unordered_set<const void*>& flatRewrote811v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 813
+// The compile order of the user packages, as Surelog v2.3 compiles them: the
+// order of the package list exportDesign emits (§ pkgCompileOrderTopo808,
+// § pkgCycleDfsOrder808v; the declaration order with those switches set).
+// Name -> position; a name declared twice is left out.  Filled once, before
+// any package is emitted (UhdmExporter.cpp, exportDesign).
+inline std::map<std::string, int>& pkgCompileRank813() {
+    static std::map<std::string, int> v;
+    return v;
+}
+// -1: package `a` is compiled before package `b`; 1: after; 0: the same
+// package, or either one not ranked.
+inline int pkgCompileCmp813(const std::string& a, const std::string& b) {
+    auto& R = pkgCompileRank813();
+    auto ia = R.find(a), ib = R.find(b);
+    if (a == b || ia == R.end() || ib == R.end())
+        return 0;
+    return ia->second < ib->second ? -1 : 1;
+}
+
 }  // namespace slang_uhdm

@@ -5107,7 +5107,23 @@ void fwdPkgRefClassScopeSpanDrain227(UHDM::Serializer& s) {
             continue;
         const Pos227& qp = qi->second;
         const Pos227& pp = pi->second;
-        if (qp.file.empty() || qp.file != pp.file ||
+        // § fwdPkgReadByCompileOrder813 (r11u813, R11U813_FWDORDER_OFF): the
+        // reference is forward when Q is compiled AFTER the reader in Surelog
+        // v2.3's compile order (§ pkgCompileOrderTopo808), not when Q is
+        // declared later: golden c06 (Q declared first, compiled second in a
+        // cycle) spans `Q::`.  The other clauses (same file) stay 227's.
+        static const bool on813 = lawOn(813, "R11U813_FWDORDER_OFF");
+        if (const int c813 = on813 ? pkgCompileCmp813(q, pn) : 0;
+            c813 != 0 && !qp.file.empty() && qp.file == pp.file) {
+            const bool fwd227 =
+                std::make_pair(qp.line, qp.col) > std::make_pair(pp.line, pp.col);
+            if (fwd227 != (c813 > 0))
+                lawTrace(813, "§ fwdPkgReadByCompileOrder813",
+                         "227 " + n + (c813 > 0 ? " forward" : " compiled"));
+            if (c813 < 0)
+                continue;
+        }
+        else if (qp.file.empty() || qp.file != pp.file ||
             std::make_pair(qp.line, qp.col) <= std::make_pair(pp.line, pp.col))
             continue;
         if (slot227v) {
@@ -25769,6 +25785,84 @@ static bool enumBaseIsImplicit(const Symbol& sym) {
     if (!syn || syn->kind != syntax::SyntaxKind::EnumType)
         return false;
     return syn->as<syntax::EnumTypeSyntax>().baseType == nullptr;
+}
+
+// § implicitEnumPatSubstCompiled813 (r11u813, R11U813_IMPLENUM_OFF) — the
+// abstention of § r10fsv2 R-c above holds only for a package that is not
+// compiled yet.  It was measured under Surelog v1.96 on FuncStructVal, whose
+// reader (cva6_config_pkg) was compiled before the enum's package
+// (config_pkg) in file order: the member's reference stayed unresolved.  An
+// enum constant of a package compiled BEFORE the reading package is
+// substituted like a written-base one, in the enum member's stored form
+// (the emitted enum_const: INT:1 size 64 for an implicit `E1`, UINT:7 size
+// 64 for `E2 = 7`), keyed and positional members alike, both package
+// listings.  Surelog v2.3 compiles the packages in dependency order
+// (§ pkgCompileOrderTopo808), so the enum's package is compiled first
+// unless the two packages form a cycle: golden c05 (the enum's package
+// compiled first: substituted) against c06 (the same text, the two
+// packages declared the other way round: the enum's package compiled
+// second, the reference unresolved; tools/probe/r11u813repro/cases/FW),
+// and the reader declared before or after the enum's package outside a
+// cycle (a15, a16: both substituted; tests/probe/r11u813repro/cases/FW).  The reader's OWN enum is compiled
+// before the parameter that reads it and is substituted too, qualified or
+// bare (golden s01, s02).  A module's own pattern abstains (m01: golden
+// substitutes there as well, the base's module road writes the BIN form),
+// and so does a `default:` key (x04: golden substitutes, another road).
+static bool implicitEnumCompiledSubst813(const Symbol& sym, const Symbol* reader,
+                                         const char* where,
+                                         const syntax::SyntaxNode* at) {
+    if (!reader || !enumBaseIsImplicit(sym))
+        return false;
+    // The read must be written inside the reader: an importer's copy of
+    // another package's parameter abstains (c05, c07: the importer's copy
+    // of a parameter of a package compiled after it, which golden does
+    // not write at all).
+    const syntax::SyntaxNode* up = at;
+    while (up && up->kind != syntax::SyntaxKind::PackageDeclaration)
+        up = up->parent;
+    if (!up || up != reader->getSyntax())
+        return false;
+    const Scope* home = sym.getParentScope();
+    while (home && home->asSymbol().kind != SymbolKind::Package)
+        home = home->asSymbol().getParentScope();
+    if (!home)
+        return false;
+    const bool own = &home->asSymbol() == reader;
+    if (!own &&
+        pkgCompileCmp813(std::string(home->asSymbol().name), std::string(reader->name)) >= 0)
+        return false;
+    // § implicitEnumLiteralInit813v (v11u813, R11V813_LITINIT_OFF): the
+    // member read is substituted only when its value is unwritten or written
+    // as an integer literal.  Golden writes the member's VALUE there
+    // (UINT:5 decompile "5" for `K1 = 2+3`, UINT:3 "3" for `K1 = K0 + 1`,
+    // UINT:6 size 32 "6" for `K1 = KP`), the stored enum_const copy carries
+    // the source text and, for a member or parameter reference, the INT form
+    // (tools/probe/v11u813repro/cases/W w_expr, w_mem, w_par against w_dec,
+    // w_sized, w_unw): such a member keeps the base's bytes.
+    if (const Expression* ini813 = sym.as<EnumValueSymbol>().getInitializer();
+        ini813 && stripImplicitConv(*ini813).kind != ExpressionKind::IntegerLiteral &&
+        fixOn(813, "R11V813_LITINIT_OFF"))
+        return false;
+    static const bool on = lawOn(813, "R11U813_IMPLENUM_OFF");
+    if (!on)
+        return false;
+    lawTrace(813, "§ implicitEnumPatSubstCompiled813",
+             std::string(where) + " " + std::string(reader->name) + " reads " +
+                 std::string(home->asSymbol().name) + "::" + std::string(sym.name));
+    return true;
+}
+// The substituted member of an implicit-base enum with no written value is
+// the stored enum_const, size 64 (golden's enum_const and the substituted
+// copy alike, s01 / s02); enumMemberSubstConst's fallback for a package whose
+// typedefs are not emitted yet (the reader's own enum in its definition
+// listing) sizes it by slang's 32-bit width.  Reached only through the law
+// above (an implicit-base enum is not substituted otherwise).
+static void implicitEnumSubstSize813(const Symbol& sym, UHDM::constant* c) {
+    if (!c || !enumBaseIsImplicit(sym) || sym.as<EnumValueSymbol>().getInitializer())
+        return;
+    std::string_view v = c->VpiValue();
+    if (v.rfind("INT:", 0) == 0 && c->VpiSize() != 64)
+        c->VpiSize(64);
 }
 
 // A PACKAGE struct-pattern parameter's ENUM-CONSTANT member value inlines the
@@ -71004,8 +71098,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (ev730.kind == ExpressionKind::NamedValue) {
                         auto& sy730 = ev730.as<NamedValueExpression>().symbol;
                         if (sy730.kind == SymbolKind::EnumValue &&
-                            !enumBaseIsImplicit(sy730)) {
+                            (!enumBaseIsImplicit(sy730) ||
+                             (paramInitPkg &&
+                              implicitEnumCompiledSubst813(sy730, curPkgEmitSym,
+                                                           "positional",
+                                                           ev730.syntax)))) {
                             if (auto* ec730 = enumMemberSubstConst(sy730)) {
+                                implicitEnumSubstSize813(sy730, ec730);
                                 setLoc(ec730, el->sourceRange);
                                 pre730 = ec730;
                                 lawTrace(730, "§ pkgPosPatOperandReduce730",
@@ -72915,15 +73014,22 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         paramInitPkg || importedParamClone || pkgEnumSubstPat;
                     auto& ev7 = stripImplicitConv(*setter.expr);
                     if (ev7.kind == ExpressionKind::NamedValue &&
-                        !enumBaseIsImplicit(
-                            ev7.as<NamedValueExpression>().symbol) &&
+                        (!enumBaseIsImplicit(
+                             ev7.as<NamedValueExpression>().symbol) ||
+                         (paramInitPkg &&
+                          implicitEnumCompiledSubst813(
+                              ev7.as<NamedValueExpression>().symbol,
+                              curPkgEmitSym, "keyed", ev7.syntax))) &&
                         (pkgSite7 ||
                          enumMemberLiteralForm(
                              ev7.as<NamedValueExpression>().symbol)))
                         pkgEnumFold6 = enumMemberSubstConst(
                             ev7.as<NamedValueExpression>().symbol);
-                    if (pkgEnumFold6)
+                    if (pkgEnumFold6) {
+                        implicitEnumSubstSize813(ev7.as<NamedValueExpression>().symbol,
+                                                 pkgEnumFold6);
                         setLoc(pkgEnumFold6, setter.expr->sourceRange);
+                    }
                 }
                 // Re-emitted (instance) patterns drop the tags: operands are
                 // the raw values, and the first one carries VpiSize.

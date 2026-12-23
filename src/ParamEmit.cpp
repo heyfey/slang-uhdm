@@ -42663,6 +42663,55 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 includeExpandedKey(
                                     sm401, sm401.getFullyOriginalLoc(
                                                curPkgEmitSym->location)));
+                            // § fwdPkgReadByCompileOrder813 (r11u813,
+                            // R11U813_FWDORDER_OFF): "compiled earlier" is
+                            // Surelog v2.3's compile order (§ pkgCompile-
+                            // OrderTopo808), not the declaration order:
+                            // golden a13 (the enum's package declared after
+                            // the reader, compiled before it) folds as a14
+                            // does; tests/probe/r11u813repro/cases/FW.
+                            // § fwdPkgReadDeclPkg813v (v11u813,
+                            // R11V813_DECLPKG_OFF): the reader whose compile
+                            // order counts is the package that DECLARES the
+                            // parameter, also in an importer's copy (golden
+                            // folds the importer copies of I/i1, i2, i3 by
+                            // rd's order; in L/l_whole_enum_qual_daca the
+                            // importer x is compiled after eq, the declaring
+                            // rd before it: golden's read stays unresolved).
+                            std::string rd813(curPkgEmitSym->name);
+                            {
+                                const Scope* dp813 = ps.getParentScope();
+                                while (dp813 &&
+                                       dp813->asSymbol().kind != SymbolKind::Package)
+                                    dp813 = dp813->asSymbol().getParentScope();
+                                if (dp813 &&
+                                    &dp813->asSymbol() != (const Symbol*)curPkgEmitSym &&
+                                    fixOn(813, "R11V813_DECLPKG_OFF"))
+                                    rd813 = std::string(dp813->asSymbol().name);
+                            }
+                            if (int c813 = pkgCompileCmp813(
+                                    std::string(home9->asSymbol().name), rd813);
+                                c813 != 0 && (c813 < 0) != backRef401 &&
+                                lawOn(813, "R11U813_FWDORDER_OFF")) {
+                                // § fwdPkgCycle401Abstain813v (v11u813,
+                                // R11V813_CYCLE401_OFF): a package declared
+                                // before the reader and compiled after it
+                                // (a dependency cycle) keeps the declaration
+                                // order's decision: every such cell carries
+                                // Surelog's EL0514 at the read (r11u813 c04,
+                                // c08), so golden shows no rule there.
+                                if (c813 > 0 && fixOn(813, "R11V813_CYCLE401_OFF"))
+                                    lawTrace(813, "§ fwdPkgCycle401Abstain813v",
+                                             std::string(curPkgEmitSym->name) + "." +
+                                                 std::string(ps.name));
+                                else {
+                                    lawTrace(813, "§ fwdPkgReadByCompileOrder813",
+                                             std::string("401 ") +
+                                                 std::string(curPkgEmitSym->name) + "." +
+                                                 std::string(ps.name));
+                                    backRef401 = c813 < 0;
+                                }
+                            }
                             if (backRef401)
                                 lawTrace(401, "pkgEnumParamFold401",
                                          std::string(curPkgEmitSym->name) + "." +

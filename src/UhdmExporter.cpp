@@ -21681,6 +21681,20 @@ UHDM::design* UhdmExporter::exportDesign() {
             pkgs = ord808;
         }
     }
+    // Pass 813: the compile order the laws of the pass read (LawState.h
+    // pkgCompileRank813).  State only: nothing is emitted from it.
+    {
+        auto& R813 = pkgCompileRank813();
+        R813.clear();
+        std::set<std::string> dup813;
+        for (size_t i = 0; i < pkgs.size(); i++) {
+            std::string n813(pkgs[i]->name);
+            if (!R813.emplace(n813, (int)i).second)
+                dup813.insert(n813);
+        }
+        for (auto& n813 : dup813)
+            R813.erase(n813);
+    }
     // Which packages are wildcard-imported by a module body (their
     // nested-container struct typedefs take a special TOP form).
     for (auto& [name, inst] : defs)

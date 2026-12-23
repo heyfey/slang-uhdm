@@ -649,8 +649,8 @@ FuncStatic,default,CMP_EQUAL,,,equal
 FuncStatic,testflags,CMP_EQUAL,,,equal
 FuncStruct,default,CMP_EQUAL,,,equal
 FuncStruct,testflags,CMP_EQUAL,,,equal
-FuncStructVal,default,CMP_NOTEQUAL,decompile:,,
-FuncStructVal,testflags,CMP_NOTEQUAL,decompile:,,
+FuncStructVal,default,CMP_EQUAL,,,equal
+FuncStructVal,testflags,CMP_EQUAL,,,equal
 FuncStructValSimple,default,CMP_EQUAL,,,equal
 FuncStructValSimple,testflags,CMP_EQUAL,,,equal
 FuncWidthScope,default,SLANG_REJECT,third_party/Surelog/tests/FuncWidthScope/dut.sv:13:19: error: cannot call a function declared inside a generate block in a constant expressi,,
