@@ -238,7 +238,9 @@ run of other stages does not need it.
 The statuses: `EQUAL` (both accept, uhdm-cmp equal and strict-equal),
 `STRICT_NOTEQUAL` (both accept, uhdm-cmp equal, the strict verdict in `strict`),
 `DIFFERENT` (both accept, uhdm-cmp not equal), `SLANG_ONLY`, `SURELOG_ONLY`,
-`BOTH_REJECT`, `SLANG_CRASH`, `SURELOG_CRASH`, `TIMEOUT`. Two goals order
+`BOTH_REJECT`, `SLANG_CRASH`, `SURELOG_CRASH`, `TIMEOUT`. On a row where
+Surelog died of a signal (`SURELOG_CRASH`) slang-uhdm is not run: no golden
+exists to compare with. Two goals order
 them: what slang accepts, slang-uhdm must
 accept (a row leaving an accepting status for `SURELOG_ONLY`, `BOTH_REJECT` or
 `SLANG_CRASH` is a REGRESSION); both-accepted pairs converge (`EQUAL` >

@@ -99,7 +99,8 @@ part); a cached sweep is several times shorter. A run in which Surelog
 gave no golden by its own answer (it rejected the sources, wrote a database
 with errors, or died of a segmentation fault) is cached as that outcome, so
 Surelog is not run again on a test that is not expected to give a golden
-(slang-uhdm runs on every row of every sweep). A timeout or a death by
+(slang-uhdm runs on every row of every sweep, except an sv-tests row on
+which Surelog died of a signal: nothing can be compared there). A timeout or a death by
 another signal can be the machine's and is run again every sweep, unless a
 deliberate run with `GOLDEN_CACHE_FAILURES=1` stores it.
 Never prune the cache; a sweep's work directory is scratch.

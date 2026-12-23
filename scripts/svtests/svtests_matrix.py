@@ -15,7 +15,8 @@ For every tests/**/*.sv in an sv-tests checkout:
      `-mt 0 -mp 0 -o <work>` as scripts/verify_golden.py does;
   3. run slang-uhdm on the same sources (-I, -D, --top, --sverilog when
      Surelog got -sverilog, --single-unit as Surelog's default compilation
-     unit, -o <work>/slang.uhdm);
+     unit, -o <work>/slang.uhdm), unless Surelog died on a signal (nothing
+     can be compared there);
   4. compare with uhdm-cmp, then uhdm-strictcmp (the strict gate of
      tests/sweep.sh), and classify the agreement.
 
@@ -240,12 +241,20 @@ def one(task):
     except FileNotFoundError:
         pass
     cmd = slang_cmd(params, sverilog, out)
-    with open(os.path.join(work, 'cmds.txt'), 'at') as cf:
-        cf.write('slang:   ' + shlex.join(cmd) + '\n')
-    rc, secs = run(cmd, work, os.path.join(work, 'slang.log'), timeout)
+    # Where Surelog died on a signal there is no golden, so slang-uhdm is not
+    # run: the row is SURELOG_CRASH whatever it would do, and a design Surelog
+    # dies on can cost it more memory than a job of the sweep has.
+    if sl_st == 'CRASH':
+        rc, secs = 'NOT_RUN', 0.0
+    else:
+        with open(os.path.join(work, 'cmds.txt'), 'at') as cf:
+            cf.write('slang:   ' + shlex.join(cmd) + '\n')
+        rc, secs = run(cmd, work, os.path.join(work, 'slang.log'), timeout)
     row['slang_rc'] = rc
     row['slang_s'] = secs
-    if rc == 'TIMEOUT':
+    if rc == 'NOT_RUN':
+        su_st = 'NOT_RUN'
+    elif rc == 'TIMEOUT':
         su_st = 'TIMEOUT'
     elif isinstance(rc, int) and rc < 0:
         su_st = 'CRASH'
@@ -256,7 +265,7 @@ def one(task):
     else:
         su_st = 'REJECT'
     row['slang'] = su_st
-    row['slang_msg'] = '' if su_st == 'OK' else first_error(os.path.join(work, 'slang.log'))
+    row['slang_msg'] = '' if su_st in ('OK', 'NOT_RUN') else first_error(os.path.join(work, 'slang.log'))
 
     # compare
     cmp_st, strict = '', ''
