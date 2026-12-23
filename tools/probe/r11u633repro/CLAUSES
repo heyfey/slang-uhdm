@@ -1,0 +1,15 @@
+ifacePortTdSharesIfaceTs633 | B | the typedef is written `<port>.<name>` (a NamedType over a dotted ScopedName), not declared locally | tests/probe/r11u633repro/cases/IT/a01_struct_same_name | tests/probe/r11u633repro/cases/IT/a23_local_twin_of_a01
+ifacePortTdSharesIfaceTs633 | B | `<port>` is an InterfacePort of an ANSI port list | tests/probe/r11u633repro/cases/IT/a01_struct_same_name | tools/probe/r11u633repro/cases/IT/a21_nonansi_like_a01
+ifacePortTdSharesIfaceTs633 | B | a module holder takes the parent, an interface holder the instance | tests/probe/r11u633repro/cases/IT/a19_in_module_like_a09 | tests/probe/r11u633repro/cases/IT/a09_in_interface
+ifacePortTdSharesIfaceTs633 | B | the walk follows plain-name aliases of the interface to the chain's end | tests/probe/r11u633repro/cases/IT/a03_struct_alias_chain | tests/probe/r11u633repro/cases/IT/a01_struct_same_name
+ifacePortTdSharesIfaceTs633 | A | the chain's end written as a type NAME (a package type `typedef p::s_t hdr_t;`) abstains | tools/probe/r11u633repro/cases/IT/a12_iface_pkg_alias
+ifacePortTdSharesIfaceTs633 | A | a step written as a name with packed dimensions (`typedef e_t [1:0] arr_t;`) abstains | tools/probe/r11u633repro/cases/IT/a13_packed_dim_alias
+ifacePortTdSharesIfaceTs633 | A | an end with unpacked dimensions abstains | tools/probe/r11u633repro/cases/IT/a17_unpacked_dim
+ifacePortTdSharesIfaceTs633 | A | a module body member only: a typedef in a generate block abstains | tools/probe/r11u633repro/cases/IT/a25_genblock
+ifacePortTdSharesIfaceTs633 | A | a module typedef over a module typedef taken through the port is not shared further | tools/probe/r11u633repro/cases/NT/n04_chain_over_iface
+ifacePortTdSharesIfaceTs633 | B | a cast to the shared typedef binds the object, no clone | tests/probe/r11u633repro/cases/CA/c02_vec_cast_always | tests/probe/r11u633repro/cases/CA/c04_local_vec_cast_always
+ifacePortTdSharesIfaceTs633 | B | a union whole-assigned by a continuous assignment keeps bare member names | tests/probe/r11u633repro/cases/IT/a18_union | tests/probe/r11u633repro/cases/IT/a24_union_always
+ifacePortTdSharesIfaceTs633 | B | the interface's own alias clone of the shared object keeps its parent under contAssignLhsTsUnparented134's key | tests/probe/r11u633repro/cases/IT/a03_struct_alias_chain | tests/probe/r11u633repro/cases/IT/a01_struct_same_name
+ifacePortTdNetNoRebind633 | B | the alias is written over a dotted interface-port name | tests/probe/r11u633repro/cases/NT/n01_iface_vec_net | tests/probe/r11u633repro/cases/NT/n02_local_vec_net
+ifacePortTdNetNoRebind633 | A | a `reg` vector typedef through the port: golden's elaborated view lists a variable, ours a net | tools/probe/r11u633repro/cases/NT/n05_iface_reg_vec
+refVarNoMemberLeak633 | B | the written local is a ref_var (its type taken through an interface port), not a struct_var | tests/probe/r11u633repro/cases/LK/k01_iface_member_write | tests/probe/r11u633repro/cases/LK/k02_local_member_write

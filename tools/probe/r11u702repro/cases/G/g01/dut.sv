@@ -1,0 +1,13 @@
+package pk;
+  typedef struct packed {
+    logic [7:0]      a;
+    logic [3:0][3:0] b;
+  } s_t;
+  parameter s_t D = '{a: '0, b: '0};
+endpackage
+module child import pk::*; (output logic [7:0] o);
+  assign o = 8'h1;
+endmodule
+module dut(output logic [7:0] o);
+  child u (.o(o));
+endmodule

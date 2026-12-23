@@ -1,0 +1,11 @@
+interface ifc (input logic clk);
+  logic [7:0] d;
+  modport mp (input clk, output d);
+endinterface
+module leaf #(parameter int N = 1) (input logic clk, output logic [7:0] o);
+  ifc x[N-1] (.clk(clk));
+  assign o = x[0].d;
+endmodule
+module top (input logic clk, output logic [7:0] o);
+  leaf #(.N(4'd3)) l (.clk(clk), .o(o));
+endmodule

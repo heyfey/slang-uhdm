@@ -1,0 +1,5 @@
+typedef logic [3:0] nib_t;
+module top(output logic [3:0] o1);
+  localparam nib_t [15:0] T = {4'h2, 4'h1, 4'h7, 4'h4, 4'h8, 4'hF, 4'hE, 4'h3, 4'hD, 4'hA, 4'h0, 4'h9, 4'hB, 4'h6, 4'h5, 4'hC};
+  assign o1 = T[1];
+endmodule

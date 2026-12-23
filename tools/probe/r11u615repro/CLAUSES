@@ -1,0 +1,26 @@
+# Clause table of pass 615 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+untypedOvValueSize615 | B | untyped: no data type (an `int` A keeps the adjustSize) | tests/probe/r11u615repro/cases/US/u05_s4d | tests/probe/r11u615repro/cases/US/u31_typed_int
+untypedOvValueSize615 | B | the parameter has a typespec (a sized-decimal or expression default has none and keeps the evaluator's size) | tests/probe/r11u615repro/cases/US/u56_def_shex | tools/probe/r11u615repro/cases/US/u52_def_sdec
+untypedOvValueSize615 | B | untyped: no signing (`parameter signed A` is typed) | tests/probe/r11u615repro/cases/US/u05_s4d | tests/probe/r11u615repro/cases/US/u32_signed_untyped
+untypedOvValueSize615 | B | an INSTANTIATION override (a defparam alone keeps the adjustSize) | tests/probe/r11u615repro/cases/US/u05_s4d | tests/probe/r11u615repro/cases/US/u42_dp_s4
+untypedOvValueSize615 | B | the Rhs constant is the row's own (a reader-shared constant keeps the reader's size) | tests/probe/r11u615repro/cases/US/u05_s4d | tests/probe/r11u615repro/cases/US/u38_reader
+untypedOvValueSize615 | B | a `<digits>'` decompile keeps its digits (§ untypedOvLitSize499's step) | tests/probe/r11u615repro/cases/US/u39_s40h5 | tests/probe/r11u615repro/cases/US/u06_s40d
+untypedOvValueSize615 | B | wider than 32 and fits 32 bits: 32 | tests/probe/r11u615repro/cases/US/u06_s40d | tests/probe/r11u615repro/cases/US/u40_s40d_big
+untypedOvValueSize615 | B | an unsized based literal: -1 | tests/probe/r11u615repro/cases/US/u02_ud | tests/probe/r11u615repro/cases/US/u01_dec
+untypedOvValueSize615 | B | a reference to an untyped parameter of unsized based value: -1 | tests/probe/r11u615repro/cases/US/u12_ref_ud | tests/probe/r11u615repro/cases/US/u11_ref_dec
+untypedOvValueSize615 | B | through an override chain | tests/probe/r11u615repro/cases/US/u51_deep_chain | tests/probe/r11u615repro/cases/US/u11_ref_dec
+untypedOvValueSize615 | B | else the width of slang's type of the value (for the forms Surelog's evaluator sizes alike: v11u615repro/CLAUSES) | tests/probe/r11u615repro/cases/US/u05_s4d | tests/probe/r11u615repro/cases/US/u01_dec
+untypedOvValueSize615 | B | the value unmasked when ours is slang's modulo our size | tests/probe/r11u615repro/cases/US/u20_dec_def1 | tests/probe/r11u615repro/cases/US/u01_dec
+untypedOvValueSize615 | B | a real value: 32 when it fits | tests/probe/r11u582repro/cases/OR/o09_ov_untyped_whole | tools/probe/r11u615repro/cases/US/u16_real
+untypedOvValueSize615 | A | a defparam's names are not followed | tools/probe/r11u615repro/cases/US/u49_dp_both_ref_ud
+untypedOvValueSize615 | A | a value slang evaluates otherwise (a plain decimal over 32 bits) | tools/probe/r11u615repro/cases/US/u18_big_dec
+untypedOvValueSize615 | A | a nested negation with an unsigned result and no sized cast | tests/probe/r11u586repro/cases/OV/v71_unsigned_neg_def8
+untypedOvValueSize615 | A | a string value (Surelog's string Value sizes it; the surelog suite's ParamFile `.MemInitFile("")` reads no size, slang's type 8) | tools/probe/r11u615repro/cases/US/u58_str_empty
+untypedOvValueSize615 | A | a -P command-line override | tools/probe/r11u615repro/cases/US/u50_cli_override
+unitFileTypeNoNet615 | B | a $unit typedef (a $unit class still mints) | tests/probe/r11u615repro/cases/UN/n01_unit_struct | tools/probe/r11u615repro/cases/UN/n05_unit_class
+unitFileTypeNoNet615 | B | a type a $unit wildcard import brings | tools/probe/r11u615repro/cases/UN/n02_unit_wild | tools/probe/r11u615repro/cases/UN/n03_mod_wild
+unitFileTypeNoNet615 | B | a type a $unit explicit import brings | tools/probe/r11u615repro/cases/UN/n04_unit_expl | tools/probe/r11u615repro/cases/UN/n03_mod_wild
+unitFileTypeNoNet615 | B | a package class a $unit import brings | tools/probe/r11u615repro/cases/UN/n10_unit_wild_pkgclass | tools/probe/r11u615repro/cases/UN/n05_unit_class
+unitFileTypeNoNet615 | A | declared in the module's own file (another file's typedef still mints) | tools/probe/r11u615repro/cases/UN/n11_other_file

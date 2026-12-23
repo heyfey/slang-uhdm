@@ -5,3 +5,6 @@ difsizes.csv
 *.swp
 __pycache__/
 build-*/
+build[0-9]*/
+third_party/sv-tests/
+AGENTS.local.md

@@ -14,10 +14,12 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <span>
 #include <vector>
 
 namespace slang::ast {
 class Compilation;
+class AttributeSymbol;
 class ClassType;
 class InstanceSymbol;
 class InstanceBodySymbol;
@@ -79,6 +81,7 @@ struct IdentifierNameSyntax;
 struct NamedBlockClauseSyntax;
 // § emptyArgSlotIntZero24 — a written actual slot, which may be EMPTY.
 struct ArgumentSyntax;
+struct ArgumentListSyntax; // § leadEmptyArgKept566
 } // namespace slang::syntax
 
 #include <uhdm/uhdm.h>
@@ -178,6 +181,12 @@ public:
     /// called every predicate below short-circuits to "substitute", so the
     /// whole feature is a hard no-op.
     void setNoParamSubst() { noParamSubst = true; }
+
+    /// Surelog `-fileunit` (slang-uhdm run without `--single-unit`): every file
+    /// is its own compilation unit.  § unitParamRefRhsTs552 (v11u552 fix
+    /// R11V552_FILEUNIT_OFF) abstains then: Surelog's last-resort `$unit`
+    /// lookup is gated on `!fileunit()` (CompileExpression.cpp:3774).
+    void setFileUnit552() { fileUnit552 = true; }
 
     /// Surelog `--disable-feature=letexprsubstitution`. See `emitLetExprCall()`
     /// for the decoded semantics. Not calling this is Surelog's default, and
@@ -665,6 +674,10 @@ private:
     // The bare copy of one qualified listing object (memoized).
     UHDM::typespec* bareScalarTdCopyOf(const UHDM::typespec* src,
                                        bool withAlias);
+    // § tpPortBindsPkgOvr620 — the typespec a type parameter's named
+    // package override binds at a use: the LAW S unaliased bare copy of a
+    // scalar typedef's listing object, the shared object of an aggregate.
+    UHDM::typespec* tpPkgBoundTs620(const slang::ast::TypeAliasType& ta);
     // ...and one UNMEMOIZED, alias-less copy of the same (§
     // importCloneBareTdAlias16 needs an object the home bodies do not share).
     UHDM::typespec* bareScalarTdCopyOfFresh16(const UHDM::typespec* src);
@@ -916,6 +929,12 @@ private:
                                 UHDM::instance* m, const std::string& prefix,
                                 DefInfo& info, UHDM::VectorOfnet* nets,
                                 bool bindRefs);
+    /// § impCopySpecSpanByView769 / § impCopySpecPair769 (ModuleEmit.cpp) —
+    /// the class_typespec of an importing component's copy (its def-view
+    /// net when `net`, its elaborated variable otherwise) of a package
+    /// declaration written as a specialization `G #(...)`; nullptr when the
+    /// laws abstain.
+    UHDM::class_typespec* impCopySpec769(const slang::ast::Symbol& decl, bool net);
     // § caImportedPkgHoistKindTable77 / § caImportedPkgNetHoist77 — the
     // ELABORATED holder for one hoisted import entry whose kind golden does
     // not read off the declaration (a packed struct, an unpacked array, a
@@ -1001,7 +1020,20 @@ private:
     // when the port is not an array.
     UHDM::array_typespec* makeIfaceArrayPortTs(
         const slang::ast::InterfacePortSymbol& ip, UHDM::instance* mod,
-        const std::string& prefix);
+        const std::string& prefix, bool listIfaceArray589 = true);
+    // § declIfaceArrayElab613 — the elaborated interface_array of a DECLARED
+    // interface instance array (`ifc u[2] (...)`), listing `elems` (the
+    // elements' col-0 duplicates); null when the array is not one-dimensional.
+    UHDM::interface_array* makeDeclIfaceArray613(
+        const slang::ast::InstanceArraySymbol& arr, UHDM::BaseClass* owner,
+        const std::string& scopePrefix, const slang::ast::Scope* foldScope,
+        const UHDM::instance* mInst, UHDM::VectorOfinstance* elems);
+    // § declIfaceArrayElab613 (v11u613 fix, R11V613_SHAPE_OFF) — true when
+    // every operand of the array's dimension has a reduction the law
+    // reproduces; false: the law abstains (no array, no duplicate minted).
+    bool declArrShapeOk613(const slang::ast::InstanceArraySymbol& arr,
+                           const slang::ast::Scope* foldScope,
+                           const UHDM::instance* mInst);
     // A SIZE-specified unpacked dimension (`[E]`, not `[msb:lsb]`) is built by
     // Surelog's CompileHelper::compileRanges as `0 : E-1` with the decrement
     // left as an EXPLICIT vpiSubOp operation, never folded — in BOTH the def
@@ -1020,7 +1052,15 @@ private:
                           const slang::syntax::VariableDimensionSyntax& dim,
                           const slang::ast::Scope* foldScope = nullptr,
                           int64_t foldVal = -1,
-                          const UHDM::instance* mInst = nullptr);
+                          const UHDM::instance* mInst = nullptr,
+                          bool declArr613 = false);
+    // § declIfaceArrayElab613 — the reduced size OPERATION of a declared
+    // interface array: ExprEval's per-operator encoding and the location of
+    // the expression's leftmost primary; null when the shape is not modelled.
+    UHDM::constant* declArrSizeFold613(const slang::syntax::ExpressionSyntax& e,
+                                       const slang::ast::Scope* foldScope,
+                                       int64_t foldVal,
+                                       const UHDM::instance* mInst);
     // Surelog's `ExprBuilder::evalExpr` is what sizes a size-specified
     // dimension, and in the port-elaboration slot it does NOT see the
     // instance's parameter values, so `m[N]` sizes to 1 while `m[2*2]` sizes
@@ -1143,6 +1183,8 @@ private:
     UHDM::constant* cliOverrideConst(const std::string& raw);
     // See setNoParamSubst(). `false` makes every predicate above a no-op.
     bool noParamSubst = false;
+    // See setFileUnit552().
+    bool fileUnit552 = false;
     // See setNoLetSubst(). `false` makes emitLetExprCall() return immediately.
     bool noLetSubst = false;
     // Memoized paramSubstRefused / paramValueUnavailable; the second carries a
@@ -1316,11 +1358,16 @@ private:
     // rp32 riscv_isa_i_pkg::csr_adr_t vs riscv_priv_pkg::csr_adr_t). Returns
     // the shadowing imported TypeAlias, or null.
     const slang::ast::Symbol* importShadowOf(const slang::ast::Symbol& ta);
+    bool pkgLocalTdNamed541(const slang::ast::PackageSymbol& pkg, const slang::ast::Symbol& imp);  // § pkgLocalTdBeatsImport541
     void emitTaskFuncs(const slang::ast::Scope& body, UHDM::BaseClass* m,
                        const std::string& prefix, DefInfo* info, bool sharedScope = true,
                        const slang::ast::Symbol* onlySub = nullptr);
     void emitTypedefs(const slang::ast::InstanceBodySymbol& body, UHDM::instance* m,
                       const std::string& prefix, DefInfo& info);
+    // § genVecTypedefListed700: a gen-block vector typedef's listing object
+    UHDM::typespec* genVecTypedefTs700(const slang::ast::TypeAliasType& ta,
+                                       const slang::syntax::SyntaxNode* typeSyn,
+                                       const std::string& tfull);
     // The array_typespec of an unpacked-array typedef.  `qname` qualifies the
     // object's inner refs (module-scoped for the Typespecs listing, bare for a
     // function-return clone).
@@ -1338,6 +1385,12 @@ private:
     UHDM::array_typespec* copyArrayTypedefTs(const UHDM::array_typespec* src,
                                              const std::string& bareName,
                                              bool keepInstance, bool withAlias);
+    // § tdArrLocalBareVar529 (TaskFuncEmit.cpp) — the copy a typedef-named
+    // subroutine or block local binds; null binds the listing object.
+    UHDM::typespec* tdArrUseCopy529(const slang::ast::Symbol& v, UHDM::typespec* listing);
+    // § anonEnumDimRefCopy653 (TypeEmit.cpp) — the loc-less enum_const a
+    // reference site binds; one per site, the elaborated clone shares it.
+    UHDM::enum_const* anonEnumCopy653(const UHDM::enum_const* shared, UHDM::any* ref);
     UHDM::enum_typespec* buildEnumTs(const slang::ast::EnumType& et,
                                      const slang::syntax::SyntaxNode* enumSyn,
                                      const std::string& refFullName,
@@ -1622,6 +1675,16 @@ private:
                                           const std::string* stmtRefPrefix = nullptr);
     UHDM::any* emitExpr(const slang::ast::Expression& expr, UHDM::BaseClass* parent,
                         const std::string& prefix, NetMap& netMap);
+    // § typeOpOperation673 — the typespec Surelog's compileTypespec gives the
+    // operand of a type operator `type(...)` (ExprEmit.cpp), or null.
+    UHDM::typespec* typeOpOperandTs673(const slang::ast::Expression& tr, bool& abstain);
+    // § pkgPatParamSubst523 — a keyed-pattern value naming a package
+    // struct parameter, substituted by its pattern value (ExprEmit.cpp).
+    UHDM::operation* pkgPatParamSubst523(const slang::ast::Expression& v,
+                                         const std::string& prefix, NetMap& netMap);
+    // § ownPatParamSubst545 — a keyed-pattern value naming the module's own
+    // parameter, substituted by a copy of its def-view Rhs (ExprEmit.cpp).
+    UHDM::constant* ownPatParamSubst545(const slang::ast::Expression& v);
     // b.a[0].x / a[0].min_v -> hier_path threading bit_select elements through
     // selected members. Returns null (caller notes unsupported) if the chain
     // has a shape this doesn't handle yet (e.g. multi-select on one member).
@@ -1959,6 +2022,12 @@ private:
     bool funcParamCallSeen9 = false;
     std::map<const slang::ast::Symbol*, bool> funcParamUnvalued9;
     bool srlgParamCallUnvalued(const slang::ast::ParameterSymbol& ps);
+    // § unvaluedTableSelKeeps733 (ModuleEmit.cpp): the parameter an element
+    // select reads when Surelog leaves it unvalued, else null.
+    const slang::ast::ParameterSymbol* unvaluedTableSel733(const slang::ast::Expression& rhs);
+    // § unpTdParamNamedClone733 (ParamEmit.cpp): the module typedef whose
+    // named clone types an unpacked-array parameter, else null.
+    const slang::ast::TypeAliasType* unpTdParamAlias733(const slang::ast::ParameterSymbol& ps);
     bool srlgGenIfCondUnvalued(const slang::syntax::SyntaxNode* n0,
                                const slang::ast::Scope* look0);
     // § genIfUnvaluedFuncParam7's REACH, CUT BY THE VERIFIER (r10vrgg7).  The
@@ -2582,6 +2651,8 @@ private:
              const slang::ast::ParameterSymbol*>
         paMemTaintRoot;
     void drainPaAsmMemberSlice();
+    // § genCondElemEvaluated745 (ParamEmit.cpp)
+    void drainGenCondElem745();
     // True when `base`'s elaborated `param_assign` Rhs really is the assembled
     // packed constant of `total` bits; hands back its digits.
     bool paAsmBaseBits(const slang::ast::ParameterSymbol* base, int32_t total,
@@ -2630,6 +2701,16 @@ private:
     // themselves are built by a file-static helper in ParamEmit.cpp, where
     // FieldSymbol/SVInt are complete types.
     void stampEvalFuncLeftovers(UHDM::design* d);
+    // § evalFuncLocalLitTs497 (r11u497) — the declared typespec Surelog
+    // v1.88's ExprEval::setValueInInstance attaches to a LITERAL it stores as
+    // the value of a subroutine local while evaluating a call (see
+    // TaskFuncEmit.cpp).  Runs after every listing is built.
+    void stampEvalFuncLocals497(UHDM::design* d);
+    // § patMemberReadTs498 (r11u498) — the member typespec v1.88's
+    // ExprEval::hierarchicalSelector attaches to a struct-pattern parameter's
+    // member value read by an elaborated continuous assignment (ModuleEmit.cpp).
+    void stampPatMemberReadTs498(UHDM::design* d);
+    void locKey497(slang::SourceRange r, std::string& file, uint32_t (&k)[4]);
     // When `init` reads `<param>.<member>` and that member carries an INT-
     // encoded leftover, the override fold keeps vpiIntConst (work@top.u1
     // INPUT_WIDTH: INT:2/ct 7, not UINT:2/ct 9).
@@ -2714,6 +2795,11 @@ private:
     UHDM::typespec* makeTypespec(const slang::ast::Symbol& declSymbol,
                                  const slang::syntax::SyntaxNode* typeSynOverride = nullptr,
                                  const slang::ast::PortSymbol* portCtx = nullptr);
+    /// § clsScopedTdPropResolved616 — golden v1.95's fresh copy of a
+    /// class-scoped typedef's written type (src/UhdmExporter.cpp).
+    UHDM::typespec* clsTdFreshCopy616(UHDM::typespec* ts,
+                                      const slang::ast::Symbol& cp, int form,
+                                      UHDM::variables* var);
     /// § stmtScopeTdListedOnEnclosingScope157 — THE STATEMENT-SCOPE TYPEDEF
     /// LISTING.  Builds the `Typespecs()` vector Surelog's
     /// `CompileHelper::compileTypeDef` pushes onto the enclosing `scope` when
@@ -2803,9 +2889,23 @@ private:
     UHDM::expr* typeParamDefaultBound20(
         const slang::syntax::ExpressionSyntax* bsyn, UHDM::BaseClass* parent,
         const slang::ast::Scope* homeScope);
+    /// § tpDimVecWraps510 — the v1.88 wrapper for a written packed dimension
+    /// on a type-parameter name whose default is a vector (`T [N-1:0] x`):
+    /// a fresh logic_typespec (packed_array_typespec over a bit default) at
+    /// the type..first-dimension span, Elem -> the default object, one range
+    /// per written dimension (symbolic in the definition, folded when
+    /// `elab`).  Null when the shape is not that one or the law is off.
+    /// With `into` (a bare logic_typespec), fills it instead of minting one.
+    UHDM::typespec* tpDimVecWrap510(const slang::ast::Symbol& decl,
+                                    UHDM::typespec* dflt, bool elab, const char* sw,
+                                    UHDM::typespec* into = nullptr,
+                                    const slang::syntax::SyntaxNode* tsynOvr703 = nullptr);
     /// Unfolded range-bound expression built from syntax (function/typedef
     /// typespecs keep "SIZE-1" as an operation tree with name-only refs).
     UHDM::any* emitSyntaxExpr(const slang::syntax::SyntaxNode& syn, UHDM::BaseClass* parent);
+    // § typeOpEqualityFolds564: the folded constant of `type(x) == type(y)`.
+    UHDM::constant* typeOpEqConst564(bool value, slang::SourceRange range,
+                                     UHDM::BaseClass* parent);
     /// Creates a top-view variable object for symbols whose type makes them
     /// variables in Surelog's model (int, integer, ...); null if the symbol
     /// stays a net.
@@ -2840,7 +2940,8 @@ private:
     // to the SHARED named typedef logic_typespec (Surelog).
     UHDM::packed_array_var* emitVectorTypedefArrayVar(
         const slang::ast::Symbol& sym, const std::string& name,
-        const std::string& fullName, UHDM::instance* m);
+        const std::string& fullName, UHDM::instance* m,
+        const slang::ast::Type* pkElem523 = nullptr);
     // § namedTypePackedDimElabVar32 — packed array over a TYPE PARAMETER
     // (`data_t [N-1:0] d_i`): the elaborated view is a packed_array_var with
     // the written dims as Ranges, a bare element var, and a ts ref to the ONE
@@ -2860,7 +2961,8 @@ private:
     UHDM::packed_array_var* emitPackedStructArrayVar(const slang::ast::Symbol& sym,
                                                      const std::string& name,
                                                      const std::string& fullName,
-                                                     UHDM::instance* m);
+                                                     UHDM::instance* m,
+                                                     const slang::ast::Type* pkElem523 = nullptr);
     UHDM::packed_array_net* emitPackedStructArrayNet(const slang::ast::Symbol& sym,
                                                      const std::string& name,
                                                      const std::string& fullName,
@@ -2876,9 +2978,22 @@ private:
     // fresh packed_array_var mirroring its ranges (bounds+loc cloned) with an
     // enum_var element referencing the shared enum_typespec; else nullptr.
     // The caller sets vpiName / loc / the var's own typespec ref.
+    // § structElemLocalVar687: with `decl687` / `tsyn687` given (a block
+    // local's written type) a packed_array_typespec over a STRUCT typedef
+    // takes the same form with a struct_var element (TypeEmit.cpp).
     UHDM::packed_array_var* makeEnumArrayVar(UHDM::typespec* ts,
                                              const std::string& fullName,
-                                             UHDM::BaseClass* parent);
+                                             UHDM::BaseClass* parent,
+                                             const slang::ast::Type* decl687 = nullptr,
+                                             const slang::syntax::SyntaxNode* tsyn687 = nullptr);
+    // § structElemLocalVar687: the struct_var element (its typespec ref
+    // bound to the array typespec's element) of a subroutine or block local,
+    // or a function return, written `t [d] v` over a packed struct typedef
+    // `t`; null when the law does not hold.  The caller parents it.
+    UHDM::variables* structElemVar687(UHDM::typespec* arrTs,
+                                      const slang::ast::Type& decl,
+                                      const slang::syntax::SyntaxNode* tsyn,
+                                      const std::string& fullName);
     // The array_var (+ element `vpiReg` + unbounded array_typespec) Surelog
     // gives a QUEUE / DYNAMIC-array declaration; null for any other type.
     // See the decode at the definition (TaskFuncEmit.cpp).
@@ -2886,6 +3001,26 @@ private:
                                           const std::string& afull,
                                           UHDM::any* parent,
                                           UHDM::instance* tsInst);
+    // § mixedDimLocalOneArrayVar753 — the ONE array_var a block-item local
+    // with two or more written unpacked dimensions, at least one of them a
+    // queue or dynamic dimension or a mix of associative and fixed, takes;
+    // null when the law abstains.  Law at the definition (TaskFuncEmit.cpp).
+    UHDM::array_var* makeMixedDimArrayVar753(const slang::ast::Symbol& vs,
+                                             const std::string& afull,
+                                             UHDM::any* parent,
+                                             UHDM::instance* tsInst);
+    // § stmtScopeArrTdListed753 — the listed array_typespec of a statement-
+    // scope typedef with written unpacked dimensions; null when the law
+    // abstains.  Law at the definition (TypeEmit.cpp).
+    bool stmtScopeArrTdOk753(const slang::ast::TypeAliasType& ta);
+    UHDM::typespec* makeStmtScopeArrTd753(const slang::ast::TypeAliasType& ta);
+    // § stmtScopeArrTdLocalRefVar753 — the ref_var a local written with the
+    // bare name of a statement-scope unpacked-array typedef takes; null when
+    // the law abstains.  Law at the definition (TaskFuncEmit.cpp).
+    UHDM::ref_var* makeStmtScopeArrTdRefVar753(const slang::ast::Symbol& vs,
+                                               const std::string& afull,
+                                               UHDM::any* parent,
+                                               UHDM::instance* tsInst);
     // § nameBasedArrayTdDeclIsRefVar166 — the COLLAPSED `ref_var` a
     // declaration takes when it NAMES an unpacked-array typedef whose base is
     // written as a NAME and whose home is a class / module / interface /
@@ -2898,6 +3033,11 @@ private:
                                                  const std::string& afull,
                                                  UHDM::any* parent,
                                                  UHDM::instance* tsInst);
+    // § clsArrTdLocalCloneUnsupported772 — the placeholder a bare-name class
+    // array-typedef local binds in an importer's copy of an out-of-body
+    // method; null outside that copy (law at its definition).
+    UHDM::typespec* clsArrTdLocalCloneUnsup772(const slang::ast::Symbol& vs,
+                                               const std::string& full);
     // § assocLocalArrayVar40 — the same array_var shape for a BODY-LOCAL
     // ASSOCIATIVE array; null for any other type.  `tsInst` is the vpiInstance
     // the element / index typespecs take (the flat-local rule), `promoteNamed`
@@ -3471,9 +3611,14 @@ private:
     /// so `f(,b,c)` has TWO arguments, measured on grid g24.sv:79/81/83);
     /// returns nullptr with `handled` CLEAR for every other slot, which is
     /// every call in the corpus that does not write an empty slot.
+    /// § leadEmptyArgKept566 — `call566` is the call the arguments belong
+    /// to: with the law on, the FIRST empty slot returns Surelog v1.92's
+    /// restored placeholder, parented at `call566`.
     UHDM::constant* emptySlotArg24(
         const std::vector<const slang::syntax::ArgumentSyntax*>& slots,
-        size_t i, bool& handled);
+        size_t i, bool& handled, UHDM::any* call566 = nullptr);
+    UHDM::constant* leadEmptyArg566(const slang::syntax::ArgumentListSyntax* al,
+                                    UHDM::any* call);
     std::string hpCompIdxDecompile23(const slang::ast::Expression& sel);
     /// § hpMixedIdxPkgFold34 / § hpIdxOpPrettyPrint92 — the text a hier_path
     /// component index contributes when the index object RENDERS AS ITSELF
@@ -5462,6 +5607,9 @@ private:
     slang::SourceRange scopedTdPrefixSpan11(const slang::ast::Symbol& declSym);
     /// Mint the placeholder for `declSym`, or return null.
     UHDM::typespec* makeScopedTdUnsupTs11(const slang::ast::Symbol& declSym);
+    /// § scopedTdUnsupArrayElemInst759 — stamp an unpacked-array local's
+    /// placeholder element with the subroutine's typespec instance.
+    void scopedTdUnsupElemInst759(UHDM::typespec* uts, UHDM::instance* tsInst);
     /// § blockLocalTdDeclIsRefVarUnsupported155 — mint the placeholder for a
     /// declaration whose written type names a typedef declared inside a
     /// STATEMENT scope, or return null.  The law and its whole grid live in
@@ -5546,7 +5694,8 @@ private:
     /// True when an ancestor block of `feStmt` assigns `arrSym`'s name
     /// through a SELECT — the shape that makes Surelog CLEAR the array
     /// reference's typespec (see StmtEmit.cpp's ForeachLoop arm).
-    bool foreachSelfSelAssign19(const slang::ast::Symbol* arrSym) const;
+    bool foreachSelfSelAssign19(const slang::ast::Symbol* arrSym,
+                                bool declIsRefVar758 = false) const;
     // The package variables/nets of the package view currently being
     // emitted, by declaring symbol. A reference from one of that package's
     // own subroutines or class methods binds them (Surelog compiles those
@@ -6994,6 +7143,10 @@ private:
     // Elab instances past the first carry DISTINCT body symbols; fall back
     // to name+location identity when the pointer key misses.
     const std::vector<UHDM::attribute*>* findAttrs(const slang::ast::Symbol* sym);
+    // The attribute objects of a definition-view net (ModuleEmit.cpp).
+    void fillNetAttrs(std::span<const slang::ast::AttributeSymbol* const> attrs,
+                      UHDM::BaseClass* n, UHDM::VectorOfattribute* av,
+                      std::vector<UHDM::attribute*>& stored);
     // ONE attribute object per (* *) spec, shared across a multi-declarator
     // group (parent = the LAST net emitted with it — Surelog).
     std::map<const void*, UHDM::attribute*> sharedAttrObjs;
@@ -7006,6 +7159,8 @@ private:
     // A parameter declared in a TASK body: Surelog models it as a body
     // statement, so it is invisible to the body's own name resolution.
     static bool isTaskScopeParam9(const slang::ast::Symbol& sym);
+    // § ansiFnBodyParamIsStatement536 (TaskFuncEmit.cpp).
+    static bool ansiFnBodyParams536(const slang::ast::SubroutineSymbol& sub);
     bool implicitNetFromPatternKey(const slang::ast::Symbol* sym,
                                    const slang::ast::InstanceBodySymbol& body);
     std::vector<PendingFuncRet> pendingFuncRet;
@@ -7051,6 +7206,11 @@ private:
     /// The COMPILATION-UNIT-scope wildcard imports of the whole design, in
     /// source order.  These — and only these — feed `design->vpiTaskFunc`.
     std::vector<const slang::ast::PackageSymbol*> unitScopeWildcardImports();
+    // § unitExplicitImportTfListed717 (ModuleEmit.cpp): the subroutines the
+    // compilation-unit EXPLICIT imports name, in import order -- those that
+    // reach `body`'s definition, or every one when `body` is null.
+    std::vector<UHDM::task_func*> unitExplicitImportTfs717(
+        const slang::ast::InstanceBodySymbol* body);
     /// § classInheritsContainerImports23 — a CLASS inherits the whole content
     /// of every package imported by its CONTAINER (the package / module /
     /// compilation unit it is declared in) into its OWN vpiTaskFunc,
@@ -8932,6 +9092,17 @@ private:
     // (product of the dim widths; a PARAM-sized dim contributes 1).  Shared by
     // the module-scope emitArrayVar and the class-property arm.
     int32_t fixedUnpackedCount6(const slang::ast::Symbol& sym);
+    // § sizeFormFoldedDim495 — Surelog v1.88 sizes a C-style `[N]` dimension
+    // from compileExpression's folded constant when evalExpr gave no value
+    // (CompileExpression.cpp:4983-4989).  `rangeSizeFolded495` reads that
+    // folded constant off an emitted size-form range (0 when it is not one);
+    // `sizeFormFold495` multiplies it into `oldSize` for every declarator dim
+    // the old site counted as 1 (`pred80`: the § 80 "names something"
+    // predicate, else the § 6 "not an integer literal" one).
+    static int64_t rangeSizeFolded495(const UHDM::range* r);
+    static int32_t sizeFormFold495(const slang::ast::Symbol& sym,
+                                   const UHDM::VectorOfrange* ranges,
+                                   int32_t oldSize, bool pred80);
     // The associative dimensions of a class property: vpiIndexTypespec for
     // the outermost, a `STRING:associative` marker vpiRange per inner one.
     void emitAssocDims(const slang::ast::Symbol& cp,
@@ -8949,6 +9120,9 @@ private:
     // The already-emitted typespec object for a package/module/class TYPEDEF
     // (the elaborated copy wins, as in makeTypespec); null when unregistered.
     UHDM::typespec* sharedAliasTs(const slang::ast::Type& t);
+    // § genVarBindsListedVecTd740: sharedAliasTs, else the definition
+    // listing's object of a module typedef in another specialization.
+    UHDM::typespec* listedAliasTs740(const slang::ast::Type& t);
     // § sharedAliasNoStamp41 — true when `ts` is one of the typespec objects
     // that EVERY user of typedef `t` points at, i.e. is registered in EITHER
     // typedef registry (a typedef has up to two: the DEF-view object and the
@@ -9020,6 +9194,16 @@ private:
     // reference alone).
     UHDM::expr* cloneUnitParamRhs(const UHDM::expr* src,
                                   UHDM::BaseClass* parent);
+    // § modParamBitOpFold520 (ModuleEmit.cpp)
+    std::optional<uint64_t> modParamBitOp520(const slang::ast::Expression& top);
+    int modParamBitAt520(const slang::ast::Type& ct, const slang::SVInt& iv,
+                         std::optional<int64_t> ko);
+    // § unitParamBoundKeepsTs520 — a bare `$unit` parameter bound as
+    // Surelog v1.88 compiles it (clone of the Rhs + ref_typespec).
+    UHDM::expr* unitParamBoundClone520(const slang::syntax::SyntaxNode* n,
+                                       const slang::ast::Scope& scope,
+                                       UHDM::BaseClass* parent,
+                                       const std::string& refName);
     // § genLoopUnitMiseval — $unit parameters Surelog's reducer could NOT
     // give a value (unfolded init).  Anything whose evaluation depends on one
     // is evaluated by Surelog as "no result", and a GENERATE LOOP with no
@@ -9131,6 +9315,9 @@ private:
                       const std::string& prefix);
     /// The `let` whose expansion @a expr is, or null when @a expr is not one.
     const slang::ast::LetDeclSymbol* letDeclFor(const slang::ast::Expression& expr);
+    // § bareLetReadIsName645: the port-less module let a read without
+    // parentheses expanded (slang hands back its body), or null.
+    const slang::ast::LetDeclSymbol* bareLetRead645(const slang::ast::Expression& expr);
     /// `--disable-feature=letexprsubstitution`: @a expr is a `let` expansion,
     /// so emit the un-substituted `let_expr` instead of the body. Null (and
     /// instant, without touching @a expr) when the flag is absent.
@@ -9141,7 +9328,11 @@ private:
     /// the declaration's shared body object -- Surelog inlines by pointer, not
     /// by substituting the actuals. Null when @a expr is not an expansion or
     /// the flag turned substitution off.
-    UHDM::any* emitLetInlined(const slang::ast::Expression& expr, UHDM::BaseClass* parent);
+    // § defGenCallPkgLastResort514: the first package (package order) that
+    // declares a subroutine named `name`, or null.
+    const slang::ast::Symbol* pkgSubLastResort514(std::string_view name);
+    UHDM::any* emitLetInlined(const slang::ast::Expression& expr, UHDM::BaseClass* parent,
+                              const std::string* prefix = nullptr, NetMap* netMap = nullptr);
     // Expansions currently being turned into a let_expr; `let id(x) = x;`
     // expands to its own argument, so emitting it would otherwise re-enter.
     std::set<const slang::ast::Expression*> letInFlight;
@@ -10561,7 +10752,14 @@ private:
     // value constant re-sized to the package parameter's DECLARED width,
     // carrying a ts ref to that parameter's own typespec.
     UHDM::constant* crossPkgBoundFoldConst9(
-        const slang::ast::ParameterSymbol& psym, UHDM::BaseClass* parent);
+        const slang::ast::ParameterSymbol& psym, UHDM::BaseClass* parent,
+        bool elabValue649 = false);  // § queryArgImpElabValue649
+    // § pkgElabFoldGap649v (v11u649, R11V649_FOLDGAP_OFF; ParamEmit.cpp) —
+    // a package parameter whose initializer golden's elaborated package
+    // keeps as an operation while the base folds it there (a type with more
+    // than one packed dimension, a unary-plus initializer): the laws of pass
+    // 649 that copy the elaborated package's fold abstain.
+    bool pkgElabFoldGap649v(const slang::ast::ParameterSymbol& ps) const;
     // Replace every such leaf inside an already-emitted (unfolded) bound
     // operation tree.
     // `bareScope` (the declaring module's own scope) additionally folds the
@@ -10895,6 +11093,8 @@ private:
     void bindConnExprNets(UHDM::any* h, const slang::ast::Expression& conn);
     bool unitEnumUnresolvedHere(const slang::ast::Symbol& sym,
                                 const slang::ast::InstanceSymbol& child);
+    // § ifacePortReadMovesParamValue604 (design-final; law at the definition).
+    void ifacePortReadMovesParamValue604(UHDM::design* d);
 };
 
 } // namespace slang_uhdm

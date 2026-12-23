@@ -1,0 +1,23 @@
+# Clause table of pass 609 (tools/probe/r11u609repro/README.md). Golden is
+# Surelog v1.94. In every B pair the first case shows golden binding the
+# whole reference to the DECLARED variable (formal or local) and the second
+# golden binding it to the first select lvalue of the name (or, for the
+# non-ANSI law, the reverse order: first the select, then the variable).
+lateBinderOnlyRepointsUnbound609 | B | earlyBoundRefs609: an if condition is a compile-time window (condBindDepth5), an assignment is not | tests/probe/r11u609repro/cases/W/w01_ifcond | tests/probe/r11u609repro/cases/W/w02_asg
+lateBinderOnlyRepointsUnbound609 | B | earlyBoundRefs609: a call argument is a window only when the call is a statement (stmtCallArgDepth481) | tools/probe/r11u609repro/cases/W/w03_stmtcall | tests/probe/r11u609repro/cases/W/w04_exprcall
+lateBinderOnlyRepointsUnbound609 | B | earlyBoundRefs609: not under a cast operand (castOperandDepth161v) | tests/probe/r11u609repro/cases/W/w11_ifcond0 | tests/probe/r11u609repro/cases/W/w10_castcond0
+lateBinderOnlyRepointsUnbound609 | B | earlyBoundRefs609: at the declaring scope's control depth (ctrlBodyDepth28 == 0; a repeat body raises none, a for body does) | tests/probe/r11u609repro/cases/W/w16_repeatbody | tests/probe/r11u609repro/cases/W/w15_forbody
+lateBinderOnlyRepointsUnbound609 | B | earlyBoundRefs609: the target is declared by the subroutine (Subroutine / StatementBlock scope), not a module variable | tests/probe/r11u609repro/cases/W/w21_local_func_cond | tests/probe/r11u609repro/cases/W/w22_modvar_func_cond
+lateBinderOnlyRepointsUnbound609 | B | loop 1 leaves a local declaration (localVarDecl122) to the declaring block's walk | tests/probe/r11u609repro/cases/D/d01_decl_block_sel | tests/probe/r11u609repro/cases/D/d02_nested_block_sel
+nonAnsiLocalsAreTheSubroutines609 | B | a function without a parenthesised port list (prototype->portList == nullptr) | tests/probe/r11u609repro/cases/A/a07_fn_emptyparens | tests/probe/r11u609repro/cases/A/a06_fn_noparens
+nonAnsiLocalsAreTheSubroutines609 | B | a task: a port declaration among its leading declarations | tests/probe/r11u609repro/cases/A/a14_task_noparens | tests/probe/r11u609repro/cases/A/a15_task_noparens_port
+nonAnsiLocalsAreTheSubroutines609 | B | a task: the local is declared before any item that is neither a port nor a data declaration | tools/probe/r11u609repro/cases/A/a16_task_old_param | tests/probe/r11u609repro/cases/A/a15_task_noparens_port
+# Verifier v11u609repro (tools/probe/v11u609repro/README.md): fixes under R11V609_*.
+lateBinderOnlyRepointsUnbound609 | B | lateParentDepth609v: not under a plain concatenation (R11V609_LATEPARENT_OFF) | tests/probe/v11u609repro/cases/P/F_if_cond | tests/probe/v11u609repro/cases/C/F_concat1_if
+lateBinderOnlyRepointsUnbound609 | B | replConcat609v: a replication's own braces do not count, a concatenation written inside them does | tests/probe/v11u609repro/cases/E/F_multiconcat_inner_concat_if | tests/probe/v11u609repro/cases/E/F_multiconcat_nested_concat_if
+lateBinderOnlyRepointsUnbound609 | B | lateParentDepth609v: not under a TYPED assignment pattern; an untyped one is a window | tests/probe/v11u609repro/cases/G/S_unnamed_upat_taskcall | tools/probe/v11u609repro/cases/G/S_unnamed_tpat_taskcall
+lateBinderOnlyRepointsUnbound609 | B | proc609v: an unnamed block's local in a module process, no subroutine needed (R11V609_PROCLOCAL_OFF) | tests/probe/v11u609repro/cases/G/Y_if | tests/probe/v11u609repro/cases/G/Y_modvar_if
+lateBinderOnlyRepointsUnbound609 | A | a whole read in `e++` after `e[0] = ..` (golden the variable, ours the select) | tools/probe/v11u609repro/cases/P/F_postinc_rhs
+lateBinderOnlyRepointsUnbound609 | A | a process local inside a generate block (golden the variable or the select, ours unbound or the variable) | tools/probe/v11u609repro/cases/G/YG_asg | tools/probe/v11u609repro/cases/G/YG_if
+nonAnsiLocalsAreTheSubroutines609 | B | v.getInitializer(): a local with an initializer stays the body begin's answer (R11V609_NONANSIINIT_OFF) | tests/probe/v11u609repro/cases/E/NA_init_asg_automatic | tests/probe/v11u609repro/cases/E/NA_noinit_automatic
+nonAnsiLocalsAreTheSubroutines609 | A | a local of a typedef'd type (golden the select, ours an implicit logic_net) | tools/probe/v11u609repro/cases/N/N_fn_typedef | tools/probe/v11u609repro/cases/N/N_task_typedef

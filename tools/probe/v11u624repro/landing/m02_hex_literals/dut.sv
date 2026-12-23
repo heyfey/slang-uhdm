@@ -1,0 +1,7 @@
+module top(input logic [1:0] i, output logic [7:0] o);
+  typedef struct packed { logic [3:0] u; logic [3:0] v; } q_t;
+  localparam q_t QV = '{u: 4'h3, v: 4'hc};
+  q_t arr [4];
+  always_comb arr = '{default: QV};
+  assign o = arr[i];
+endmodule

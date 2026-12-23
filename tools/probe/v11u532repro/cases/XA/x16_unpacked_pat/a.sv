@@ -1,0 +1,1 @@
+parameter int W [2] = '{1, 2};

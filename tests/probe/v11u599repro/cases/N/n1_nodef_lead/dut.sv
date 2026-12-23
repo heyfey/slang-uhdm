@@ -1,0 +1,15 @@
+class B;
+  int r;
+  function new(string n, B p); r = 1; endfunction
+endclass
+class D extends B;
+  int x, y;
+  function new();
+    super.new("top", null);
+    x = 1;
+  endfunction
+endclass
+module top;
+  D o;
+  initial o = new;
+endmodule

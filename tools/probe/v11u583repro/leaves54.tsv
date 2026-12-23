@@ -1,0 +1,105 @@
+# the 54 leaves of the landing check (first 27 and second 27), in P0 (P0W for WW, WS) and in M0
+L01	P0	12
+L02	P0	-12
+L03	P0	+12
+L04	P0	32'sd12
+L05	P0	32'd12
+L06	P0	~12
+L07	P0	8'sd12
+L08	P0	'sd12
+L09	P0	-(-12)
+L10	P0	int'(12)
+L11	P0	signed'(12)
+L12	P0	1 ? 12 : 3
+L13	P0	(12)
+L14	P0	12 * 1
+L15	P0	32'hFFFF_FFF4
+L16	P0	12 - 24 + 24
+L17	P0	$unsigned(-12)
+L18	P0	$signed(4096)
+L19	P0	$clog2(4096)
+L20	P0	12'hC
+L21	P0	unsigned'(12)
+L22	P0	$unsigned(12)
+L23	P0	8'(12)
+L24	P0	'd12
+L25	P0	'hC
+L26	P0	'sh0C
+L27	P0	4'sd3
+L28	P0	-12 + 24
+L29	P0	24 + -12
+L30	P0	12 + 0
+L31	P0	12 << 1
+L32	P0	!0
+L33	P0	&12
+L34	P0	1'b1
+L35	P0	{4'd1, 4'd2}
+L36	P0	{2{4'd1}}
+L37	P0	$bits(int)
+L38	P0	12 > 3 ? 12 : 3
+L39	P0	'1
+L40	P0	'0
+L41	P0	32'sh7FFF_FFFF
+L42	P0	4'sd3 + 4'sd1
+L43	P0	-12 * -1
+L44	P0	13 % 5
+L45	P0	~0
+L46	P0	1 - 1
+L47	P0	12.0
+L48	P0	"a"
+L49	P0	4'd3 + 4'sd1
+L50	P0	(32'sd12)
+L51	P0W	WW
+L52	P0W	WW + 1
+L53	P0W	-WW
+L54	P0W	WS
+M01	M0	12
+M02	M0	-12
+M03	M0	+12
+M04	M0	32'sd12
+M05	M0	32'd12
+M06	M0	~12
+M07	M0	8'sd12
+M08	M0	'sd12
+M09	M0	-(-12)
+M10	M0	int'(12)
+M11	M0	signed'(12)
+M12	M0	1 ? 12 : 3
+M13	M0	(12)
+M14	M0	12 * 1
+M15	M0	32'hFFFF_FFF4
+M16	M0	12 - 24 + 24
+M17	M0	$unsigned(-12)
+M18	M0	$signed(4096)
+M19	M0	$clog2(4096)
+M20	M0	12'hC
+M21	M0	unsigned'(12)
+M22	M0	$unsigned(12)
+M23	M0	8'(12)
+M24	M0	'd12
+M25	M0	'hC
+M26	M0	'sh0C
+M27	M0	4'sd3
+M28	M0	-12 + 24
+M29	M0	24 + -12
+M30	M0	12 + 0
+M31	M0	12 << 1
+M32	M0	!0
+M33	M0	&12
+M34	M0	1'b1
+M35	M0	{4'd1, 4'd2}
+M36	M0	{2{4'd1}}
+M37	M0	$bits(int)
+M38	M0	12 > 3 ? 12 : 3
+M39	M0	'1
+M40	M0	'0
+M41	M0	32'sh7FFF_FFFF
+M42	M0	4'sd3 + 4'sd1
+M43	M0	-12 * -1
+M44	M0	13 % 5
+M45	M0	~0
+M46	M0	1 - 1
+M47	M0	12.0
+M48	M0	"a"
+M49	M0	4'd3 + 4'sd1
+M50	M0	(32'sd12)

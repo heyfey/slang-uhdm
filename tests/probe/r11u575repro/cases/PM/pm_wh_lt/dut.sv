@@ -1,0 +1,14 @@
+// pass 575 grid cell PM/pm_wh_lt (tools/probe/r11u575repro/gen_grid.py)
+module dut #(parameter int N = 4)(output int y);
+  localparam int L = 4;
+  function automatic int f(int x);
+    int r;
+    int k;
+    k = 0;
+    r = 0;
+    while (k < 4) begin k = k + 1; r = r + x; end
+    return r;
+  endfunction
+  localparam int Q = f(2);
+  assign y = 0;
+endmodule

@@ -1,0 +1,13 @@
+module m #(parameter logic [7:0] D = 8'h1) ();
+  localparam logic [7:0] L = D;
+  if (1) begin : g
+    initial begin : chk
+      chk: assert (|L) else begin
+        $error("bad");
+      end
+    end
+  end
+endmodule
+module dut;
+  m u ();
+endmodule

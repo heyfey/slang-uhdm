@@ -1,0 +1,7 @@
+interface bus_if (input logic clk);
+  typedef struct packed { logic [7:0] dat; } req_t;
+  req_t a;
+endinterface
+module dut (input logic clk);
+  bus_if bs (.clk(clk));
+endmodule

@@ -1,0 +1,30 @@
+package pe;
+  typedef enum logic [2:0] { E0, E1, E2, E3 } e_t;
+  typedef e_t [0:2] ev_t;
+  typedef e_t [0:1][0:2] em_t;
+  typedef struct packed { e_t one; logic [3:0] n; } pair_t;
+  localparam logic [3:0] FOUR = 4'd4;
+  localparam e_t BASE = E2;
+  localparam ev_t V0 = '{E1, E2, E3};
+  localparam ev_t V1 = '{default: E3};
+  localparam ev_t V2 = '{BASE, E0, BASE};
+  localparam em_t M0 = '{'{E1, E2, E3}, '{default: E1}};
+  localparam em_t M1 = '{default: '{default: E2}};
+  localparam pair_t PR0 = '{E3, 4'd5};
+  localparam pair_t PR1 = '{E1, FOUR};
+  localparam pair_t PR2 = '{one: E2, n: FOUR + 4'd1};
+  localparam logic [3:0] LV [3] = '{4'd1, FOUR, 4'd9};
+  localparam logic [2:0][3:0] PV = '{4'd1, FOUR, 4'd9};
+endpackage
+module dut import pe::*; (output logic [8:0] v0, v1, v2, output logic [17:0] m0, m1, output logic [6:0] p0, p1, p2, output logic [3:0] l, output logic [11:0] pv);
+  assign v0 = V0;
+  assign v1 = V1;
+  assign v2 = V2;
+  assign m0 = M0;
+  assign m1 = M1;
+  assign p0 = PR0;
+  assign p1 = PR1;
+  assign p2 = PR2;
+  assign l = LV[1];
+  assign pv = PV;
+endmodule

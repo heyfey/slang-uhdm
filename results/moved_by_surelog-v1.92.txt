@@ -1,0 +1,293 @@
+REGRESSION r10buvm13repro/a7_dpi13 EQUAL -> NOT_EQUAL
+REGRESSION r10uvm148repro/g148_b_scope EQUAL -> NOT_EQUAL
+REGRESSION r10uvm203repro/g203_e_ctl EQUAL -> NOT_EQUAL
+REGRESSION r10uvm217repro/g217_b_views EQUAL -> NOT_EQUAL
+REGRESSION r10uvm223repro/grid223/a8_unit EQUAL -> NOT_EQUAL
+REGRESSION r10v103repro/v103_c5_slots EQUAL -> NOT_EQUAL
+REGRESSION r10v223repro/arms/v7_filescope_noimport_iface EQUAL -> NOT_EQUAL
+REGRESSION r10vbuvm24repro/gv24i EQUAL -> NOT_EQUAL
+REGRESSION r10vbuvm31repro/gv31a6 EQUAL -> NOT_EQUAL
+REGRESSION r11u123canon/arms/e02_explicit_port_x3 EQUAL -> NOT_EQUAL
+REGRESSION r11u123canon/arms/e02_explicit_port_x3/v EQUAL -> NOT_EQUAL
+REGRESSION r11u146repro/grid/esc/e1_portexpr EQUAL -> NOT_EQUAL
+REGRESSION r11u146repro/grid/pe/p1_sub EQUAL -> NOT_EQUAL
+REGRESSION r11u146repro/grid/pe/p2_top EQUAL -> NOT_EQUAL
+REGRESSION r11u146repro/grid/pe/p4_three EQUAL -> NOT_EQUAL
+REGRESSION r11u146repro/grid/pe/p5_twoinst EQUAL -> NOT_EQUAL
+REGRESSION r11u153verify/cases/pe/r01_multiline_expr EQUAL -> NOT_EQUAL
+REGRESSION r11u153verify/cases/pe/r04_vectors EQUAL -> NOT_EQUAL
+REGRESSION r11u153verify/cases/pe/r05_two_exprs EQUAL -> NOT_EQUAL
+REGRESSION r11u153verify/cases/pe/r06_single_name EQUAL -> NOT_EQUAL
+REGRESSION r11u153verify/cases/pe/r07_elab EQUAL -> NOT_EQUAL
+REGRESSION r11u155repro/cases/UF/f15 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION r11u162verify/cases/uag/u01_task_then_func EQUAL -> NOT_EQUAL
+REGRESSION r11u208verify/cases/SS/s05 EQUAL -> NOT_EQUAL
+REGRESSION r11u214dec/cases/E/k01_unitclass EQUAL -> NOT_EQUAL
+REGRESSION r11u226verify/cases/V/v01_assoc_struct_unitcls STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION r11u245repro/cases/US/u20_dpi_extern EQUAL -> NOT_EQUAL
+REGRESSION r11u301repro/cases/CV/c20_unit_var EQUAL -> NOT_EQUAL
+REGRESSION r11u301repro/cases/PV/v07_dpi_ctl EQUAL -> NOT_EQUAL
+REGRESSION r11u401repro/cases/EA/ea03_lead EQUAL -> NOT_EQUAL
+REGRESSION r11u402repro/cases/UO/uo03_task_body EQUAL -> NOT_EQUAL
+REGRESSION r11u403repro/cases/FE/fe01_unit_import_class_queue EQUAL -> NOT_EQUAL
+REGRESSION r11u403repro/cases/FE/fe02_unit_import_after_pkg EQUAL -> NOT_EQUAL
+REGRESSION r11u403repro/cases/UF/uf01 EQUAL -> NOT_EQUAL
+REGRESSION r11u408repro/cases/UT/ut01 EQUAL -> NOT_EQUAL
+REGRESSION r11u408repro/cases/UT/ut04 EQUAL -> NOT_EQUAL
+REGRESSION r11u408repro/cases/UT/ut05 EQUAL -> NOT_EQUAL
+REGRESSION r11u411repro/cases/TC/tc01 EQUAL -> NOT_EQUAL
+REGRESSION r11u411repro/cases/TC/tc02 EQUAL -> NOT_EQUAL
+REGRESSION r11u411repro/cases/TC/tc03 EQUAL -> NOT_EQUAL
+REGRESSION r11u411repro/cases/TC/tc04 EQUAL -> NOT_EQUAL
+REGRESSION r11u411repro/cases/TC/tc05 EQUAL -> NOT_EQUAL
+REGRESSION r11u411repro/cases/TC/tc06 EQUAL -> NOT_EQUAL
+REGRESSION r11u412repro/cases/OR/or03 EQUAL -> NOT_EQUAL
+REGRESSION r11u414repro/cases/TA/ta01 EQUAL -> NOT_EQUAL
+REGRESSION r11u415repro/cases/LT/lt01 EQUAL -> NOT_EQUAL
+REGRESSION r11u415repro/cases/LT/lt02 EQUAL -> NOT_EQUAL
+REGRESSION r11u415repro/cases/LT/lt04 EQUAL -> NOT_EQUAL
+REGRESSION r11u415repro/cases/LT/lt06 EQUAL -> NOT_EQUAL
+REGRESSION r11u415repro/cases/LT/lt08 EQUAL -> NOT_EQUAL
+REGRESSION r11u416repro/cases/UO/uo03_import_function_task EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv01 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv02 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv03 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv05 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv08 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv10 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv11 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv12 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv13 EQUAL -> NOT_EQUAL
+REGRESSION r11u418repro/cases/UV/uv14 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul01 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul02 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul03 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul04 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul05 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul06 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul07 EQUAL -> NOT_EQUAL
+REGRESSION r11u420repro/cases/UL/ul08 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui01 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui02 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui04 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui06 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui07 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui08 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui09 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui10 EQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui11 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION r11u424repro/cases/UI/ui12 EQUAL -> NOT_EQUAL
+REGRESSION r11u426repro/cases/CV/cv05 EQUAL -> NOT_EQUAL
+REGRESSION r11u432repro/cases/EB/eb01 EQUAL -> NOT_EQUAL
+REGRESSION r11u432repro/cases/EB/eb03 EQUAL -> NOT_EQUAL
+REGRESSION r11u432repro/cases/EB/eb07 EQUAL -> NOT_EQUAL
+REGRESSION r11u432repro/cases/EB/eb09 EQUAL -> NOT_EQUAL
+REGRESSION r11u432repro/cases/EB/eb10 EQUAL -> NOT_EQUAL
+REGRESSION r11u432repro/cases/TN/tn08 EQUAL -> NOT_EQUAL
+REGRESSION r11u432repro/cases/TN/tn11 EQUAL -> NOT_EQUAL
+REGRESSION r11u465repro/cases/LV/lv03 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu01 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu02 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu03 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu04 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu05 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu06 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu07 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/IU/iu08 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/SP/sp02 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/SP/sp05 EQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/SP/sp07 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION r11u468repro/cases/SP/sp08 EQUAL -> NOT_EQUAL
+REGRESSION r11u469repro/evidence/sister/EU/eu01 EQUAL -> NOT_EQUAL
+REGRESSION r11u469repro/evidence/sister/EU/eu02 EQUAL -> NOT_EQUAL
+REGRESSION r11u477repro/cases/RF/rf01 EQUAL -> NOT_EQUAL
+REGRESSION r11u477repro/cases/RF/rf02 EQUAL -> NOT_EQUAL
+REGRESSION r11u477repro/cases/RF/rf04 EQUAL -> NOT_EQUAL
+REGRESSION r11u477repro/cases/RF/rf06 EQUAL -> NOT_EQUAL
+REGRESSION r11u75repro/grid/w8_unitname EQUAL -> NOT_EQUAL
+REGRESSION r11v130repro/grid/adv/n02_unit_anon_enum EQUAL -> NOT_EQUAL
+REGRESSION r11v23repro/adv/x08_concat_specparam EQUAL -> NOT_EQUAL
+REGRESSION v11u113repro/grid/brk2/a21_unit_var EQUAL -> NOT_EQUAL
+REGRESSION v11u137repro/brk/cases/c07_explicit_port_expr EQUAL -> NOT_EQUAL
+REGRESSION v11u146repro/cases/pe/y1_two EQUAL -> NOT_EQUAL
+REGRESSION v11u146repro/cases/pe/y3_three EQUAL -> NOT_EQUAL
+REGRESSION v11u146repro/cases/pe/y5_twoinst EQUAL -> NOT_EQUAL
+REGRESSION v11u146repro/cases/pe/y6_top EQUAL -> NOT_EQUAL
+REGRESSION v11u219repro/cases/V/v01_fixed_enum_arr STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u224repro/cases/HX/hx07 EQUAL -> NOT_EQUAL
+REGRESSION v11u224repro/cases/LX/ld06 EQUAL -> NOT_EQUAL
+REGRESSION v11u269repro/cases/VB/vb03_unit_var EQUAL -> NOT_EQUAL
+REGRESSION v11u280repro/cases/VA/va34_unit_root EQUAL -> NOT_EQUAL
+REGRESSION v11u299repro/cases/VU/vu21_unit_task_vs_modcls EQUAL -> NOT_EQUAL
+REGRESSION v11u401repro/cases/EA/vs04_two_lead EQUAL -> NOT_EQUAL
+REGRESSION v11u402repro/cases/VO/vo04_mixed_inbody EQUAL -> NOT_EQUAL
+REGRESSION v11u403repro/cases/VI/vi01_pkg_fn_dyn_array EQUAL -> NOT_EQUAL
+REGRESSION v11u403repro/cases/VI/vi03_import_at_end EQUAL -> NOT_EQUAL
+REGRESSION v11u403repro/cases/VI/vi04_two_pkgs_one_imported EQUAL -> NOT_EQUAL
+REGRESSION v11u403repro/cases/VI/vi05_class_method_in_pkg EQUAL -> NOT_EQUAL
+REGRESSION v11u403repro/cases/VI/vi06_assoc_array EQUAL -> NOT_EQUAL
+REGRESSION v11u408repro/cases/VT/vt02 EQUAL -> NOT_EQUAL
+REGRESSION v11u408repro/cases/VT/vt03 EQUAL -> NOT_EQUAL
+REGRESSION v11u408repro/cases/VT/vt09 EQUAL -> NOT_EQUAL
+REGRESSION v11u410repro/cases/VO/vo03 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt01 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt02 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt03 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt04 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt07 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt08 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt09 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt10 EQUAL -> NOT_EQUAL
+REGRESSION v11u411repro/cases/VT/vt11 EQUAL -> NOT_EQUAL
+REGRESSION v11u412repro/cases/VD/vd04 EQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl02 EQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl03 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl06 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl08 EQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl09 EQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl10 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl13 EQUAL -> NOT_EQUAL
+REGRESSION v11u415repro/cases/VL/vl16 EQUAL -> NOT_EQUAL
+REGRESSION v11u416repro/cases/VO/vo06_dpi_between EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu01 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu02 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu04 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu06 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu07 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu08 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu09 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu10 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu11 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu13 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu14 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu16 EQUAL -> NOT_EQUAL
+REGRESSION v11u418repro/cases/VU/vu17 EQUAL -> NOT_EQUAL
+REGRESSION v11u420repro/cases/VU/vu01 EQUAL -> NOT_EQUAL
+REGRESSION v11u420repro/cases/VU/vu02 EQUAL -> NOT_EQUAL
+REGRESSION v11u420repro/cases/VU/vu04 EQUAL -> NOT_EQUAL
+REGRESSION v11u422repro/cases/VP/vp02 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VI/vi13 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VP/vp06 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu01 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu03 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu04 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu05 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu06 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu07 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu09 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu11 EQUAL -> NOT_EQUAL
+REGRESSION v11u424repro/cases/VU/vu12 EQUAL -> NOT_EQUAL
+REGRESSION v11u429repro/cases/VB/vb24 EQUAL -> NOT_EQUAL
+REGRESSION v11u432repro/cases/VE/ve03 EQUAL -> NOT_EQUAL
+REGRESSION v11u432repro/cases/VE/ve05 EQUAL -> NOT_EQUAL
+REGRESSION v11u432repro/cases/VE/ve08 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u432repro/cases/VE/ve11 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u432repro/cases/VF/vf13 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u441repro/cases/VA/va05 EQUAL -> NOT_EQUAL
+REGRESSION v11u441repro/cases/VU/vu09 EQUAL -> NOT_EQUAL
+REGRESSION v11u456repro/cases/VR/vr08 EQUAL -> NOT_EQUAL
+REGRESSION v11u456repro/cases/VT/vt08 EQUAL -> NOT_EQUAL
+REGRESSION v11u459repro/cases/VF/vf11 EQUAL -> NOT_EQUAL
+REGRESSION v11u462repro/cases/VA/va01 EQUAL -> NOT_EQUAL
+REGRESSION v11u465repro/cases/VL/vl04 EQUAL -> NOT_EQUAL
+REGRESSION v11u465repro/cases/VL/vl10 EQUAL -> NOT_EQUAL
+REGRESSION v11u465repro/cases/VL/vl12 EQUAL -> NOT_EQUAL
+REGRESSION v11u465repro/cases/VL/vl24 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi01 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi03 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi04 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi05 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi07 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi08 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi09 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs02 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs04 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs10 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs11 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs12 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs13 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs15 EQUAL -> NOT_EQUAL
+REGRESSION v11u481repro/cases/VA/va50 EQUAL -> NOT_EQUAL
+REGRESSION v11u494repro/cases/VA/va26_extern_method EQUAL -> NOT_EQUAL
+REGRESSION v11u514repro/cases/VL/l03_pkg_let EQUAL -> NOT_EQUAL
+REGRESSION v11u514repro/cases/VL/l18_pkg_two_modules STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u524repro/cases/B/b19_typekw_body_only EQUAL -> STRICT_NOTEQUAL differ:line(9)
+REGRESSION v11u544repro/cases/C/c08_empty_arg STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u548repro/cases/PP/p12 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION DelayAssign default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION DelayAssign testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION ExplicitPort default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION ExplicitPort testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION ExplictiPorts default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION ExplictiPorts testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION PortExpr default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION PortExpr testflags CMP_EQUAL -> CMP_NOTEQUAL
+CHANGE FileListWithCompressed default SURELOG_FAIL -> SLANG_REJECT
+CHANGE FileListWithCompressed testflags SURELOG_FAIL -> SLANG_REJECT
+ONLY-FRESH AssignPatternLvalue default CMP_EQUAL equal
+ONLY-FRESH AssignPatternLvalue testflags CMP_EQUAL equal
+ONLY-FRESH ConfigInDesignSource default CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) ConfigInDesignSource testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) ExplicitPortExpressions default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) ExplicitPortExpressions testflags CMP_NOTEQUAL
+ONLY-FRESH LowMemBuiltinMacro default CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) LowMemBuiltinMacro testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) Sv2023SoftUnionTolerance default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) Sv2023SoftUnionTolerance testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) TypeOperator default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) TypeOperator testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) UnitScopeReferences default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) UnitScopeReferences testflags CMP_NOTEQUAL
+REGRESSION lrm_specparam_specify default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION lrm_specparam_specify testflags CMP_EQUAL -> CMP_NOTEQUAL
+CONVERSION lrm_assign_pattern_lhs default CMP_NOTEQUAL -> CMP_EQUAL
+CONVERSION lrm_assign_pattern_lhs testflags CMP_NOTEQUAL -> CMP_EQUAL
+CHANGE lrm_inside_tolerance default SURELOG_FAIL -> SLANG_REJECT
+CHANGE lrm_inside_tolerance testflags SURELOG_FAIL -> SLANG_REJECT
+CHANGE lrm_soft_union default SURELOG_FAIL -> SLANG_REJECT
+CHANGE lrm_soft_union testflags SURELOG_FAIL -> SLANG_REJECT
+REGRESSION chapter-6/6.20.5--specparam.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION chapter-8/8.8--typed_constructor.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION chapter-8/8.8--typed_constructor_param.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p125.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p230.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p292.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p332.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p530.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p600.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p728.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p844.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/hdlconv_std2017/hdlconvertor_std2017_p884.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generic/member/class_member_test_2.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generic/member/class_member_test_3.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generic/member/class_member_test_4.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generic/member/class_member_test_6.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generic/member/class_member_test_7.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generic/member/class_member_test_8.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generic/member/class_member_test_9.sv: EQUAL -> DIFFERENT decompile:
+CONVERSION chapter-16/16.15--property-disable-iff-fail.sv: SLANG_ONLY -> EQUAL
+CONVERSION chapter-16/16.15--property-disable-iff.sv: SLANG_ONLY -> EQUAL
+CHANGE chapter-11/11.4.14.3--unpack_stream_inv.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-22/22.5.1--define-expansion_26.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-5/5.10-structure-arrays-illegal.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-6/6.19--enum_value_inv.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-6/6.19--enum_xx_inv.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-6/6.19--enum_xx_inv_order.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-6/6.19.3--enum_type_checking_inv.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-6/6.19.4--enum_numerical_expr_no_cast.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-6/6.20.5--specparam_inv.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE chapter-6/6.5--variable_redeclare.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE generated/fusesoc/ibex-sim.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE generated/hdlconv_std2017/hdlconvertor_std2017_p482.sv: SLANG_ONLY -> DIFFERENT
+CHANGE generated/hdlconv_std2017/hdlconvertor_std2017_p783.sv: SURELOG_ONLY -> BOTH_REJECT
+CHANGE generic/typedef/typedef_test_25__bad.sv: SURELOG_ONLY -> BOTH_REJECT
+DOWNSTREAM for_decl_shadow EQUIVALENT -> IDENTICAL
+DOWNSTREAM lrm_assign_pattern_lhs STATUS_DIFF -> IDENTICAL
+DOWNSTREAM lrm_config_block EQUIVALENT -> IDENTICAL
+DOWNSTREAM lrm_header_port_expr IDENTICAL -> EQUIVALENT
+DOWNSTREAM lrm_inside_tolerance SURELOG_FAIL -> SLANG_REJECT
+DOWNSTREAM lrm_soft_union SURELOG_FAIL -> SLANG_REJECT
+DOWNSTREAM lrm_specparam_specify IDENTICAL -> EQUIVALENT
+DOWNSTREAM lrm_type_operator DIVERGENT -> STATUS_DIFF
+DOWNSTREAM lrm_unit_scope DIVERGENT -> EQUIVALENT

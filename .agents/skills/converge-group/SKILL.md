@@ -14,7 +14,7 @@ closed the Surelog suite, the uhdm2rtlil suite, the probe set and sv-tests
 
 Run the stage and collect the first divergence of every not-equal row:
 
-    tests/sweep.sh --corpus <stage> --jobs 3 --workdir /tmp/c           # or the harness with --filter
+    tests/sweep.sh --corpus <stage> --workdir /tmp/c           # or the harness with --filter
     awk -F, '$3!="CMP_EQUAL" && $3!="EQUAL"' /tmp/c/<stage>.csv | cut -d, -f1-4 | sort -t, -k3
 
 For each `CMP_NOTEQUAL` / `DIFFERENT` / `NOT_EQUAL` row read the head of
@@ -26,6 +26,11 @@ column of the baseline is a census you get for free:
 
     cut -d, -f4 results/golden_probe.csv | sed 's/(.*//' | sort | uniq -c | sort -rn
 
+`scripts/census.py <sweep dir> --out census.md` does this for the Surelog suite
+and uhdm2rtlil in one run: every not-equal row reduced to its head, the heads
+ranked by rows. Use it rather than a census of your
+own, so that every agent of a campaign ranks the same heads the same way.
+
 Calibrate any scorer golden-versus-golden first (must read 0).
 
 ## 2. Pick the cluster
@@ -35,6 +40,15 @@ one law; a single huge row is many laws. Prefer `CMP_NOTEQUAL` (semantics)
 over `STRICT_NOTEQUAL` (names, spans, decompile text), and a cluster over a
 singleton. Re-census after every few landings: fixes cascade and the ranking
 changes.
+
+When several passes run at once, each head belongs to one pass: name the
+ranks of a pass in its brief, give the rest to the next pass, and leave the
+rows a pass in flight claims out of the next census (`--exclude`). Before a
+cluster is assigned, `grep` the landed laws for the same rule.
+
+Census and rank database rows only. A downstream verdict (uhdm2rtlil's
+synthesis) is never a target: a row whose database is not equal is fixed in
+the database, and its netlist follows (GOLDEN_EQUIVALENCE.md §2.8).
 
 ## 3. Find the distinguisher
 
@@ -57,8 +71,10 @@ the same base commit:
 - **Implementer** (`tools/probe/r11u<N>repro/`): decodes the head from the
   pristine cmp log itself, censuses the cluster, decodes the law from
   Surelog's source, measures it on a golden grid, implements the smallest
-  switched change, predicts the movers by name, runs the full gate, delivers
-  a patch against the base and a README whose final text is the numbers.
+  switched change, predicts the movers by name, runs the stages of the
+  gate its law can reach (fix-one-test §6: probe, the suites of its
+  targets, sv-tests only when the law reaches it), delivers a patch
+  against the base and a README whose final text is the numbers.
 - **Verifier** (`tools/probe/v11u<N>repro/`, the verify-pass skill): rebuilds both binaries, reproduces
   every headline number, then tries to break the law with cases along axes
   the implementer did not vary (orders, names, scopes, contexts; a grid that
@@ -70,6 +86,20 @@ the same base commit:
 - **Master** integrates one patch at a time on the main tree (the land-change
   skill): apply, build, full gate, promotions, law index, one commit, then
   the next patch. Agent baselines are often stale: only main-tree gates count.
+
+A pass therefore holds the sweep lock for the stages its implementer needs,
+for the verifier's gate (every stage but the downstream one) and for one
+full gate, the landing's; the downstream stage runs there only. Every
+sweep of every agent goes through
+`scripts/sweep_lock.sh`, which lets a landing gate go first
+(`SWEEP_LANDING=1`): a verified pass that waits for the lock behind other
+passes' gates is a fix that is not on the branch yet, and the passes that
+start after it are briefed against an older head. Run an on/off scan over
+a corpus once, on the final binary, not once per iteration. When landings
+slow down, measure before changing anything: per pass, the time of the
+implementer, of the verifier and of the landing, and in the landing the
+time spent waiting for the lock; per gate, the time of each stage (the
+birth time of the stage's work directory to the write of its csv).
 
 As many passes at a time as AGENTS.md's resource defaults allow (the user's
 prompt overrides); a brief states the base commit, the pass
@@ -98,8 +128,8 @@ agent you spawn.
 ## 6. Done means zero or named
 
 The group is converged when every row both tools compile is EQUAL, except
-rows the user decided to leave (recorded in tests/README.md and README.md:
-the four fenced tests, Tnoc, stamped_gen_param, and three sv-tests rows).
+the tests results/README.md lists as not equal with a cause in slang or in
+Surelog ("Tests that are not equal").
 Everything short of that is a residue: a row or case named in the pass README
 and in tests/LAWS.md under the law that reaches it, with its first differing
 object. Residue cases stay under `tools/probe/<pass>repro/`; none may occur

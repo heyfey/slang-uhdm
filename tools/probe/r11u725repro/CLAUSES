@@ -1,0 +1,37 @@
+# Clause table of pass 725 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+caElemMemberFoldsLeaf725 | B | the continuous assignment's whole right side is the member read of one element (an operand inside a larger expression keeps the hier_path) | tests/probe/r11u725repro/cases/EM/e01_whole_rhs | tests/probe/r11u725repro/cases/EM/e07_operand_kept
+caElemMemberFoldsLeaf725 | B | a sized decimal leaf keeps its own size while an unsized integer leaf takes the left side's width | tests/probe/r11u725repro/cases/EM/k01_dec_keeps | tests/probe/r11u725repro/cases/EM/k05_int_widens
+caElemMemberFoldsLeaf725 | B | a sized binary leaf no wider than the left side keeps its own size while an unsized binary leaf takes the left side's width | tests/probe/r11u725repro/cases/EM/k03_bin_sized_keeps | tests/probe/r11u725repro/cases/EM/k04_bin_unsized_widens
+caElemMemberFoldsLeaf725 | B | a hexadecimal leaf of 64 bits or fewer takes the left side's width while a wider one keeps its own size | tests/probe/r11u725repro/cases/EM/k06_hex64_widens | tests/probe/r11u725repro/cases/EM/k07_hex65_keeps
+caElemMemberFoldsLeaf725 | A | a read inside a generate-for block (golden folds there too; the gen-scope site is not covered) | tools/probe/r11u725repro/residue/f14_genfor_site
+caElemMemberFoldsLeaf725 | A | a sized binary leaf wider than the left side (golden truncates the digits) | tools/probe/r11u725repro/residue/k08_bin_truncates
+caElemMemberFoldsLeaf725 | A | a binary leaf with x or z digits | tools/probe/r11u725repro/residue/k09_bin_xz
+caElemMemberFoldsLeaf725 | A | a hexadecimal leaf with x or z digits | tools/probe/r11u725repro/residue/k14_hex_xz
+caElemMemberFoldsLeaf725 | A | an unsigned leaf whose value does not fit the left side (golden masks it) | tools/probe/r11u725repro/residue/k10_uint_overflow
+caElemMemberFoldsLeaf725 | A | a negative leaf (the package listing writes a unary minus where golden writes a constant) | tools/probe/r11u725repro/residue/k13_negative
+caElemMemberFoldsLeaf725 | A | a pattern keyed by default | tools/probe/r11u725repro/residue/k20_default_key
+caElemMemberFoldsLeaf725 | A | an array range that does not start at 0 on the left | tools/probe/r11u725repro/residue/k21_descending_range
+caElemMemberFoldsLeaf725 | A | a default written as an unqualified imported name | tools/probe/r11u725repro/residue/k26_unqualified_import
+caElemMemberFoldsLeaf725 | A | a read through two members (the leaf of a nested struct) | tools/probe/r11u725repro/residue/hx_two_member_chain
+phantomTakesPkgArrClone725 | B | the parameter shadowing an imported name has a package parameter default (a literal default is golden's already) | tests/probe/r11u725repro/cases/PH/p02_other_pkgref | tests/probe/r11u725repro/cases/PH/p03_literal_default
+phantomTakesPkgArrClone725 | B | the parameter shadows an imported name (no shadow writes no phantom) | tests/probe/r11u725repro/cases/PH/p02_other_pkgref | tests/probe/r11u725repro/cases/PH/p04_no_shadow
+phantomTakesPkgArrClone725 | A | an instance override written as a package parameter (the base's override value differs from golden before this law) | tools/probe/r11u725repro/residue/p06_override_pkgref
+caElemMemberFoldsLeaf725 | A | the element struct is declared in the module (law 721's ground; the module-local struct array keeps 721's operation) | tools/probe/r11u725repro/residue/k22_module_local_struct
+tpValueTsIsDefault725 | B | a value parameter written with the bare name of a type parameter of its module (a written type keeps its own typespec) | tests/probe/r11u725repro/cases/TQ/q01_top_read | tests/probe/r11u725repro/cases/TQ/q05_int_typed
+tpValueTsIsDefault725 | B | in the definition view the default moves under the value parameter unless it is a named typedef (a package typedef stays in its package) | tests/probe/r11u725repro/cases/TQ/a02_vec8 | tests/probe/r11u725repro/cases/TQ/a06_pkvec
+tpValueTsIsDefault725 | B | each instance view binds its own copy of the default parented at the binding reference | tests/probe/r11u725repro/cases/TQ/b06_two_noovr | tests/probe/r11u725repro/cases/TQ/a04_pkstruct
+tpValueTsIsDefault725 | B | an unpacked array typed by T binds the default at its element reference | tests/probe/r11u725repro/cases/TQ/d04_unpacked | tests/probe/r11u725repro/cases/TQ/a02_vec8
+tpValueTsIsDefault725 | B | a folded read in a continuous assignment is typed by a copy of the default | tests/probe/r11u725repro/cases/TQ/q01_top_read | tests/probe/r11u725repro/cases/TQ/q06_noread
+tpValueTsIsDefault725 | B | a value constant the definition left untyped (an enum member) is typed by the default | tests/probe/r11u725repro/cases/TQ/a05_pkenum | tests/probe/r11u725repro/cases/TQ/a02_vec8
+tpValueTsIsDefault725 | A | an anonymous struct or union default (law tpAnonStructLastParamUser167's ground) | tests/probe/r11u725repro/cases/TQ/a08_inlstruct
+tpValueTsIsDefault725 | A | an instance that overrides T or X (golden sizes the value against the default; not implemented) | tools/probe/r11u725repro/residue/tq_b01_ovr_vec
+tpValueTsIsDefault725 | A | a relay of T to a child (golden's relayed copy of T stays under its type parameter) | tools/probe/r11u725repro/residue/tq_c01_relay
+tpValueTsIsDefault725 | A | a read under a nested XOR (golden types the instance constant by an unlocated copy) | tools/probe/r11u725repro/residue/tq_v3_xor_nested_read
+tpValueTsIsDefault725 | A | instances in a generate-for block (the base folds the gen-scope read golden keeps) | tools/probe/r11u725repro/residue/tq_b08_genfor_noovr
+impCopyNestedPatAtTag725 | B | an import copy of a package struct parameter whose member value is itself a pattern parents the nested operation at its tagged_pattern | tests/probe/r11u725repro/cases/IN/n01_nested_imp | tests/probe/r11u725repro/cases/IN/n02_flat_imp
+impCopyNestedPatAtTag725 | A | an unpacked array of nested-struct patterns (other base differences) | tools/probe/r11u725repro/residue/in_n03_nested_arr_imp
+relayOvArrTsOwnCopy725 | B | an elaborated override of an unpacked-array parameter by the parent's own parameter gets its own copy of the array typespec (a literal override keeps none) | tests/probe/r11u725repro/cases/RL/r02_relay_literal_dim | tests/probe/r11u725repro/cases/RL/r06_literal_override
+relayOvArrTsOwnCopy725 | A | a package array passed directly as the override (other base differences) | tools/probe/r11u725repro/residue/rl_r03_direct_named_dim
+tpValueTsIsDefault725 | A | a default whose range reads a parameter (golden renames the reference in each copy by the value parameter's path) | tools/probe/r11u725repro/residue/tq_i03_range_reads_param

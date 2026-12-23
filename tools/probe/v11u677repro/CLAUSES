@@ -1,0 +1,31 @@
+# Clause table of the verifier of pass 677 (fix-one-test, section 5): the verifier's fix
+# (§ childPortsRebuiltByName677v) and the minimal pairs the held-out grid gives the
+# implementer's laws in place of the lines taken out of tools/probe/r11u677repro/CLAUSES.
+# <law> | B | clause | case | case   (a minimal pair: the two dut.sv differ in the named property only)
+# <law> | A | clause | residue case [| case]
+childPortsRebuiltByName677v | B | a module-shaped ordered list SHORTER than the port list is rebuilt by name and loses the empty slot; a complete list keeps it | tests/probe/v11u677repro/cases/A/a01 | tests/probe/v11u677repro/cases/A/a03
+childPortsRebuiltByName677v | B | a udp-shaped list (two or more terminals, the first a net_lvalue) is not rebuilt: the slot stays although the list is short; an operation as the first terminal makes it module-shaped | tests/probe/v11u677repro/cases/A/e8 | tests/probe/v11u677repro/cases/A/e8b
+childPortsRebuiltByName677v | B | a literal as the first terminal is module-shaped (rebuilt), a net is udp-shaped | tests/probe/v11u677repro/cases/A/s5 | tests/probe/v11u677repro/cases/A/s7
+childPortsRebuiltByName677v | B | a named parameter override breaks the udp shape, an ordered one (delay2) does not | tests/probe/v11u677repro/cases/A/s4 | tests/probe/v11u677repro/cases/A/s3
+childPortsRebuiltByName677v | B | an empty element anywhere in a short list breaks the udp shape | tests/probe/v11u677repro/cases/A/e2 | tests/probe/v11u677repro/cases/A/e10
+childPortsRebuiltByName677v | B | one terminal is module-shaped, two are udp-shaped | tests/probe/v11u677repro/cases/A/d12 | tests/probe/v11u677repro/cases/A/d13
+childPortsRebuiltByName677v | B | a complete list of empty elements is not rebuilt (the slot is listed); `u()` is short and rebuilt | tests/probe/v11u677repro/cases/A/a21 | tests/probe/v11u677repro/cases/A/a06
+childPortsRebuiltByName677v | B | a repeated name in a rebuilt positional list lists the FIRST port object again; a complete list writes its own port | tests/probe/v11u677repro/cases/R/r1 | tests/probe/v11u677repro/cases/R/r6
+childPortsRebuiltByName677v | B | the same with an operation as the first terminal: short (rebuilt) against complete | tests/probe/v11u677repro/cases/R/r2 | tests/probe/v11u677repro/cases/R/r7
+childPortsRebuiltByName677v | A | a `.*` list (golden lists a nameless port at the `.*` token in the child): the base's output kept | tools/probe/r11u677repro/cases/P/e19
+pkgRefCastReferentTyped677 | B | a size-cast referent types the untyped module parameter as the plain referent does (the base's exception of the cast is not golden's) | tests/probe/v11u677repro/cases/K/k3 | tests/probe/v11u677repro/cases/K/k4
+pkgRefCastReferentTyped677 | A | a nested size cast: the module parameter is golden's, the package constant's own typespec differs (another cause) | tools/probe/v11u677repro/cases/K/k6
+pkgRefUntypedBasedRange677 | B | a sized HEX referent ranges the int_typespec [w-1:0]; a sized decimal one does not | tests/probe/v11u677repro/cases/K/k1 | tools/probe/v11u677repro/cases/K/k2
+pkgRefUntypedBasedRange677 | B | an OCTAL sized referent ranges it; an unsized decimal one does not | tests/probe/v11u677repro/cases/K/k9 | tests/probe/v11u677repro/cases/K/k4
+pkgRefUntypedBasedRange677 | B | a BINARY sized referent ranges it; an unsized decimal one does not | tests/probe/v11u677repro/cases/K/k10 | tests/probe/v11u677repro/cases/K/k4
+pkgRefUntypedElabInt677 | B | in the elaborated view a decimal referent's value is sized 32; a based (hex) one keeps its size | tests/probe/v11u677repro/cases/K/k4 | tests/probe/v11u677repro/cases/K/k5
+pkgRefUntypedElabInt677 | A | a localparam of a GENERATE block read off a package parameter: golden sizes it 32 too, the law does not reach a generate scope (the base's 8 kept) | tools/probe/v11u677repro/cases/T/g1
+untypedMultiDimRanges677 | B | three packed dimensions give three ranges, two give two | tests/probe/v11u677repro/cases/W/x13 | tests/probe/v11u677repro/cases/W/x14
+untypedMultiDimRanges677 | B | symbolic bounds as literal ones | tests/probe/v11u677repro/cases/W/x36 | tests/probe/v11u677repro/cases/W/x37
+wildConcatOvImage677 | B | a hex element expands four bits a digit: the same image as the binary literal of the same digits | tests/probe/v11u677repro/cases/W/x01 | tests/probe/v11u677repro/cases/W/x02
+wildConcatOvImage677 | B | a replication is the concatenation of its copies | tests/probe/v11u677repro/cases/W/x03 | tests/probe/v11u677repro/cases/W/x04
+wildConcatOvImage677 | B | each literal is fitted to its own size: a leading ? extends (`4'b?1` ???1), a leading 0 pads 0 (`4'b0?1` 00?1) | tests/probe/v11u677repro/cases/W/x05 | tests/probe/v11u677repro/cases/W/x06
+wildConcatOvImage677 | B | a shorter image is zero-padded to the parameter's width ([7:0] against [11:0]) | tests/probe/v11u677repro/cases/W/x07 | tests/probe/v11u677repro/cases/W/x08
+wildConcatOvImage677 | B | a longer image is never trimmed (`{12'b1???}` into [7:0] keeps 12 digits; `{8'b1???}` 8) | tests/probe/v11u677repro/cases/W/x09 | tests/probe/v11u677repro/cases/W/x10
+wildConcatOvImage677 | A | an OCTAL literal with ? (`{6'o?1}`): golden writes 000000 size 6, the law abstains (the base's Z) | tools/probe/v11u677repro/cases/W/x11
+wildConcatOvImage677 | A | a 2-state parameter type (bit [7:0], int): golden writes the image too (int: zero-padded to 32), the law does not fire (slang's value has no unknown bit left) | tools/probe/v11u677repro/cases/W/x29 | tools/probe/v11u677repro/cases/W/x30

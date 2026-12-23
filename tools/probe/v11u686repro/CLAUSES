@@ -1,0 +1,12 @@
+# Clause table of the verifier of pass 686 (fix-one-test, section 5): the verifier's three fixes
+# and the pairs the held-out grid adds to the implementer's laws (their own lines, with the
+# verifier's verdicts applied, stay in tools/probe/r11u686repro/CLAUSES).
+# <law> | B | clause | case | case   (a minimal pair: the two dut.sv differ in the named property only)
+# <law> | A | clause | residue case [| case]
+twinSelectLhsNoReset686v | B | a select on the left side (`assign b[3:0] = ...`, `assign arr[0] = ...`) is not the declaration's initializer: golden keeps the one struct at the signal; a whole assignment unparents it | tests/probe/v11u686repro/cases/A/a19 | tests/probe/v11u686repro/cases/A/a36
+twinSelectLhsNoReset686v | A | law 273 itself (no twin) still resets on a part-select left side, base and patched alike (golden keeps the struct at `struct_net b`) | tools/probe/v11u686repro/cases/A/a20
+twinMembersAgree686v | A | a twin whose members bind other typespecs than the parameter's struct's members (a module typedef `nib_t a`: the twin binds golden's `logic_typespec nib_t`, the parameter's struct an anonymous one) keeps the base's abstention; golden has one struct | tools/probe/v11u273repro/cases/VT/vt19_td_logic_member | tools/probe/v11u686repro/cases/A/a34
+abstainKeepsBaseReset686v | A | an instance the law abstains for (a function formal of the type) keeps the base's bytes under an initializer too; golden one struct with the formal's span, unparented | tools/probe/v11u686repro/cases/A/a32
+tpStructTwinIsOneObject686 | A | a non-ANSI port of the type declared after a local: golden parents the struct at the port (`struct_net p`), ours at the local, law 273's order without a twin too (a18) | tools/probe/v11u686repro/cases/A/a16 | tools/probe/v11u686repro/cases/A/a18
+tpStructTwinIsOneObject686 | A | a signal of the type in a generate block writes a `logic_typespec` (base and patched alike) | tools/probe/v11u686repro/cases/A/a08 | tools/probe/v11u686repro/cases/A/a09
+tpStructTwinIsOneObject686 | A | an anonymous union or enum default: no twin; golden one object at the type parameter, ours one at the variable (byte-identical to the base) | tools/probe/v11u686repro/cases/A/a24 | tools/probe/v11u686repro/cases/A/a25

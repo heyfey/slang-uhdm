@@ -1,0 +1,13 @@
+module top (input logic [3:0] d, output logic [3:0] q);
+  typedef struct { logic [3:0] x; logic y; } e_t;
+  typedef struct {
+    logic p;
+    struct {
+      logic [2:0] c;
+      e_t m[2];
+    } r;
+  } t_t;
+  t_t v;
+  assign v.r.m[0].x = d;
+  assign q = v.r.m[0].x;
+endmodule

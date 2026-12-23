@@ -1,0 +1,32 @@
+bareLetReadIsName645 | B | a port-less let read without parentheses in a continuous assignment is a reference bound to the definition's implicit wire, the call `A()` is the let's value | tests/probe/r11u645repro/cases/L/l02_ca_paren | tests/probe/r11u645repro/cases/L/l01_ca_bare
+bareLetReadIsName645 | B | the same in a process | tests/probe/r11u645repro/cases/L/l06_proc_paren | tests/probe/r11u645repro/cases/L/l05_proc_bare
+bareLetReadIsName645 | B | the same in a function body: the reference is bound and the call of the function is kept in the elaborated view | tests/probe/r11u645repro/cases/L/l23_func_paren | tests/probe/r11u645repro/cases/L/l11_func_bare
+bareLetReadIsName645 | B | the same in a variable's initializer that the elaborated view alone writes: the wire is the definition's | tests/probe/r11u645repro/cases/L/l24_var_init_paren | tests/probe/r11u645repro/cases/L/l17_var_init_bare
+bareLetReadIsName645 | B | in another let's body the reference is unbound and named under that let | tests/probe/r11u645repro/cases/L/l08_body_paren | tests/probe/r11u645repro/cases/L/l07_body_bare
+bareLetReadIsName645 | B | in a generate block the reference is unbound (continuous assignment and process) | tests/probe/r11u645repro/cases/L/l01_ca_bare | tests/probe/r11u645repro/cases/L/l10_gen_bare
+bareLetReadIsName645 | B | a generate block's process, against the module's | tests/probe/r11u645repro/cases/L/l05_proc_bare | tests/probe/r11u645repro/cases/L/l22_gen_proc_bare
+bareLetReadIsName645 | B | the elaborated view shares a whole-read cell with the definition, and clones an operation over the read unreduced | tests/probe/r11u645repro/cases/L/l04_ca_paren_op | tests/probe/r11u645repro/cases/L/l03_ca_bare_op
+bareLetReadIsName645 | B | one wire per name, at the first read | tests/probe/r11u645repro/cases/L/l01_ca_bare | tests/probe/r11u645repro/cases/L/l09_two_uses
+bareLetReadIsName645 | B | a let of a child module: the wire is the child definition's | tests/probe/r11u645repro/cases/L/l01_ca_bare | tests/probe/r11u645repro/cases/L/l16_in_child_module
+bareLetReadIsName645 | B | the read of a let read bare inside another let's body (a chain) | tests/probe/r11u645repro/cases/L/l07_body_bare | tests/probe/r11u645repro/cases/L/l15_nested_bare_chain
+bareLetReadIsName645 | B | a declared net on the left side does not change the read | tests/probe/r11u645repro/cases/L/l01_ca_bare | tests/probe/r11u645repro/cases/L/l18_lhs_decl_after
+bareLetReadIsName645 | B | a let whose formals all have defaults read bare is the same name (the cell keeps the base's let-formal residue in the let body) | tests/probe/r11u645repro/cases/L/l01_ca_bare | tools/probe/r11u645repro/cases/L/l19_default_port_bare
+bareLetReadIsName645 | A | a read in a port actual (golden differs from the base in another shape: residue) | tools/probe/r11u645repro/cases/L/l12_child_actual_bare | tools/probe/r11u645repro/cases/L/l13_child_actual_paren
+bareLetReadIsName645 | A | a let declared in a package, read through an import | tools/probe/r11u645repro/cases/L/l20_pkg_let_bare
+bareLetReadIsName645 | A | a let declared in an interface | tools/probe/r11u645repro/cases/L/l21_iface_bare
+bareLetReadIsName645 | A | elaborated view: a right side that expands a let with formals (`F(2)`, whose body reads the bare let) is not cloned; the base's let-formal residue stands | tools/probe/r11u645repro/cases/L/l14_ports_body_bare
+lhsElemPartSelBoundFold645 | B | a parameter bound of a left-side part-select after an element select in a loop-generate body folds; at module scope it stays a reference | tests/probe/r11u645repro/cases/G/g24_top_const_elem | tests/probe/r11u645repro/cases/G/g23_loop_const_elem
+lhsElemPartSelBoundFold645 | B | the element index may be a constant or the genvar | tests/probe/r11u645repro/cases/G/g23_loop_const_elem | tests/probe/r11u645repro/cases/G/g01_for_lhs_elem_ps
+lhsElemPartSelBoundFold645 | B | without the element select the base already folds (inPsBound) | tests/probe/r11u645repro/cases/G/g02_for_lhs_ps | tests/probe/r11u645repro/cases/G/g01_for_lhs_elem_ps
+lhsElemPartSelBoundFold645 | B | in a nested loop golden keeps the reference | tests/probe/r11u645repro/cases/G/g26_nested_lhs_elem_ps | tests/probe/r11u645repro/cases/G/g23_loop_const_elem
+lhsElemPartSelBoundFold645 | B | a genvar bound is not a parameter: the base stands | tests/probe/r11u645repro/cases/G/g25_loop_genvar_bound | tests/probe/r11u645repro/cases/G/g01_for_lhs_elem_ps
+lhsElemPartSelBoundFold645 | B | typed (int) and untyped localparams fold alike | tests/probe/r11u645repro/cases/G/g01_for_lhs_elem_ps | tests/probe/r11u645repro/cases/G/g05_for_lhs_elem_ps_int
+lhsElemPartSelBoundFold645 | B | a module parameter folds as a localparam does | tests/probe/r11u645repro/cases/G/g01_for_lhs_elem_ps | tests/probe/r11u645repro/cases/G/g10_for_lhs_elem_ps_param
+lhsElemPartSelBoundFold645 | B | a one-wide range and an unpacked element select | tests/probe/r11u645repro/cases/G/g11_for_lhs_elem_ps_one | tests/probe/r11u645repro/cases/G/g13_for_lhs_unpacked_elem_ps
+lhsElemPartSelBoundFold645 | B | a three-dimensional left side folds in one loop and keeps the reference in a nested loop | tests/probe/r11u645repro/cases/G/g12_for_lhs_3d | tests/probe/r11u645repro/cases/G/g16_for_lhs_3d
+lhsElemPartSelBoundFold645 | B | the left side against the right side (the right side already folds) | tests/probe/r11u645repro/cases/G/g14_for_rhs_elem_ps | tests/probe/r11u645repro/cases/G/g01_for_lhs_elem_ps
+lhsElemPartSelBoundFold645 | B | a typed parameter of a child instance's loop | tests/probe/r11u645repro/cases/G/g22_child_rhs_typed | tests/probe/r11u645repro/cases/G/g21_child_lhs_typed
+lhsElemPartSelBoundFold645 | A | an untyped parameter of a child instance (the base's right-side twin g20 is a residue too) | tools/probe/r11u645repro/cases/G/g09_child_for_lhs_elem_ps | tools/probe/r11u645repro/cases/G/g20_child_for_rhs_elem_ps
+lhsElemPartSelBoundFold645 | A | a bound inside an operation (`W+1:W`): golden's operand is a clone named by the select | tools/probe/r11u645repro/cases/G/g08_for_lhs_elem_ps_op
+lhsElemPartSelBoundFold645 | A | an indexed part-select (`W+:2`): the base's definition view lacks the left side | tools/probe/r11u645repro/cases/G/g07_for_lhs_elem_ips
+lhsElemPartSelBoundFold645 | A | a generate if: golden folds in the param_assign form, the base names the parent otherwise | tools/probe/r11u645repro/cases/G/g04_if_lhs_elem_ps

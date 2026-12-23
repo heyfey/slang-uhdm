@@ -1,0 +1,38 @@
+# Clause table of the verifier of pass 656: the clauses the verifier's fixes add to the law
+# noSubstImportReadTs656 (the forms the implementer's walk took as reads where golden leaves the
+# import copy bare, and the object accounting of the typed copy), and the abstentions the
+# held-out grid found (golden types the copy just outside the law's predicate; the law leaves
+# the base's bytes there).  Every case is read in the --disable-feature=parametersubstitution
+# modes (tools/probe/r11u656repro/run.sh dn/en); the default mode is silent.
+# <law> | B | clause | case | case (golden leaves the copy bare on the first case and types it on the second)
+# <law> | A | clause | residue case (golden types the copy; the law abstains)
+
+noSubstReadKinds656v | B | an attribute instance reading the name is no read (golden leaves the copy bare); the same expression in a continuous assignment is | tools/probe/v11u656repro/cases/pr/attr_no_z0 | tools/probe/v11u656repro/cases/pr/attr_rd_z0
+noSubstReadKinds656v | B | a concurrent assertion reading the name is no read; the same expression in a continuous assignment is | tests/probe/v11u656repro/cases/pr/assert_no_z0 | tools/probe/v11u656repro/cases/pr/assert_rd_z0
+noSubstReadKinds656v | B | a defparam's value reading the name is no read; the same value as an override actual is | tools/probe/v11u656repro/cases/pr/defparam_no_z0 | tools/probe/v11u656repro/cases/pr/defparam_rd_z0
+noSubstReadKinds656v | B | the delay of a continuous assignment is no read; its right-hand side is | tools/probe/v11u656repro/cases/pr/delay_no_z0 | tools/probe/v11u656repro/cases/pr/delay_rd_z0
+noSubstReadKinds656v | B | an enum member's value is no read; the same expression as a localparam initializer is | tools/probe/v11u656repro/cases/pr/enum_no_z0 | tools/probe/v11u656repro/cases/pr/enum_rd_z0
+noSubstReadKinds656v | B | an unpacked struct member's default is no read; the same expression as a localparam initializer is | tools/probe/v11u656repro/cases/pr/sdflt_no_z0 | tools/probe/v11u656repro/cases/pr/sdflt_rd_z0
+noSubstReadKinds656v | B | a struct member's packed dimension is no read; the same dimension on a variable is | tests/probe/v11u656repro/cases/pr/smdim_z0 | tools/probe/v11u656repro/cases/td/vardim
+noSubstReadKinds656v | B | a package-qualified p::P beside the import is no read of the import copy; the bare name is | tools/probe/v11u656repro/cases/pr/qual_no_z0 | tools/probe/v11u656repro/cases/pr/qual_rd_z0
+noSubstReadKinds656v | B | a generate loop whose genvar is named P reads the genvar, not the copy; the same loop with another genvar, whose body reads P, is a read | tools/probe/v11u656repro/cases/pr/genvar_no_z0 | tools/probe/v11u656repro/cases/pr/genvar_rd_z0
+noSubstHdrParamRead656v | B | a body parameter initializer is no read in a module with a parameter port list; the same body without the list is | tools/probe/v11u656repro/cases/pr/hdr_yes_z0 | tools/probe/v11u656repro/cases/pr/hdr_no_z0
+noSubstHdrParamRead656v | B | an empty parameter port list #() counts as a list; the same body without the list is a read | tools/probe/v11u656repro/cases/pr/hdr_empty_z0 | tools/probe/v11u656repro/cases/pr/hdr_no_z0
+noSubstHdrParamRead656v | B | only a direct member of the body: a localparam inside a generate block of a module with a header list stays a read | tools/probe/v11u656repro/cases/pr/hdr_yes_z0 | tools/probe/v11u656repro/cases/pr/hdr_gen_z0
+noSubstReadTsNoClone656v | B | the typed copy has no clone of its own: golden holds as many struct_typespec objects with the read as without it; the read binds the reference to the parameter's own typespec (a based-literal member in a continuous assignment, where no unrelated leftover matched the clone) | tests/probe/v11u656repro/cases/vf/nr_uh | tests/probe/v11u656repro/cases/vf/ca_uh
+noSubstReadTsNoClone656v | B | the same with an override actual | tests/probe/v11u656repro/cases/vf/nr_uh | tests/probe/v11u656repro/cases/vf/ov_uh
+noSubstReadTsKeepRef656v | B | the law's reference keeps its parent in the import-pattern bail on its own switch: with R11V530_KEEPREF_OFF and R11V656_KEEPREF_OFF both set the reference loses its parent (an object beyond golden and base), with R11V530_KEEPREF_OFF alone it keeps it (one case, two switch settings) | tools/probe/r11u656repro/cases/ns/n08_ovactual_pos | tools/probe/r11u656repro/cases/ns/n08_ovactual_pos
+noSubstTypedefUse656v | B | a read inside a typedef counts only when a variable declaration uses the typedef: unused against used | tests/probe/v11u656repro/cases/td/unused | tools/probe/v11u656repro/cases/td/var
+noSubstTypedefUse656v | B | a use through a struct member is no use; the same typedef also used by a variable is | tests/probe/v11u656repro/cases/td/member | tools/probe/v11u656repro/cases/td/membervar
+noSubstTypedefUse656v | B | a use by a net declaration is no use; by a variable it is | tools/probe/v11u656repro/cases/td/net | tools/probe/v11u656repro/cases/td/var
+noSubstTypedefUse656v | B | a use by a further typedef is no use; by a variable it is | tools/probe/v11u656repro/cases/td/tdtd_used | tools/probe/v11u656repro/cases/td/var
+noSubstTypedefUse656v | B | a use inside a function is no use; as a parameter's type it is | tests/probe/v11u656repro/cases/td/tdlocal | tools/probe/v11u656repro/cases/td/lptype
+noSubstTypedefUse656v | B | a cast to the typedef is a use: the unused typedef against the cast | tests/probe/v11u656repro/cases/td/unused | tools/probe/v11u656repro/cases/td/cast
+noSubstShadowParam656v | A | a module parameter of the same name shadows the import: golden types the import copy (the package's P is still elaborated), but the law's reference had no reader and stood as an unreachable leftover; the fix abstains, ours bare as on the base | tools/probe/v11u656repro/cases/k/shparam_z0
+noSubstShadowParam656v | A | the same with the shadowing parameter in a localparam beside a read; a local variable of the name (k/shvar) is not a parameter and the law still types the copy | tools/probe/v11u656repro/cases/pr/shparam_z0
+noSubstImportReadTs656 | A | a gate instance terminal reading the name: golden types the copy, the port-like walk abstains, ours bare as on the base | tools/probe/v11u656repro/cases/k/gate_z0
+noSubstImportReadTs656 | A | a system function argument ($bits(P)) in a continuous assignment: golden types the copy, the walk skips every argument list, ours bare | tests/probe/v11u656repro/cases/k/sysfunc_z0
+noSubstImportReadTs656 | A | $bits of a typedef that reads the name, in an override actual: golden typed, ours bare | tools/probe/v11u656repro/cases/td/childov
+noSubstImportReadTs656 | A | an import inside a generate block: golden types the copy, the law looks only at the body's imports, ours bare | tools/probe/v11u656repro/cases/i/gen_lp_z0
+noSubstImportReadTs656 | A | a package parameter whose value is another parameter (P = Q): golden types the copy, ours bare as on the base | tools/probe/v11u656repro/cases/v/pref_lp_z0
+noSubstImportReadTs656 | A | a typed pattern s_t'{...} value: golden types two copies, ours one | tools/probe/v11u656repro/cases/v/tpat_lp_z0

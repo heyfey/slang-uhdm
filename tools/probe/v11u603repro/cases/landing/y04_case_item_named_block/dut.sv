@@ -1,0 +1,13 @@
+module dff(input logic clk, input logic d, output logic q);
+  always_ff @(posedge clk) q <= d;
+endmodule
+module dut #(parameter N = 2, parameter M = 1) (input logic clk, input logic [3:0] d, output logic [3:0] q);
+  case (M)
+    0: begin assign q = d; end
+    1: begin
+      begin : nb
+        dff r(.clk(clk), .d(d[0]), .q(q[0]));
+      end
+    end
+  endcase
+endmodule

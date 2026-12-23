@@ -1,0 +1,13 @@
+package pk;
+  parameter int N = 12;
+endpackage
+module c #(parameter int W = 1) (input logic [W-1:0] a, output logic [W-1:0] y);
+  assign y = a;
+endmodule
+module m (input logic [31:0] a, output logic [31:0] y);
+  localparam int N = pk::N;
+  assign y = a + N;
+endmodule
+module top (input logic [31:0] a, output logic [31:0] y);
+  m u (.a(a), .y(y));
+endmodule

@@ -1,0 +1,60 @@
+# Clause table of pass 630 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+caConcatReduceOperands630 | B | a parameter read is an operand that reduces (folds), a signal read is not (keeps) | tests/probe/r11u630repro/cases/P/p01_param | tests/probe/r11u630repro/cases/P/p02_signal
+caConcatReduceOperands630 | B | a predefined-integer parameter of 64 bits (longint) aborts a concat of two operands, one of 32 bits folds | tests/probe/r11u630repro/cases/P/p43_int | tests/probe/r11u630repro/cases/P/p44_longint
+caConcatReduceOperands630 | B | a vector parameter of 63 bits folds, one of 64 bits is not modelled (golden keeps; earlier decision) | tests/probe/r11u630repro/cases/P/p49_vec63 | tests/probe/r11u630repro/cases/P/p50_vec64
+caConcatReduceOperands630 | B | `+` of sized operands folds at the wider operand's size, `-` aborts (64-bit INT) | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p04_sub
+caConcatReduceOperands630 | B | `*` aborts (64-bit INT) | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p05_mul
+caConcatReduceOperands630 | B | `&` aborts (64-bit UINT) | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p06_and
+caConcatReduceOperands630 | B | a binary or aborts (64-bit UINT) | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p07_or
+caConcatReduceOperands630 | B | `^` aborts (64-bit UINT) | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p08_xor
+caConcatReduceOperands630 | B | `<<` aborts (64-bit UINT) | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p09_shl
+caConcatReduceOperands630 | B | `>>` aborts (64-bit UINT) | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p40_shr
+caConcatReduceOperands630 | B | `/` aborts | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p10_div
+caConcatReduceOperands630 | B | `%` aborts | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p39_mod
+caConcatReduceOperands630 | B | `**` aborts | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p38_pow
+caConcatReduceOperands630 | B | an unsized decimal operand of `+` makes it 64 bits (aborts), a sized one folds | tests/probe/r11u630repro/cases/P/p03_add | tests/probe/r11u630repro/cases/P/p11_add_unsized
+caConcatReduceOperands630 | B | `==` reduces to one bit (folds) where `-` aborts | tests/probe/r11u630repro/cases/P/p12_eq | tests/probe/r11u630repro/cases/P/p04_sub
+caConcatReduceOperands630 | B | `!=` one bit | tests/probe/r11u630repro/cases/P/p41_ne | tests/probe/r11u630repro/cases/P/p04_sub
+caConcatReduceOperands630 | B | `<` one bit | tests/probe/r11u630repro/cases/P/p13_lt | tests/probe/r11u630repro/cases/P/p04_sub
+caConcatReduceOperands630 | B | `&&` one bit | tests/probe/r11u630repro/cases/P/p14_land | tests/probe/r11u630repro/cases/P/p06_and
+caConcatReduceOperands630 | B | a logical or is one bit | tests/probe/r11u630repro/cases/P/p15_lor | tests/probe/r11u630repro/cases/P/p07_or
+caConcatReduceOperands630 | B | a unary reduction (`&`) one bit where the binary `&` aborts | tests/probe/r11u630repro/cases/P/p16_redand | tests/probe/r11u630repro/cases/P/p06_and
+caConcatReduceOperands630 | B | a unary nor reduction is one bit | tests/probe/r11u630repro/cases/P/p17_rednor | tests/probe/r11u630repro/cases/P/p07_or
+caConcatReduceOperands630 | B | a unary reduction (`^`) one bit | tests/probe/r11u630repro/cases/P/p42_redxor | tests/probe/r11u630repro/cases/P/p08_xor
+caConcatReduceOperands630 | B | `!` one bit | tests/probe/r11u630repro/cases/P/p18_lognot | tests/probe/r11u630repro/cases/P/p04_sub
+caConcatReduceOperands630 | B | `~` the operand's width | tests/probe/r11u630repro/cases/P/p19_bitneg | tests/probe/r11u630repro/cases/P/p04_sub
+caConcatReduceOperands630 | B | unary `-` the operand's width where binary `-` aborts | tests/probe/r11u630repro/cases/P/p20_uminus | tests/probe/r11u630repro/cases/P/p04_sub
+caConcatReduceOperands630 | B | a nested concatenation operand aborts (not reduced) | tests/probe/r11u630repro/cases/P/p01_param | tests/probe/r11u630repro/cases/P/p21_nested
+caConcatReduceOperands630 | B | a bit-select of a parameter folds at one bit, a direct part-select aborts (the constantOperands gate) | tests/probe/r11u630repro/cases/P/p23_bitsel | tools/probe/r11u630repro/cases/P/p22_partsel
+caConcatReduceOperands630 | B | `$bits` aborts (64-bit UINT) | tests/probe/r11u630repro/cases/P/p24_bits | tests/probe/r11u630repro/cases/P/p01_param
+caConcatReduceOperands630 | B | `$clog2` aborts (64-bit UINT) | tests/probe/r11u630repro/cases/P/p25_clog2 | tests/probe/r11u630repro/cases/P/p01_param
+caConcatReduceOperands630 | B | a replication of a parameter folds at n times its width | tests/probe/r11u630repro/cases/P/p29_repl | tests/probe/r11u630repro/cases/P/p21_nested
+caConcatReduceOperands630 | B | the same rule decides a literal-only concatenation: `+` folds, `*` keeps | tests/probe/r11u630repro/cases/P/p30_lit_add | tests/probe/r11u630repro/cases/P/p31_lit_mul
+caConcatReduceOperands630 | B | a literal-only nested concatenation keeps, the same flat folds (verifier's pair: p32 / p37 varied two tokens) | tools/probe/v11u630repro/cases/N/n01_lit_nested | tools/probe/v11u630repro/cases/N/n02_lit_flat
+caConcatReduceOperands630 | B | a literal-only `$bits` operand keeps | tests/probe/r11u630repro/cases/P/p33_lit_bits | tests/probe/r11u630repro/cases/P/p37_sized_lit
+caConcatReduceOperands630 | B | an unsized decimal literal operand aborts, a sized one folds (agrees with caConcatUnsizedOperandNoFold578) | tests/probe/r11u630repro/cases/P/p37_sized_lit | tests/probe/r11u630repro/cases/P/p36_unsized_lit
+caConcatReduceOperands630 | B | a one-operand concatenation folds a 64-bit integer operand too (the abort needs more than one operand; verifier's pair: the implementer's p35 / p01 pair had a 2-bit operand) | tests/probe/v11u630repro/cases/A/a65_longint_one | tools/probe/v11u630repro/cases/A/a02_longint
+caConcatReduceOperands630 | B | the instance's value: a child instantiated twice with different values folds per instance | tests/probe/r11u630repro/cases/P/p52_child_two | tests/probe/r11u630repro/cases/P/p55_child_one
+caConcatReduceOperands630 | B | a localparam operand folds like a parameter | tests/probe/r11u630repro/cases/P/p53_localparam | tests/probe/r11u630repro/cases/P/p02_signal
+caConcatReduceOperands630 | B | a package parameter operand folds like a parameter | tests/probe/r11u630repro/cases/P/p54_pkgparam | tests/probe/r11u630repro/cases/P/p02_signal
+caConcatReduceOperands630 | A | the operand sizes add up to another width than slang's concatenation (`{A + 1}`: 64 against 32): the earlier decision stands | tools/probe/r11u630repro/cases/P/p34_single_add_unsized | tools/probe/r11u630repro/cases/C/c44_single_add_unsized
+caConcatReduceOperands630 | A | an untyped parameter whose value is a 64-bit based literal (golden folds at 65 bits; not modelled) | tools/probe/r11u630repro/cases/C/c45_untyped64
+caConcatReduceOperands630 | A | a user function call operand (golden folds) | tools/probe/r11u630repro/cases/C/c60_funccall
+caConcatReduceOperands630 | A | the generate-scope continuous assignment (golden folds; the generate site folds no concatenation today) | tools/probe/r11u630repro/cases/C/c58_gen
+caConcatReduceOperands630 | A | an interface's continuous assignment (golden's constant keeps a parent) | tools/probe/r11u630repro/cases/C/c59_iface
+caConcatReduceOperands630 | A | a concatenation or select left side (ours shares the definition's assignment there) | tools/probe/r11u630repro/cases/C/c61_cat_lhs | tools/probe/r11u630repro/cases/C/c62_sel_lhs
+# Verifier (v11u630): the clauses of the verifier's laws, and the two clauses above it took over.
+caConcatReduceCastTernAbstain630v | A | a size cast `N'(x)` operand: the earlier decision stands, the base's bytes (golden folds at N; pass 629's size-cast leaf) | tools/probe/r11u630repro/cases/P/p26_cast | tools/probe/v11u630repro/cases/V/t02_cast
+caConcatReduceCastTernAbstain630v | A | a conditional operand: the earlier decision stands, the base's bytes (golden folds its selected arm; pass 625's ternary arm) | tools/probe/r11u630repro/cases/P/p27_tern_sized | tools/probe/v11u630repro/cases/V/t01_tern
+caConcatReduceParamScope630v | B | a class's parameter is not reduced (golden keeps), a package's folds | tests/probe/v11u630repro/cases/V/s01_class_lp | tests/probe/v11u630repro/cases/V/s02_pkg_lp
+caConcatReduceUntypedParam630v | B | an untyped parameter holds its default's reduce: `= 5` folds, `= -5` is a 64-bit integer (keeps) | tests/probe/v11u630repro/cases/V/u01_untyped_lit | tests/probe/v11u630repro/cases/V/u02_untyped_neg
+caConcatReduceUntypedParam630v | B | untyped means no signing: `signed A = -5` folds at its type's width | tests/probe/v11u630repro/cases/V/u03_signed_neg | tests/probe/v11u630repro/cases/V/u02_untyped_neg
+caConcatReduceUntypedParam630v | B | the default is read by the operand rules: `4'd2 + 4'd3` folds, `4'd2 + 3` (an unsized decimal operand of `+`) keeps | tests/probe/v11u630repro/cases/V/u10_untyped_add_sized | tests/probe/v11u630repro/cases/V/u11_untyped_add
+caConcatReduceUntypedParam630v | B | the 64-bit default only aborts where its width is read: `{&A, 1'b0}` folds | tests/probe/v11u630repro/cases/V/u04_untyped_neg_red | tests/probe/v11u630repro/cases/V/u02_untyped_neg
+caConcatReduceUntypedParam630v | B | the default decides under an override: default `-1` overridden by `5` keeps, read under a reduction it folds | tests/probe/v11u630repro/cases/V/u06_ov_def_neg | tests/probe/v11u630repro/cases/V/u07_ov_red
+caConcatReduceUntypedParam630v | A | an overridden untyped parameter read at its width (size not decoded: golden folds at 32 bits over `5`, `-5`, a longint, `64'd5`, at 8 over `8'd5`, keeps `-5` over a default `4'd1`): the earlier decision stands | tools/probe/v11u630repro/cases/V/u05_ov_def_lit | tools/probe/v11u630repro/cases/O/o16_ov_64d
+caConcatReduceUntypedParam630v | A | an untyped parameter with an unsized based or unbased default (`'h5`, `'1`: golden's size -1 gives BIN:0): the earlier decision stands | tools/probe/v11u630repro/cases/V/u08_untyped_hex | tools/probe/v11u630repro/cases/B/b13_u_unb
+caConcatReduceUnknownBits630v | B | an x digit under a left side wider than the concatenation: golden's constant is sized at the left side (law abstains), without the x digit it is the reduce's BIN | tools/probe/v11u630repro/cases/Z/z04_bx_w128 | tests/probe/v11u630repro/cases/Z/z08_nox_w128
+caConcatReduceUnknownBits630v | B | an x digit under a left side as wide as the concatenation folds to the reduce's BIN, under a wider one not | tests/probe/v11u630repro/cases/Z/z01_hx_w5 | tools/probe/v11u630repro/cases/Z/z02_hx_w128

@@ -1,0 +1,19 @@
+# pass 739: one line per clause (law, B boundary or A abstention, clause, cases)
+lawSCopyOwnsRange739 | B | the bare copy of a package vector typedef bound by a declaration owns its range, constants and operations (golden lists them under the copy) | tests/probe/r11u739repro/cases/td/local | tests/probe/r11u739repro/cases/td/localplain
+lawSCopyOwnsRange739 | B | a bound written as a folded constant is cloned the same way | tests/probe/r11u739repro/cases/td/localfold | tests/probe/r11u739repro/cases/td/local
+lawSCopyOwnsRange739 | B | the copy a formal gets at its type identifier owns its range too | tests/probe/r11u739repro/cases/td/arg | tests/probe/r11u739repro/cases/td/local
+lawSCopyOwnsRange739 | A | a bound that holds a call or a bound reference keeps the shared range vector | tools/probe/r11u739repro/cases/td/localfn
+lawSCopyPerDecl739 | B | every further declaration of the typedef gets its own bare copy with its own alias reference | tests/probe/r11u739repro/cases/td/local2 | tests/probe/r11u739repro/cases/td/local
+lawSCopyPerDecl739 | B | two names in one declaration statement are two declarations | tests/probe/r11u739repro/cases/td/local2one | tests/probe/r11u739repro/cases/td/local
+lawSCopyPerDecl739 | B | two formals of one routine are two declarations | tests/probe/r11u739repro/cases/td/arg2 | tests/probe/r11u739repro/cases/td/arg
+lawSCopyPerDecl739 | A | a declaration inside a generate scope keeps the base binding | tools/probe/r11u739repro/cases/td/genfor
+lawSCopyPerDecl739 | A | a foreach loop variable keeps the base binding | tests/probe/r11u739repro/cases/td/foreach
+retNameRefChain739 | B | the return-variable clone at a reference of an out-of-body method of a typedef return type gets its own copy and an alias chain named by the variable | tests/probe/r11u739repro/cases/rv/oob | tests/probe/r11u739repro/cases/rv/oobplain
+retNameRefChain739 | B | every reference gets its own chain | tests/probe/r11u739repro/cases/rv/oob2 | tests/probe/r11u739repro/cases/rv/oob
+unitImpParamTsOwnCopy739 | B | a package parameter imported into the compilation unit has its own int typespec under each design copy reference | tests/probe/r11u739repro/cases/up/int1 | tests/probe/r11u739repro/cases/up/noimp
+unitImpParamTsOwnCopy739 | B | a vector parameter's own typespec owns its range | tests/probe/r11u739repro/cases/up/logicv | tests/probe/r11u739repro/cases/up/int1
+unitImpParamTsOwnCopy739 | B | a string parameter's own typespec is a string typespec | tests/probe/r11u739repro/cases/up/str1 | tests/probe/r11u739repro/cases/up/int1
+unitImpParamTsOwnCopy739 | B | the import copies of a compilation-unit class get their own typespecs too | tests/probe/r11u739repro/cases/up/unitcls | tests/probe/r11u739repro/cases/up/int1
+unitImpParamTsOwnCopy739 | A | a parameter of a named type (enum) keeps the shared typespec | tests/probe/r11u739repro/cases/up/enum1
+unitImpParamTsOwnCopy739 | A | a parameter of a struct type keeps the shared typespec | tools/probe/r11u739repro/cases/up/struct1
+retNameRefChain739 | B | the alias reference joins the variable's full name with a dot when the name is hierarchical (a module function) and with two colons otherwise | tests/probe/r11u644repro/cases/RV/rv06_bit_td | tests/probe/r11u739repro/cases/rv/oob

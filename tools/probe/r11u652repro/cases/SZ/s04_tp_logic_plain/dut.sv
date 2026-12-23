@@ -1,0 +1,9 @@
+module wrap #(parameter type T = logic) (input T p, input logic [7:0] d, output logic [4:0] o);
+  assign o = p.m;
+endmodule
+module dut (input logic [4:0] a, input logic [7:0] d, output logic [4:0] o);
+  typedef struct packed { logic [4:0] m; logic s; } t_t;
+  t_t x;
+  assign x = '{m: a, s: 1'b1};
+  wrap #(.T(t_t)) u (.p(x), .d(d), .o(o));
+endmodule

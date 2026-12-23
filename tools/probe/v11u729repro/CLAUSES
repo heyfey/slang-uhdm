@@ -1,0 +1,34 @@
+# Clause table of the verifier of pass 729 (fix-one-test, section 5): the verifier's fixes, and the
+# one-property pairs that replace the implementer's pairs for ovPatTsNeedsContAssignRead729 (v23/v22 varied
+# the reader and the index; v7/v21 did not separate a function from a localparam) and for
+# foldIndexReadTsCopy729 (the S cases s1 s3 s4 s12: the law's switch moves none of them).
+# <law> | B | clause | case | case   (a minimal pair: the two dut.sv differ in the named property only)
+# <law> | A | abstention | case
+unexpandedFillReadKeepsCall729v | B | the table's function reads a `'{default: v}` parameter whose element is not int: the call stays (an int unsigned element folds) | tools/probe/v11u729repro/cases/K/k02 | tests/probe/v11u729repro/cases/K/k01
+unexpandedFillReadKeepsCall729v | B | the same, the parameter read as the written value (an int unsigned element folds) | tools/probe/v11u729repro/cases/K/k13 | tests/probe/v11u729repro/cases/K/k14
+unexpandedFillReadKeepsCall729v | B | the same over one unpacked dimension (an int unsigned element folds) | tools/probe/v11u729repro/cases/K/k07 | tests/probe/v11u729repro/cases/K/k08
+unexpandedFillReadKeepsCall729v | B | an instance overriding the parameter by a `'{default: v}` keeps the call (by an explicit pattern it folds) | tools/probe/v11u729repro/cases/K/k18 | tests/probe/v11u729repro/cases/K/k19
+unexpandedFillReadKeepsCall729v | B | only the statements the run takes count: a branch the arguments select reads the parameter (the other branch does not: the call folds) | tools/probe/v11u729repro/cases/K/k28 | tools/probe/v11u729repro/cases/K/k29
+nestedFillReadKeepsCall729v | A | an int element filled by a nested `'{default: '{default: v}}`: golden folds to an all-zero table, the LRM gives the run's value; the call stays as in the base | tools/probe/v11u729repro/cases/Z/z1
+caseDefaultKeepsCall729v | B | the run takes a case's default item: golden folds to an all-zero table, the call stays (an item the argument matches folds to the run's value) | tools/probe/v11u729repro/cases/Z/z2 | tools/probe/v11u729repro/cases/Z/z4
+widerThanFirstKeepsCall729v | B | an instance whose typedef is wider than the first elaborated instance's keeps the call (the narrower second instance folds) | tools/probe/v11u729repro/cases/X/x2 | tools/probe/v11u729repro/cases/X/x3
+fillLeafReadResizes729v | B | a BIN leaf on a narrower left side keeps its low bits at the left side's size (the same width shares the leaf as it is) | tests/probe/v11u729repro/cases/Q/q01 | tests/probe/v11u729repro/cases/Q/q07
+fillLeafReadResizes729v | B | a BIN leaf on a wider left side keeps its own size (a narrower one is cut) | tests/probe/v11u729repro/cases/Q/q10 | tests/probe/v11u729repro/cases/Q/q01
+fillLeafReadResizes729v | B | an unsized literal's copy is masked to the left side's size (the same width keeps 32) | tests/probe/v11u729repro/cases/Q/q02 | tests/probe/v11u729repro/cases/Q/q06
+fillLeafReadResizes729v | B | a DEC leaf keeps its size (a HEX leaf takes the left side's) | tests/probe/v11u729repro/cases/Q/q03 | tests/probe/v11u729repro/cases/Q/q09
+ovPatPortReadTypes729v | B | a port connection of an instance reads the parameter: the override tree is typed (a literal connection: untyped) | tools/probe/v11u729repro/cases/W/w11 | tests/probe/v11u729repro/cases/W/w11b
+ovPatCopyReaderKeepsCopy729v | B | a generate-block parameter reads the parameter: golden binds a copy of the array typespec (a generate-block assign reading it binds the parameter's) | tools/probe/v11u729repro/cases/W/w07 | tests/probe/v11u729repro/cases/W/w08
+ovPatCopyReaderKeepsCopy729v | B | a port connection reads the parameter: a copy (a continuous assignment: the parameter's) | tools/probe/v11u729repro/cases/W/w11 | tests/probe/v11u729repro/cases/W/w01
+namedElemCopyBareAbstains729v | A | a parameter copy whose name prefix is empty (a bare `map_t` copy golden does not write) | tools/probe/r11u729repro/cases/A/a5
+ovPatTsNeedsContAssignRead729 | B | a continuous assignment reads the parameter (no reader: untyped) | tests/probe/v11u729repro/cases/W/w01 | tests/probe/v11u729repro/cases/W/w03
+ovPatTsNeedsContAssignRead729 | B | an always_comb reader does not count (the same read in a continuous assignment does) | tests/probe/v11u729repro/cases/W/w01 | tests/probe/v11u729repro/cases/W/w02
+ovPatTsNeedsContAssignRead729 | B | an always @* reader does not count | tests/probe/v11u729repro/cases/W/w01 | tests/probe/v11u729repro/cases/W/w09
+ovPatTsNeedsContAssignRead729 | B | an initial reader does not count | tests/probe/v11u729repro/cases/W/w01 | tests/probe/v11u729repro/cases/W/w10
+ovPatTsNeedsContAssignRead729 | B | a function's read does not count (the assignment reads the parameter itself) | tests/probe/v11u729repro/cases/W/w01 | tests/probe/v11u729repro/cases/W/w04
+ovPatTsNeedsContAssignRead729 | B | a module localparam's read does not count (the assignment reads the parameter itself) | tests/probe/v11u729repro/cases/W/w01 | tools/probe/v11u729repro/cases/W/w05
+ovPatTsNeedsContAssignRead729 | B | a net declaration assignment counts (it reads a literal: untyped) | tools/probe/v11u729repro/cases/W/w06 | tests/probe/v11u729repro/cases/W/w06b
+ovPatTsNeedsContAssignRead729 | B | a generate-block localparam counts (a module localparam does not) | tools/probe/v11u729repro/cases/W/w07 | tools/probe/v11u729repro/cases/W/w05
+ovPatTsNeedsContAssignRead729 | B | a generate-block assign counts (an always_comb in the block does not) | tests/probe/v11u729repro/cases/W/w08 | tests/probe/v11u729repro/cases/W/w20
+foldIndexReadTsCopy729 | B | the index is not a constant (a constant index writes no copy) | tests/probe/v11u729repro/cases/F/f1 | tools/probe/v11u729repro/cases/F/f2
+foldIndexReadTsCopy729 | B | the value is a folded call (a literal value writes no copy) | tests/probe/v11u729repro/cases/F/f1 | tools/probe/v11u729repro/cases/F/f3
+foldIndexReadTsCopy729 | B | one copy per parameter read (two parameters write two) | tests/probe/v11u729repro/cases/F/f4 | tests/probe/v11u729repro/cases/F/f1

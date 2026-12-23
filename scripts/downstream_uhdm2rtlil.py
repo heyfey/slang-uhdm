@@ -11,7 +11,8 @@ uhdm2rtlil's own test_uhdm_workflow.sh:
   slang lane     slang-uhdm writes it from the translated command line.
 Both go through the same Yosys + plugin script (read_uhdm, RTLIL before
 hierarchy, hierarchy/proc/opt, RTLIL, synth, gate-level netlist). Verdicts:
-  IDENTICAL      same status and byte-identical RTLIL (both) and netlist
+  IDENTICAL      same status, the same RTLIL (both; compared in canonical
+                 order, see canon_rtlil) and the same netlist
   EQUIVALENT     texts differ but uhdm2rtlil's test_equivalence.sh proves the
                  netlists equivalent (gold = surelog lane, gate = slang lane)
   DIVERGENT      texts differ and equivalence fails or cannot be checked
@@ -46,8 +47,11 @@ import verify_golden as vg  # noqa: E402
 U2R = os.environ.get('UHDM2RTLIL_ROOT') or os.path.join(vg.REPO_ROOT, 'third_party', 'uhdm2rtlil')
 YOSYS = vg._tool('YOSYS', os.path.join(U2R, 'out', 'current', 'bin', 'yosys'), shutil.which('yosys'))
 PLUGIN = os.environ.get('UHDM2RTLIL_PLUGIN') or os.path.join(U2R, 'build', 'uhdm2rtlil.so')
-U2R_SURELOG = vg._tool('UHDM2RTLIL_SURELOG',
-                       os.path.join(U2R, 'build', 'third_party', 'Surelog', 'bin', 'surelog'))
+# The Surelog lane is built by the golden producer (the pinned Surelog this
+# repository names), not by the Surelog uhdm2rtlil carries: the two can differ
+# by a few commits, and the downstream verdict must compare our database with
+# the specification's. UHDM2RTLIL_SURELOG still overrides.
+U2R_SURELOG = vg._tool('UHDM2RTLIL_SURELOG', vg.SURELOG)
 EQUIV = os.path.join(U2R, 'test', 'test_equivalence.sh')
 DOWNSTREAM_FLAGS = ['-DSYNTHESIS', '-filterprotected', '-d', 'vpi_ids', '-d', 'uhdm']
 STATUSES_JUDGED = ('OK', 'NO_GATES')
@@ -56,7 +60,7 @@ STATUSES_JUDGED = ('OK', 'NO_GATES')
 def surelog_identity():
     out = subprocess.run([U2R_SURELOG, '--version'], capture_output=True, text=True).stdout
     ver = next((l.split(':', 1)[1].strip() for l in out.splitlines() if l.startswith('VERSION')), '?')
-    src = os.path.join(U2R, 'third_party', 'Surelog')
+    src = os.path.join(vg.SURELOG_ROOT) if U2R_SURELOG == vg.SURELOG else os.path.join(U2R, 'third_party', 'Surelog')
     rev = subprocess.run(['git', '-C', src, 'rev-parse', '--short', 'HEAD'],
                          capture_output=True, text=True).stdout.strip()
     return f'surelog {ver} @{rev}'
@@ -178,12 +182,77 @@ def clean_netlist(path):
     return '\n'.join(out)
 
 
+def canon_rtlil(text):
+    """RTLIL text with the order the plugin does not determine made canonical.
+
+    The plugin iterates pointer-keyed maps, so the order in which it creates
+    modules, a module's wires, cells and processes, and the updates of one
+    sync rule follows the heap layout of the Yosys run, which differs between
+    the two lanes and between machines (measured: on a second machine two
+    rows whose databases had not changed wrote the same lines in another
+    order, gen_test7 two `update` lines, iface_inst_port_from_iface_port_member
+    two modules). None of these orders carries meaning in RTLIL: a module is a
+    set of named objects, and the updates of a sync rule are simultaneous
+    (they are kept in order when one destination is written twice). So the
+    modules are sorted, the items of a module are sorted (each with its
+    attribute lines and its body), and a run of updates is sorted. Everything
+    else, every line and its place inside a cell, a process or a switch,
+    stays as written."""
+    head, modules, pend = [], [], []
+    lines = text.splitlines()
+    i, n = 0, len(lines)
+    while i < n:
+        l = lines[i]
+        if l.startswith('attribute '):
+            pend.append(l)
+        elif l.startswith('module '):
+            mhead, items, cur = pend + [l], [], []
+            pend = []
+            i += 1
+            while i < n and lines[i] != 'end':
+                m = lines[i]
+                cur.append(m)
+                if m.startswith('  cell ') or m.startswith('  process '):
+                    i += 1
+                    run = []                      # a run of updates under one sync
+                    def flush():
+                        dst = [u.split()[1] for u in run]
+                        cur.extend(sorted(run) if len(set(dst)) == len(dst) else run)
+                        del run[:]
+                    while i < n and lines[i] != '  end':
+                        b = lines[i]
+                        if b.lstrip().startswith('update ') and len(b.split()) >= 3:
+                            run.append(b)
+                        else:
+                            flush()
+                            cur.append(b)
+                        i += 1
+                    flush()
+                    if i < n:
+                        cur.append(lines[i])
+                    items.append('\n'.join(cur))
+                    cur = []
+                elif not m.startswith('  attribute '):
+                    items.append('\n'.join(cur))
+                    cur = []
+                i += 1
+            modules.append('\n'.join(mhead + sorted(items) + cur + ['end']))
+        else:
+            head.extend(pend + [l])
+            pend = []
+        i += 1
+    return '\n'.join(head + sorted(modules) + pend)
+
+
 def same(a, b, key):
     try:
         if key == 'synth':
             return clean_netlist(a) == clean_netlist(b)
         with open(a, 'rb') as fa, open(b, 'rb') as fb:
-            return fa.read() == fb.read()
+            ta, tb = fa.read(), fb.read()
+        if ta == tb:
+            return True
+        return canon_rtlil(ta.decode(errors='replace')) == canon_rtlil(tb.decode(errors='replace'))
     except OSError:
         return False
 
@@ -201,15 +270,23 @@ def equivalence(name, dirpath, sf, gf, work):
     pf = os.path.join(dirpath, 'project.f')
     if os.path.isfile(pf):
         shutil.copy(pf, stage)
+    # The equivalence check of a large design (the rp32 SoC: 345k gates, 40 MB
+    # netlists) can take the machine's whole memory; twice it stopped a sweep
+    # at this row. Its address space is capped (EQUIV_MEM_GB, default 6), and a
+    # check killed by the cap reads as not equivalent, like a timeout.
+    cap = int(float(os.environ.get('EQUIV_MEM_GB', '6')) * 2**30)
+    def _cap():
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
     try:
         r = subprocess.run(['bash', EQUIV, stage], cwd=os.path.dirname(stage),
-                           capture_output=True, text=True, timeout=900)
+                           capture_output=True, text=True, timeout=900, preexec_fn=_cap)
     except subprocess.TimeoutExpired:
         return False, 'equivalence timeout'
     with open(os.path.join(stage, 'equiv.log'), 'w') as f:
         f.write(r.stdout + r.stderr)
     tail = (r.stdout.strip().splitlines() or [''])[-1]
-    return r.returncode == 0, tail[:120]
+    return r.returncode == 0, vg._short(tail, 120)
 
 
 def one(name, dirpath, parts, workroot, timeout):
@@ -260,12 +337,13 @@ def one(name, dirpath, parts, workroot, timeout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
-    ap.add_argument('--jobs', type=int, default=3)
+    ap.add_argument('--jobs', type=int, default=vg.default_jobs())
     ap.add_argument('--filter', default=None)
     ap.add_argument('--workdir', default='/tmp/slang-uhdm-downstream')
     ap.add_argument('--timeout', type=int, default=300)
     ap.add_argument('--baseline', default=None)
     a = ap.parse_args()
+    vg.WORK_ROOT = a.workdir
     for env, tool in (('YOSYS', YOSYS), ('UHDM2RTLIL_PLUGIN', PLUGIN),
                       ('UHDM2RTLIL_SURELOG', U2R_SURELOG), ('SLANG_UHDM', vg.SLANG_UHDM)):
         if not os.path.exists(tool):
@@ -290,7 +368,7 @@ def main():
     with open(a.out, 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ['name', 'verdict'])
         w.writeheader()
-        w.writerows(rows)
+        w.writerows([dict(r, detail=vg.portable(r.get('detail', ''), **{'<work>': a.workdir})) for r in rows])
     base = {}
     if a.baseline and os.path.isfile(a.baseline):
         with open(a.baseline, newline='') as f:
@@ -303,6 +381,12 @@ def main():
         # flags reach, -DSYNTHESIS) is a regression.
         ok = (r['verdict'] == 'IDENTICAL' or base.get(r['name']) == r['verdict'] or
               (r['verdict'] == 'SLANG_REJECT' and r['name'] not in base))
+        # A step toward IDENTICAL from the recorded verdict is not a failure:
+        # DIVERGENT or STATUS_DIFF -> EQUIVALENT is printed and passes (the
+        # landing records the new verdict in the baseline).
+        if not ok and r['verdict'] == 'EQUIVALENT' and base.get(r['name']) in ('DIVERGENT', 'STATUS_DIFF'):
+            print(f"IMPROVED {r['name']} {base[r['name']]} -> EQUIVALENT")
+            ok = True
         if not ok:
             bad.append(r)
     seen = {r['name'] for r in rows}
@@ -315,6 +399,7 @@ def main():
               f"differs=[{r['differs']}] {r['detail']}")
     print('downstream: ' + ' '.join(f'{k}={v}' for k, v in sorted(counts.items())) +
           f' (of {len(rows)}); not identical and not excused={len(bad)}')
+    print(f'regressions={len(bad)}')
     sys.exit(1 if bad else 0)
 
 

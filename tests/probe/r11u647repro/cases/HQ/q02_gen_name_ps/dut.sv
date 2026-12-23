@@ -1,0 +1,14 @@
+typedef struct packed {
+  logic [7:0] f;
+  logic [7:0] g;
+} e_t;
+typedef struct packed {
+  logic [3:0] b;
+  e_t [3:0] arr;
+} s_t;
+
+module top (input s_t s, output logic [7:0] o [2]);
+  for (genvar d = 0; d <= 1; d++) begin : g
+    assign o[d] = s.arr[d].f[7:0];
+  end
+endmodule

@@ -28,7 +28,7 @@ Classes (column `agreement`):
   SURELOG_ONLY     Surelog accepted, slang-uhdm rejected
   SLANG_CRASH      slang-uhdm died on a signal
   SURELOG_CRASH    Surelog died on a signal
-  TIMEOUT          one side timed out
+  TIMEOUT          one side timed out (and neither died on a signal)
 
 "accept" for Surelog is sv-tests' own criterion (rc & 0x07 == 0, i.e. no
 syntax/fatal/error) plus a database on disk; for slang-uhdm an output file
@@ -156,8 +156,8 @@ def first_error(log):
         return ''
     for l in lines:
         if 'error' in l.lower():
-            return l.strip()[:160]
-    return (lines[-1].strip()[:160] if lines else '')
+            return l.strip()[:600]   # check_svtests.py makes it portable, then cuts
+    return (lines[-1].strip()[:600] if lines else '')
 
 
 def one(task):
@@ -178,18 +178,35 @@ def one(task):
     key_args = cmd[1:cmd.index('-mt')]          # the recipe without -mt/-mp/-o
     cdir = vg.golden_cache_dir(os.path.dirname(sv_path), key_args) if vg.CACHE_ENABLED else None
     hit = vg.cache_load(cdir) if cdir else None
+    # A cache entry without a database is an outcome of Surelog that gave no
+    # golden (a rejection, a database with errors, a crash): '<status>|<rc>|<message>'.
+    # Surelog is not run again for it (vg.cache_store says which outcomes are
+    # kept); slang-uhdm below runs on the row all the same.
+    known = None
+    if hit and not hit[1]:
+        f = hit[0].split('|', 2)
+        if len(f) == 3 and f[0] in ('FAIL', 'DB_WITH_ERRORS', 'CRASH', 'TIMEOUT'):
+            known = f
     # cmds.txt as scripts/verify_golden.py writes it (tests/sweep.sh counts the
     # '(golden cache hit' lines in these files)
     with open(os.path.join(work, 'cmds.txt'), 'wt') as cf:
-        if hit and hit[1]:
+        if (hit and hit[1]) or known:
             cf.write('surelog: (golden cache hit %s)\n' % cdir)
         else:
             cf.write('surelog: ' + shlex.join(cmd) + '\n')
+    sl_msg = None
     if hit and hit[1]:
         # the golden is immutable per Surelog binary + recipe: served from the cache
         with open(os.path.join(work, 'surelog.log'), 'wt') as lf:
             lf.write(shlex.join(cmd) + '\n(golden cache hit %s)\n' % cdir)
         rc, secs, dbs = 0, 0.0, [hit[1]]
+    elif known:
+        sl_st, rc, sl_msg = known
+        rc = rc if rc == 'TIMEOUT' else int(rc)
+        with open(os.path.join(work, 'surelog.log'), 'wt') as lf:
+            lf.write(shlex.join(cmd) + "\n(golden cache hit %s: Surelog's outcome %s, rc %s)\n%s\n"
+                     % (cdir, sl_st, rc, sl_msg))
+        secs, dbs = 0.0, []
     else:
         rc, secs = run(cmd, sl_work, os.path.join(work, 'surelog.log'), timeout)
         dbs = vg.find_uhdm(sl_work)
@@ -197,7 +214,9 @@ def one(task):
             vg.cache_store(cdir, dbs[0], 'OK|')
     row['surelog_rc'] = rc
     row['surelog_s'] = secs
-    if rc == 'TIMEOUT':
+    if known:
+        pass
+    elif rc == 'TIMEOUT':
         sl_st = 'TIMEOUT'
     elif isinstance(rc, int) and rc < 0:
         sl_st = 'CRASH'
@@ -207,8 +226,12 @@ def one(task):
         sl_st = 'DB_WITH_ERRORS'
     else:
         sl_st = 'FAIL'
+    if sl_msg is None:
+        sl_msg = '' if sl_st == 'OK' else first_error(os.path.join(work, 'surelog.log'))
+        if cdir and sl_st != 'OK' and not (hit and hit[1]):
+            vg.cache_store(cdir, None, '%s|%s|%s' % (sl_st, rc, sl_msg), own=vg.own_outcome(rc))
     row['surelog'] = sl_st
-    row['surelog_msg'] = '' if sl_st == 'OK' else first_error(os.path.join(work, 'surelog.log'))
+    row['surelog_msg'] = sl_msg
 
     # slang-uhdm
     out = os.path.join(work, 'slang.uhdm')
@@ -258,12 +281,15 @@ def one(task):
     row['strict'] = strict
 
     # agreement
-    if 'TIMEOUT' in (sl_st, su_st, cmp_st):
-        ag = 'TIMEOUT'
-    elif su_st == 'CRASH':
+    # A crash decides the row before a timeout does: when Surelog died there
+    # is no golden, so how long slang-uhdm took decides nothing (a run near
+    # the time limit would flip the row with the load of the machine).
+    if su_st == 'CRASH':
         ag = 'SLANG_CRASH'
     elif sl_st == 'CRASH':
         ag = 'SURELOG_CRASH'
+    elif 'TIMEOUT' in (sl_st, su_st, cmp_st):
+        ag = 'TIMEOUT'
     elif sl_st == 'OK' and su_st == 'OK':
         ag = {'EQUAL': 'IDENTICAL', 'JUDGE_EQUAL': 'JUDGE_EQUAL', 'NOTEQUAL': 'DIFFERENT'}[cmp_st]
     elif sl_st == 'OK':

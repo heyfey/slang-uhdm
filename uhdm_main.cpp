@@ -16,6 +16,7 @@
 #include <regex>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 #include <uhdm/ElaboratorListener.h>
 #include <uhdm/SynthSubset.h>
@@ -23,9 +24,14 @@
 #include <uhdm/ExprEval.h>
 #include <algorithm>
 #include <uhdm/UhdmAdjuster.h>
+#include <uhdm/UhdmLint.h>
+#include <uhdm/UhdmListener.h>
+#include <unordered_map>
+#include <unordered_set>
 #include <uhdm/uhdm.h>
 
 #include "slang/ast/Compilation.h"
+#include "slang/ast/symbols/CompilationUnitSymbols.h"
 #include "slang/diagnostics/DiagnosticEngine.h"
 #include "slang/diagnostics/LookupDiags.h"
 #include "slang/driver/Driver.h"
@@ -37,6 +43,28 @@
 namespace slang_uhdm {
 extern bool g_svAllFiles188;  // § svModeAllFiles188 (UhdmExporter.cpp)
 void defNetTpPatKeepActual275v();  // § defNetTpPatKeepsActual275v (UhdmExporter.cpp, v11u275)
+void connIpsReplacedSweep622(UHDM::Serializer&, UHDM::design*);  // § connIpsBoundParamValue622 (ExprEmit.cpp, r11u622)
+void genPselKeptSweep632v(UHDM::Serializer&, UHDM::design*);  // § genPselUnreachedCopyDrop632v (ModuleEmit.cpp, v11u632)
+void modTdSubstOrphans619v(UHDM::Serializer&, UHDM::design*);  // § modTdSubstOrphanErased619v (TypeEmit.cpp, v11u619)
+void dimFoldLeftovers650v(UHDM::Serializer&, UHDM::design*);  // § dimFoldAdjusterLeftoverErased650v (TypeEmit.cpp, v11u650)
+void anonEnumLeftovers661v(UHDM::Serializer&, UHDM::design*);  // § genScopeAnonEnumLeftoverErased661v (ModuleEmit.cpp, v11u661)
+void aggCopyOrphans637(UHDM::Serializer&, UHDM::design*);  // § tpAggCloneDeepCopy637 (ParamEmit.cpp, r11u637)
+void relayCopyParent691();  // § tpRelayDefaultCopyPerInst691 (ParamEmit.cpp, r11u691)
+void stampFollow691();  // § evalStampFollowsLocalTs691 (TaskFuncEmit.cpp, r11u691)
+void foldLocalTdClone718(UHDM::Serializer&);  // § foldBindsLocalTdClone718 (TaskFuncEmit.cpp, r11u718)
+void hpOpIdxOrphans647(UHDM::Serializer&, UHDM::design*);  // § elabHpMidOpIdxSel647 (ParamEmit.cpp, r11u647)
+void impLeftoverGc649v(UHDM::Serializer&, UHDM::design*);  // § impLeftoverGc649v (ParamEmit.cpp, v11u649)
+void aliasBitsLeftoverGc657v(UHDM::Serializer&, UHDM::design*);  // § pkgAliasBitsAdjLeftoverGc657v (TypeEmit.cpp, v11u657)
+void lawLeftoverSweep648v(UHDM::Serializer&, UHDM::design*);  // § lawLeftoverDrop648v (ModuleEmit.cpp, v11u648)
+void arrConnWholeSweep662(UHDM::Serializer&, UHDM::design*);  // § arrayElemWrittenConnWhole662 (ModuleEmit.cpp, r11u662)
+void tfSigningLeftoverSweep664v(UHDM::Serializer&, UHDM::design*);  // § tfSigningUnreachedCopyRefErased664v (TaskFuncEmit.cpp, v11u664)
+void paramTsStretchDrain650(UHDM::Serializer&);  // § paramTsCloneTakesStretchedEnd650 (UhdmExporter.cpp, r11u650)
+void unsizedRefUnbind722();  // § genCaUnsizedCloneOwnRefsUnbound722 (ModuleEmit.cpp, r11u722)
+void genPatCastUnparent727v(UHDM::design*);  // § genPatCastNoParent727v (ExprEmit.cpp, v11u727)
+void moduleCopyArmSpan743(UHDM::Serializer&, UHDM::design*);  // § moduleCopyKeepsArmSpan743 (ParamEmit.cpp, r11u743)
+void phantomFoldTs750v();  // § phantomFoldReadTs750v (ParamEmit.cpp, v11u750)
+void oobPropLoopVarBind753(UHDM::Serializer&);  // § oobClsTdArrPropLoopVarShares753 (UhdmExporter.cpp, r11u753)
+void phantomHdrTs782();  // § phantomHdrListImportTs782 (ParamEmit.cpp, r11u782)
 }
 
 using namespace slang;
@@ -301,6 +329,16 @@ static int realMain(int argc, char** argv) {
     driver.cmdLine.add("--builtins", builtinsAlias,
                        "Deprecated no-op: builtins are emitted by default; use --nobuiltin "
                        "to suppress them");
+
+    // Surelog's -nogc / -gc (§ saveCollectsUnreached669 at the save).
+    std::optional<bool> noGc;
+    std::optional<bool> gcAlias;
+    driver.cmdLine.add("--nogc", noGc,
+                       "Keep the objects no walk from the designs reaches, as Surelog -nogc "
+                       "does (default is to collect them, as Surelog does)");
+    driver.cmdLine.add("--gc", gcAlias,
+                       "Collect the objects no walk from the designs reaches (the default, "
+                       "as Surelog -gc)");
 
     // Surelog's blackboxing flags, repeatable exactly as Surelog's are
     // (`-bb_mod a -bb_mod b`). slang's registry requires a `--` prefix for a
@@ -658,6 +696,25 @@ static int realMain(int argc, char** argv) {
                 else if (kw == "else" || kw == "elsif") {
                     if (depthV == 0)
                         return true;
+                }
+                // § fpRegionDefineDropped702 (r11u702) — Surelog v1.96 no
+                // longer executes a macro DEFINITION inside a filtered
+                // region: every macro-definition rule of its preprocessor
+                // listener and exitDefine_directive return early while the
+                // region is open (SV3_1aPpTreeShapeListener.cpp, the
+                // `m_filterProtectedRegions` guards), so a `define there,
+                // with or without arguments, one line or continued, is
+                // dropped with the region's text, as slang drops it: the
+                // two agree and the line no longer splits (golden grid
+                // tools/probe/r11u702repro/cases/F f01 f02 f04 f06 f07 f08
+                // against f05, the define outside the region; Surelog
+                // FilterProtectedMacroDef, testflags).  `undef,
+                // `undefineall and `include are still executed by Surelog
+                // and keep splitting (f03).  Switch
+                // R11U702_FPREGIONDEFINE_OFF.
+                else if (kw == "define" && slang_uhdm::lawOn(702, "R11U702_FPREGIONDEFINE_OFF")) {
+                    slang_uhdm::lawTrace(702, "§ fpRegionDefineDropped702", std::string(line));
+                    return false;
                 }
                 else
                     return true;  // define / undef / undefineall / include
@@ -1054,6 +1111,651 @@ static int realMain(int argc, char** argv) {
             }
     }
 
+    // § ansiContPortPrevUnpacked527 (r11u527, R11U527_CONTDIMS_OFF;
+    // tests/probe/r11u527repro/cases/CU) — A CONTINUATION ANSI PORT HAS THE
+    // UNPACKED DIMENSIONS OF THE PORT BEFORE IT, NEVER ITS OWN.  Surelog v1.88
+    // compileAnsiPortDeclaration (CompileHelper.cpp:2246-2262, the last
+    // branch: no direction, no data type) builds the port from
+    // `component->getPorts().back()`: its type, packed dimension, typespec id
+    // AND `last->getUnpackedDimension()`; the declarator's own
+    // `[20:0]` (sibling of the identifier) is never read there.  So
+    // `input logic [7:0] a, b [3:0]` gives `b` a logic_net typed by the
+    // header (CU c01, c03, c06, c13; sv-tests hdlconvertor p489 `in_array
+    // [20:0]`), and `input logic [7:0] a [1:0], b, c [5:0]` gives `b` and `c`
+    // a's `[1:0]`, located at a's dimension (CU c05, c15, c16, c18).  The
+    // rule is applied to the parse tree before slang elaborates it: each
+    // continuation declarator takes the dimension list of the port before it
+    // (already rewritten, so a chain carries the head's).  Abstains when the
+    // owning header names a type (an interface, a typedef: slang's
+    // interface-port reading would change) or the previous port is not an
+    // implicit ANSI port.
+    // § blockImportOnModule670 (r11u670, R11U670_BLKIMPORT_OFF) — an import
+    // declaration written as an item of a begin-end or fork-join block inside
+    // an initial / always / final construct of a MODULE or an INTERFACE is
+    // listed by Surelog v1.96 exactly as the same import written as a module
+    // item (the import_typespec, the package's subroutines and parameters on
+    // the module, both views): golden of every block form equals golden of
+    // the hand-hoisted source modulo positions (grid
+    // tools/probe/r11u670repro/cases/BI, m03 m04 m05 m08 m09 m12 m14 m16 m17
+    // and k01 k02 k05 k06 k12 against their hoisted twins).  So the import is
+    // moved, tokens and positions unchanged, to the module's item list just
+    // before the procedural construct that holds it.  Abstains (named
+    // residues): a subroutine body (m01, m02, m13: golden's body and order
+    // differ), a program (m15), a generate block (m07), a package, `$unit`
+    // and a class (m06, m10, m11).  A trial elaboration with any error puts
+    // every list back.
+    if (slang_uhdm::lawOn(670, "R11U670_BLKIMPORT_OFF")) {
+        using syntax::SyntaxKind;
+        std::vector<std::pair<syntax::ModuleDeclarationSyntax*, syntax::SyntaxList<syntax::MemberSyntax>>>
+            undoMod670;
+        std::vector<std::pair<syntax::BlockStatementSyntax*, syntax::SyntaxList<syntax::SyntaxNode>>>
+            undoBlk670;
+        // § blockImportNoRebind670v: per module, each moved import with the
+        // block it came from (the block's undo entry is undoBlk670[index]).
+        std::map<syntax::ModuleDeclarationSyntax*,
+                 std::vector<std::pair<syntax::MemberSyntax*, syntax::BlockStatementSyntax*>>>
+            hoist670v;
+        std::map<syntax::ModuleDeclarationSyntax*, std::vector<size_t>> modBlk670v;
+        auto isProc670 = [](SyntaxKind k) {
+            return k == SyntaxKind::InitialBlock || k == SyntaxKind::FinalBlock ||
+                   k == SyntaxKind::AlwaysBlock || k == SyntaxKind::AlwaysCombBlock ||
+                   k == SyntaxKind::AlwaysFFBlock || k == SyntaxKind::AlwaysLatchBlock;
+        };
+        for (auto& tree : driver.syntaxTrees) {
+            auto& alloc670 = tree->allocator();
+            syntax::ModuleDeclarationSyntax* curMod670 = nullptr;
+            std::function<void(syntax::SyntaxNode&,
+                               std::vector<std::pair<syntax::MemberSyntax*,
+                                                     syntax::BlockStatementSyntax*>>&)>
+                pull670 = [&](syntax::SyntaxNode& n,
+                              std::vector<std::pair<syntax::MemberSyntax*,
+                                                    syntax::BlockStatementSyntax*>>& out) {
+                    if (n.kind == SyntaxKind::SequentialBlockStatement ||
+                        n.kind == SyntaxKind::ParallelBlockStatement) {
+                        auto& b = n.as<syntax::BlockStatementSyntax>();
+                        std::vector<syntax::SyntaxNode*> keep;
+                        bool any = false;
+                        for (auto* it : b.items) {
+                            if (it && it->kind == SyntaxKind::PackageImportDeclaration) {
+                                out.push_back({&it->as<syntax::MemberSyntax>(), &b});
+                                any = true;
+                            }
+                            else
+                                keep.push_back(it);
+                        }
+                        if (any) {
+                            modBlk670v[curMod670].push_back(undoBlk670.size());
+                            undoBlk670.push_back({&b, b.items});
+                            b.items = syntax::SyntaxList<syntax::SyntaxNode>(alloc670, keep);
+                        }
+                    }
+                    for (size_t k = 0; k < n.getChildCount(); k++)
+                        if (auto* cn = n.childNode(k))
+                            pull670(*cn, out);
+                };
+            std::function<void(syntax::SyntaxNode&)> walk670 = [&](syntax::SyntaxNode& n) {
+                if (n.kind == SyntaxKind::ModuleDeclaration ||
+                    n.kind == SyntaxKind::InterfaceDeclaration) {
+                    auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                    curMod670 = &md;
+                    std::vector<syntax::MemberSyntax*> mem;
+                    bool moved = false;
+                    for (auto* m : md.members) {
+                        if (m && isProc670(m->kind)) {
+                            std::vector<std::pair<syntax::MemberSyntax*,
+                                                  syntax::BlockStatementSyntax*>>
+                                imps;
+                            pull670(*m, imps);
+                            for (auto& [ip, blk] : imps) {
+                                ip->parent = &md;
+                                mem.push_back(ip);
+                                hoist670v[&md].push_back({ip, blk});
+                                moved = true;
+                                slang_uhdm::lawTrace(670, "§ blockImportOnModule670",
+                                                     std::string(ip->toString()));
+                            }
+                        }
+                        mem.push_back(m);
+                    }
+                    if (moved) {
+                        undoMod670.push_back({&md, md.members});
+                        md.members = syntax::SyntaxList<syntax::MemberSyntax>(alloc670, mem);
+                    }
+                    return;
+                }
+                for (size_t k = 0; k < n.getChildCount(); k++)
+                    if (auto* cn = n.childNode(k))
+                        walk670(*cn);
+            };
+            walk670(tree->root());
+        }
+        auto undoOne670 = [&](syntax::ModuleDeclarationSyntax* md) {
+            for (auto& u : undoMod670)
+                if (u.first == md)
+                    u.first->members = u.second;
+            for (size_t bi : modBlk670v[md]) {
+                auto& u = undoBlk670[bi];
+                u.first->items = u.second;
+                for (auto* it : u.first->items)
+                    if (it && it->kind == SyntaxKind::PackageImportDeclaration)
+                        it->parent = u.first;
+            }
+        };
+        if (!undoMod670.empty()) {
+            bool err670 = false;
+            std::set<syntax::ModuleDeclarationSyntax*> unsafe670v;
+            {
+                auto trial670 = driver.createCompilation();
+                for (auto& dg : trial670->getAllDiagnostics())
+                    if (driver.diagEngine.getSeverity(dg.code, dg.location) >=
+                        DiagnosticSeverity::Error) {
+                        err670 = true;
+                        break;
+                    }
+                // § blockImportNoRebind670v (v11u670, R11V670_BLKIMPORTSAFE_OFF)
+                // — the move must not change what any name outside the
+                // block means: Surelog lists the import on the module but
+                // binds every name by the source's own scopes (lc670 b01:
+                // golden binds `assign a = P;` at module scope to the
+                // compilation unit's `P` while it lists pk's `P` on the
+                // module; b06 the same with a unit function `f` and `pk::f`).
+                // A module keeps its source when any identifier of a module,
+                // an interface, a program or a bind directive (outside
+                // import declarations and outside the right part of a
+                // scoped name) names something one of its moved imports makes visible (a
+                // wildcard: a name the package declares; an explicit
+                // import: the imported name), unless the identifier stands
+                // in a block that itself imported that name from the same
+                // package (there both forms bind it to the package's
+                // member).  A package with an export declaration keeps the
+                // source too (its visible names are not its own members).
+                // Pairs tools/probe/v11u670repro/cases/BS.
+                if (!err670 && slang_uhdm::fixOn(670, "R11V670_BLKIMPORTSAFE_OFF")) {
+                    std::set<std::string> exporting670v;
+                    for (auto& tree : driver.syntaxTrees) {
+                        if (tree->root().kind != SyntaxKind::CompilationUnit)
+                            continue;
+                        for (auto* m0 : tree->root().as<syntax::CompilationUnitSyntax>().members)
+                            if (m0 && m0->kind == SyntaxKind::PackageDeclaration) {
+                                auto& pd = m0->as<syntax::ModuleDeclarationSyntax>();
+                                for (auto* pm : pd.members)
+                                    if (pm && (pm->kind == SyntaxKind::PackageExportDeclaration ||
+                                               pm->kind == SyntaxKind::PackageExportAllDeclaration))
+                                        exporting670v.insert(
+                                            std::string(pd.header->name.valueText()));
+                            }
+                    }
+                    // block -> the (package, item) pairs it imported ("*" for a wildcard)
+                    std::map<const syntax::SyntaxNode*,
+                             std::vector<std::pair<std::string, std::string>>>
+                        blkImps670v;
+                    for (auto& [md, lst] : hoist670v)
+                        for (auto& [ip, blk] : lst)
+                            for (auto* it : ip->as<syntax::PackageImportDeclarationSyntax>().items)
+                                blkImps670v[blk].push_back(
+                                    {std::string(it->package.valueText()),
+                                     it->item.kind == parsing::TokenKind::Star
+                                         ? std::string("*")
+                                         : std::string(it->item.valueText())});
+                    // A module's own explicit imports (header or item, not
+                    // the moved ones) cover their name in the whole module:
+                    // there the name binds to the imported member in both
+                    // forms (lc670 b05: `import pk::n_t;` at module scope and
+                    // `import pk::n_t;` in a block).
+                    std::set<const syntax::SyntaxNode*> moved670v;
+                    for (auto& [md, lst] : hoist670v)
+                        for (auto& [ip, blk] : lst)
+                            moved670v.insert(ip);
+                    for (auto& [md, lst] : hoist670v) {
+                        auto addExplicit = [&](const syntax::SyntaxNode* d) {
+                            if (!d || d->kind != SyntaxKind::PackageImportDeclaration ||
+                                moved670v.count(d))
+                                return;
+                            for (auto* it : d->as<syntax::PackageImportDeclarationSyntax>().items)
+                                if (it->item.kind != parsing::TokenKind::Star)
+                                    blkImps670v[md].push_back(
+                                        {std::string(it->package.valueText()),
+                                         std::string(it->item.valueText())});
+                        };
+                        for (auto* d : md->header->imports)
+                            addExplicit(d);
+                        for (auto* d : md->members)
+                            addExplicit(d);
+                    }
+                    for (auto& [md, lst] : hoist670v) {
+                        // what this module's moved imports make visible
+                        struct Vis670 {
+                            std::string pkg, item;
+                            const ast::PackageSymbol* sym;
+                        };
+                        std::vector<Vis670> vis;
+                        bool bad = false;
+                        for (auto& [ip, blk] : lst)
+                            for (auto* it : ip->as<syntax::PackageImportDeclarationSyntax>().items) {
+                                std::string pk(it->package.valueText());
+                                bool star = it->item.kind == parsing::TokenKind::Star;
+                                const ast::PackageSymbol* ps = trial670->getPackage(pk);
+                                if (!ps || exporting670v.count(pk))
+                                    bad = true;
+                                vis.push_back({pk, star ? std::string("*")
+                                                        : std::string(it->item.valueText()),
+                                               ps});
+                            }
+                        std::vector<std::vector<std::pair<std::string, std::string>>> stack;
+                        std::function<void(const syntax::SyntaxNode&)> scan =
+                            [&](const syntax::SyntaxNode& n) {
+                                if (bad)
+                                    return;
+                                if (n.kind == SyntaxKind::PackageDeclaration ||
+                                    n.kind == SyntaxKind::PackageImportDeclaration)
+                                    return;
+                                // at the compilation unit only a module, an
+                                // interface, a program or a bind directive
+                                // can name what a module scope holds
+                                if (n.kind == SyntaxKind::CompilationUnit) {
+                                    for (auto* m0 :
+                                         n.as<syntax::CompilationUnitSyntax>().members)
+                                        if (m0 && (m0->kind == SyntaxKind::ModuleDeclaration ||
+                                                   m0->kind == SyntaxKind::InterfaceDeclaration ||
+                                                   m0->kind == SyntaxKind::ProgramDeclaration ||
+                                                   m0->kind == SyntaxKind::BindDirective))
+                                            scan(*m0);
+                                    return;
+                                }
+                                // only the left part of `a::b` / `a.b` is looked
+                                // up in the scopes an import can reach
+                                if (n.kind == SyntaxKind::ScopedName) {
+                                    auto& sn = n.as<syntax::ScopedNameSyntax>();
+                                    scan(*sn.left);
+                                    if (sn.right->kind != SyntaxKind::IdentifierName)
+                                        scan(*sn.right);
+                                    return;
+                                }
+                                // the imports that cover a name here: a moved
+                                // block's own, the module's explicit ones, and
+                                // an import left in a block or generate block
+                                std::vector<std::pair<std::string, std::string>> here;
+                                if (auto bi = blkImps670v.find(&n); bi != blkImps670v.end())
+                                    here = bi->second;
+                                auto remain = [&](const syntax::SyntaxNode* d) {
+                                    if (!d || d->kind != SyntaxKind::PackageImportDeclaration)
+                                        return;
+                                    for (auto* it :
+                                         d->as<syntax::PackageImportDeclarationSyntax>().items)
+                                        here.push_back(
+                                            {std::string(it->package.valueText()),
+                                             it->item.kind == parsing::TokenKind::Star
+                                                 ? std::string("*")
+                                                 : std::string(it->item.valueText())});
+                                };
+                                if (n.kind == SyntaxKind::SequentialBlockStatement ||
+                                    n.kind == SyntaxKind::ParallelBlockStatement)
+                                    for (auto* it : n.as<syntax::BlockStatementSyntax>().items)
+                                        remain(it);
+                                if (n.kind == SyntaxKind::GenerateBlock)
+                                    for (auto* it : n.as<syntax::GenerateBlockSyntax>().members)
+                                        remain(it);
+                                bool pushed = !here.empty();
+                                if (pushed)
+                                    stack.push_back(std::move(here));
+                                for (size_t k = 0; k < n.getChildCount() && !bad; k++) {
+                                    if (auto* cn = n.childNode(k)) {
+                                        scan(*cn);
+                                        continue;
+                                    }
+                                    auto tk = n.childToken(k);
+                                    if (tk.kind != parsing::TokenKind::Identifier)
+                                        continue;
+                                    std::string_view t = tk.valueText();
+                                    for (auto& v : vis) {
+                                        bool sees = v.item == "*"
+                                                        ? (v.sym && v.sym->find(t) != nullptr)
+                                                        : v.item == t;
+                                        if (!sees)
+                                            continue;
+                                        bool covered = false;
+                                        for (auto& b : stack)
+                                            for (auto& [bp, bi] : b)
+                                                if (bp == v.pkg && (bi == "*" || bi == t))
+                                                    covered = true;
+                                        if (!covered) {
+                                            bad = true;
+                                            slang_uhdm::lawTrace(
+                                                670, "§ blockImportNoRebind670v",
+                                                "abstain: " + std::string(t) + " from " + v.pkg);
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (pushed)
+                                    stack.pop_back();
+                            };
+                        for (auto& tree : driver.syntaxTrees)
+                            scan(tree->root());
+                        if (bad)
+                            unsafe670v.insert(md);
+                    }
+                }
+            }
+            if (err670) {
+                for (auto& u : undoMod670)
+                    u.first->members = u.second;
+                for (auto& u : undoBlk670) {
+                    u.first->items = u.second;
+                    for (auto* it : u.first->items)
+                        if (it && it->kind == SyntaxKind::PackageImportDeclaration)
+                            it->parent = u.first;
+                }
+                slang_uhdm::lawTrace(670, "§ blockImportOnModule670", "abstain: trial error");
+            }
+            else
+                for (auto* md : unsafe670v)
+                    undoOne670(md);
+        }
+    }
+    if (slang_uhdm::lawOn(527, "R11U527_CONTDIMS_OFF")) {
+        using syntax::SyntaxKind;
+        std::vector<std::pair<syntax::DeclaratorSyntax*,
+                              syntax::SyntaxList<syntax::VariableDimensionSyntax>>>
+            undo527;
+        auto inherited527 = [](const syntax::PortHeaderSyntax& hd) {
+            if (hd.kind != SyntaxKind::VariablePortHeader)
+                return false;
+            auto& h = hd.as<syntax::VariablePortHeaderSyntax>();
+            if (h.direction.valid() || h.varKeyword.valid() || h.constKeyword.valid())
+                return false;
+            if (h.dataType->kind != SyntaxKind::ImplicitType)
+                return false;
+            auto& it = h.dataType->as<syntax::ImplicitTypeSyntax>();
+            return !it.signing.valid() && it.dimensions.empty();
+        };
+        auto builtin527 = [](const syntax::DataTypeSyntax& dt) {
+            switch (dt.kind) {
+                case SyntaxKind::ImplicitType:
+                case SyntaxKind::LogicType:
+                case SyntaxKind::RegType:
+                case SyntaxKind::BitType:
+                case SyntaxKind::IntType:
+                case SyntaxKind::IntegerType:
+                case SyntaxKind::ShortIntType:
+                case SyntaxKind::LongIntType:
+                case SyntaxKind::ByteType:
+                    return true;
+                default:
+                    return false;
+            }
+        };
+        std::function<void(syntax::SyntaxNode&)> walk527 = [&](syntax::SyntaxNode& n) {
+            if (n.kind == SyntaxKind::ModuleDeclaration ||
+                n.kind == SyntaxKind::InterfaceDeclaration ||
+                n.kind == SyntaxKind::ProgramDeclaration) {
+                auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                if (md.header && md.header->ports &&
+                    md.header->ports->kind == SyntaxKind::AnsiPortList) {
+                    syntax::ImplicitAnsiPortSyntax* prev = nullptr;
+                    bool ownerOk = false;
+                    for (auto* pm : md.header->ports->as<syntax::AnsiPortListSyntax>().ports) {
+                        if (!pm || pm->kind != SyntaxKind::ImplicitAnsiPort) {
+                            prev = nullptr;
+                            ownerOk = false;
+                            continue;
+                        }
+                        auto& ip = pm->as<syntax::ImplicitAnsiPortSyntax>();
+                        if (!inherited527(*ip.header)) {
+                            const syntax::DataTypeSyntax* dt = nullptr;
+                            if (ip.header->kind == SyntaxKind::VariablePortHeader)
+                                dt = ip.header->as<syntax::VariablePortHeaderSyntax>().dataType;
+                            else if (ip.header->kind == SyntaxKind::NetPortHeader)
+                                dt = ip.header->as<syntax::NetPortHeaderSyntax>().dataType;
+                            ownerOk = dt && builtin527(*dt);
+                            prev = &ip;
+                            continue;
+                        }
+                        if (prev && ownerOk) {
+                            auto& d = *ip.declarator;
+                            auto& pd = *prev->declarator;
+                            if (!d.dimensions.empty() || !pd.dimensions.empty()) {
+                                undo527.push_back({&d, d.dimensions});
+                                d.dimensions = pd.dimensions;
+                                slang_uhdm::lawTrace(527, "ansiContPortPrevUnpacked527",
+                                                     std::string(d.name.valueText()));
+                            }
+                        }
+                        prev = &ip;
+                    }
+                }
+            }
+            for (size_t k = 0; k < n.getChildCount(); k++)
+                if (auto* cn = n.childNode(k))
+                    walk527(*cn);
+        };
+        for (auto& tree : driver.syntaxTrees)
+            walk527(tree->root());
+        // The rewrite must not turn an accepted design into a rejected one
+        // (`b[1][0]` on a port that lost its dimension, an unpacked actual
+        // bound to it: CU c08, c12): a trial elaboration with any error puts
+        // every declarator back.
+        auto hasErr527 = [&]() {
+            auto trial527 = driver.createCompilation();
+            for (auto& dg : trial527->getAllDiagnostics())
+                if (driver.diagEngine.getSeverity(dg.code, dg.location) >=
+                    DiagnosticSeverity::Error)
+                    return true;
+            return false;
+        };
+        // (v11u527, R11V527_PRIERR_OFF) Nor may it turn a rejected design
+        // into an accepted one: slang rejects `input logic [7:0] a, b [3:0]`
+        // bound to a scalar actual (`.b(z)`: value of type 'logic[7:0]'
+        // cannot be assigned to type 'logic[7:0]$[3:0]'), and without the
+        // dimension it would compile; slang-uhdm accepts what slang accepts
+        // (tools/probe/v11u527repro CA a03, a13, a14, a17, a18, a23).  The
+        // design as written is compiled first; with any error every
+        // declarator keeps its own dimensions and the rejection stands.
+        bool priErr527 = false;
+        if (!undo527.empty() && slang_uhdm::fixOn(527, "R11V527_PRIERR_OFF")) {
+            std::vector<syntax::SyntaxList<syntax::VariableDimensionSyntax>> redo527;
+            for (auto& [d, dims] : undo527) {
+                redo527.push_back(d->dimensions);
+                d->dimensions = dims;
+            }
+            priErr527 = hasErr527();
+            if (priErr527)
+                slang_uhdm::lawTrace(527, "ansiContPortPrevUnpacked527",
+                                     "abstain-prierror");
+            else
+                for (size_t k = 0; k < undo527.size(); k++)
+                    undo527[k].first->dimensions = redo527[k];
+        }
+        if (!undo527.empty() && !priErr527) {
+            bool err527 = hasErr527();
+            if (err527) {
+                for (auto& [d, dims] : undo527)
+                    d->dimensions = dims;
+                slang_uhdm::lawTrace(527, "ansiContPortPrevUnpacked527",
+                                     "abstain-error");
+            }
+        }
+    }
+
+    // § specparamIsLocalparam562 (r11u562, R11U562_SPECPARAM_OFF) — A
+    // SPECPARAM IS A LOCALPARAM, LISTED WHERE IT IS DECLARED, ITS TYPE SPAN
+    // THE ASSIGNMENT LIST.  Surelog v1.92 (commit 36d9a5bcbe) compiles
+    // `specparam` in a module body or in a specify block exactly as a
+    // localparam: CompileModule::collectModuleObjects_
+    // (third_party/Surelog/src/DesignCompile/CompileModule.cpp:1119-1137, the
+    // DEFINITION pass, in tree order) hands the declaration's
+    // List_of_specparam_assignments to compileParameterDeclaration with
+    // localParam=true, isLocalParamDecl (DesignElaboration.cpp:90-91) keeps it
+    // local in the elaborated instance, and a single-expression mintypmax
+    // value is that expression (CompileExpression.cpp:2155-2163).  Because
+    // the node handed over is the LIST, not the declaration, the implicit
+    // typespec spans the assignment list (`d = 1, e = 2`), not
+    // `localparam d = 1, e = 2`; the declaration's packed dimension
+    // (`specparam [3:0] w = 8'h1`) is a sibling of the list and is never
+    // read, so the typespec is the one of an unranged localparam (its range
+    // comes from the literal).  Measured on a v1.92 golden grid
+    // (tools/probe/r11u562repro, grid S): every cell's golden equals the
+    // golden of the same text with `localparam` written at the list's
+    // column, except that typespec span.  So the parse tree is rewritten
+    // before slang elaborates it: each specparam declaration becomes a
+    // localparam declaration whose keyword sits at the first declarator, with
+    // no packed dimension; one inside a specify block moves out of it, to the
+    // module body just before that block (its tree-order place).  On v1.88
+    // nothing of a specparam was written, and the emitters' SymbolKind::
+    // Specparam branches transcribe that; on this matrix a converted
+    // specparam reaches them as a Parameter instead, and they still serve
+    // the abstained ones.  Abstains: a
+    // pulse-control declarator `PATHPULSE$ = (r, e)` (Surelog v1.92 rejects
+    // the two-value form with a syntax error), and the whole rewrite when the
+    // design as written has an error (slang rejects a specparam in a
+    // parameter value; a localparam would be accepted) or the rewritten one
+    // does.
+    if (slang_uhdm::lawOn(562, "R11U562_SPECPARAM_OFF")) {
+        using syntax::SyntaxKind;
+        // Every member list replaced, with its old value, and every value
+        // expression re-parented, with its old parent: the undo.
+        std::vector<std::pair<syntax::SyntaxList<syntax::MemberSyntax>*,
+                              syntax::SyntaxList<syntax::MemberSyntax>>>
+            undoList562;
+        std::vector<std::pair<syntax::ExpressionSyntax*, syntax::SyntaxNode*>> undoParent562;
+        auto convertible562 = [](const syntax::SpecparamDeclarationSyntax& sp) {
+            if (sp.declarators.empty())
+                return false;
+            for (auto* d : sp.declarators)
+                if (!d || d->openParen.valid() || d->comma.valid() || d->value2 ||
+                    !d->value1)
+                    return false;
+            return true;
+        };
+        auto convert562 = [&](BumpAllocator& alloc, syntax::SpecparamDeclarationSyntax& sp)
+            -> syntax::MemberSyntax* {
+            auto at = sp.declarators[0]->name.location();
+            parsing::Token kw(alloc, parsing::TokenKind::LocalParamKeyword, sp.keyword.trivia(),
+                              "localparam", at);
+            auto* ty = alloc.emplace<syntax::ImplicitTypeSyntax>(
+                sp.type->signing, syntax::SyntaxList<syntax::VariableDimensionSyntax>(nullptr),
+                sp.type->placeholder);
+            std::vector<syntax::TokenOrSyntax> elems;
+            for (size_t i = 0, n = sp.declarators.getChildCount(); i < n; i++) {
+                auto ch = sp.declarators.getChild(i);
+                if (ch.isToken()) {
+                    elems.push_back(ch.token());
+                    continue;
+                }
+                auto& sd = ch.node()->as<syntax::SpecparamDeclaratorSyntax>();
+                undoParent562.push_back({sd.value1, sd.value1->parent});
+                auto* eq = alloc.emplace<syntax::EqualsValueClauseSyntax>(sd.equals, *sd.value1);
+                auto* dc = alloc.emplace<syntax::DeclaratorSyntax>(
+                    sd.name, syntax::SyntaxList<syntax::VariableDimensionSyntax>(nullptr), eq);
+                elems.push_back(dc);
+                slang_uhdm::lawTrace(562, "specparamIsLocalparam562",
+                                     std::string(sd.name.valueText()));
+            }
+            syntax::SeparatedSyntaxList<syntax::DeclaratorSyntax> decls(alloc, elems);
+            auto* pd = alloc.emplace<syntax::ParameterDeclarationSyntax>(kw, *ty, decls);
+            return alloc.emplace<syntax::ParameterDeclarationStatementSyntax>(sp.attributes, *pd,
+                                                                             sp.semi);
+        };
+        std::function<void(BumpAllocator&, syntax::SyntaxNode&)> walk562 =
+            [&](BumpAllocator& alloc, syntax::SyntaxNode& n) {
+                if (n.kind == SyntaxKind::ModuleDeclaration) {
+                    auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                    std::vector<syntax::MemberSyntax*> out;
+                    bool changed = false;
+                    for (auto* mem : md.members) {
+                        if (mem->kind == SyntaxKind::SpecparamDeclaration &&
+                            convertible562(mem->as<syntax::SpecparamDeclarationSyntax>())) {
+                            auto* nm = convert562(alloc,
+                                                  mem->as<syntax::SpecparamDeclarationSyntax>());
+                            nm->parent = &md;
+                            out.push_back(nm);
+                            changed = true;
+                            continue;
+                        }
+                        if (mem->kind == SyntaxKind::SpecifyBlock) {
+                            auto& sb = mem->as<syntax::SpecifyBlockSyntax>();
+                            std::vector<syntax::MemberSyntax*> keep;
+                            bool moved = false;
+                            for (auto* it : sb.items) {
+                                if (it->kind == SyntaxKind::SpecparamDeclaration &&
+                                    convertible562(it->as<syntax::SpecparamDeclarationSyntax>())) {
+                                    auto* nm = convert562(
+                                        alloc, it->as<syntax::SpecparamDeclarationSyntax>());
+                                    nm->parent = &md;
+                                    out.push_back(nm);
+                                    moved = true;
+                                    continue;
+                                }
+                                keep.push_back(it);
+                            }
+                            if (moved) {
+                                undoList562.push_back({&sb.items, sb.items});
+                                sb.items = syntax::SyntaxList<syntax::MemberSyntax>(alloc, keep);
+                                changed = true;
+                            }
+                        }
+                        out.push_back(mem);
+                        walk562(alloc, *mem);
+                    }
+                    if (changed) {
+                        undoList562.push_back({&md.members, md.members});
+                        md.members = syntax::SyntaxList<syntax::MemberSyntax>(alloc, out);
+                    }
+                    return;
+                }
+                for (size_t k = 0; k < n.getChildCount(); k++)
+                    if (auto* cn = n.childNode(k))
+                        walk562(alloc, *cn);
+            };
+        // The design as written must compile without error, and so must the
+        // rewritten one; otherwise every list is put back.
+        auto hasErr562 = [&]() {
+            auto trial562 = driver.createCompilation();
+            for (auto& dg : trial562->getAllDiagnostics())
+                if (driver.diagEngine.getSeverity(dg.code, dg.location) >=
+                    DiagnosticSeverity::Error)
+                    return true;
+            return false;
+        };
+        bool any562 = false;
+        for (auto& tree : driver.syntaxTrees) {
+            size_t before = undoList562.size();
+            walk562(tree->allocator(), tree->root());
+            any562 = any562 || undoList562.size() != before;
+        }
+        if (any562) {
+            // Put back, judge the design as written, then rewrite again.
+            std::vector<syntax::SyntaxList<syntax::MemberSyntax>> redo562;
+            for (auto& [l, old] : undoList562) {
+                redo562.push_back(*l);
+            }
+            for (size_t k = undoList562.size(); k-- > 0;)
+                *undoList562[k].first = undoList562[k].second;
+            std::vector<syntax::SyntaxNode*> newParent562;
+            for (auto& [e, p] : undoParent562) {
+                newParent562.push_back(e->parent);
+                e->parent = p;
+            }
+            bool priErr562 = hasErr562();
+            if (priErr562) {
+                slang_uhdm::lawTrace(562, "specparamIsLocalparam562", "abstain-prierror");
+            }
+            else {
+                for (size_t k = 0; k < undoList562.size(); k++)
+                    *undoList562[k].first = redo562[k];
+                for (size_t k = 0; k < undoParent562.size(); k++)
+                    undoParent562[k].first->parent = newParent562[k];
+                if (hasErr562()) {
+                    for (size_t k = undoList562.size(); k-- > 0;)
+                        *undoList562[k].first = undoList562[k].second;
+                    for (auto& [e, p] : undoParent562)
+                        e->parent = p;
+                    slang_uhdm::lawTrace(562, "specparamIsLocalparam562", "abstain-error");
+                }
+            }
+        }
+    }
+
     auto compilation = driver.createCompilation();
     driver.reportCompilation(*compilation, /* quiet */ true);
     ok &= driver.reportDiagnostics(/* quiet */ true);
@@ -1095,12 +1797,23 @@ static int realMain(int argc, char** argv) {
         return 3;
 
     UHDM::Serializer serializer;
-    // Kept off so stale compile artifacts (e.g. abandoned pattern
-    // first-compiles) survive into the database, as they do in the reference
-    // shape. Surelog's own default is GC ON (CommandLineParser m_gc(true)), but
-    // GC makes no measurable difference to its output and no corpus test passes
-    // -gc/-nogc, so this is a difference in reason rather than in result.
-    serializer.SetGCEnabled(false);
+    // § saveCollectsUnreached669 — Surelog saves through UHDM's
+    // Serializer::Save with the garbage collection on (CommandLineParser
+    // m_gc(true); UhdmWriter passes it to SetGCEnabled; only -nogc turns it
+    // off, and no corpus test passes it): before the write, every object a
+    // UhdmListener walk from the designs does not reach is erased. So golden
+    // holds no such object, folded or elaborated, while the elaborator and
+    // the compile leave some behind in both tools (Surelog with -nogc on the
+    // case gc/c01: 190 of 419 objects elaborated, 49 of 203 folded). The same
+    // collection runs here. The walk visits the parent of every object it
+    // reaches, so nothing kept refers to an erased object. Neither comparator
+    // reads an unreached object, so no verdict moves: measured on 228 cells
+    // in both modes (tools/probe/r11u669repro/README.md) and by the full
+    // gate. Before this law the collection was off (a choice of the
+    // first passes) and each pass removed its own leftovers by hand.
+    // `--nogc` turns the collection off as Surelog's -nogc does (`--gc`, the
+    // default, is accepted for Surelog's other spelling and changes nothing).
+    serializer.SetGCEnabled(slang_uhdm::lawOn(669, "R11U669_SAVEGC_OFF") && noGc != true);
     slang_uhdm::UhdmExporter exporter(*compilation, serializer);
     if (emitBuiltins)
         exporter.enableBuiltins(builtinPath);
@@ -1108,6 +1821,8 @@ static int realMain(int argc, char** argv) {
         exporter.setSyntheticTops(syntheticTops);
     if (!paramSubstitution)
         exporter.setNoParamSubst();
+    if (!driver.options.singleUnit.value_or(false))
+        exporter.setFileUnit552();
     if (!letExprSubstitution)
         exporter.setNoLetSubst();
     if (!cliParams.empty())
@@ -1124,6 +1839,16 @@ static int realMain(int argc, char** argv) {
     if (elabUhdm == true)
         exporter.setElabUhdmView121();
     UHDM::design* design = exporter.exportDesign();
+    // § ovPat2DBindsParamTs729 — the override tree of a parameter with two or
+    // more unpacked dimensions binds the elaborated parameter's own array
+    // typespec, which the exporter's deferred drains mint after the tree.
+    for (auto& [rt729, pa729] : slang_uhdm::ovPat2DTs729())
+        if (auto* l729 = pa729 ? pa729->Lhs() : nullptr;
+            l729 && l729->UhdmType() == UHDM::uhdmparameter)
+            if (auto* prt729 = ((const UHDM::parameter*)l729)->Typespec())
+                if (auto* a729 = prt729->Actual_typespec())
+                    rt729->Actual_typespec(const_cast<UHDM::typespec*>(a729));
+    slang_uhdm::ovPat2DTs729().clear();
 
     // § genCaCastFoldDefaultView119 (r10earl119) — the DEFAULT-view half of
     // § genCaCastFoldAdjustSize106.  Surelog folds and `adjustSize`s a
@@ -1140,10 +1865,68 @@ static int realMain(int argc, char** argv) {
     if (elabUhdm != true)
         exporter.applyCaCastFoldDef119(design);
 
-    // Post-export UHDM passes, in the order Surelog's UhdmWriter runs them.
-    // (Surelog also runs UhdmLint here unconditionally; it is read-only -- no
-    // Erase, no Make, no setters -- so it cannot change the database and is
-    // deliberately not run.)
+    // Post-export UHDM passes, in the order Surelog's UhdmWriter runs them:
+    // the elaborator and the adjuster (-elabuhdm), UhdmLint (always), then
+    // SynthSubset (-synth), then Save (UhdmWriter.cpp:5334-5377 at v1.88).
+    //
+    // § lintEnumParamTs508 (r11u508, the v1.88 sv-tests head of 355
+    // generated/basejump rows: `ref_typespec` under an `operation`, golden
+    // only) — Surelog runs UhdmLint unconditionally after the elaborated
+    // model is built (UhdmWriter.cpp:5341-5342).  Up to v1.87 the lint was
+    // read-only and was deliberately not run here.  At v1.88 it is not:
+    // UhdmLint::leaveEnum_typespec (UHDM templates/UhdmLint.cpp:214-232)
+    // sizes every enum's base typespec with ExprEval::size, inst = the
+    // enum's vpiInstance (else its parent).  Reducing each range bound
+    // reaches ExprEval::getValue (templates/ExprEval.cpp:324), which walks
+    // inst and its parents' param_assigns.  When the matching param_assign's
+    // Rhs is an `operation` without a typespec and its Lhs parameter has a
+    // typespec, getValue gives the operation, IN PLACE, a new location-less
+    // ref_typespec to the parameter's typespec (ExprEval.cpp:383-399, UHDM
+    // 99071e8 "fold pattern values against declared geometry", the companion
+    // of Surelog 4764cf8ffb).  It then reduces that Rhs with the same inst,
+    // so every typed parameter the reduction reaches is stamped (`c = b * 2`,
+    // `b = a + 1`: both).  Only the definition views keep an operation Rhs:
+    // packages, modules, interfaces and classes (tools/probe/r11u508repro/
+    // cases/PT).  An enum reading `p::b` resolves in the top package, whose
+    // Rhs is folded; an enum in a generate scope resolves in the elaborated
+    // instance; an untyped parameter has no typespec: none is stamped.  The
+    // lint is run here as Surelog runs it, so its reach is ExprEval's own.
+    // CompileHelper::getObject (CompileExpression.cpp:346-377), which stamps
+    // the same way, is not reached by any grid cell (gdb on p07 p16 p27 p30 p35 p45: no call).
+    // Lint diagnostics are not printed (Surelog logs them; no byte of the
+    // database depends on them).  Switch R11U508_LINT_OFF.
+    auto runLint508 = [&]() {
+        if (!slang_uhdm::lawOn(508, "R11U508_LINT_OFF"))
+            return;
+        std::vector<vpiHandle> lintDesigns{
+            reinterpret_cast<vpiHandle>(new uhdm_handle(UHDM::uhdmdesign, design))};
+        // Trace only: the param_assigns whose operation Rhs has no typespec
+        // before the lint, reported after it when the lint stamped one.
+        std::vector<UHDM::param_assign*> untyped508;
+        if (slang_uhdm::lawTraceOn(508))
+            for (auto& kv : serializer.AllObjects())
+                if (kv.first && kv.first->UhdmType() == UHDM::uhdmparam_assign) {
+                    auto* pa = (UHDM::param_assign*)kv.first;
+                    if (pa->Rhs() && pa->Rhs()->UhdmType() == UHDM::uhdmoperation &&
+                        !((UHDM::operation*)pa->Rhs())->Typespec())
+                        untyped508.push_back(pa);
+                }
+        UHDM::ErrorHandler saved508 = serializer.GetErrorHandler();
+        serializer.SetErrorHandler(
+            [](UHDM::ErrorType, const std::string&, const UHDM::any*, const UHDM::any*) {});
+        {
+            UHDM::UhdmLint linter(&serializer, design);
+            linter.listenDesigns(lintDesigns);
+        }
+        serializer.SetErrorHandler(saved508);
+        for (auto* pa : untyped508)
+            if (((UHDM::operation*)pa->Rhs())->Typespec())
+                slang_uhdm::lawTrace(508, "§ lintEnumParamTs508",
+                                     std::string(pa->Lhs() ? pa->Lhs()->VpiName() : "?") +
+                                         " " + std::string(pa->VpiFile()) + ":" +
+                                         std::to_string(pa->VpiLineNo()));
+    };
+
     if (elabUhdm == true || synthSubset) {
         std::vector<vpiHandle> designs{
             reinterpret_cast<vpiHandle>(new uhdm_handle(UHDM::uhdmdesign, design))};
@@ -1155,9 +1938,393 @@ static int realMain(int argc, char** argv) {
             // § elabCloneFullNameUnstored137 — before the listener clones
             // (law and decode at the function).
             elabCloneFullNameUnstored137(design, serializer);
+            // § castPatIndexCloneCollected639v (v11u639, R11V639_IDXGC_OFF)
+            // -- the elaborator's bit_select clone reduces the select's index
+            // to bind the selected element (UHDM classes.py, bit_select
+            // DeepCopy: `eval.reduceExpr(VpiIndex(), ...)`); a cast written
+            // over a typed pattern in that index (§ castPatternUnderCastOp639)
+            // reaches ExprEval's vpiCastOp arm, which folds the pattern
+            // against its typespec (foldPatternToConstant) and, when the cast
+            // reduces, mints its result too.  The value only names the bound
+            // element; what was minted is attached nowhere.  Surelog saves
+            // with its garbage collection on (CommandLineParser m_gc(true)),
+            // which drops it; this exporter saves without it.  So when such a
+            // cast exists, what the elaborator created and attached nowhere,
+            // with what hangs below it, leaves the serializer (golden v11u639
+            // V v26, I i01 i03 i04 struct, i05 int keyed, i06 vector
+            // positional, elaborated: no `constant ^-`).  Every other design
+            // keeps the base's bytes.
+            std::unordered_set<const UHDM::any*> preIdx639v;
+            bool idxGc639v = false;
+            if (slang_uhdm::lawOn(639, "R11U639_CASTPAT_OFF") &&
+                slang_uhdm::fixOn(639, "R11V639_IDXGC_OFF")) {
+                serializer.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) {
+                    if (idxGc639v)
+                        return;
+                    auto* c = (UHDM::operation*)k;
+                    if (c->VpiOpType() != vpiCastOp || !c->Operands() ||
+                        c->Operands()->size() != 1 || !c->Typespec())
+                        return;
+                    auto* p = c->Operands()->at(0);
+                    if (!p || p->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    const int pt = ((UHDM::operation*)p)->VpiOpType();
+                    if (pt != vpiAssignmentPatternOp && pt != vpiConcatOp)
+                        return;
+                    const UHDM::any* below = c;
+                    const UHDM::any* up = c->VpiParent();
+                    for (int d = 0; up && d < 16; d++) {
+                        if (up->UhdmType() == UHDM::uhdmbit_select) {
+                            if (((const UHDM::bit_select*)up)->VpiIndex() == below)
+                                idxGc639v = true;
+                            return;
+                        }
+                        if (up->UhdmType() != UHDM::uhdmoperation)
+                            return;
+                        below = up;
+                        up = up->VpiParent();
+                    }
+                });
+                if (idxGc639v)
+                    for (auto& kv : serializer.AllObjects())
+                        preIdx639v.insert((const UHDM::any*)kv.first);
+            }
+            // § pvTpListGc641v (v11u641, R11V641_TPLISTGC_OFF) -- a port view
+            // lists the DEFINITION's type_parameter objects
+            // (§ ifcPortViewTypeParamList641).  When such a view sits in a
+            // generate scope (an interface or child instantiated under
+            // `for` / `if` generate), the elaborator's clone of that scope
+            // reaches the shared object once per copy and re-points its
+            // vpiTypespec to a fresh ref_typespec each time; the earlier
+            // ones stay below the type_parameter, attached nowhere.  Surelog
+            // saves with its garbage collection on (CommandLineParser
+            // m_gc(true)), which drops them; golden holds none
+            // (tests/probe/v11u641repro/cases/B b_genloop, the landing check's
+            // n11_child_in_genif_default_bit, elaborated).  So the
+            // ref_typespecs below a listed object that the design no longer
+            // reaches after the elaborator leave the serializer.  Nothing else is touched.
+            const bool gc641v = !slang_uhdm::pvTpListed641v().empty() &&
+                                slang_uhdm::lawOn(641, "R11U641_PVTPLIST_OFF") &&
+                                slang_uhdm::fixOn(641, "R11V641_TPLISTGC_OFF");
+            // § elabHpMidOpIdxSel647 (src/ExprEmit.cpp): the constants
+            // before the elaborator, when the law minted an operator index.
+            if (!slang_uhdm::hpOpIdx647().empty())
+                serializer.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
+                    slang_uhdm::hpOpIdxPre647().insert(k);
+                });
+            // § pkgAliasBitsAdjLeftoverGc657v (aliasBitsLeftoverGc657v,
+            // src/TypeEmit.cpp, last before the save): the objects before
+            // the elaborator, when § pkgAliasBitsKeeps657 kept a call.
+            if (!slang_uhdm::aliasBitsCalls657v().empty() &&
+                slang_uhdm::lawOn(657, "R11U657_ALIASBITS_OFF") &&
+                slang_uhdm::fixOn(657, "R11V657_ADJGC_OFF")) {
+                slang_uhdm::aliasBitsGcArmed657v() = true;
+                for (auto& kv : serializer.AllObjects())
+                    if (kv.first)
+                        slang_uhdm::aliasBitsPre657v().insert((const UHDM::any*)kv.first);
+            }
+            // § streamSliceRefGc665v (after the adjuster): the objects before
+            // the elaborator, when the law bound a slice to an enum constant.
+            // (a law reference named as an enum constant: the elaborator binds
+            // it, the emitter may not have)
+            std::unordered_set<const UHDM::any*> pre665v;
+            if (!slang_uhdm::streamSliceRefs665v().empty() &&
+                slang_uhdm::lawOn(665, "R11U665_STREAMSLICEVAL_OFF") &&
+                slang_uhdm::fixOn(665, "R11V665_STREAMGC_OFF")) {
+                std::set<std::string> ecNames665v;
+                serializer.ForEachObject(UHDM::uhdmenum_const, [&](UHDM::BaseClass* k) {
+                    ecNames665v.insert(std::string(((UHDM::any*)k)->VpiName()));
+                });
+                bool enumRef665v = false;
+                for (auto* o : slang_uhdm::streamSliceRefs665v())
+                    if (o && ecNames665v.count(std::string(o->VpiName())))
+                        enumRef665v = true;
+                if (enumRef665v)
+                    for (auto& kv : serializer.AllObjects())
+                        if (kv.first)
+                            pre665v.insert((const UHDM::any*)kv.first);
+            }
+            // § clsFormalTpNoStoredFullName698 (r11u698,
+            // R11U698_CLSTPFULLNAME_OFF) — a class_defn's own formal type
+            // parameter carries no STORED full name in Surelog's database: its
+            // name is computed from the parent chain when first read
+            // (type_parameter::VpiFullName -> BaseClass::ComputeFullName).  The
+            // difference shows only where the elaborator clones it: a
+            // class_typespec specialization's param_assign names the formal
+            // as its Lhs, and param_assign::DeepCopy clones that Lhs under the
+            // param_assign (`*clone = *this` keeps a stored name), so golden's
+            // clone reads `work@types::sh_t::T` (computed under its new
+            // parent) where ours kept `work@shared::T` (uhdm2rtlil
+            // ClassScopedTypedefMember, -elabuhdm).  In the default mode the
+            // computed name equals the stored one, so only this mode clears
+            // it.  Pair tests/probe/r11u698repro/cases/SA a04 (a
+            // specialization: golden's Lhs clone named under sh_t) against
+            // a11 (no specialization: no param_assign, nothing cloned).
+            if (slang_uhdm::lawOn(698, "R11U698_CLSTPFULLNAME_OFF"))
+                serializer.ForEachObject(UHDM::uhdmclass_defn, [&](UHDM::BaseClass* k) {
+                    auto* cd698 = (UHDM::class_defn*)k;
+                    if (auto* ps698 = cd698->Parameters())
+                        for (auto* p698 : *ps698)
+                            if (p698 && p698->UhdmType() == UHDM::uhdmtype_parameter &&
+                                p698->VpiParent() == cd698)
+                                ((UHDM::type_parameter*)p698)->VpiFullName("");
+                });
+            // § elabPropCycleGuard793 (r11u793, R11U793_ELABCYCLE_OFF; cases
+            // tools/probe/r11u793repro/cases/X) — a guard, not a rule of
+            // golden.  UHDM's ElaboratorListener::enterVariables
+            // (templates/ElaboratorListener.cpp:107-127) hands every
+            // param_assign of an in-hierarchy class_var's class_typespec to
+            // propagateParamAssign (:34-105).  That function walks class_defn
+            // -> extends' class_typespec / variables -> class_var -> its
+            // typespec -> class_typespec -> class_defn with no visited set, so
+            // a class graph with a cycle (a property typed by the class's own
+            // specialization, through a typedef, through a second class or a
+            // base class) recurses until the stack overflows.  Our binary died
+            // that way under --elabuhdm on v11u769repro D/d16 and on X/x01 x02
+            // x03 x05 x07; Surelog dies the same way on each (-elabuhdm,
+            // rc 139), so golden has no elaborated view there.  The parse
+            // view, which is the same as golden's, is what we keep: the
+            // param_assigns of such a class_typespec are hidden from the
+            // elaborator and put back on the same object afterwards.  This
+            // works because uniquifyTypespec(false) shares the typespec with
+            // every clone.  No object we write changes.  The only change is
+            // that the walk, which would never end, does not run.  A design
+            // without such a cycle keeps the base's bytes.
+            std::vector<std::pair<UHDM::class_typespec*, UHDM::VectorOfparam_assign*>>
+                hidden793;
+            if (slang_uhdm::lawOn(793, "R11U793_ELABCYCLE_OFF")) {
+                // 0 unseen, 1 on the walk's path, 2 done without a cycle,
+                // 3 done and reaches a cycle; the walk is propagateParamAssign's.
+                std::unordered_map<const UHDM::any*, int> st793;
+                std::function<bool(const UHDM::any*)> cyc793 =
+                    [&](const UHDM::any* t) -> bool {
+                    if (!t)
+                        return false;
+                    const auto k = t->UhdmType();
+                    if (k != UHDM::uhdmclass_defn && k != UHDM::uhdmclass_var &&
+                        k != UHDM::uhdmclass_typespec)
+                        return false;
+                    int& s = st793[t];
+                    if (s == 1 || s == 3)
+                        return true;
+                    if (s == 2)
+                        return false;
+                    s = 1;
+                    bool r = false;
+                    if (k == UHDM::uhdmclass_defn) {
+                        auto* d = (const UHDM::class_defn*)t;
+                        if (const UHDM::extends* e = d->Extends())
+                            if (const UHDM::ref_typespec* rt = e->Class_typespec())
+                                r = cyc793(rt->Actual_typespec<UHDM::class_typespec>());
+                        if (auto* vs = d->Variables())
+                            for (auto* v : *vs)
+                                if (!r)
+                                    r = cyc793(v);
+                    } else if (k == UHDM::uhdmclass_var) {
+                        if (const UHDM::ref_typespec* rt = ((const UHDM::class_var*)t)->Typespec())
+                            r = cyc793(rt->Actual_typespec());
+                    } else {
+                        r = cyc793(((const UHDM::class_typespec*)t)->Class_defn());
+                    }
+                    st793[t] = r ? 3 : 2;
+                    return r;
+                };
+                // The walk's starts are enterVariables': a class_var that the
+                // listener reaches inside the hierarchy.  That is a variable
+                // whose nearest enclosing instance is a hierarchy instance
+                // (named; the listener's flat test treats an unnamed one as a
+                // definition), with no class_defn or package between them.
+                auto inHier793 = [](const UHDM::any* v) -> bool {
+                    for (const UHDM::any* p = v->VpiParent(); p; p = p->VpiParent()) {
+                        switch (p->UhdmType()) {
+                            case UHDM::uhdmmodule_inst:
+                            case UHDM::uhdminterface_inst:
+                            case UHDM::uhdmprogram:
+                                return !p->VpiName().empty();
+                            case UHDM::uhdmclass_defn:
+                            case UHDM::uhdmpackage:
+                            case UHDM::uhdmdesign:
+                                return false;
+                            default:
+                                break;
+                        }
+                    }
+                    return false;
+                };
+                std::set<UHDM::class_typespec*> seen793;
+                serializer.ForEachObject(UHDM::uhdmclass_var, [&](UHDM::BaseClass* k) {
+                    auto* cv = (UHDM::class_var*)k;
+                    if (!inHier793(cv))
+                        return;
+                    const UHDM::ref_typespec* rt = cv->Typespec();
+                    auto* ct = rt ? (UHDM::class_typespec*)rt->Actual_typespec<UHDM::class_typespec>()
+                                  : nullptr;
+                    if (!ct || !ct->Param_assigns() || ct->Param_assigns()->empty() ||
+                        !seen793.insert(ct).second)
+                        return;
+                    if (cyc793(ct->Class_defn())) {
+                        slang_uhdm::lawTrace(793, "§ elabPropCycleGuard793",
+                                             std::string(cv->VpiName()));
+                        hidden793.emplace_back(ct, ct->Param_assigns());
+                    }
+                });
+                for (auto& h : hidden793)
+                    h.first->Param_assigns(nullptr);
+            }
             UHDM::ElaboratorContext elaboratorContext(&serializer, false, false);
             elaboratorContext.m_elaborator.uniquifyTypespec(false);
             elaboratorContext.m_elaborator.listenDesigns(designs);
+            for (auto& h : hidden793)
+                h.first->Param_assigns(h.second);
+            if (gc641v) {
+                struct Reach641v final : public UHDM::UhdmListener {};
+                Reach641v reach641v;
+                reach641v.listenDesign(design);
+                const auto& seen641v = reach641v.getVisited();
+                std::vector<UHDM::any*> drop641v;
+                serializer.ForEachObject(UHDM::uhdmref_typespec, [&](UHDM::BaseClass* k) {
+                    auto* o = (UHDM::any*)k;
+                    if (!seen641v.count(o) && o->VpiParent() &&
+                        slang_uhdm::pvTpListed641v().count(o->VpiParent()))
+                        drop641v.push_back(o);
+                });
+                for (auto* o : drop641v) {
+                    slang_uhdm::lawTrace(641, "§ pvTpListGc641v", "ref_typespec");
+                    serializer.Erase(o);
+                }
+            }
+            if (idxGc639v) {
+                struct Reach639v final : public UHDM::UhdmListener {};
+                Reach639v reach639v;
+                reach639v.listenDesign(design);
+                const auto& seen639v = reach639v.getVisited();
+                std::vector<const UHDM::any*> fresh639v;
+                for (auto& kv : serializer.AllObjects()) {
+                    auto* o = (const UHDM::any*)kv.first;
+                    if (o && !preIdx639v.count(o) && !seen639v.count(o))
+                        fresh639v.push_back(o);
+                }
+                // an unreached new object whose parent chain ends unparented
+                // among the unreached new objects
+                std::unordered_set<const UHDM::any*> fs639v(fresh639v.begin(), fresh639v.end());
+                std::vector<UHDM::any*> drop639v;
+                for (auto* o : fresh639v) {
+                    const UHDM::any* r = o;
+                    while (r->VpiParent() && fs639v.count(r->VpiParent()))
+                        r = r->VpiParent();
+                    if (!r->VpiParent())
+                        drop639v.push_back((UHDM::any*)o);
+                }
+                for (auto* o : drop639v)
+                    slang_uhdm::lawTrace(639, "§ castPatIndexCloneCollected639v",
+                                         UHDM::UhdmName(o->UhdmType()));
+                for (auto* o : drop639v)
+                    serializer.Erase(o);
+            }
+            // § bareLetLeftoverGc645v (v11u645, R11V645_LETGC_OFF; cases
+            // tests/probe/v11u645repro/cases/L l10 l22 a17 a20 to a23 a25
+            // a32 a34 a35, AC c01 c08) -- the elaborator clones every
+            // reference and operation of an instance's cells and leaves the
+            // emitter's originals attached nowhere; a constant it shares, so
+            // where § bareLetReadIsName645 writes the reference golden holds
+            // in place of the base's folded constant, the original reference
+            // (a generate block's cell, a net initializer) or the whole cell
+            // the law cloned (an operation over the read) stays behind
+            // unreached, an object neither golden (Surelog saves with its
+            // garbage collection on) nor the base held.  After the
+            // elaborator the law's unreached cells leave the serializer with
+            // their unreached content, and the law's unreached references
+            // leave their unreached holder (a cont_assign's or an
+            // assignment's right side, an operation's operand).  Nothing
+            // reached and nothing the law did not write is touched.
+            if (!slang_uhdm::bareLetGc645v().empty() &&
+                slang_uhdm::lawOn(645, "R11U645_BARELET_OFF") &&
+                slang_uhdm::fixOn(645, "R11V645_LETGC_OFF")) {
+                struct Reach645v final : public UHDM::UhdmListener {};
+                Reach645v reach645v;
+                reach645v.listenDesign(design);
+                const auto& seen645v = reach645v.getVisited();
+                std::unordered_set<const UHDM::any*> live645v;
+                for (auto& kv : serializer.AllObjects())
+                    if (kv.first)
+                        live645v.insert((const UHDM::any*)kv.first);
+                std::unordered_set<const UHDM::any*> roots645v, drop645v;
+                // the law's unreached cells, and its unreached references
+                // whose unreached holder can let go of them
+                std::vector<std::pair<UHDM::any*, UHDM::any*>> detach645v;
+                for (auto* o : slang_uhdm::bareLetGc645v()) {
+                    if (!o || !live645v.count(o) || seen645v.count(o) || roots645v.count(o))
+                        continue;
+                    if (o->UhdmType() == UHDM::uhdmcont_assign) {
+                        roots645v.insert(o);
+                        continue;
+                    }
+                    if (o->UhdmType() != UHDM::uhdmref_obj)
+                        continue;
+                    auto* h = (UHDM::any*)o->VpiParent();
+                    if (!h || seen645v.count(h))
+                        continue;
+                    bool can = false;
+                    if (h->UhdmType() == UHDM::uhdmcont_assign)
+                        can = ((UHDM::cont_assign*)h)->Rhs() == o;
+                    else if (h->UhdmType() == UHDM::uhdmassignment)
+                        can = ((UHDM::assignment*)h)->Rhs() == o;
+                    else if (h->UhdmType() == UHDM::uhdmoperation)
+                        if (auto* ops = ((UHDM::operation*)h)->Operands())
+                            can = std::find(ops->begin(), ops->end(), o) != ops->end();
+                    if (can) {
+                        roots645v.insert(o);
+                        detach645v.push_back({h, o});
+                    }
+                    else
+                        slang_uhdm::lawTrace(645, "§ bareLetLeftoverGc645v",
+                                             std::string("kept under ") +
+                                                 UHDM::UhdmName(h->UhdmType()));
+                }
+                // a root's content: the unreached objects whose parent chain
+                // reaches it
+                if (!roots645v.empty())
+                    for (auto* o : live645v) {
+                        if (seen645v.count(o))
+                            continue;
+                        const UHDM::any* r = o;
+                        for (int d = 0; r && d < 64; ++d, r = r->VpiParent())
+                            if (roots645v.count(r)) {
+                                drop645v.insert(o);
+                                break;
+                            }
+                    }
+                // a holder that goes too lets go of nothing
+                detach645v.erase(std::remove_if(detach645v.begin(), detach645v.end(),
+                                                [&](auto& hr) { return drop645v.count(hr.first) > 0; }),
+                                 detach645v.end());
+                // nothing left behind may name a dropped object as its parent
+                bool safe645v = true;
+                for (auto* o : live645v)
+                    if (!drop645v.count(o) && o->VpiParent() &&
+                        drop645v.count(o->VpiParent())) {
+                        safe645v = false;
+                        slang_uhdm::lawTrace(645, "§ bareLetLeftoverGc645v",
+                                             std::string("abstain: child ") +
+                                                 UHDM::UhdmName(o->UhdmType()));
+                        break;
+                    }
+                if (safe645v) {
+                    for (auto& [h, o] : detach645v) {
+                        if (h->UhdmType() == UHDM::uhdmcont_assign)
+                            ((UHDM::cont_assign*)h)->Rhs(nullptr);
+                        else if (h->UhdmType() == UHDM::uhdmassignment)
+                            ((UHDM::assignment*)h)->Rhs(nullptr);
+                        else if (auto* ops = ((UHDM::operation*)h)->Operands())
+                            ops->erase(std::find(ops->begin(), ops->end(), o));
+                    }
+                    for (auto* o : drop645v) {
+                        slang_uhdm::lawTrace(645, "§ bareLetLeftoverGc645v",
+                                             UHDM::UhdmName(o->UhdmType()));
+                        serializer.Erase(o);
+                    }
+                }
+            }
             // § defNetTpPatKeepsActual275v (v11u275, law and decode at
             // UhdmExporter's defNetTpDimLastInstPat275).  Switch
             // R11V275_KEEPACTUAL_OFF.
@@ -1279,8 +2446,309 @@ static int realMain(int argc, char** argv) {
                         adjSz223.push_back({ca, ca->Rhs(), w});
                 }
             }
+            // § adjusterMintsOfCopyCollected617v (v11u617, R11V617_ADJGC_OFF)
+            // -- the adjuster reduces the operations in a range of a 617 copy
+            // (the loop variable's, the type parameter clone's: both are
+            // reached through a ref_typespec of the elaborated tree, in
+            // golden's run as in ours): an operation under an operation is
+            // replaced by the minted constant, which leaves the replaced
+            // operand subtree referenced by nothing, and an operation under
+            // the range itself mints a constant attached nowhere.  Surelog
+            // saves with its garbage collection on (CommandLineParser
+            // m_gc(true)), which drops every object its listener does not
+            // reach; this exporter saves without it.  So what the adjuster
+            // cut out of a copy, and what it minted in a copy's span and
+            // attached nowhere, leaves the serializer here (landing check
+            // lc617: e01_asc, e10_two_ops elaborated: a `constant ^-`, a
+            // detached `2*N`, golden lists neither).  Every other object
+            // keeps the base's bytes.  An object still referenced by an
+            // expression holder, or the parent of a kept object, stays.
+            const bool adjGc617 = !slang_uhdm::copyRange617().empty() &&
+                                  slang_uhdm::fixOn(617, "R11V617_ADJGC_OFF");
+            auto copyTree617 = [](std::set<const UHDM::any*>& out) {
+                std::function<void(const UHDM::any*)> walk = [&](const UHDM::any* o) {
+                    if (!o || !out.insert(o).second)
+                        return;
+                    if (o->UhdmType() == UHDM::uhdmoperation) {
+                        if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                            for (auto* x : *ops)
+                                walk(x);
+                    }
+                    else if (o->UhdmType() == UHDM::uhdmsys_func_call) {
+                        if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                            for (auto* x : *as)
+                                walk(x);
+                    }
+                    else if (o->UhdmType() == UHDM::uhdmconstant)
+                        walk(((const UHDM::constant*)o)->Typespec());
+                };
+                for (auto& c : slang_uhdm::copyRange617()) {
+                    walk(c.r->Left_expr());
+                    walk(c.r->Right_expr());
+                }
+            };
+            std::set<const UHDM::any*> pre617, t0617;
+            if (adjGc617) {
+                for (auto& kv : serializer.AllObjects())
+                    pre617.insert((const UHDM::any*)kv.first);
+                copyTree617(t0617);
+            }
+            // § castPatternUnderCastOp639 (r11u639) — the adjuster reduces
+            // the cast written over a typed pattern: ExprEval's vpiCastOp arm
+            // first folds the pattern against ITS typespec
+            // (foldPatternToConstant, UHDM ExprEval.cpp), minting a constant
+            // (or, for a keyed pattern against a predefined integer type, a
+            // logic_typespec, a range and two constants) before it learns the
+            // cast does not reduce: a target other than an integer, bit, logic
+            // or enum typespec (a struct, a union, an array, a byte) has no
+            // arm, and a keyed pattern never folds against an integer type; or
+            // it folds and has no holder to install the result in (a cast
+            // under an assignment: golden r11u639 c43).  What it minted is
+            // attached nowhere; Surelog's save collects it
+            // (CommandLineParser m_gc(true)), this exporter's does not (golden
+            // r11u639 c03, c13 elaborated: no constant ^-).  For exactly those
+            // casts the pattern's typespec reference is held back while the
+            // adjuster runs, so nothing is minted; nothing else reads it there
+            // and the reference is put back unchanged.  Switch
+            // R11U639_CASTPAT_OFF.
+            std::vector<std::pair<UHDM::operation*, UHDM::ref_typespec*>> held639;
+            if (slang_uhdm::lawOn(639, "R11U639_CASTPAT_OFF")) {
+                serializer.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) {
+                    auto* c = (UHDM::operation*)k;
+                    if (c->VpiOpType() != vpiCastOp || !c->Operands() ||
+                        c->Operands()->size() != 1 || !c->Typespec() ||
+                        !c->Typespec()->Actual_typespec())
+                        return;
+                    auto* p = c->Operands()->at(0);
+                    if (!p || p->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    auto* po = (UHDM::operation*)p;
+                    if (po->VpiOpType() != vpiAssignmentPatternOp || !po->Typespec())
+                        return;
+                    const auto tk = c->Typespec()->Actual_typespec()->UhdmType();
+                    bool allTagged = po->Operands() && !po->Operands()->empty();
+                    if (po->Operands())
+                        for (auto* o : *po->Operands())
+                            if (!o || o->UhdmType() != UHDM::uhdmtagged_pattern)
+                                allTagged = false;
+                    const bool intLike = tk == UHDM::uhdmint_typespec ||
+                                         tk == UHDM::uhdminteger_typespec ||
+                                         tk == UHDM::uhdmshort_int_typespec ||
+                                         tk == UHDM::uhdmlong_int_typespec;
+                    const bool noArm = !intLike && tk != UHDM::uhdmbit_typespec &&
+                                       tk != UHDM::uhdmlogic_typespec &&
+                                       tk != UHDM::uhdmenum_typespec;
+                    const bool intKeyed = allTagged && intLike;
+                    // (updateParentWithReducedExpression installs a result
+                    // only under these holders; under any other — an
+                    // assignment — what a foldable cast mints is dropped too)
+                    const auto pk = c->VpiParent() ? c->VpiParent()->UhdmType()
+                                                   : UHDM::uhdmdesign;
+                    const bool installs = pk == UHDM::uhdmoperation ||
+                                          pk == UHDM::uhdmcont_assign ||
+                                          pk == UHDM::uhdmindexed_part_select ||
+                                          pk == UHDM::uhdmpart_select ||
+                                          pk == UHDM::uhdmbit_select ||
+                                          pk == UHDM::uhdmreturn_stmt ||
+                                          pk == UHDM::uhdmcase_stmt ||
+                                          pk == UHDM::uhdmcase_item;
+                    // § castPatHoldCa639v (v11u639, R11V639_HOLDCA_OFF) — a
+                    // cast the law leaves under an elaborated continuous
+                    // assignment is one whose reduction fails (§
+                    // castPatVecFold639v: the reducing ones are written
+                    // folded there), so nothing is installed and what the
+                    // adjuster mints for it is attached nowhere (golden
+                    // v11u639 F f02 a 2-state target: no constant ^-).
+                    static const bool holdCa639v =
+                        slang_uhdm::fixOn(639, "R11V639_HOLDCA_OFF");
+                    if (!noArm && !intKeyed && installs &&
+                        !(holdCa639v && pk == UHDM::uhdmcont_assign))
+                        return;
+                    held639.push_back({po, po->Typespec()});
+                    po->Typespec(nullptr);
+                });
+            }
             UHDM::UhdmAdjuster adjuster(&serializer, design);
             adjuster.listenDesigns(designs);
+            // § foldIndexReadTsCopy729 — the typedef copy a folded parameter's
+            // constant binds is reached by no walk from its own parent (an
+            // unparented constant), so UhdmAdjuster never left its bound's
+            // operations; golden's copy has them reduced as leaveOperation
+            // reduces every operation under another operation (the reduced
+            // operand an unparented constant: `2**W` -> INT:16 in `2**W-1`,
+            // golden r11u729 R r00 and the row's --elabuhdm view).
+            for (auto& [t729, sc729] : slang_uhdm::foldTsCopy729()) {
+                auto* lt729 = t729 && t729->UhdmType() == UHDM::uhdmlogic_typespec
+                                  ? (UHDM::logic_typespec*)t729
+                                  : nullptr;
+                if (!lt729 || !lt729->Ranges())
+                    continue;
+                std::function<void(UHDM::any*)> red729 = [&](UHDM::any* e) {
+                    if (!e || e->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    auto* op = (UHDM::operation*)e;
+                    if (op->Operands())
+                        for (size_t i = 0; i < op->Operands()->size(); ++i)
+                            red729((*op->Operands())[i]);
+                    auto* par = (UHDM::any*)op->VpiParent();
+                    if (!par || par->UhdmType() != UHDM::uhdmoperation)
+                        return;
+                    bool inv729 = false;
+                    UHDM::ExprEval ev729(true);
+                    ev729.reduceExceptions({vpiAssignmentPatternOp, vpiMultiAssignmentPatternOp,
+                                            vpiConcatOp, vpiMultiConcatOp, vpiBitNegOp});
+                    UHDM::expr* tmp = ev729.reduceExpr(op, inv729, sc729, par, true);
+                    if (inv729 || !tmp || tmp->UhdmType() != UHDM::uhdmconstant)
+                        return;
+                    tmp->VpiFile(op->VpiFile());
+                    tmp->VpiLineNo(op->VpiLineNo());
+                    tmp->VpiColumnNo(op->VpiColumnNo());
+                    tmp->VpiEndLineNo(op->VpiEndLineNo());
+                    tmp->VpiEndColumnNo(op->VpiEndColumnNo());
+                    if (auto* ov = ((UHDM::operation*)par)->Operands())
+                        for (auto& o : *ov)
+                            if (o == e) {
+                                o = tmp;
+                                break;
+                            }
+                };
+                for (auto* rg : *lt729->Ranges()) {
+                    red729((UHDM::any*)rg->Left_expr());
+                    red729((UHDM::any*)rg->Right_expr());
+                }
+            }
+            slang_uhdm::foldTsCopy729().clear();
+            for (auto& h : held639)
+                h.first->Typespec(h.second);
+            if (adjGc617) {
+                auto inCopy617 = [](const UHDM::any* o) {
+                    if (o->VpiLineNo() == 0)
+                        return false;
+                    for (auto& c : slang_uhdm::copyRange617()) {
+                        if (o->VpiFile() != c.file)
+                            continue;
+                        auto a = std::make_pair(o->VpiLineNo(), o->VpiColumnNo());
+                        auto b = std::make_pair(o->VpiEndLineNo(), o->VpiEndColumnNo());
+                        if (a >= std::make_pair(c.line, c.col) &&
+                            b <= std::make_pair(c.endLine, c.endCol))
+                            return true;
+                    }
+                    return false;
+                };
+                std::set<const UHDM::any*> t1617, gone617;
+                copyTree617(t1617);
+                std::vector<const UHDM::any*> all617;
+                for (auto& kv : serializer.AllObjects())
+                    all617.push_back((const UHDM::any*)kv.first);
+                for (auto* o : t0617)
+                    if (!t1617.count(o))
+                        gone617.insert(o);
+                for (auto* o : all617)
+                    if (!pre617.count(o) && !t1617.count(o) && inCopy617(o))
+                        gone617.insert(o);
+                // (a reduction's location-less intermediate constants -- the
+                // value of `$clog2(N)` in `$clog2(N)-1` -- are minted just
+                // before its located result: in creation order, a run of new
+                // unparented location-less constants followed by a new
+                // constant in a copy's span belongs to that copy's reduction;
+                // verifier cells f26_clog2, t13_clog2, fe/a42, tp/b14)
+                {
+                    std::vector<const UHDM::any*> ks;
+                    serializer.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
+                        ks.push_back((const UHDM::any*)k);
+                    });
+                    std::vector<const UHDM::any*> run;
+                    for (auto* k : ks) {
+                        if (pre617.count(k)) {
+                            run.clear();
+                            continue;
+                        }
+                        if (k->VpiLineNo() == 0 && !k->VpiParent()) {
+                            run.push_back(k);
+                            continue;
+                        }
+                        if (inCopy617(k))
+                            gone617.insert(run.begin(), run.end());
+                        run.clear();
+                    }
+                }
+                // (a typespec reference a detached constant owns goes with it)
+                for (auto* o : all617)
+                    if (o->UhdmType() == UHDM::uhdmref_typespec && o->VpiParent() &&
+                        gone617.count(o->VpiParent()))
+                        gone617.insert(o);
+                for (bool changed = !gone617.empty(); changed;) {
+                    changed = false;
+                    std::set<const UHDM::any*> ref;
+                    auto add = [&](const UHDM::any* x) {
+                        if (x)
+                            ref.insert(x);
+                    };
+                    for (auto* o : all617) {
+                        if (gone617.count(o))
+                            continue;
+                        add(o->VpiParent() && gone617.count(o->VpiParent()) ? o->VpiParent()
+                                                                            : nullptr);
+                        switch (o->UhdmType()) {
+                            case UHDM::uhdmoperation:
+                                if (auto* ops = ((const UHDM::operation*)o)->Operands())
+                                    for (auto* x : *ops)
+                                        add(x);
+                                break;
+                            case UHDM::uhdmsys_func_call:
+                                if (auto* as = ((const UHDM::sys_func_call*)o)->Tf_call_args())
+                                    for (auto* x : *as)
+                                        add(x);
+                                break;
+                            case UHDM::uhdmconstant:
+                                add(((const UHDM::constant*)o)->Typespec());
+                                break;
+                            case UHDM::uhdmrange:
+                                add(((const UHDM::range*)o)->Left_expr());
+                                add(((const UHDM::range*)o)->Right_expr());
+                                break;
+                            case UHDM::uhdmcont_assign:
+                                add(((const UHDM::cont_assign*)o)->Lhs());
+                                add(((const UHDM::cont_assign*)o)->Rhs());
+                                break;
+                            case UHDM::uhdmpart_select:
+                                add(((const UHDM::part_select*)o)->Left_range());
+                                add(((const UHDM::part_select*)o)->Right_range());
+                                break;
+                            case UHDM::uhdmindexed_part_select:
+                                add(((const UHDM::indexed_part_select*)o)->Base_expr());
+                                add(((const UHDM::indexed_part_select*)o)->Width_expr());
+                                break;
+                            case UHDM::uhdmbit_select:
+                                add(((const UHDM::bit_select*)o)->VpiIndex());
+                                break;
+                            case UHDM::uhdmreturn_stmt:
+                                add(((const UHDM::return_stmt*)o)->VpiCondition());
+                                break;
+                            case UHDM::uhdmcase_stmt:
+                                add(((const UHDM::case_stmt*)o)->VpiCondition());
+                                break;
+                            case UHDM::uhdmcase_item:
+                                if (auto* es = ((const UHDM::case_item*)o)->VpiExprs())
+                                    for (auto* x : *es)
+                                        add(x);
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                    for (auto* x : ref)
+                        if (gone617.erase(x))
+                            changed = true;
+                }
+                for (auto* o : gone617) {
+                    slang_uhdm::lawTrace(617, "adjusterMintsOfCopyCollected617v",
+                                         std::to_string(o->UhdmType()) + " " +
+                                             std::to_string(o->VpiLineNo()) + ":" +
+                                             std::to_string(o->VpiColumnNo()));
+                    serializer.Erase(o);
+                }
+            }
             for (auto* av223 : noElem223)
                 if (av223->Variables() == &phVec223)
                     av223->Variables(nullptr);
@@ -1323,9 +2791,159 @@ static int realMain(int argc, char** argv) {
             // tagged-pattern list keeps it out.  A no-op wherever nothing was
             // recorded (the whole uhdm2rtlil corpus, measured).
             exporter.applyPatCaElemUnbind115(design);
+
+            // § modTdSubstOrphanErased619v (v11u619, law and decode at the
+            // function in TypeEmit.cpp): after the adjuster, the detached
+            // operations holding § modTdBoundPkgParamSubst619's constants
+            // leave the serializer.  Switch R11V619_ORPHAN_OFF.
+            slang_uhdm::modTdSubstOrphans619v(serializer, design);
+            // § dimFoldAdjusterLeftoverErased650v (v11u650, law and decode at
+            // the function in TypeEmit.cpp): the fold constants the adjuster
+            // replaced leave the serializer.  Switch R11V650_DIMFOLDGC_OFF.
+            slang_uhdm::dimFoldLeftovers650v(serializer, design);
+            // § genScopeAnonEnumLeftoverErased661v (v11u661, law and decode
+            // at the function in ModuleEmit.cpp): the unreached copies of
+            // § genScopeAnonEnumVar661's variables leave the serializer.
+            // Switch R11V661_ENUMGC_OFF.
+            slang_uhdm::anonEnumLeftovers661v(serializer, design);
+            // § streamSliceRefGc665v (v11u665, R11V665_STREAMGC_OFF; cases
+            // tests/probe/v11u665repro/cases/SS) -- the elaborator clones an
+            // instance's cells and leaves the emitter's originals attached
+            // nowhere; it shares a constant, so the base's slice constant
+            // was reached through the clone, but the reference
+            // § streamSliceValueRef665 writes is cloned and its original
+            // stays below the original stream operation, unreached: an
+            // object neither golden (Surelog saves with its garbage
+            // collection on) nor the base held (the landing check's s01,
+            // s04, s05, s07; v11u665 SS s01 s02 s04 s06 s07 s08).  After
+            // the elaborator and the adjuster (last in this branch) a law
+            // reference that nothing reaches, or an unreached copy of one
+            // (same name and span: the adjuster's copy of a generate
+            // scope's cell over a genvar slice, v11u665 SS s06), leaves its
+            // unreached operation's operands and the serializer.  Where the
+            // law bound a slice to an enum constant, the adjuster's reduce
+            // leaves one parentless constant (the member's value) nothing
+            // reaches (v11u665 SS s11: the base reached its minted slice
+            // constant): the parentless constants the elaborator or the
+            // adjuster created that nothing reaches and nothing holds leave
+            // too.  Nothing
+            // reached and nothing the law did not write is touched.
+            if (!slang_uhdm::streamSliceRefs665v().empty() &&
+                slang_uhdm::lawOn(665, "R11U665_STREAMSLICEVAL_OFF") &&
+                slang_uhdm::fixOn(665, "R11V665_STREAMGC_OFF")) {
+                struct Reach665v final : public UHDM::UhdmListener {};
+                Reach665v reach665v;
+                reach665v.listenDesign(design);
+                const auto& seen665v = reach665v.getVisited();
+                std::unordered_set<const UHDM::any*> live665v, cand665v;
+                for (auto& kv : serializer.AllObjects())
+                    if (kv.first)
+                        live665v.insert((const UHDM::any*)kv.first);
+                // the law's references and their unreached copies
+                std::set<std::tuple<std::string, int, int>> keys665v;
+                for (auto* o : slang_uhdm::streamSliceRefs665v())
+                    if (o && live665v.count(o))
+                        keys665v.insert({std::string(o->VpiName()), o->VpiLineNo(),
+                                         o->VpiColumnNo()});
+                std::vector<UHDM::any*> refs665v(slang_uhdm::streamSliceRefs665v());
+                serializer.ForEachObject(UHDM::uhdmref_obj, [&](UHDM::BaseClass* k) {
+                    auto* o = (UHDM::any*)k;
+                    if (!seen665v.count(o) &&
+                        keys665v.count({std::string(o->VpiName()), o->VpiLineNo(),
+                                        o->VpiColumnNo()}))
+                        refs665v.push_back(o);
+                });
+                std::vector<UHDM::any*> orphans665v;
+                if (!pre665v.empty())
+                    serializer.ForEachObject(UHDM::uhdmconstant, [&](UHDM::BaseClass* k) {
+                        auto* o = (UHDM::any*)k;
+                        if (!pre665v.count(o) && !seen665v.count(o) && !o->VpiParent())
+                            orphans665v.push_back(o);
+                    });
+                std::vector<std::pair<UHDM::operation*, UHDM::any*>> drop665v;
+                if (slang_uhdm::lawTraceOn(665))
+                    for (auto* o : slang_uhdm::streamSliceRefs665v()) {
+                        const bool lv = o && live665v.count(o);
+                        const UHDM::any* h = lv ? o->VpiParent() : nullptr;
+                        slang_uhdm::lawTrace(
+                            665, "§ streamSliceRefGc665v rec",
+                            std::string(lv ? "live " : "dead ") +
+                                (lv ? std::string(o->VpiName()) + " " +
+                                          std::to_string(o->VpiLineNo()) + ":" +
+                                          std::to_string(o->VpiColumnNo()) +
+                                          (seen665v.count(o) ? " seen" : " unseen") +
+                                          (h ? std::string(" ^") + UHDM::UhdmName(h->UhdmType()) +
+                                                   (seen665v.count(h) ? " seen" : " unseen")
+                                             : std::string(" ^-"))
+                                    : std::string()));
+                    }
+                for (auto* o : refs665v) {
+                    if (!o || !live665v.count(o) || seen665v.count(o) || cand665v.count(o) ||
+                        o->UhdmType() != UHDM::uhdmref_obj)
+                        continue;
+                    auto* h = (UHDM::any*)o->VpiParent();
+                    if (!h || seen665v.count(h) || h->UhdmType() != UHDM::uhdmoperation)
+                        continue;
+                    auto* ops = ((UHDM::operation*)h)->Operands();
+                    if (!ops || std::find(ops->begin(), ops->end(), o) == ops->end())
+                        continue;
+                    cand665v.insert(o);
+                    drop665v.push_back({(UHDM::operation*)h, o});
+                }
+                // a constant some object still holds (an operand, a right
+                // side) stays
+                if (!orphans665v.empty()) {
+                    std::unordered_set<const UHDM::any*> held665v;
+                    serializer.ForEachObject(UHDM::uhdmoperation, [&](UHDM::BaseClass* k) {
+                        if (auto* ops = ((UHDM::operation*)k)->Operands())
+                            for (auto* x : *ops)
+                                held665v.insert(x);
+                    });
+                    serializer.ForEachObject(UHDM::uhdmcont_assign, [&](UHDM::BaseClass* k) {
+                        held665v.insert(((UHDM::cont_assign*)k)->Rhs());
+                    });
+                    serializer.ForEachObject(UHDM::uhdmassignment, [&](UHDM::BaseClass* k) {
+                        held665v.insert(((UHDM::assignment*)k)->Rhs());
+                    });
+                    orphans665v.erase(std::remove_if(orphans665v.begin(), orphans665v.end(),
+                                                     [&](UHDM::any* o) { return held665v.count(o) > 0; }),
+                                      orphans665v.end());
+                }
+                for (auto* o : orphans665v)
+                    cand665v.insert(o);
+                // nothing left behind may name a dropped object as its
+                // parent
+                bool safe665v = !cand665v.empty();
+                for (auto* o : live665v)
+                    if (o->VpiParent() && cand665v.count(o->VpiParent())) {
+                        safe665v = false;
+                        slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v",
+                                             std::string("abstain: child ") +
+                                                 UHDM::UhdmName(o->UhdmType()));
+                        break;
+                    }
+                slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v",
+                                     "refs " + std::to_string(refs665v.size()) + " drop " +
+                                         std::to_string(drop665v.size()) + " orphans " +
+                                         std::to_string(orphans665v.size()) + " pre " +
+                                         std::to_string(pre665v.size()));
+                if (safe665v) {
+                    for (auto& [h, o] : drop665v) {
+                        auto* ops = h->Operands();
+                        ops->erase(std::find(ops->begin(), ops->end(), o));
+                        slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v", "ref_obj");
+                        serializer.Erase(o);
+                    }
+                    for (auto* o : orphans665v) {
+                        slang_uhdm::lawTrace(665, "§ streamSliceRefGc665v", "constant");
+                        serializer.Erase(o);
+                    }
+                }
+            }
         }
 
         if (synthSubset) {
+            runLint508();  // § lintEnumParamTs508: before SynthSubset, as Surelog
             // SynthSubset ships with UHDM, so -synth is reused rather than
             // reimplemented. reportErrors mirrors Surelog's `true`; allowFormal
             // is what separates -formal from -synth.
@@ -1689,6 +3307,11 @@ static int realMain(int argc, char** argv) {
             av->Variables(nullptr);
     }
 
+    // § lintEnumParamTs508 — without -synth the lint runs here, after every
+    // post-export pass that models Surelog's writer (law at runLint508).
+    if (!synthSubset)
+        runLint508();
+
     // § fpLineFiller120 — the post-pass (decode at the event walk above).
     if (fpLines120 && !fpEvents120.empty()) {
         auto& sm120 = driver.sourceManager;
@@ -1761,7 +3384,118 @@ static int realMain(int argc, char** argv) {
         }
     }
 
-    serializer.Save(outputFile.value_or("slang.uhdm"));
+    // § modTdElemRefParentName525 (src/TypeEmit.cpp): a module typedef's Elem
+    // ref is named `work@<mod>.<td>` when the typedef's typespec is parented.
+    for (auto& [er525, ts525, full525] : slang_uhdm::tdElemRefNames525())
+        if (ts525->VpiParent()) {
+            er525->VpiFullName(full525);
+            slang_uhdm::lawTrace(525, "§ modTdElemRefParentName525", full525);
+        }
+
+    // § genVecTypedefListed700 (src/ModuleEmit.cpp): a gen-block vector
+    // typedef's listing object stays parented at its gen_scope.
+    if (slang_uhdm::lawOn(700, "R11U700_GENVECTD_OFF"))
+        for (auto& [ts700, gs700] : slang_uhdm::genVecTdOwner700())
+            ts700->VpiParent(gs700);
+
+    // § tpRelayDefaultCopyPerInst691 (src/ParamEmit.cpp): each relaying
+    // instance's own copy stays at its type_parameter.
+    slang_uhdm::relayCopyParent691();
+    // § evalStampFollowsLocalTs691 (src/TaskFuncEmit.cpp): a literal the
+    // replay stamped follows its local's final typespec.
+    slang_uhdm::stampFollow691();
+    // § foldBindsLocalTdClone718 (src/TaskFuncEmit.cpp): a parameter fold
+    // stored under a local of its package's typedef binds a clone of the
+    // local's copy.
+    slang_uhdm::foldLocalTdClone718(serializer);
+    // § tpRelayCopyRefChainName577 (src/ParamEmit.cpp): the bound references
+    // of a relayed type parameter's copy read through the copy's parent.
+    // A reference several instances share is renamed only when every one of
+    // them settles on the same name.
+    {
+        std::map<UHDM::ref_obj*, std::pair<std::string, bool>> want577;
+        for (auto& r577 : slang_uhdm::tpRelayRefs577()) {
+            const std::string& n577 = r577.caUnparents ? r577.unparented : r577.parented;
+            auto [it577, fresh577] = want577.try_emplace(r577.ref, n577, true);
+            if (!fresh577 && it577->second.first != n577)
+                it577->second.second = false;
+        }
+        for (auto& [ref577, w577] : want577) {
+            if (!w577.second) {
+                slang_uhdm::lawTrace(577, "§ tpRelayCopyRefChainName577 disagree",
+                                     std::string(ref577->VpiName()));
+                continue;
+            }
+            ref577->VpiFullName(w577.first);
+            slang_uhdm::lawTrace(577, "§ tpRelayCopyRefChainName577", w577.first);
+        }
+    }
+
+    // UHDM's Serializer::Save opens the output without truncation: an older,
+    // larger database at the same path would keep its tail after the new one.
+    // Remove it first, so the file is exactly this run's database.
+    // § connIpsBoundParamValue622 (src/ExprEmit.cpp): the replaced bound
+    // references nothing reaches leave the file, last before the save.
+    slang_uhdm::connIpsReplacedSweep622(serializer, design);
+    // § genPselUnreachedCopyDrop632v (src/ModuleEmit.cpp): the kept bound
+    // references cloned into port copies nothing reaches leave the file.
+    slang_uhdm::genPselKeptSweep632v(serializer, design);
+    // § tpAggCloneDeepCopy637 (src/ParamEmit.cpp): the constants the
+    // elaborator left at the copied references, unreached, leave the file.
+    slang_uhdm::aggCopyOrphans637(serializer, design);
+    // § elabHpMidOpIdxSel647 (src/ExprEmit.cpp): the folded-away operator
+    // indexes of the law's selects, unreached, leave the file.
+    slang_uhdm::hpOpIdxOrphans647(serializer, design);
+    // § impLeftoverGc649v (src/ParamEmit.cpp): what the import-copy laws of
+    // pass 649 wrote that nothing reaches leaves the file.
+    slang_uhdm::impLeftoverGc649v(serializer, design);
+    // § lawLeftoverDrop648v (src/ModuleEmit.cpp): what the pass-648 laws
+    // leave unreached leaves the file.
+    slang_uhdm::lawLeftoverSweep648v(serializer, design);
+    // § arrayElemWrittenConnWhole662 (src/ModuleEmit.cpp): what the law
+    // wrote at an array element's written actual that nothing reaches
+    // leaves the file.
+    slang_uhdm::arrConnWholeSweep662(serializer, design);
+    // § paramTsCloneTakesStretchedEnd650 (src/UhdmExporter.cpp): a parameter's
+    // typespec copy of a stretched module typedef takes the stretched end.
+    slang_uhdm::paramTsStretchDrain650(serializer);
+    // § tfSigningUnreachedCopyRefErased664v (src/TaskFuncEmit.cpp): the
+    // references § tfSigningOnlyFormalTyped664 wrote on io_decl copies that
+    // nothing reaches leave the file.
+    slang_uhdm::tfSigningLeftoverSweep664v(serializer, design);
+    // § pkgAliasBitsAdjLeftoverGc657v (src/TypeEmit.cpp): what the elaborator
+    // and the adjuster left of the bounds § pkgAliasBitsKeeps657 kept, that
+    // nothing reaches and nothing kept refers to, leaves the file.
+    slang_uhdm::aliasBitsLeftoverGc657v(serializer, design);
+    // § genCaUnsizedCloneOwnRefsUnbound722 (src/ModuleEmit.cpp): the
+    // recorded references of an unsized-clone cell lose the binding to their
+    // scope's own variable that the elaborator wrote.
+    slang_uhdm::unsizedRefUnbind722();
+    // § genPatCastNoParent727v (src/ExprEmit.cpp): the folded cast
+    // constants of § genPatSizeCastFolds727 lose the parent UHDM's
+    // elaborator gave them.
+    slang_uhdm::genPatCastUnparent727v(design);
+    // § moduleCopyKeepsArmSpan743 (src/ParamEmit.cpp): a module parameter's
+    // struct copy whose member shares a body arm the elaborator re-spanned
+    // takes a copy with the span the arm was stamped with.
+    slang_uhdm::moduleCopyArmSpan743(serializer, design);
+    // § phantomFoldReadTs750v (src/ParamEmit.cpp): a self-read phantom that
+    // no fold retyped takes the package typespec back, after every pass.
+    slang_uhdm::phantomFoldTs750v();
+    // § oobClsTdArrPropLoopVarShares753 (src/StmtEmit.cpp): a foreach loop
+    // variable sharing its class property's array_typespec takes the object
+    // that property's variable binds after elaboration.
+    slang_uhdm::oobPropLoopVarBind753(serializer);
+    // § phantomHdrListImportTs782 (src/ParamEmit.cpp): every instance's
+    // phantom value reads the definition's one import-copy typespec.
+    slang_uhdm::phantomHdrTs782();
+
+    const std::string outPath = outputFile.value_or("slang.uhdm");
+    {
+        std::error_code ec;
+        std::filesystem::remove(outPath, ec);
+    }
+    serializer.Save(outPath);
 
     if (!exporter.unsupported().empty()) {
         fprintf(stderr, "slang-uhdm: unsupported constructs encountered:\n");

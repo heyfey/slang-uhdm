@@ -1,0 +1,17 @@
+# Clause table of the verifier of pass 687 (fix-one-test, section 5): the verifier's four
+# fixes. The implementer's laws keep their lines in tools/probe/r11u687repro/CLAUSES (with
+# this verifier's verdicts applied there).
+# <law> | B | clause | case | case   (a minimal golden pair)
+# <law> | A | clause | residue case [| case]
+ipsInnerConstTsFollowsRender687v | B | the select's bound is re-rendered (an operation over a package parameter, `c*W +: W`: the constant's typespec reference is named through the rendered path); a literal operand (`c*4 +: 4`) renders nothing and keeps its name | tools/probe/r11u687repro/cases/hp/h21_pkgparam_vec | tests/probe/r11u687repro/cases/hp/h04_ips_const
+ipsInnerConstTsFollowsRender687v | A | a subroutine's local path: golden names the folded constant's typespec reference by the module (`work@top`), ours by the function (base and verified alike) | tools/probe/v11u687repro/cases/ct/c06_fnlocal
+vsNameFoldFirst687v | B | the range select is the var_select's index (§ lvBaseSelElemRangeVarSel687's shape, `w[s].k[j][c +: W]`); an element select alone has no range index to fold | tests/probe/v11u687repro/cases/ct/c02_width_only | tools/probe/r11u687repro/cases/hp/h08_sel_only
+vsNameFoldFirst687v | A | without the element select the base's trailing-select fold renames the path but not the names stored inside the select (`k[c+:W].c`, the part select `k[W:1]`): § hpNameBareIdxFold69's ground, the same on the base | tools/probe/v11u687repro/cases/ct/c11_base_noelem | tools/probe/v11u687repro/cases/ct/c13_part_ident_noelem
+vsNameFoldFirst687v | A | a generate-for whose bound holds the genvar (`g*W +: W`): the definition listing's path name keeps `g * W+:4` where golden writes `g * W+:W`, the base's name without the element select too | tools/probe/v11u687repro/cases/ct/c07_genfor | tools/probe/v11u687repro/cases/ct/c14_genfor_noelem
+localPkdElemTopTwin687v | B | a block local over a package struct typedef (the module variable and the scalar local already bind the elaborated twin) | tests/probe/v11u687repro/cases/ip/i01_blk_pkgrange | tests/probe/v11u687repro/cases/ip/i02_mod_pkgrange
+localPkdElemTopTwin687v | A | a subroutine's local (golden binds the twin as well; the base's surplus clone of the local's typespec would then carry the folded bound, a key above golden's and the base's count) | tools/probe/v11u687repro/cases/ip/i06_fn_local
+localPkdElemTopTwin687v | A | a package-qualified element (`pk::s_t [1:0] v`): golden writes a struct_var with no array (structElemLocalVar687's boundary); the twin binding changes no object there | tools/probe/v11u687repro/cases/ip/i08_blk_qual
+unpkElemPkdArrayVar687v | B | the element typedef is written bare (`en_t [1:0] v [2]`); package-qualified (`pk::en_t [1:0] v [2]`) golden writes an enum_var with no array | tests/probe/v11u687repro/cases/up/u10_imp_pkg_n | tools/probe/v11u687repro/cases/up/u04_pqual
+unpkElemPkdArrayVar687v | A | a vector typedef element (golden the same form with a logic_var element; our element typespec is the bare logic_typespec shell on the base) | tools/probe/v11u687repro/cases/et/e18_unpk_vec
+unpkElemPkdArrayVar687v | A | a process in a generate scope (golden's definition listing writes a ref_var over an unsupported_typespec: the law's own abstention) | tools/probe/v11u687repro/cases/up/u03_gen
+unpkElemPkdArrayVar687v | A | a subroutine's local unpacked array (our element typespec is a logic_typespec where golden's is a packed_array_typespec, on the base) | tools/probe/v11u687repro/cases/up/u05_fnlocal

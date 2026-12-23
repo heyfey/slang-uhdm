@@ -1,0 +1,8 @@
+# Clause table of the verifier of pass 718 (fix-one-test, section 5).  <law> | B | clause | case | case  or  <law> | A | clause | residue case
+foldReadTsAbstain718v | B | a select of the parameter in a declaration range bound is a read (the whole name in the bound keeps the clone) | tools/probe/v11u718repro/cases/R/r01 | tools/probe/v11u718repro/cases/R/r02
+foldReadTsAbstain718v | B | a select in a generate-if condition is a read (a comparison of the whole name keeps the clone) | tools/probe/v11u718repro/cases/R/r03 | tests/probe/v11u718repro/cases/R/r04
+foldReadTsAbstain718v | B | a typed vector parameter (an untyped one keeps the clone in golden and is not recorded) | tools/probe/v11u718repro/cases/R/r01 | tools/probe/v11u718repro/cases/R/r11
+foldReadTsAbstain718v | A | the bare setRange typespec golden binds is not written for a parameter of a named typedef: the base's bytes stay | tools/probe/v11u718repro/cases/R/r05 | tools/probe/v11u718repro/cases/R/r12
+foldReadTsAbstain718v | A | narrower than golden: a select in another parameter's initializer abstains though golden keeps the clone | tools/probe/v11u718repro/cases/R/r10 | tools/probe/v11u718repro/cases/R/r14
+foldBindsLocalTdClone718 | A | a local typed by an alias of the package typedef abstains (golden binds a copy of the alias whose alias is a copy of the aliased typedef) | tools/probe/v11u718repro/cases/G2/k21 | tools/probe/v11u718repro/cases/G2/k22
+binNameFollows718 | A | a value wider than 64 bits or with x bits keeps the base's bytes (the paramFoldSelBin575 rewrite abstains) | tools/probe/v11u718repro/cases/H2/m07 | tools/probe/v11u718repro/cases/H2/m08

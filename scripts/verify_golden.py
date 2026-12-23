@@ -47,6 +47,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 
@@ -65,6 +66,62 @@ SURELOG_ROOT = os.environ.get('SURELOG_ROOT') or os.path.join(
     REPO_ROOT, 'third_party', 'Surelog')
 UHDM2RTLIL_TESTS = os.environ.get('UHDM2RTLIL_TESTS') or os.path.join(
     REPO_ROOT, 'third_party', 'uhdm2rtlil', 'test')
+
+
+def svtests_root():
+    """The sv-tests checkout of the fifth stage: $SVTESTS_ROOT, else
+    third_party/sv-tests (where scripts/setup_svtests.sh puts it), else a
+    checkout next to this repository."""
+    env = os.environ.get('SVTESTS_ROOT')
+    if env:
+        return env
+    inside = os.path.join(REPO_ROOT, 'third_party', 'sv-tests')
+    beside = os.path.join(os.path.dirname(REPO_ROOT), 'sv-tests')
+    return inside if os.path.isdir(os.path.join(inside, 'tests')) or not os.path.isdir(beside) else beside
+
+
+def default_jobs():
+    """The default of every harness's --jobs: one job per core, limited by
+    memory. A job (one Surelog, slang-uhdm, uhdm-cmp or Yosys run) is budgeted
+    SWEEP_GB_PER_JOB gigabytes (default 5: the large rows of the corpora and
+    the downstream equivalence check need several each)."""
+    cpus = os.cpu_count() or 1
+    try:
+        with open('/proc/meminfo') as f:
+            kb = int(next(l for l in f if l.startswith('MemTotal:')).split()[1])
+    except (OSError, StopIteration, ValueError):
+        return cpus
+    per = float(os.environ.get('SWEEP_GB_PER_JOB', '5'))
+    return max(1, min(cpus, int(kb / 2**20 / per)))
+
+
+def portable(text, **roots):
+    """`text` with this machine's locations replaced, so a csv written on one
+    machine equals the csv of another: the repository root is dropped, each
+    `name=path` root becomes `name` (the harnesses pass their work directory
+    as `<work>`), the home directory becomes `~`."""
+    # The corpus roots can be overridden to another location (SURELOG_ROOT,
+    # UHDM2RTLIL_TESTS): they read as their place in the repository.
+    roots = dict({'third_party/Surelog': SURELOG_ROOT,
+                  'third_party/uhdm2rtlil/test': UHDM2RTLIL_TESTS}, **roots)
+    subs = [(os.path.realpath(p), n) for n, p in roots.items() if p]
+    subs += [(p, n) for n, p in roots.items() if p]
+    subs += [(os.path.realpath(REPO_ROOT) + os.sep, ''), (REPO_ROOT + os.sep, '')]
+    home = os.path.expanduser('~')
+    if home and home != '/':
+        subs.append((home, '~'))
+    for a, b in sorted(set(subs), key=lambda ab: -len(ab[0])):
+        text = text.replace(a, b)
+    return text
+
+
+WORK_ROOT = None    # a harness sets its --workdir here: portable() names it <work>
+
+
+def _short(text, n=140):
+    """A tool's message for the detail column: made portable FIRST, cut after,
+    so the kept text does not depend on how long this machine's paths are."""
+    return portable(text, **({'<work>': WORK_ROOT} if WORK_ROOT else {}))[:n]
 
 
 def _tool(env, *candidates):
@@ -203,17 +260,30 @@ def golden_cache_dir(dirpath, sl_args):
     return os.path.join(cache_base(), key)
 
 
-# Failures are cached only when GOLDEN_CACHE_FAILURES=1 (a deliberate
-# quiet-machine populate run). By default a failure is retried next sweep:
-# genuine failures re-fail in seconds, while load-flake failures (OOM during
-# Surelog's model write) would otherwise become PERMANENT — the cache is
-# first-write-wins and a hit short-circuits the run, so a cached flake never
-# gets another chance to succeed.
+# A run of Surelog that wrote no golden is cached when the outcome is
+# Surelog's own answer for the sources: it ended by itself (it rejected the
+# sources, or wrote a database and reported errors) or it died of a
+# segmentation fault. The same Surelog on the same sources answers the same,
+# so a later sweep reads the outcome and does not run Surelog again (a test
+# that is not expected to give a golden is not run every time; our exporter
+# still runs on it). An outcome the machine can cause is NOT cached: a
+# timeout, or a death by any other signal (the kernel's out-of-memory kill, an
+# abort on a failed allocation). The cache is first-write-wins and a hit
+# short-circuits the run, so a cached flake would never get another chance.
+# Such a row is retried every sweep, unless GOLDEN_CACHE_FAILURES=1 stores it
+# (a deliberate run on a quiet machine, for a row the baseline already
+# records as a timeout).
 CACHE_FAILURES = os.environ.get('GOLDEN_CACHE_FAILURES', '') == '1'
 
 
-def cache_store(cdir, uhdm_path, status_line):
-    if uhdm_path is None and not CACHE_FAILURES:
+def own_outcome(rc):
+    # rc: a subprocess return code, or 'TIMEOUT'
+    return isinstance(rc, int) and (rc >= 0 or rc == -signal.SIGSEGV)
+
+
+def cache_store(cdir, uhdm_path, status_line, own=False):
+    # own: the run wrote no golden and the outcome is Surelog's own (own_outcome)
+    if uhdm_path is None and not (own or CACHE_FAILURES):
         return
     # A killed writer must not publish or strand state: 0-byte/partial uhdm
     # files are never published (audit found one 0-byte live entry and ~200
@@ -300,7 +370,8 @@ FLAG_ARITY = {
 # registers exactly those two names, and `isFilePrecompiled` keys on the leaf
 # alone).  A precompiled file is read from `<surelog-install>/pkg/work/*.slpp`
 # with NO hash check, so the model Surelog emits describes the UVM that ships
-# in the Surelog BUILD TREE (`bin/1800.2-2017-1.0/src`), not the UVM the test
+# in the Surelog BUILD TREE (`bin/1800.2-<release>/src`; 1800.2-2017-1.0 when
+# this was measured, 1800.2-2020.3.1 since Surelog v1.95), not the UVM the test
 # actually named on its command line.
 #
 # Measured on `Scoreboard` (which compiles `third_party/UVM/uvm-1.2`): the
@@ -671,8 +742,10 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     # The corpora share test names (CaseInside, VarSelect, ...), so the workdir
     # must be disambiguated by the test's source dir or a stale slang.uhdm from
     # the other corpus silently un-rejects a SLANG_REJECT row.
+    # The hash is of the portable path (relative to the corpus root), so a
+    # row's work directory has the same name in every checkout.
     work = os.path.join(workroot, mode,
-                        name + '-' + hashlib.sha1(dirpath.encode()).hexdigest()[:8])
+                        name + '-' + hashlib.sha1(portable(dirpath).encode()).hexdigest()[:8])
     os.makedirs(work, exist_ok=True)
 
     # Golden side: cache first (immutable per Surelog binary + dir + argv).
@@ -699,20 +772,22 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
             sl = subprocess.run(sl_argv, cwd=dirpath, capture_output=True,
                                 text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
+            if cdir:
+                cache_store(cdir, None, 'TIMEOUT|surelog timeout')   # only with GOLDEN_CACHE_FAILURES=1
             return (name, mode, 'TIMEOUT', 'surelog timeout', '', '')
 
         uhdms = find_uhdm(work)
         if not uhdms:
             tail = (sl.stdout or sl.stderr or '').strip().splitlines()
             st = 'SURELOG_FAIL' if sl.returncode else 'NO_UHDM'
-            det = tail[-1][:140] if tail else f'rc={sl.returncode}'
+            det = _short(tail[-1]) if tail else f'rc={sl.returncode}'
             if cdir:
-                cache_store(cdir, None, st + '|' + det)
+                cache_store(cdir, None, st + '|' + det, own=own_outcome(sl.returncode))
             return (name, mode, st, det, '', '')
         if len(uhdms) > 1:
             det = f'{len(uhdms)} databases (fileunit)'
             if cdir:
-                cache_store(cdir, None, 'NO_UHDM|' + det)
+                cache_store(cdir, None, 'NO_UHDM|' + det, own=own_outcome(sl.returncode))
             return (name, mode, 'NO_UHDM', det, '', '')
         golden_uhdm = uhdms[0]
         if cdir:
@@ -738,8 +813,12 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
         return (name, mode, 'TIMEOUT', 'slang timeout', '', '')
     if not os.path.exists(slang_out):
         tail = (su.stderr or su.stdout or '').strip().splitlines()
-        msg = next((l for l in tail if 'error' in l.lower()), tail[-1] if tail else '')
-        return (name, mode, 'SLANG_REJECT', msg[:140] or f'rc={su.returncode}', '', '')
+        # The detail is the smallest error line, not the first: slang reads the
+        # files of a library map's wildcard in directory order, which differs
+        # between machines, and so does the error it prints first (measured:
+        # LibraryIntercon named cmp.sv on one machine and top.sv on another).
+        msg = min((l for l in tail if 'error' in l.lower()), default=tail[-1] if tail else '')
+        return (name, mode, 'SLANG_REJECT', _short(msg) or f'rc={su.returncode}', '', '')
 
     try:
         cp = subprocess.run([UHDM_CMP, golden_uhdm, slang_out],
@@ -752,7 +831,7 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
         # every not-equal test -- including the multi-million-line designs --
         # bought nothing; skipped, recorded as ''.
         tail = (cp.stdout or cp.stderr or '').strip().splitlines()
-        return (name, mode, 'CMP_NOTEQUAL', tail[0][:140] if tail else '', '', '')
+        return (name, mode, 'CMP_NOTEQUAL', _short(tail[0]) if tail else '', '', '')
     strict = strict_verdict(golden_uhdm, slang_out, timeout)
     if strict == 'differ:stage1':
         # The strict comparator's stage 1 is uhdm-cmp's own Compare: a pair it
@@ -827,7 +906,7 @@ def main():
                     help="'both'=default+testflags; 'all' adds the folded overlay")
     ap.add_argument('--out', required=True)
     ap.add_argument('--workdir', default='/tmp/verify_golden')
-    ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--jobs', type=int, default=default_jobs())
     ap.add_argument('--timeout', type=int, default=180)
     ap.add_argument('--filter', default=None)
     args = ap.parse_args()
@@ -851,6 +930,8 @@ def main():
     print(f'{len(tests)} tests in {args.corpus}; modes={",".join(modes)}; '
           f'strict comparator {STRICT_CMP}', flush=True)
     os.makedirs(args.workdir, exist_ok=True)
+    global WORK_ROOT
+    WORK_ROOT = args.workdir
 
     rows = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as pool:
@@ -870,7 +951,7 @@ def main():
     with open(args.out, 'wt') as f:
         f.write('name,mode,status,detail,blocked_by,strict\n')
         for name, mode, status, detail, blocked, strict in rows:
-            detail = detail.replace(',', ';').replace('\n', ' ')
+            detail = portable(detail, **{'<work>': args.workdir}).replace(',', ';').replace('\n', ' ')
             f.write(f'{name},{mode},{status},{detail},{blocked},{strict}\n')
 
     for mode in modes:

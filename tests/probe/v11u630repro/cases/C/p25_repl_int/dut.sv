@@ -1,0 +1,3 @@
+module dut #(parameter int A = 3) (output logic [127:0] w);
+  assign w = {{2{A}}, 1'b0};
+endmodule

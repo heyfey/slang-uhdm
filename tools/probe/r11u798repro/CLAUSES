@@ -1,0 +1,16 @@
+unitCatFold798 | B | the parameter is declared with a type, a range or a signing (an untyped one keeps the operation) | tests/probe/r11u798repro/cases/E/e01_unsized | tests/probe/r11u798repro/cases/E/e02_untyped
+unitCatFold798 | B | an unsized decimal literal folds as the concatenation's one operand at 64 bits (among several operands the fold is refused) | tests/probe/r11u798repro/cases/E/e01_unsized | tools/probe/r11u798repro/cases/E/e08_multi_unsized
+unitCatFold798 | B | a concatenation wider than a logic or reg declaration is truncated to the declared width with its digits as decompile, under an implicit range it keeps its own digits | tests/probe/r11u798repro/cases/E/e04_wide_logic | tests/probe/r11u798repro/cases/E/e03_wide_implicit
+unitCatFold798 | B | a replication carries its digits as decompile, a concatenation of the same bits carries none | tests/probe/r11u798repro/cases/E/e28_repl_same | tests/probe/r11u798repro/cases/E/e27_concat_same
+unitCatFold798 | B | a replication under a logic declaration keeps all its digits | tests/probe/r11u798repro/cases/E/e18_logic_repl_wide | tests/probe/r11u798repro/cases/E/e04_wide_logic
+unitCatFold798 | A | an unsized based literal operand abstains | tools/probe/r11u798repro/cases/E/e11_unsized_based
+unitCatFold798 | A | a byte, shortint, longint or typedef type abstains | tools/probe/r11u798repro/cases/E/e29_byte
+unitCatFold798 | A | a concatenation that is not the top of the initializer abstains | tools/probe/r11u798repro/cases/E/e14_catplus
+unitCatFold798 | A | a package parameter keeps the pkgPackedConcatFolds496 digits | tools/probe/r11u798repro/cases/C/c7_pkgconcat
+unitCatGenValued798 | B | the concatenation is one the evaluator folds (a single unsized operand), not one it refuses (an unsized operand among several) | tools/probe/r11u798repro/cases/G/g09_ne_single | tools/probe/r11u798repro/cases/G/g10_ne_multi
+unitCatGenValued798 | B | a parameter that reads only such parameters is valued too | tools/probe/r11u798repro/cases/G/g05_neverval | tools/probe/r11u798repro/cases/G/g11_neverval_multi
+unitCatGenValued798 | B | a loop bound reads it as valued | tests/probe/r11u798repro/cases/G/g03_loop_untyped | tests/probe/r11u798repro/cases/G/g12_loop_multi
+unitCatGenValued798 | A | a parameter of another root file keeps the miseval of unitXFileMisevalRetired532 | tools/probe/r11u798repro/cases/X/x01_xfile_untyped
+unitCatGenValued798 | A | an override actual that reads such a parameter keeps the miseval | tools/probe/r11u798repro/cases/G/g14_override
+unitCatRhsOperation798 | B | the parameter is untyped (a typed one folds under unitCatFold798) | tests/probe/r11u798repro/cases/E/e02_untyped | tests/probe/r11u798repro/cases/E/e01_unsized
+unitCatRhsOperation798 | A | an operand that names a parameter abstains | tools/probe/r11u798repro/cases/G/g13_rhs_paramop

@@ -1,0 +1,7 @@
+package pk;
+  typedef struct packed { logic [31:0] a; logic [31:0] b; } s_t;
+  parameter s_t P = '0;
+endpackage
+module top(output pk::s_t o);
+  always_comb o = pk::P;
+endmodule

@@ -1,0 +1,9 @@
+module dut #(parameter int K = 3) (output logic [7:0] o);
+  function automatic logic [7:0] f();
+    logic [7:0] r;
+    r = 0;
+    for (int i = 0; i < 2; i++) r[K + i] = 1'b1;
+    return r;
+  endfunction
+  assign o = f();
+endmodule

@@ -7,17 +7,17 @@ after the first run.
 
 ## What the repository holds
 
-| path | what | count |
-|---|---|---|
-| `third_party/Surelog` | the pinned Surelog (v1.87): the producer binary once built, its `tests/` and `third_party/tests/` suites (one `<Name>.sl` command line per test) and `third_party/UVM` | 798 tests |
-| `third_party/uhdm2rtlil` | the pinned uhdm2rtlil checkout; `test/<name>/dut.sv` (or `dut.v`, or a `project.f`) per test | 871 tests |
-| `results/golden_surelog.csv`, `results/golden_uhdm2rtlil.csv` | the committed scoreboards: one row per test and mode (`name,mode,status,detail,blocked_by,strict`) | 1596 + 1742 rows |
-| `results/golden_probe.csv` | the committed probe baseline: one row per probe case (`case,status,detail,strict`) | 32039 rows |
-| `results/golden_svtests.csv` | the committed sv-tests baseline: one row per test of the chipsalliance sv-tests suite (`case,status,detail,strict`; see the sv-tests stage below) | 2346 rows |
-| `results/downstream_uhdm2rtlil.csv` | the downstream verdicts (see the downstream gate below) | 871 rows |
-| `results/gate_uhdm2rtlil.csv` | the uhdm2rtlil testflags rows alone (the older gate) | 871 rows |
-| `tests/probe/<pass>/<grid>/<case>/dut.sv` | the probe-case regression set, judged by uhdm-cmp and uhdm-strictcmp against cached Surelog goldens (see tests/probe/README.md) | 32039 cases |
-| `tools/probe/` | per-pass evidence (READMEs, scripts, measurements, and the cases that still judge NOT_EQUAL) | |
+| path | what |
+|---|---|
+| `third_party/Surelog` | the pinned Surelog: the producer binary once built, its `tests/` and `third_party/tests/` suites (one `<Name>.sl` command line per test) and `third_party/UVM` |
+| `third_party/uhdm2rtlil` | the pinned uhdm2rtlil checkout; `test/<name>/dut.sv` (or `dut.v`, or a `project.f`) per test |
+| `results/golden_surelog.csv`, `results/golden_uhdm2rtlil.csv` | the committed scoreboards: one row per test and mode (`name,mode,status,detail,blocked_by,strict`) |
+| `results/golden_probe.csv` | the committed probe baseline: one row per probe case (`case,status,detail,strict`) |
+| `results/golden_svtests.csv` | the committed sv-tests baseline: one row per test of the chipsalliance sv-tests suite (`case,status,detail,strict`; see the sv-tests stage below) |
+| `results/downstream_uhdm2rtlil.csv` | the downstream verdicts (see the downstream gate below) |
+| `results/gate_uhdm2rtlil.csv` | the uhdm2rtlil testflags rows alone (the older gate, v1.87 matrix) |
+| `tests/probe/<pass>/<grid>/<case>/dut.sv` | the probe-case regression set, judged by uhdm-cmp and uhdm-strictcmp against cached Surelog goldens (see tests/probe/README.md) |
+| `tools/probe/` | per-pass evidence (READMEs, scripts, measurements, and the cases that still judge NOT_EQUAL) |
 
 Two modes per test. In `default` mode both tools get only the sources. In
 `testflags` mode Surelog gets the test's own command line and slang-uhdm gets
@@ -29,7 +29,8 @@ only when `uhdm-cmp` finds no difference between the two databases AND
 uhdm-cmp's own comparison first (so nothing uhdm-cmp rejects can pass) and
 then walks both databases in the same order comparing the fields uhdm-cmp
 never reads (name, definition name, full name, file basename, the four span
-fields, decompile, size, value, constant type, child order). The `strict`
+fields, decompile, size, value, constant type, child order, and the target
+of every reference: its kind, name, file and span, field `actual`). The `strict`
 column holds its verdict on every pair uhdm-cmp reads equal: `equal`, or
 `differ:<first differing field>(<objects differing>)` (`differ:stage1`,
 `timeout`). Typespec identity (Surelog copies a typespec per use where we
@@ -100,7 +101,7 @@ the other locations the same way.
 ## Running
 
     tests/sweep.sh                     # probe cases, both corpora in both modes, the downstream gate, then sv-tests
-    tests/sweep.sh --corpus probe      # the 32039 probe cases alone (about ten minutes at three jobs once their goldens are cached)
+    tests/sweep.sh --corpus probe      # the probe cases alone
     tests/sweep.sh --corpus svtests    # the sv-tests stage alone
     tests/sweep.sh --corpus uhdm2rtlil --filter '^ibex'
 
@@ -140,11 +141,11 @@ producer runs were served from the golden cache.
 
 Direct harness use:
 
-    python3 scripts/verify_golden.py --corpus surelog --mode both --jobs 3 --out out.csv --workdir /tmp/wd
+    python3 scripts/verify_golden.py --corpus surelog --mode both --out out.csv --workdir /tmp/wd
     python3 scripts/compare_results.py out.csv results/golden_surelog.csv
-    python3 scripts/check_probe.py --jobs 3 --out probe.csv --workdir /tmp/pw
+    python3 scripts/check_probe.py --out probe.csv --workdir /tmp/pw
     python3 scripts/compare_results.py probe.csv results/golden_probe.csv
-    python3 scripts/check_svtests.py --jobs 3 --out svtests.csv --workdir /tmp/sw   # compares against results/golden_svtests.csv itself
+    python3 scripts/check_svtests.py --out svtests.csv --workdir /tmp/sw   # compares against results/golden_svtests.csv itself
     # a filtered run: give the compare the same REGEX, or every other baseline row fails as not run
     python3 scripts/verify_golden.py --corpus uhdm2rtlil --mode both --out f.csv --filter '^ibex'
     python3 scripts/compare_results.py f.csv results/golden_uhdm2rtlil.csv --filter '^ibex'
@@ -155,33 +156,60 @@ Direct harness use:
 the downstream consumer to the same result as Surelog's. For every
 uhdm2rtlil test two lanes run uhdm2rtlil's own flow (`read_uhdm` through the
 Yosys plugin, RTLIL before and after `hierarchy`/`proc`/`opt`, `synth`, the
-gate-level netlist): one from the database uhdm2rtlil's own Surelog writes
-(its flags, cached in the golden cache), one from slang-uhdm's. The verdict
-per test is IDENTICAL (same Yosys status and byte-identical RTLIL and
-netlist), EQUIVALENT (texts differ but uhdm2rtlil's `test_equivalence.sh`
+gate-level netlist): one from the database the pinned Surelog (the golden producer) writes
+with uhdm2rtlil's flags, cached in the golden cache, one from slang-uhdm's.
+uhdm2rtlil's own Surelog can be a few commits past the release it names;
+the lane follows this repository's pin, and `UHDM2RTLIL_SURELOG` overrides. The verdict
+per test is IDENTICAL (same Yosys status, the same RTLIL and the same
+netlist; the RTLIL is compared in canonical order, because the plugin writes
+modules, a module's items and the updates of a sync rule in the order of
+pointer-keyed maps, which follows the heap layout of the run and not the
+database: `canon_rtlil` in the script), EQUIVALENT (texts differ but uhdm2rtlil's `test_equivalence.sh`
 proves the netlists equivalent), DIVERGENT, STATUS_DIFF, SLANG_REJECT or
 SURELOG_FAIL (no reference). Every test must be IDENTICAL or the verdict
-`results/downstream_uhdm2rtlil.csv` records for it (a reviewed exception, or
+`results/downstream_uhdm2rtlil.csv` records for it (a reviewed verdict, or
 a recorded SLANG_REJECT): a row that leaves IDENTICAL for SLANG_REJECT fails,
 since the downstream command line (`-DSYNTHESIS`) can reach a rejection the
 corpus stages never see, and so does a baseline test the run did not produce
 (within `--filter`).
 
+**EQUIVALENT is not proof of the same design.** uhdm2rtlil's equivalence
+script (`equiv_make`, `equiv_simple`, `equiv_induct`, `equiv_status -assert`)
+can pass two netlists that differ in function. Example: the test
+`foreach_comb` writes `q_o[i] <= 1'b1` under `if (set_i[i])` in a `foreach`
+inside `always_ff`. Surelog's lane synthesizes three `$_DFFE_PN0P_`
+flip-flops `q_o_reg[0..2]`; the slang lane (v1.88 matrix, HEAD 1254ec2e8,
+database CMP_NOTEQUAL) synthesizes `assign q_o = 3'h0`, because the plugin
+drops the loop body. The check still reports "Proved 4 previously unproven
+$equiv cells" and the row reads EQUIVALENT. Read an EQUIVALENT row whose
+netlists differ as open until its database is equal; the check lives in the
+pinned uhdm2rtlil submodule and is not changed here.
+
+**The stage catches breaks; it is not a target.** No pass aims at a
+downstream verdict on a row whose database is not equal; the database is
+fixed first and the netlist follows (GOLDEN_EQUIVALENCE.md §2.8).
+
 It needs the downstream toolchain built once inside the submodule:
 
     cd third_party/uhdm2rtlil && git submodule update --init --recursive
-    make CPU_CORES=4          # its Yosys fork (out/current/bin/yosys), its Surelog, build/uhdm2rtlil.so
+    make          # its Yosys fork (out/current/bin/yosys), its Surelog, build/uhdm2rtlil.so
 
 (`YOSYS`, `UHDM2RTLIL_PLUGIN`, `UHDM2RTLIL_SURELOG` and `UHDM2RTLIL_ROOT`
-override the locations. To reuse a toolchain built in another checkout, set
+override the locations. `EQUIV_MEM_GB` caps the address space of a row's
+equivalence check (default 6 GB; a check killed by the cap reads as not
+equivalent, like a timeout), because the largest designs' checks took the
+machine's whole memory. To reuse a toolchain built in another checkout, set
 the three binaries and put that checkout's `out/current/bin` on `PATH` for
 `test_equivalence.sh`; leave `UHDM2RTLIL_ROOT` at this clone's submodule, since
 the slang lane reads the corpus stage's databases. The stage's Surelog
 goldens are cached per checkout location, because the plugin's output shifts
 with the length of the source paths a database carries, so the first
-downstream run of a new clone rebuilds its 871 goldens. The Yosys fork needs bison 3.6 or newer; without
-tcl, readline, libffi or zlib headers configure its build with the matching
-`-DYOSYS_WITHOUT_*=ON` options before running make.)
+downstream run of a new clone rebuilds its goldens. The Yosys fork needs bison 3.6 or newer. Its
+CMake turns tcl, readline, libffi and zlib off by itself when their headers
+are missing; only if configure still fails, pass the matching
+`-DYOSYS_WITHOUT_*=ON` options. The build applies uhdm2rtlil's own patch to
+the slang it carries, so `git status` shows ` m third_party/uhdm2rtlil`
+afterwards.)
 
     tests/sweep.sh --corpus downstream
     python3 scripts/downstream_uhdm2rtlil.py --out out.csv --baseline results/downstream_uhdm2rtlil.csv
@@ -190,36 +218,49 @@ tcl, readline, libffi or zlib headers configure its build with the matching
 
 Since 2026-10-15 the fifth stage runs the chipsalliance
 [sv-tests](https://github.com/chipsalliance/sv-tests) suite: every test
-listed in `results/golden_svtests.csv` (2346 tests, every `tests/**/*.sv` of
-the checkout at `579f6484`) is run by `scripts/check_svtests.py` through
+listed in `results/golden_svtests.csv` (every `tests/**/*.sv` of
+the pinned checkout) is run by `scripts/check_svtests.py` through
 `scripts/svtests/svtests_matrix.py`: the test header is parsed as sv-tests'
 own runner parses it; Surelog runs with sv-tests' Surelog recipe minus
 `-noelab` (an unelaborated database is never comparable), its golden served
 from the shared cache after the first build; slang-uhdm runs on the same
 sources with the same include paths, defines and top; both tools read
-Surelog's bundled UVM (`third_party/Surelog/third_party/UVM/1800.2-2017-1.0`)
-for the `uvm` tag; then `uhdm-cmp` and `uhdm-strictcmp` judge the pair. The
-checkout is not a submodule: it lives next to this repository
-(`../sv-tests`, or `SVTESTS_ROOT=`), is read-only to the campaign, and when it
-is absent the stage is skipped.
+Surelog's bundled UVM (the one `1800.2-*` tree under
+`third_party/Surelog/third_party/UVM`, which moves with the Surelog pin) for the `uvm` tag; then `uhdm-cmp` and `uhdm-strictcmp` judge the pair. The
+checkout is not a submodule (only the gate needs it, and it carries 19
+submodules of its own): `scripts/setup_svtests.sh` clones it at the pinned
+commit into `third_party/sv-tests`, fetches the cores and test collections
+its generators read and generates the tests (`SVTESTS_ROOT=` names another
+location; a checkout next to this repository, `../sv-tests`, is found too).
+It is read-only to the campaign. A full gate without it fails; a `--corpus`
+run of other stages does not need it.
 
 The statuses: `EQUAL` (both accept, uhdm-cmp equal and strict-equal),
 `STRICT_NOTEQUAL` (both accept, uhdm-cmp equal, the strict verdict in `strict`),
 `DIFFERENT` (both accept, uhdm-cmp not equal), `SLANG_ONLY`, `SURELOG_ONLY`,
-`BOTH_REJECT`, `SLANG_CRASH`, `SURELOG_CRASH`, `TIMEOUT`. The two goals of the
-campaign (user 2026-10-15) order them: what slang accepts, slang-uhdm must
+`BOTH_REJECT`, `SLANG_CRASH`, `SURELOG_CRASH`, `TIMEOUT`. Two goals order
+them: what slang accepts, slang-uhdm must
 accept (a row leaving an accepting status for `SURELOG_ONLY`, `BOTH_REJECT` or
 `SLANG_CRASH` is a REGRESSION); both-accepted pairs converge (`EQUAL` >
 `STRICT_NOTEQUAL` > `DIFFERENT`, a step down a REGRESSION, a step up a
-CONVERSION). Any other move is a CHANGE and is printed. The baseline at the
-convergence stop (2026-11-04) reads EQUAL 1937, DIFFERENT 3, SURELOG_ONLY 75,
-BOTH_REJECT 303, SLANG_ONLY 19, SURELOG_CRASH 8, TIMEOUT 1: every
-both-accepted row is EQUAL except the three known exceptions
-`generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv`, `..._p737.sv` and
-`generated/tnoc/tnoc.sv`, Surelog artefacts the exporter does not copy (user
-decision 2026-11-02). A landing promotes a conversion with
+CONVERSION). Any other move is a CHANGE and is printed. The baseline's
+status counts are in results/README.md. A landing promotes a conversion with
 `check_svtests.py --write` or by copying the sweep's `svtests.csv` over the
 baseline after a gate that read only the intended conversions.
+
+## Tests that are not equal
+
+A test both tools compile that is not EQUAL fails, and every count counts
+it as failing. It is an open row, a target for the exporter, unless its
+cause is shown on a minimal source to lie in slang or in Surelog: Surelog
+where its database contradicts IEEE 1800-2017 (the exporter does not copy a
+wrong value), slang where it gives the exporter nothing to export, both
+where the two evaluate differently and the standard decides for neither.
+Such a test keeps its measured status in the baselines and no pass takes it
+as a target. The tests that are not equal with the pinned versions, each
+with the blocking tool and its cause, are listed in
+[results/README.md](../results/README.md#tests-that-are-not-equal). The
+analyses and reproductions are kept outside the repository.
 
 ## The golden cache
 
@@ -235,18 +276,35 @@ so its golden is keyed per checkout location and rebuilt once per clone.
 A probe case's key also holds its text (every file of the case dir but
 `LAW`): the corpora are pinned submodules, but a case can be edited in place,
 and it must not be judged against the golden of its old text.
-The first sweep on a machine takes about an hour at `--jobs 3`
-because it runs the producer on every test. Later sweeps take a few minutes
-per corpus. Failures are not cached unless `GOLDEN_CACHE_FAILURES=1`.
+The first sweep on a machine is the long one because it runs the producer on
+every test. Later sweeps are served from the cache. That holds for a run
+that gave no golden too, when the outcome is Surelog's own answer for the
+sources: Surelog ended by itself (it rejected the sources, or wrote a
+database and reported errors) or died of a segmentation fault. The cache
+keeps the status, the exit code and the message, and a later sweep reads
+them (the row's `cmds.txt` says `golden cache hit`); slang-uhdm still runs
+on the row. A timeout, and a death by any other signal (the kernel's
+out-of-memory kill, an abort), can be the machine's doing and is not
+cached: the row is run again every sweep. `GOLDEN_CACHE_FAILURES=1` stores
+those too; use it with `--filter` on a row the baseline already records as
+a timeout, on a quiet machine.
 
 Six Surelog tests (`DEFERRED` rows) are skipped by default because their
 golden generation exceeds this machine's memory or the timeout;
 `GOLDEN_DEFER=0` runs them.
 
+## Pin moves
+
+A commit that moves a pin measures the baselines again and records the rows
+the move opened or changed in `results/moved_by_<pin>.txt`. It also updates
+results/README.md, the page that names the pinned versions and holds
+everything bound to them: the row counts, the tests that are not equal and
+the list of these records.
+
 ## Updating the scoreboards
 
 `results/golden_*.csv` change only when a row's status changes on purpose (a
-conversion or a deliberate fence). Edit the exact row, then regenerate the
+conversion). Edit the exact row, then regenerate the
 `GOLDEN_EQUIVALENCE.md` table with `python3 scripts/accounting.py --md` in the
 same commit.
 

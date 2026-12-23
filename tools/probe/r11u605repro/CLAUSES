@@ -1,0 +1,42 @@
+# Clause table of pass 605 (tools/probe/r11u605repro/README.md).  Golden is
+# Surelog v1.94.  predWalkThroughEarlyParented605 pairs: first case golden
+# keeps the FORMAL / TF-item local (early-bound), second golden takes the
+# PACKAGE listing entry (late, § 81's overwrite).
+# cloneBareBuiltinIsMethodCall605 pairs: first case golden writes a
+# method_func_call in the importer's clone, second keeps the ref_obj.
+predWalkThroughEarlyParented605 | B | a while condition is an early-bound predicate (a for condition is not) | tests/probe/r11u605repro/cases/PW/pf_top_whilec | tests/probe/r11u605repro/cases/PW/pf_top_forc
+predWalkThroughEarlyParented605 | B | a do-while condition is an early-bound predicate | tests/probe/r11u605repro/cases/PW/pf_top_doc | tests/probe/r11u605repro/cases/PW/pf_top_forc
+predWalkThroughEarlyParented605 | B | a repeat count is an early-bound predicate | tests/probe/r11u605repro/cases/PW/pf_top_repc | tests/probe/r11u605repro/cases/PW/pf_top_forc
+predWalkThroughEarlyParented605 | B | above the predicate an if arm does not break the chain (a for body does) | tests/probe/r11u605repro/cases/PW/pf_if_ifp | tests/probe/r11u605repro/cases/PW/pf_for_ifp
+predWalkThroughEarlyParented605 | B | above the predicate an else arm (ElseClause) does not break the chain | tests/probe/r11u605repro/cases/PW/pf_else_ifp | tests/probe/r11u605repro/cases/PW/pf_for_ifp
+predWalkThroughEarlyParented605 | B | above the predicate a while body does not break the chain | tests/probe/r11u605repro/cases/PW/pf_while_ifp | tests/probe/r11u605repro/cases/PW/pf_for_ifp
+predWalkThroughEarlyParented605 | B | above the predicate a do-while body does not break the chain | tests/probe/r11u605repro/cases/PW/pf_do_ifp | tests/probe/r11u605repro/cases/PW/pf_for_ifp
+predWalkThroughEarlyParented605 | B | above the predicate a repeat body does not break the chain | tests/probe/r11u605repro/cases/PW/pf_repeat_ifp | tests/probe/r11u605repro/cases/PW/pf_for_ifp
+predWalkThroughEarlyParented605 | B | above the predicate a forever body does not break the chain | tests/probe/r11u605repro/cases/PW/pf_forever_ifp | tests/probe/r11u605repro/cases/PW/pf_for_ifp
+predWalkThroughEarlyParented605 | B | a for body still breaks the chain | tests/probe/r11u605repro/cases/PW/pf_blk_ifp | tests/probe/r11u605repro/cases/PW/pf_for_ifp
+predWalkThroughEarlyParented605 | B | a foreach body still breaks the chain | tests/probe/r11u605repro/cases/PW/pf_blk_ifp | tests/probe/r11u605repro/cases/PW/pf_foreach_ifp
+predWalkThroughEarlyParented605 | B | a case item still breaks the chain | tests/probe/r11u605repro/cases/PW/pf_blk_ifp | tests/probe/r11u605repro/cases/PW/pf_case_ifp
+predWalkThroughEarlyParented605 | B | a wait body breaks the chain (an event-controlled body does not) | tests/probe/r11u605repro/cases/PW/tk_evctl_ifp | tests/probe/r11u605repro/cases/PW/tk_wait_ifp
+predWalkThroughEarlyParented605 | B | a delay-controlled (#) body breaks the chain (an event-controlled body does not) | tests/probe/r11u605repro/cases/PW/tk_evctl_ifp | tests/probe/r11u605repro/cases/PW/tk_delay_ifp
+cloneBareBuiltinIsMethodCall605 | B | the path stands in an importer's clone of the subroutine (the home listing keeps its ref_obj) | tests/probe/r11u605repro/cases/BB/bb_loc_size | tests/probe/r11u605repro/cases/BB/bb_homeonly_size
+cloneBareBuiltinIsMethodCall605 | B | the receiver's actual is an array variable, not a struct variable (whose member of the name wins) | tests/probe/r11u605repro/cases/BB/bb_loc_size | tests/probe/r11u605repro/cases/BB/bb_struct_size
+cloneBareBuiltinIsMethodCall605 | B | the receiver's actual is a variable, not a formal (io_decl): array | tests/probe/r11u605repro/cases/BB/bb_loc_size | tests/probe/r11u605repro/cases/BB/bb_formal_size
+cloneBareBuiltinIsMethodCall605 | B | the receiver's actual is a variable, not a formal (io_decl): string | tests/probe/r11u605repro/cases/BB/bb_str_len | tests/probe/r11u605repro/cases/BB/bb_strformal_len
+cloneBareBuiltinIsMethodCall605 | B | the receiver's actual is a variable, not a formal (io_decl): enum | tests/probe/r11u605repro/cases/BB/bb_enm_num | tests/probe/r11u605repro/cases/BB/bb_enmformal_num
+cloneBareBuiltinIsMethodCall605 | B | the receiver is bound in the clone (a class property of an out-of-body method is not) | tests/probe/r11u605repro/cases/BB/bb_ooblocal_size | tests/probe/r11u605repro/cases/BB/bb_oobprop_size
+cloneBareBuiltinIsMethodCall605 | B | the receiver is bound in the clone (a package variable is not) | tests/probe/r11u605repro/cases/BB/bb_loc_size | tools/probe/r11u605repro/cases/BB/bb_pkgv_size
+cloneBareBuiltinIsMethodCall605 | B | the receiver's actual is a declared variable, not a foreach loop variable (bound to a ref_var) | tests/probe/r11u605repro/cases/BB/bb_str_len | tests/probe/r11u605repro/cases/BB/bb_fe_key_len
+cloneBareBuiltinIsMethodCall605 | B | the preceding element is a plain name, not a select | tests/probe/r11u605repro/cases/BB/bb_loc_size | tools/probe/r11u605repro/cases/BB/bb_q2_sel_size
+cloneBareBuiltinIsMethodCall605 | B | the element is a ref_obj (the parenthesised form is already a method_func_call and is not touched) | tests/probe/r11u605repro/cases/BB/bb_loc_size | tests/probe/r11u605repro/cases/BB/bb_loc_parens
+cloneBareBuiltinIsMethodCall605 | A | the element is the path's last (a chained parenthesis-less call is rejected by slang; golden keeps both ref_obj) | tools/probe/r11u605repro/cases/BB/bb_enm_next_name | tools/probe/r11u605repro/cases/BB/bb_str_upper_len
+# Verifier v11u605 (tools/probe/v11u605repro/README.md): two clauses golden
+# shows that the implementer's walk lacked (both pristine-right,
+# patched-wrong in a while condition, a repeat count or an arm the law made
+# transparent), and the abstention of step B under a named import.
+predLateExprOperand605v | B | below the predicate a cast operand binds late (the bare name keeps the formal) | tests/probe/v11u605repro/cases/q_cint_whc_top | tests/probe/v11u605repro/cases/q_bare_whc_top
+predLateExprOperand605v | B | below the predicate a cast operand binds late, in an if predicate too | tests/probe/v11u605repro/cases/q_cint_ifp_top | tests/probe/v11u605repro/cases/q_bare_ifp_top
+predLateExprOperand605v | B | below the predicate a cast operand binds late, in an assertion expression too | tests/probe/v11u605repro/cases/q_cint_asrt_top | tests/probe/v11u605repro/cases/q_bare_asrt_top
+predLateExprOperand605v | B | a bare concatenation's operand binds late, a replication's does not | tests/probe/v11u605repro/cases/q_cat_whc_else | tests/probe/v11u605repro/cases/q_rep_whc_else
+predWalkRandcaseBreaks605v | B | above the predicate a randcase item breaks the chain (a plain block does not): while condition | tests/probe/v11u605repro/cases/r_rc_whilec | tests/probe/v11u605repro/cases/r_blk2_whilec
+predWalkRandcaseBreaks605v | B | above the predicate a randcase item breaks the chain (a plain block does not): if predicate | tests/probe/v11u605repro/cases/r_rc_ifp | tests/probe/v11u605repro/cases/r_blk2_ifp
+cloneBareBuiltinIsMethodCall605 | A | the copy is made by a wildcard import (golden converts in a named import's copy too; ours names that copy's locals otherwise and does not convert) | tools/probe/v11u605repro/cases/i_que_pn

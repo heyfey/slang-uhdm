@@ -1,0 +1,24 @@
+# Clause table of the verifier of pass 724 (fix-one-test, section 5): the verifier's fixes. The implementer's
+# lines stay in tools/probe/r11u724repro/CLAUSES; its two pattern clauses of genCaPkgTdCastCopy724 (q15/q14,
+# q17/q18) varied the pattern and the block of the left side at once, and the pattern is not the boundary:
+# genCaPkgCastPatternReclone724v and genCaPkgCastWriterReclone724v below replace them.
+# <law> | B | clause | case | case   (a minimal pair: the two dut.sv differ in the named property only)
+# <law> | A | clause | residue case [| case]
+genCaPkgCastWriterReclone724v | B | a cast under an operation is copied when the left side is a whole simple name (a part-select left side shares the instance's object) | tests/probe/v11u724repro/cases/ls/l03_plain_op | tests/probe/v11u724repro/cases/ls/l02_sel_op
+genCaPkgCastWriterReclone724v | B | with a part-select left side the cast is copied when it is the whole right side (under an operation it shares) | tests/probe/v11u724repro/cases/ls/l01_sel_root | tests/probe/v11u724repro/cases/ls/l02_sel_op
+genCaPkgCastWriterReclone724v | B | the whole-name left side is declared outside the generate block (a block-local left side over an operation shares) | tests/probe/v11u724repro/cases/ls/l09_outer_op | tests/probe/v11u724repro/cases/ls/l08_local_op
+genCaPkgCastWriterReclone724v | B | the rule holds for an enum target | tests/probe/v11u724repro/cases/ls/l14_plain_enum_op | tests/probe/v11u724repro/cases/ls/l13_sel_enum_op
+genCaPkgCastWriterReclone724v | B | the rule holds for a vector typedef target | tests/probe/v11u724repro/cases/ls/l16_plain_vec_op | tests/probe/v11u724repro/cases/ls/l15_sel_vec_op
+genCaPkgCastWriterReclone724v | B | two casts under one operation each get a copy, or each share | tests/probe/v11u724repro/cases/ls/l05_plain_two | tests/probe/v11u724repro/cases/ls/l04_sel_two
+genCaPkgCastWriterReclone724v | A | a cast nested in a cast under a part-select left side: the outer cast is copied as the root, the inner one reads fullname on base and patched alike | tools/probe/v11u724repro/cases/ls/l06_sel_nested
+genCaPkgCastPatternReclone724v | B | a pattern's elements are copied when the pattern writes a left side declared outside the generate block (the block-local array shares) | tests/probe/v11u724repro/cases/ls/p02_outer_pat1 | tests/probe/r11u724repro/cases/pc/q18_gen_pattern1
+genCaPkgCastPatternReclone724v | B | the same with two elements, each copied | tests/probe/v11u724repro/cases/ls/p01_outer_pat2 | tests/probe/r11u724repro/cases/pc/q14_gen_pattern
+genCaCastCopyKeepsParent724v | B | the per-cast copy keeps its ref_typespec parent where the left side is typed by the same typedef (law 134 unparents the listing, not the copy) | tests/probe/v11u724repro/cases/kp/k02_lhs_td | tests/probe/r11u724repro/cases/pc/q01_gen_struct
+genCaCastCopyKeepsParent724v | B | the same for the copy of an overridden type parameter with a port typed by the parameter | tests/probe/v11u724repro/cases/kp/k04_tp_lhs_td | tests/probe/r11u724repro/cases/tp/p01_ovr_pkstruct
+genCaCastCopyKeepsParent724v | A | a port typed pk::s_t under an override by pk::s_t: the copy keeps its parent, the ref name reads fullname on base and patched alike | tools/probe/v11u724repro/cases/kp/k05_tp_lhs_td_pk
+genCaEnumCopySpanFollows724v | B | an enum copy takes the listing's final span, which a package function's formal of the typedef moves (§ tfArgTypedefLastWriter146) | tests/probe/v11u724repro/cases/es/e02_fnarg | tests/probe/r11u724repro/cases/pc/q04_gen_enum
+genCaEnumCopySpanFollows724v | B | the same for the copy of an overridden type parameter | tests/probe/v11u724repro/cases/es/e04_tp_fnarg | tests/probe/r11u724repro/cases/tp/p06_ovr_pkenum
+genCaEnumCopySpanFollows724v | B | the function stands in another package (its formal written pk::e_t): golden keeps the package listing at 5:3 and spans the copy at the formal, read through pkgTopTypedefTs | tests/probe/v11u724repro/cases/es/e05_fnarg_otherpkg | tests/probe/v11u724repro/cases/es/e02_fnarg
+genCaPkgEnumQualFormalAbstain724v | A | a formal of the enum's own package written qualified (pk::e_t x): golden keeps the package listing at its span and copies from the formal; the base does not model the split, both laws abstain (base bytes) | tools/probe/v11u724repro/cases/es/e06_fnarg_qual | tools/probe/v11u724repro/cases/es/e07_tp_fnarg_qual
+genCaPkgAliasVecAbstain724v | A | a bare cast to a vector typedef that is an alias of another typedef (av_t over v_t): golden names the copy pk::av_t at the aliased listing, the law abstains (base binding) | tools/probe/v11u724repro/cases/ls/a02_bare_alias_vec | tools/probe/v11u724repro/cases/ls/a03_qual_alias_vec
+genCaPkgAliasVecAbstain724v | A | a bare cast to the aliased vector typedef itself in a package that holds the alias: reads fullname on base and patched alike | tools/probe/v11u724repro/cases/ls/a01_bare_vec

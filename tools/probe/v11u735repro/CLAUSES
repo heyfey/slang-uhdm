@@ -1,0 +1,20 @@
+# Clause table of the verifier of pass 735 (fix-one-test, section 5).  <law> | B | clause | case | case  or  <law> | A | clause | residue case
+# The implementer's lines stay in tools/probe/r11u735repro/CLAUSES (four of its pairs replaced there by one-property pairs).
+# The verifier's laws narrow the implementer's: uarRefValueForm735v narrows uarPatElemPkgRefKept735; pkgFlatNamedMember735v,
+# pkgFlatLeafForm735v and pkgFlatNarrowElemOp735v narrow and correct uarPkgElemFlatten735.
+uarRefValueForm735v | B | the package parameter's value is a member pattern (golden keeps the reference) against a literal (golden substitutes) | tools/probe/v11u735repro/cases/V/v2_struct_pat | tools/probe/v11u735repro/cases/V/v1_struct_lit
+uarRefValueForm735v | B | a cast keeps the reference against a sum, which golden substitutes | tools/probe/v11u735repro/cases/V/v5_struct_cast | tools/probe/v11u735repro/cases/V/v8_struct_sum
+uarRefValueForm735v | B | a name keeps the reference against a literal | tools/probe/v11u735repro/cases/V/v4_struct_name | tools/probe/v11u735repro/cases/V/v1_struct_lit
+uarRefValueForm735v | B | a concatenation keeps the reference against a literal | tools/probe/v11u735repro/cases/V/v7_struct_concat | tools/probe/v11u735repro/cases/V/v1_struct_lit
+uarRefValueForm735v | B | the type is not the boundary: a union parameter given by a cast keeps the reference, given by a literal it is substituted | tools/probe/v11u735repro/cases/V/v6_union_cast | tools/probe/v11u735repro/cases/V/v3_union_lit
+uarRefValueForm735v | A | another value form (a replication; unary, conditional, call not measured) abstains and is substituted, where golden keeps the reference for a replication | tools/probe/v11u735repro/cases/V/v10_struct_repl
+pkgFlatNamedMember735v | B | a member given by the name of a package struct parameter is an operation over that parameter's members at the name's span, against the same value written as a member pattern | tools/probe/v11u735repro/cases/K/k1 | tests/probe/v11u735repro/cases/K/k1b
+pkgFlatNamedMember735v | A | a name whose parameter value is not a member pattern abstains (golden writes the element as one operation there) | tools/probe/v11u735repro/cases/K/k1d
+pkgFlatLeafForm735v | A | our listing keeps an operation over values of at most 64 bits that golden folds: the element abstains | tools/probe/v11u735repro/cases/K/k4 | tools/probe/v11u735repro/cases/K/k4b
+pkgFlatLeafForm735v | A | a folded cast whose listing constant is its operand's (span of the operand, not of the cast) abstains | tools/probe/v11u735repro/cases/K/k6 | tools/probe/v11u735repro/cases/K/k6c
+pkgFlatLeafForm735v | A | a folded narrow operation other than a cast abstains (our listing's value type is not golden's) | tools/probe/r11u735repro/cases/F/f10_narrow_sum
+pkgFlatLeafForm735v | A | a wide member other than a cast, a binary or a unary operation abstains (a replication) | tools/probe/v11u735repro/cases/K/k5
+pkgFlatLeafForm735v | B | the folded cast's size is the cast's own width, not the member's | tools/probe/r11u735repro/cases/F/f05_scalarcast | tests/probe/v11u735repro/cases/P/p6_scalarcast8
+pkgFlatNarrowElemOp735v | B | a member wider than 64 bits splices the members into the array's pattern; with every member at most 64 bits the element is one operation sized by the struct | tests/probe/v11u735repro/cases/WD/w7_x65_lit | tools/probe/v11u735repro/cases/WD/w8_x64_lit
+pkgFlatNarrowElemOp735v | B | a struct member given by a member pattern splices; without it the element is one operation | tools/probe/v11u735repro/cases/WD/w3_34_nested | tools/probe/v11u735repro/cases/WD/w2_34_lit
+pkgFlatNarrowElemOp735v | A | a struct member given otherwise (a literal, a cast) with no wide member abstains | tools/probe/v11u735repro/cases/WD/w9_34_structlit

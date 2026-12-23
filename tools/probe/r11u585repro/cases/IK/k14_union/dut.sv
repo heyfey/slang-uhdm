@@ -1,0 +1,11 @@
+interface bus;
+  union packed { logic [7:0] a; logic [7:0] b; } m;
+  modport snk (input m);
+endinterface
+module rcv (bus.snk q, output logic [7:0] o);
+  assign o = q.m;
+endmodule
+module dut (output logic [7:0] o);
+  bus x();
+  rcv r(.q(x), .o(o));
+endmodule

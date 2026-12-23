@@ -1,0 +1,15 @@
+# Clause table of pass 681 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+arrayFormalHoldsActual681 | B | a condition reading an element of the bound formal takes the arm the element's value selects (the stamped literal moves with it) | tools/probe/r11u681repro/cases/E/e13 | tools/probe/r11u681repro/cases/E/e14
+arrayFormalHoldsActual681 | B | the formal is a fixed-size unpacked array (the same body over a scalar formal ran on the base) | tests/probe/r11u681repro/cases/E/e10 | tests/probe/r11u681repro/cases/E/e12
+arrayFormalHoldsActual681 | A | a nested call's array actual (an outer frame) is not bound | tools/probe/r11u681repro/cases/E/e18
+arrayFormalHoldsActual681 | A | an assignment-pattern actual keeps evalFuncPatElemTs537's handling | tools/probe/r11u681repro/cases/E/e07
+arrayFormalHoldsActual681 | A | a continuous assignment's call (the definition-literal replay) is not bound | tools/probe/r11u681repro/cases/E/e21
+arrayFormalHoldsActual681 | A | an element type that is not integral (real) is not bound | tools/probe/r11u681repro/cases/E/e22
+twinLhsResetsTpStruct681 | B | the assignment is a continuous assignment (a procedural one keeps the struct at the type parameter) | tests/probe/r11u681repro/cases/C/c01 | tools/probe/r11u681repro/cases/C/c07
+twinLhsResetsTpStruct681 | B | its left side is the whole signal (a member write keeps the struct at the type parameter) | tests/probe/r11u681repro/cases/C/c01 | tools/probe/r11u681repro/cases/C/c09
+twinLhsResetsTpStruct681 | B | the assignment is a separate continuous assignment, not a declaration initializer | tests/probe/r11u681repro/cases/C/c01 | tools/probe/r11u681repro/cases/C/c17
+twinLhsResetsTpStruct681 | A | a twin no whole continuous assignment resets keeps the type-parameter chain names on both copies in golden; ours names the members bare | tools/probe/r11u681repro/cases/C/c08
+twinLhsResetsTpStruct681 | A | a twin signal declared in a generate-for scope is left (another cause on the base) | tools/probe/r11u681repro/cases/C/c14
+twinLhsResetsTpStruct681 | A | a union default and a net of the type differ for other causes on the base | tools/probe/r11u681repro/cases/C/c15 | tools/probe/r11u681repro/cases/C/c18

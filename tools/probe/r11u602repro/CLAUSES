@@ -1,0 +1,21 @@
+procLocalUnpackedBoundKept602 | B | procedural declaration: a subroutine- or block-local array (TaskFuncEmit / StmtEmit sites) against the same array at module scope | tests/probe/r11u602repro/cases/PD/pd11_initial_blk | tools/probe/r11u602repro/cases/PD/pd28_mod_blk_twin
+procLocalUnpackedBoundKept602 | B | es is not an IntegerLiteralExpression | tests/probe/r11u602repro/cases/PD/pd01_fn_neg | tests/probe/r11u602repro/cases/PD/pd02_fn_lit
+procLocalUnpackedBoundKept602 | B | abst602: the bound reads no package parameter | tools/probe/r11u602repro/cases/PD/pd26_fn_localparam | tools/probe/r11u602repro/cases/PD/pd27_fn_import
+procLocalUnpackedBoundKept602 | A | abst602: a bound holding a call ($bits(k)) abstains | tools/probe/r11u602repro/cases/PD/pd24_fn_bits
+procLocalUnpackedBoundKept602 | A | abst602: a package parameter inside an operation abstains | tools/probe/r11u602repro/cases/PD/pd25_fn_pkgparam_sub
+procLocalUnpackedBoundKept602 | A | abst602: a declaration inside a package abstains | tools/probe/r11u602repro/cases/PD/pd16_pkg_fn
+paramTsBoundKeptWritten602 | B | declSymbol's parent scope is an InstanceBody (module, interface) against a generate scope | tools/probe/r11u602repro/cases/PT/p01_neg_right | tools/probe/r11u602repro/cases/PT/p19_gen
+paramTsBoundKeptWritten602 | B | !lit602: a literal, also parenthesized, stays a constant | tests/probe/r11u602repro/cases/PT/p16_paren_sum | tools/probe/r11u602repro/cases/PT/p17_paren_lit
+paramTsBoundKeptWritten602 | B | !lit602: a unary operation is kept, the literal is not | tests/probe/r11u602repro/cases/PT/p18_lognot | tests/probe/r11u602repro/cases/PT/p31_lit_right
+paramTsBoundKeptWritten602 | A | name602: a bare imported package parameter (golden folds, older arm keeps ref_obj) | tools/probe/r11u602repro/cases/PT/p26_imported
+paramTsBoundKeptWritten602 | A | name602: an enum constant (golden ref_obj with actual) | tools/probe/r11u602repro/cases/PT/p30_enum
+paramTsBoundKeptWritten602 | A | !unitParamTs and not a package (golden one listing folded) | tools/probe/r11u602repro/cases/PT/q01_pkg_neg | tools/probe/r11u602repro/cases/PT/p21_unit
+procLocalUnpackedBoundKept602 | A | abst602: a bound holding a call abstains; golden keeps $clog2 / $size / a user call as the call ($bits of a type folds: v11u602 vd40_bits_type) | tools/probe/v11u602repro/cases/vd14_clog2 | tools/probe/v11u602repro/cases/vd43_userfn
+procLocalUnpackedBoundKept602 | A | abst602: a declaration inside a package abstains; golden keeps the bound of a package class method's local | tools/probe/v11u602repro/cases/vd33_pkg_class_method
+procLocalUnpackedBoundKept602 | A | abst602 (verifier, R11V602_BOUNDBIND_OFF): an enum constant in the bound abstains (golden ref_obj binds the enum_const, ours none) | tools/probe/v11u602repro/cases/vd13_enum | tools/probe/v11u602repro/cases/vd42_enum_neg
+paramTsBoundKeptWritten602 | B | abst602v (verifier, R11V602_BOUNDBIND_OFF): $bits of a TYPE folds, $bits of an expression is kept | tools/probe/v11u602repro/cases/vt53_bits_expr | tests/probe/v11u602repro/cases/vt54_bits_type
+paramTsBoundKeptWritten602 | A | abst602v (verifier, R11V602_BOUNDBIND_OFF): a user function call abstains (golden func_call binds vpiFunction, ours none) | tools/probe/v11u602repro/cases/vt08_userfn | tools/probe/v11u602repro/cases/vt52_userfn_paren
+paramTsBoundKeptWritten602 | A | abst602v (verifier, R11V602_BOUNDBIND_OFF): an enum constant in an operation abstains (golden ref_obj binds the enum_const) | tools/probe/v11u602repro/cases/vt50_enum_neg
+paramTsBoundKeptWritten602 | A | name602 under parentheses: a parenthesized parameter name keeps the older arm's fold (golden ref_obj) | tools/probe/v11u602repro/cases/vt04_paren_name
+paramTsBoundKeptWritten602 | A | parent scope an InstanceBody: a class localparam is outside (golden keeps the unary bound) | tools/probe/v11u602repro/cases/vt27_class
+procLocalUnpackedBoundKept602 | A | a local of a function declared in a generate block (landing check): golden keeps the operation and writes the parameter operand as its value, the law writes the name | tools/probe/v11u602repro/cases/landing/z09_func_in_generate_if

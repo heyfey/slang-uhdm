@@ -1,0 +1,5 @@
+module top(input logic [3:0] b, output logic [3:0] o);
+  localparam P = 2;
+  let A = 1;
+  assign o[1:0] = A + 1;
+endmodule

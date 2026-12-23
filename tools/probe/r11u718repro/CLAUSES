@@ -1,0 +1,15 @@
+# Clause table of pass 718 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+foldBindsLocalTdClone718 | B | the value was stored under a local typed by a typedef (a local written `logic [3:0]` keeps the bind of the base) | tests/probe/r11u718repro/cases/G/g01 | tests/probe/r11u718repro/cases/G/g15
+foldBindsLocalTdClone718 | B | a subroutine local, not the function's own value (`return n + 1`: golden binds a copy without an alias, not written here) | tests/probe/r11u718repro/cases/G/g01 | tools/probe/r11u718repro/cases/G/g04
+foldBindsLocalTdClone718 | B | a parameter's fold (a continuous assignment's fold: golden's alias is the package typedef itself under a scope-named reference) | tests/probe/r11u718repro/cases/G/g01 | tools/probe/r11u718repro/cases/G/g03
+foldBindsLocalTdClone718 | B | a typedef of the function's own package (another package's typedef: golden keeps `pq::v_t`) | tests/probe/r11u718repro/cases/G/g01 | tools/probe/r11u718repro/cases/G/g06
+foldBindsLocalTdClone718 | A | a logic typespec only (an `int unsigned` typedef reads STRICT_NOTEQUAL at a name on both binaries; a packed 2-D typedef CMP_FAIL on both) | tools/probe/r11u718repro/cases/G/g22 | tools/probe/r11u718repro/cases/G/g24
+foldBindsLocalTdClone718 | A | a package function (a module function and a `$unit` function differ earlier, at another cause) | tools/probe/r11u718repro/cases/G/g28 | tools/probe/r11u718repro/cases/G/g11
+binNameFollows718 | B | the named parameter holds the BIN constant of a select write (a whole write's UINT value stays) | tests/probe/r11u718repro/cases/H/h01 | tests/probe/r11u718repro/cases/H/h02
+binNameFollows718 | B | the value is the bare name in an override (an operation over the name stays UINT) | tests/probe/r11u718repro/cases/H/h01 | tests/probe/r11u718repro/cases/H/h10
+binNameFollows718 | B | the value is the bare name in the parameter's own initializer (an operation over the name stays UINT) | tests/probe/r11u718repro/cases/H/h21 | tests/probe/r11u718repro/cases/H/h29
+binNameFollows718 | A | a parameter narrower than the value abstains (golden's decompile is the bare bits) | tools/probe/r11u718repro/cases/H/h11
+binNameFollows718 | A | a call written in the override itself is not a name and abstains (golden writes BIN there too) | tools/probe/r11u718repro/cases/H/h09
+binNameFollows718 | A | two continuous assignments reading the parameter keep binParamContShares710's abstention (the BIN form is written, the sharing is not) | tools/probe/r11u718repro/cases/H/h15

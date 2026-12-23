@@ -6,6 +6,10 @@
 
 # GOLDEN EQUIVALENCE — phase 2 of the convergence campaign
 
+> The counts in sections 1, 3 and 4 are those of the v1.87 matrix, where this
+> document was written and its target reached. The counts of the branch you
+> are on are in README.md (Test status) and in `results/`.
+
 The method of the campaign is in AGENTS.md and `.agents/skills/`. This document defines **phase 2**: what "equal to golden" means now that
 phase 1 (uhdm2rtlil 0 DIFF) is done, and how to measure and drive it.
 
@@ -116,7 +120,7 @@ imply slang work we are not doing.
 
 ### 2.5b Five memory-giant tests are DEFERRED to a late phase
 
-User decision 2026-07-27: `Earlgrey_nexysvideo`, `Earlgrey_Verilator_01_05_21`,
+`Earlgrey_nexysvideo`, `Earlgrey_Verilator_01_05_21`,
 `Rsd`, `Xgate`, `YosysSmallBoom` emit status `DEFERRED` and run neither tool.
 Their golden generation OOMs or times out on this machine; failures are
 uncacheable by design, so every sweep re-ran them to the timeout — ~25 min of
@@ -154,7 +158,8 @@ NAME is `uvm_pkg.sv` or `ovm_pkg.sv`. `Package/Precompiled.cpp` registers
 exactly those two names in its constructor and `isFilePrecompiled` keys on the
 leaf alone — no path, no content hash. A file that matches is served from
 `<surelog-install>/pkg/work/<leaf>.slpp`, which was built from the UVM that
-ships in the Surelog **build tree** (`build/bin/1800.2-2017-1.0/src`).
+ships in the Surelog **build tree** (`build/bin/1800.2-<release>/src`;
+`1800.2-2017-1.0` when this was measured, `1800.2-2020.3.1` since Surelog v1.95).
 
 So the golden for every UVM test described a **different source text** than the
 one the test named on its command line. Measured on `Scoreboard`, which
@@ -202,6 +207,59 @@ Surelog actually compile those sources, which costs one extra NOTE and about a
 minute of golden-generation time each. Cost of the guard overall is a one-time
 regeneration of 21 goldens (~15 min of a sweep, dominated by the `uhdm-dump`
 that computes each golden's `DUMP_MATCH` hash on an 11 MB database).
+
+### 2.8 The database is the target; downstream synthesis only proves it
+
+slang-uhdm's product is a `.uhdm` database equal to Surelog's. The
+downstream stage (uhdm2rtlil's Yosys flow on both databases) is a consumer
+that shows the claim holds; it is not a second target. A pass is selected
+from, and claims, database rows only (probe, Surelog suite, uhdm2rtlil,
+sv-tests). No law is written whose only effect is a downstream verdict
+(DIVERGENT, STATUS_DIFF or EQUIVALENT to IDENTICAL) on a row whose database
+is not equal: a not-equal database makes a netlist comparison meaningless,
+and an EQUIVALENT verdict can pass two different designs (tests/README.md,
+the `foreach_comb` example). The downstream stage stays in the gate to catch
+breaks: a verdict that moves away from the baseline fails it, a verdict that
+moves toward IDENTICAL is reported as a side effect. A harness
+normalization that relabels byte-identical netlists as IDENTICAL is not
+adopted.
+
+### 2.9 The pin set: a Surelog release is the anchor, uhdm2rtlil is the prover
+
+A matrix is named by a Surelog release (with the UHDM release it carries);
+that is the database the tool claims to write. uhdm2rtlil is taken at its
+newest release whose UHDM schema equals the anchor's: its plugin reads both
+databases of the downstream stage, and UHDM's reader does not detect a
+schema mismatch. A uhdm2rtlil release pins a Surelog commit between two
+Surelog releases, so the pair is chosen by comparing schemas, not version
+numbers (bump-matrix skill, step 0). slang is taken at its newest release.
+
+### 2.10 Every branch carries the measured state of its own pin set
+
+The baselines in `results/` are the measured statuses of the branch's pin
+set. A pin move is recorded by the commit that makes it: the csvs of the
+full sweep replace the baselines and a file names every row the pin moved.
+From then on the gate (`tests/sweep.sh`, exit 0) holds every equal row and
+each landing promotes what it converted. A row that is not equal is listed
+as not equal and counted in every report. It is an open row unless its
+cause is shown to lie in slang or in Surelog and it is listed with that
+cause (results/README.md, "Tests that are not equal"); a release has no open
+row. So the gate can
+judge any commit from a fresh clone, on any machine, with nothing but the
+repository; a matrix in convergence is a `dev/` branch and says so.
+
+### 2.11 Equal is judged with the garbage collection on
+
+Surelog saves through UHDM's serializer with its garbage collection on
+(the default; `-nogc` turns it off): every object that a listener walk
+from the designs does not reach is erased before the write. slang-uhdm
+does the same since pass 669 (`--nogc` opts out). A test is equal when
+golden and ours are equal as both tools write them by default. What a
+file holds only with the collection off is not part of the target and
+is not measured: the two tools leave different leftovers behind (their
+compilers differ), and no consumer walks to them. This was settled
+after five passes had been sent back for unreached objects that only
+existed because our save did not collect them.
 
 ## 3. Status
 
@@ -286,9 +344,10 @@ error handler. It cannot change the database.
 
 ### 3.3 Measured baseline — GENERATED, do not hand-edit numbers
 
-> Regenerated 2026-11-04 at `9889dcaad` (the convergence stop) by
+> Regenerated 2026-12-22 on the baselines of the pin set slang v12.2,
+> Surelog and UHDM v1.96, uhdm2rtlil v0.71.4 by
 > `python3 scripts/accounting.py --md`. For the probe and sv-tests stages see
-> tests/README.md.
+> results/README.md.
 
 The authoritative numbers come from the committed per-test CSVs via
 `python3 scripts/accounting.py` (`--md` for this table). Prose and commit
@@ -298,10 +357,10 @@ exists.
 
 | Corpus | Mode | Total | Status breakdown | Comparable | Judge-equal | Strict-equal (`CMP_EQUAL`) |
 |---|---|---|---|---|---|---|
-| Surelog suite | default | 798 | CMP_EQUAL=480 SLANG_REJECT=284 SURELOG_FAIL=25 DEFERRED=5 CMP_NOTEQUAL=4 | 484 | 480 (99.2%) | 480 (99.2%) |
-| Surelog suite | testflags | 798 | CMP_EQUAL=474 SLANG_REJECT=285 SURELOG_FAIL=23 DEFERRED=5 CMP_NOTEQUAL=4 NO_DATABASE=3 UNTRANSLATABLE=2 TIMEOUT=1 NO_UHDM=1 | 478 | 474 (99.2%) | 474 (99.2%) |
-| uhdm2rtlil | default | 871 | CMP_EQUAL=803 SLANG_REJECT=67 CMP_NOTEQUAL=1 | 804 | 803 (99.9%) | 803 (99.9%) |
-| uhdm2rtlil | testflags | 871 | CMP_EQUAL=803 SLANG_REJECT=67 CMP_NOTEQUAL=1 | 804 | 803 (99.9%) | 803 (99.9%) |
+| Surelog suite | default | 973 | CMP_EQUAL=622 SLANG_REJECT=315 SURELOG_FAIL=24 CMP_NOTEQUAL=7 DEFERRED=5 | 629 | 622 (98.9%) | 622 (98.9%) |
+| Surelog suite | testflags | 973 | CMP_EQUAL=616 SLANG_REJECT=316 SURELOG_FAIL=22 CMP_NOTEQUAL=7 DEFERRED=5 NO_DATABASE=3 UNTRANSLATABLE=2 TIMEOUT=1 NO_UHDM=1 | 623 | 616 (98.9%) | 616 (98.9%) |
+| uhdm2rtlil | default | 1699 | CMP_EQUAL=1580 SLANG_REJECT=108 CMP_NOTEQUAL=10 STRICT_NOTEQUAL=1 | 1591 | 1581 (99.4%) | 1580 (99.3%) |
+| uhdm2rtlil | testflags | 1699 | CMP_EQUAL=1580 SLANG_REJECT=108 CMP_NOTEQUAL=10 STRICT_NOTEQUAL=1 | 1591 | 1581 (99.4%) | 1580 (99.3%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.
@@ -309,11 +368,9 @@ Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 Denominator accounting (every excluded test is one of): `SLANG_REJECT`
 (out of scope, §2.5), `DEFERRED` (5 memory giants, §2.5b), `UNTRANSLATABLE`
 (unimplemented UHDM-relevant flags, §3.2, testflags only), `SURELOG_FAIL` /
-`NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). Within
-`CMP_NOTEQUAL`, the four slang-fenced tests (out of scope) account for 8 of the
-row-modes; the rest are on active head chains (the old "documented-unreachable
-BuildUVMPkg/SeqDriver/SimpleUVM PPCache" claim is OBSOLETE since 2026-08-16 —
-r10uvm83 brought the UVM container wall from 1.45M cmp lines to 54; see the pass READMEs under tools/probe/).
+`NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). The rows that
+are not `CMP_EQUAL` are the tests results/README.md lists as not equal (8
+tests of the Surelog suite, 11 of uhdm2rtlil; two row-modes each).
 
 Byte identity (`dump=match`) is tracked on `CMP_EQUAL` rows only (phase-3
 metric; not-equal rows deliberately skip the dump).
@@ -368,7 +425,7 @@ Full sweeps (long; run detached):
     SP=<scratchpad>
     setsid nohup python3 scripts/verify_golden.py --corpus surelog \
       --mode both --out $SP/sl.csv --workdir $SP/sls \
-      --jobs 3 --timeout 240 > $SP/sl.log 2>&1 < /dev/null &
+      --timeout 240 > $SP/sl.log 2>&1 < /dev/null &
 
 One test, both modes, to inspect a single divergence:
 
@@ -396,7 +453,7 @@ the other said "failing", for the same test. The division of labour now:
 | Tool | Role |
 |---|---|
 | `scripts/verify_golden.py` | THE harness: classification, both corpora, all modes, the `strict` column (uhdm-strictcmp; the `dump` column until 2026-09-24) |
-| `tools/uhdm-strictcmp` | uhdm-cmp's own Compare first (so nothing it rejects can pass), then every judge-blind field per object in walk order: name, def name, full name, file basename, spans, decompile, size, value, const type, child order |
+| `tools/uhdm-strictcmp` | uhdm-cmp's own Compare first (so nothing it rejects can pass), then every judge-blind field per object in walk order: name, def name, full name, file basename, spans, decompile, size, value, const type, child order, and (since 2026-12-06) the target of every reference |
 | `tests/sweep.sh` | the gate: the probe cases, both corpora in both modes, the downstream uhdm2rtlil flow and the sv-tests suite, every row's status against the committed baselines `results/golden_{probe,surelog,uhdm2rtlil,svtests}.csv` and `results/downstream_uhdm2rtlil.csv` (`scripts/compare_results.py`), then the downstream gate |
 | `scripts/converge.sh` | single-test dev microscope; produces `dump.diff` for inspection; same artifact policy |
 | `scripts/run_corpus.sh` | **deprecated** — kept only to reproduce phase-1 CSVs |
@@ -490,6 +547,30 @@ identity residue is zero: every `STRICT_NOTEQUAL` row names an emitter site.
 The relabelling changed no uhdm-cmp verdict and no strict verdict (proof and
 gates: `tools/probe/r11u135flip`).
 
+**A reference's target is part of the strict contract (since
+2026-12-06).** The listener enters an object once, so a reference
+whose target the walk had already visited (its declaration, almost always)
+added no record for the target, and two databases whose references bind
+different objects read `STRICT_EQUAL`: measured on the equal rows of the
+head, a `ref_obj` bound to a `part_select` where golden binds the variable,
+to an `array_net` where golden binds the `struct_net`, to a `bit_select`
+where golden binds the `bit_var` (every UVM row). A reference bound to
+another object is another database, so the comparator now writes the target
+on the reference's own record (field `actual`: kind, name, file basename
+and span; `-` for none) for every object that holds one: a `ref_obj` and the
+selects derived from it, a `ref_var`, a `ref_module`, a `chandle_var`. A
+`ref_typespec` is not in the list: its typespec is walked under it at every
+reference and compared there, with the copy rule of the paragraphs above.
+The baselines were measured again with the comparator and the head's
+binary, the one change of `results/` that is neither a promotion nor a pin
+move: 291 row-modes left equality on the
+new field and on nothing else (`results/opened_by_reference_target.txt`):
+in the default mode 3 tests of the Surelog suite (BitsSelectedMember,
+BuildUVMPkg, UnpackPort), 8 of uhdm2rtlil, the 148 UVM rows of sv-tests
+that read equal, and 123 probe cases; 57 rows that were already open name
+the new field first or count more objects. Every one of those rows was a difference before the
+comparator read it; no database changed.
+
 Historical: the `dump` column carried run_corpus's byte-identity distinction forward:
 phase-1 `PASS` ≡ `CMP_EQUAL`+`match`, `CMP_ONLY` ≡ `CMP_EQUAL`+`differ`,
 `DIFF` ≡ `CMP_NOTEQUAL`. `CMP_EQUAL` is the phase-2 bar; the `dump` column is
@@ -502,7 +583,7 @@ Every change must clear, in the **main tree**:
 2. The uhdm2rtlil gate, against the committed baseline:
 
        python3 scripts/verify_golden.py --corpus uhdm2rtlil --mode testflags \
-         --out /tmp/gate.csv --workdir /tmp/gatew --jobs 3
+         --out /tmp/gate.csv --workdir /tmp/gatew
 
        diff <(sort results/gate_uhdm2rtlil.csv) <(sort /tmp/gate.csv)
 

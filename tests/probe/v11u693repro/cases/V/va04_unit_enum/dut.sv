@@ -1,0 +1,6 @@
+typedef enum logic [1:0] { IDLE, RUN, DONE } st_t;
+module dut(input logic [1:0] in, output logic [1:0] out);
+  st_t cur;
+  assign cur = st_t'(in);
+  assign out = cur;
+endmodule

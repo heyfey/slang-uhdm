@@ -1,0 +1,18 @@
+bitRangeOvPatReorder663 | B | the formal is a packed array of `bit` (a `logic` formal folds the pattern to a constant) | tests/probe/r11u663repro/cases/O/o01_pkgpat_bit32 | tools/probe/r11u663repro/cases/O/o11_child_logic
+bitRangeOvPatReorder663 | B | the formal's first packed range descends: operands reversed and vpiReordered set | tests/probe/r11u663repro/cases/O/o01_pkgpat_bit32 | tests/probe/r11u663repro/cases/O/o08_child_asc
+bitRangeOvPatReorder663 | A | the referenced pattern is positional (golden keeps and reverses it but shares the package's operand constants) | tools/probe/r11u663repro/cases/O/o07_positional
+bitRangeOvPatReorder663 | A | the referenced pattern is written with a type (`st_t'{...}`) | tools/probe/r11u663repro/cases/O/o31_typed_cast_pat
+bitRangeOvPatReorder663 | A | a member value is itself a pattern (a nested struct member written as a literal is kept: o33) | tools/probe/r11u663repro/cases/O/o21_nested
+bitRangeOvPatReorder663 | A | a member value is an operator expression (golden leaves `-4'sd1`, `-1`, `+4'h5`, `4'h0 - 4'h1` unreversed with the package's tagged patterns, reverses `~4'h1` and `4'h2 + 4'h3`) | tools/probe/r11u663repro/cases/O/o58_neg_member
+bitRangeOvPatReorder663 | A | a member value reads a parameter | tools/probe/r11u663repro/cases/O/o44_param_member
+bitRangeOvPatReorder663 | A | a setter keyed by a type or an index (Surelog rejects the type key: no golden) | tools/probe/r11u663repro/cases/O/o50_typekey
+bitRangeOvPatReorder663 | A | the instance is an interface | tools/probe/r11u663repro/cases/O/o55_interface
+genCaParamBitSelFold663 | B | the assignment stands in a generate block (a module-level `R[0]` keeps the select: law 520's ground) | tests/probe/r11u663repro/cases/B/b11_genif | tools/probe/r11u663repro/cases/B/b02_mod_lit
+genCaParamBitSelFold663 | B | the bit-select is the WHOLE right side (as an operand of `&` it keeps the select) | tests/probe/r11u663repro/cases/B/b01_gen3_bit | tools/probe/r11u663repro/cases/B/b06_gen3_operand
+genCaParamBitSelFold663 | B | located at the default value's first column for a literal value; unlocated for an override by a struct pattern parameter | tests/probe/v11u663repro/cases/G/g_dsz_osz | tests/probe/v11u663repro/cases/G/g_dsz_opat
+genCaParamBitSelFold663 | A | an `int` parameter (golden folds; ours shares the fold with the param_assign value downstream) | tools/probe/r11u663repro/cases/B/b12_int
+genCaParamBitSelFold663 | A | a package parameter read qualified | tools/probe/r11u663repro/cases/B/b14_pkg_qual
+genCaParamBitSelFold663 | A | an indexed part-select | tools/probe/r11u663repro/cases/B/b16_idxpart
+genCaParamBitSelFold663 | A | a concatenation around the select | tools/probe/r11u663repro/cases/B/b17_concat
+genCaParamBitSelFold663 | A | a default written as an expression | tools/probe/r11u663repro/cases/B/b23_expr_default
+genCaParamBitSelFold663 | A | an override by a package parameter valued by a literal | tools/probe/r11u663repro/cases/O/o46_bitsel_gen_lit

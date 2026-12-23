@@ -1,0 +1,11 @@
+# Clause table of the verifier of pass 595 (tools/probe/v11u595repro/README.md).
+# The implementer's lines stand in tools/probe/r11u595repro/CLAUSES; these are
+# the verifier's fix and the held-out boundaries and abstentions it measured.
+ifaceScopedTdTarget595v | B | the class's typedef target is written as another typedef's name (NamedType): golden keeps 414's unsupported_typespec `ic::T`, where a keyword type resolves | tests/probe/v11u595repro/cases/S/k01_int | tools/probe/v11u595repro/cases/S/k02_tdtd
+ifaceScopedTdTarget595v | A | an enum target (EnumType): golden binds the class's enum typedef; ours has no class enum typedef object (u03/u04: a virtual class's neither), so it abstains to 414's bytes | tools/probe/v11u595repro/cases/S/k04_enum
+ifaceScopedTdTarget595v | A | a `type(...)` target (TypeReference): golden binds a copy of the referenced typedef named `sp::T`; ours abstains to 414's bytes | tools/probe/v11u595repro/cases/S/k08_typeref
+ifaceClassExtendsBase595 | B | (held out) "last in name order" is the byte order of the written name: `extends Cee, bee` keeps bee, `extends Cee, Bee` keeps Cee | tests/probe/v11u595repro/cases/E/d02_case | tests/probe/v11u595repro/cases/E/d09_case_twin
+ifaceScopedTdResolves595 | A | (held out) a parameterized `ic#(int)::T`: golden resolves the typedef, ours keeps 414's unsupported_typespec | tools/probe/v11u595repro/cases/S/h06_pkg_param_ic
+ifaceBodyGenericClassListed595 | A | (held out) a member range that reads an interface parameter through the class parameter's default: golden writes the unfolded `N-1` over `W`, ours folds it, as the pristine binary does for a module's class and a plain interface class | tools/probe/v11u595repro/cases/Q/j09_iface_param_member | tools/probe/v11u595repro/cases/T/m16_mod_param_member
+ifaceBodyGenericClassListed595 | A | (held out) a specialization `A#(bit)` declared in the interface body: golden's class_typespec carries the specialization's parameters, ours does not (the listed class_defn is golden's) | tools/probe/v11u595repro/cases/Q/j04_iface_one_spec
+ifaceClassListed595 | A | (held out) an attribute on the declaration is not carried, as for a virtual class on the pristine binary | tools/probe/v11u595repro/cases/L/a07_attr | tools/probe/v11u595repro/cases/T/m05_attr_virtual

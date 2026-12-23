@@ -1,0 +1,20 @@
+# Clause table of pass 720 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+ifcOwnImpTdNameMerge720 | B | an interface's own typedefs and its wildcard-imported ones form one listing in bare-name order (an own name after the imported ones moves, one before them does not) | tests/probe/r11u720repro/cases/TO/t01_req_after_imports | tests/probe/r11u720repro/cases/TO/t02_a_before_imports
+ifcOwnImpTdNameMerge720 | B | the bare-name order is byte order (verifier pair: one own name's first letter capital sorts it before the imported lowercase names; t03 / t04 varied several properties) | tools/probe/v11u720repro/grid/A/a01_upper_own | tools/probe/v11u720repro/grid/A/a02_upper_ctl
+ifcOwnImpTdNameMerge720 | A | an explicit import of one typedef (the order is golden's, other differences of the base remain) | tools/probe/r11u720repro/residue/t05_explicit_import
+ifcStructArrTdEndMove720 | B | an own struct typedef used by an unpacked array declarator ends at its first unpacked dimension (no dimension keeps the end) | tests/probe/r11u720repro/cases/TE/e01_struct_array | tests/probe/r11u720repro/cases/TE/e02_struct_scalar
+ifcStructArrTdEndMove720 | B | the last such declarator wins (verifier pair: one array declarator added after the first; e03 / e01 also added a plain declaration) | tests/probe/v11u720repro/cases/K/k02_two_arrays | tests/probe/v11u720repro/cases/K/k01_one_array
+ifcStructArrTdEndMove720 | A | a package typedef is not the interface's own (no move) | tests/probe/r11u720repro/cases/TE/e04_pkg_struct_array
+ifcDefCaPatternRebind720 | B | the operand inside a definition cont_assign's tagged pattern binds the primary instance's variable (a plain operand already does) | tests/probe/r11u720repro/cases/TP/p01_pattern | tests/probe/r11u720repro/cases/TP/p02_plain
+ifcDefCaPatternRebind720 | A | with two instances the primary is the first | tests/probe/r11u720repro/cases/TP/p03_two_inst
+ifcElabStructElemSecondInst720 | B | every instance's struct-array element binds the typedef listing (one instance had it already; verifier pair: one instance added; e06 / e05 also changed the override) | tests/probe/v11u720repro/cases/M/m02_two_inst | tests/probe/v11u720repro/cases/M/m01_one_inst
+ifcElabStructElemSecondInst720 | A | the second instance seen through a modport port view | tests/probe/r11u720repro/cases/TE/e07_modport_view_second
+ifaceBoundLeafSharedLast720 | B | the struct-field bound leaf is one constant per instance for all the arrays it bounds, typed by a reference named by the last array (one array keeps the base's leaf) | tests/probe/r11u720repro/cases/TS/s02_two_arrays | tests/probe/r11u720repro/cases/TS/s01_one_array
+ifaceBoundLeafSharedLast720 | B | the arrays of a modport port view of the instance share the same leaf, named by the bare array name | tests/probe/r11u720repro/cases/TS/s04_two_arrays_modport_view | tests/probe/r11u720repro/cases/TS/s03_one_array_modport_view
+ifaceBoundLeafSharedLast720 | A | an inline pattern override (golden's shared leaf is untyped; the law abstains) | tools/probe/r11u720repro/residue/s06_inline_override
+ifaceBoundLeafSharedLast720 | A | no override (golden's shared leaf is untyped; the law abstains) | tools/probe/r11u720repro/residue/s07_no_override
+ifaceBoundLeafSharedLast720 | A | a generic interface port view reads its own default leaf (the law abstains) | tools/probe/r11u720repro/residue/s05_generic_view
+ifcOwnImpTdNameMerge720 | A | an own typedef whose bare name repeats an imported one (golden keeps one map entry and drops the imported typedef; the law abstains, the base lists both) | tools/probe/v11u720repro/grid/A/a04_shadow_name
+ifaceBoundLeafSharedLast720 | A | a positional override `#(C1)` (golden types the shared leaf as for a named override; the law abstains, the base's untyped leaves) | tools/probe/v11u720repro/grid/F/f02_positional_override

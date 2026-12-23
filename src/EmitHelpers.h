@@ -9,6 +9,7 @@
 #include <uhdm/uhdm.h>
 
 #include "law/LawSwitch.h"
+#include "law/LawState.h"
 
 #include <algorithm>
 #include <cctype>
@@ -19,6 +20,7 @@
 #include <unistd.h>
 
 #include "slang/ast/ASTVisitor.h"
+#include "slang/ast/EvalContext.h"
 #include "slang/ast/Compilation.h"
 #include "slang/ast/TimingControl.h"
 #include "slang/ast/expressions/AssignmentExpressions.h"
@@ -42,6 +44,7 @@
 #include "slang/ast/types/AllTypes.h"
 #include "slang/ast/types/Type.h"
 #include "slang/syntax/AllSyntax.h"
+#include "slang/syntax/SyntaxTree.h"
 #include "slang/text/SourceManager.h"
 
 namespace slang_uhdm {
@@ -50,6 +53,681 @@ using namespace slang;
 using namespace slang::ast;
 
 inline constexpr int kVpiAssignmentOp = 82; // sv_vpi_user.h vpiAssignmentOp
+
+// § requireConstantEval557 (r11u557, R11U557_REQCONST_OFF) — every constant
+// evaluation the exporter asks slang for stands for a Surelog reduction
+// (ExprEval::reduceExpr / ExprEval::evalFunc,
+// third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:8377), and
+// that reduction has no notion of a variable's lifetime: a STATIC function's
+// locals (`integer k;`, `int t;` in a non-automatic function) run like any
+// other. slang v12.2 (commit c8d3b14a1) made VariableDeclStatement::evalImpl
+// FAIL on a static local unless EvalFlags::RequireConstant is set
+// (source/ast/statements/MiscStatements.cpp:74), and ASTContext::tryEval and a
+// default-flagged EvalContext do not set it, so every fold through a
+// non-automatic function with a local stopped. That check is the flag's ONLY
+// reader in slang v12.2, so with the flag set an evaluation is exactly slang
+// v12.1's (static initializers skipped, ConstEvalStaticSkipped), which is the
+// evaluator every landed law was measured on. tryEval557 is ASTContext::
+// tryEval (ASTContext.cpp:280) plus the flag; rc557 is the flag for an
+// EvalContext the exporter builds itself.
+inline bool reqConstOn557() {
+    static const bool on = lawOn(557, "R11U557_REQCONST_OFF");
+    return on;
+}
+// Verifier fix (v11u557, R11V557_UNINITREAD_OFF): defined below body557.
+inline bool uninitStaticRead557(const Expression& e);
+inline bool uninitStaticRead557(const SubroutineSymbol& s);
+inline bitmask<EvalFlags> rc557(const Expression* e) {
+    return reqConstOn557() && !(e && uninitStaticRead557(*e))
+               ? bitmask<EvalFlags>(EvalFlags::RequireConstant)
+               : bitmask<EvalFlags>();
+}
+inline bitmask<EvalFlags> rc557(const SubroutineSymbol& s, const Expression* call) {
+    return reqConstOn557() && !uninitStaticRead557(s) && !(call && uninitStaticRead557(*call))
+               ? bitmask<EvalFlags>(EvalFlags::RequireConstant)
+               : bitmask<EvalFlags>();
+}
+inline ConstantValue tryEval557(const ASTContext& cx, const Expression& e) {
+    if (!reqConstOn557() || uninitStaticRead557(e))
+        return cx.tryEval(e);
+    bitmask<EvalFlags> f = EvalFlags::CacheResults | EvalFlags::RequireConstant;
+    if (cx.flags.has(ASTFlags::SpecifyBlock | ASTFlags::SpecparamInitializer))
+        f |= EvalFlags::SpecparamsAllowed;
+    EvalContext ec(cx, f);
+    return e.eval(ec);
+}
+
+// § repStructPatRebuild557 (r11u557, R11U557_REPSTRUCT_OFF) — Surelog compiles
+// a replicated pattern `'{N{a, b}}` from its text, whatever the target type:
+// vpiMultiAssignmentPatternOp over the count and a concat of ONE replica's
+// items (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:4707).
+// slang v12.2 (commit bb7c1c743, ReplicatedAssignmentPatternExpression::
+// forStruct, AssignmentExpressions.cpp:1732) now binds a STRUCT-typed one as a
+// SimpleAssignmentPattern of N copies of the items, one per member, and drops
+// the count; v12.1 kept a ReplicatedAssignmentPatternExpression of the count
+// and the items bound to the first members' types. repPat557 rebuilds that
+// node: the items are the expansion's first replica (bound to the same member
+// types v12.1 used), the count is the syntax's count bound again. Abstains
+// (returns the expansion) when the count is not a literal, since a literal
+// binds the same in any scope and anything else needs the declaring scope.
+// § castPatternUnderCastOp639 (r11u639) — the pattern a cast `T'{...}` is
+// written as in an EXPRESSION context (law text at its site in ExprEmit.cpp):
+// 1 a keyed pattern (StructuredAssignmentPattern syntax), 2 a positional one
+// (SimpleAssignmentPattern syntax), 0 otherwise — no cast, a replicated
+// pattern, or a cast under a parameter declaration or a parameter override
+// (Surelog's `paConstant_cast`, and the override fold's ground).
+// The pattern's syntax, read through the parentheses a parenthesized cast
+// is bound from (`(T'{...})`, the syntax § castPatTagKeyLocThroughParens302
+// reads through too).
+inline const syntax::AssignmentPatternExpressionSyntax* castPatSyn639(const Expression& e) {
+    const syntax::SyntaxNode* n = e.syntax;
+    while (n && n->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        n = n->as<syntax::ParenthesizedExpressionSyntax>().expression;
+    if (!n || n->kind != syntax::SyntaxKind::AssignmentPatternExpression)
+        return nullptr;
+    return &n->as<syntax::AssignmentPatternExpressionSyntax>();
+}
+
+inline int castPatExprCtx639(const Expression& e) {
+    if ((e.kind != ExpressionKind::StructuredAssignmentPattern &&
+         e.kind != ExpressionKind::SimpleAssignmentPattern) ||
+        !e.type || !castPatSyn639(e))
+        return 0;
+    auto& aps = *castPatSyn639(e);
+    if (!aps.type || !aps.pattern)
+        return 0;
+    int k = aps.pattern->kind == syntax::SyntaxKind::StructuredAssignmentPattern ? 1
+            : aps.pattern->kind == syntax::SyntaxKind::SimpleAssignmentPattern  ? 2
+                                                                                 : 0;
+    if ((k == 1) != (e.kind == ExpressionKind::StructuredAssignmentPattern))
+        return 0;
+    for (const syntax::SyntaxNode* n = aps.parent; n; n = n->parent)
+        if (n->kind == syntax::SyntaxKind::ParameterDeclaration ||
+            n->kind == syntax::SyntaxKind::TypeParameterDeclaration ||
+            n->kind == syntax::SyntaxKind::ParameterValueAssignment)
+            return 0;
+    // § castPatAbstain639v (v11u639, R11V639_ABSTAIN_OFF) — three casts
+    // Surelog does not write as the cast tree, where the law wrote it:
+    // - a key spelled as a keyword type (`T'{int: 7, default: '0}`):
+    //   golden an unsupported_expr (v11u639 cases V v47 against the same
+    //   key written through a typedef name, v48, which is the cast tree);
+    // - a cast type written `type(e)'{...}`: golden an unsupported_expr
+    //   (v52 against `T'{...}`, v52b);
+    // - a cast to a TYPE PARAMETER (`T'{...}`, `parameter type T`): golden
+    //   the cast tree with the cast's reference named by the parameter, which
+    //   the law does not write; the expression arm already abstained there
+    //   (no typespec found), the continuous assignment's arms did not
+    //   (v23, v55: an object neither golden nor the base has).
+    static const bool abst639v = fixOn(639, "R11V639_ABSTAIN_OFF");
+    if (abst639v) {
+        if (aps.type->kind == syntax::SyntaxKind::TypeReference)
+            return 0;
+        if (k == 1)
+            for (auto* it : aps.pattern->as<syntax::StructuredAssignmentPatternSyntax>().items)
+                if (it && syntax::DataTypeSyntax::isKind(it->key->kind) &&
+                    it->key->kind != syntax::SyntaxKind::NamedType)
+                    return 0;
+        if (e.type->kind == SymbolKind::TypeAlias)
+            if (auto* sc = e.type->getParentScope()) {
+                if (auto* sym = sc->find(std::string(e.type->name));
+                    sym && sym->kind == SymbolKind::TypeParameter &&
+                    &sym->as<TypeParameterSymbol>().getTypeAlias() == e.type)
+                    return 0;
+                // - a typedef of a CLASS (`C::cs_t'{...}`): golden types the
+                //   cast and the pattern with an unsupported_typespec
+                //   `C::cs_t` (v50 against a package typedef, v63); the
+                //   expression arm found no typespec on the definition and
+                //   the class's struct on the instance, the views disagreed.
+                if (sc->asSymbol().kind == SymbolKind::ClassType ||
+                    sc->asSymbol().kind == SymbolKind::GenericClassDef)
+                    return 0;
+            }
+    }
+    return k;
+}
+
+// § castPatInstallAbstain639v (v11u639, R11V639_INSTALL_OFF) — a KEYED
+// pattern under a cast to a vector type (an integral type that is not a
+// struct, a union or a predefined integer type) whose holder is one the
+// adjuster installs a reduced result into (an operation, a select, a return,
+// a case item): golden's elaborated view holds the installed constant
+// (v11u639 cases H h01 h02 h05 h06 h07 h14 h18 h19 elaborated, `UINT:255`
+// at the cast's span) and its file nothing else, while ours kept the cast
+// subtree and the adjuster's intermediates as objects attached nowhere (this
+// exporter saves without Surelog's garbage collection).  The law abstains
+// there; the cell stays the base's (a named residue).
+inline bool castPatVecKeyed639(const Expression& e) {
+    if (e.kind != ExpressionKind::StructuredAssignmentPattern || !e.type ||
+        !fixOn(639, "R11V639_INSTALL_OFF"))
+        return false;
+    auto& ct = e.type->getCanonicalType();
+    return ct.isIntegral() && !ct.isStruct() && !ct.isUnion() &&
+           ct.kind != SymbolKind::PredefinedIntegerType;
+}
+inline bool castPatInstallHolder639(const UHDM::BaseClass* p) {
+    if (!p)
+        return false;
+    switch (p->UhdmType()) {
+        case UHDM::uhdmoperation:
+        case UHDM::uhdmindexed_part_select:
+        case UHDM::uhdmpart_select:
+        case UHDM::uhdmbit_select:
+        case UHDM::uhdmreturn_stmt:
+        case UHDM::uhdmcase_stmt:
+        case UHDM::uhdmcase_item:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// § castPatTsKnown639v (v11u639, R11V639_TSKNOWN_OFF) — the continuous
+// assignment's arms of § castPatternUnderCastOp639 act only where the
+// expression arm finds the cast's typespec (the same lookup: a package or
+// compilation-unit typedef, a typedef the exporter wrote, a predefined
+// integer type).  Where it finds none it abstains and the pattern stays the
+// base's, so the assignment must too (golden v11u639 V v50 `C::cs_t'{..}` a
+// class typedef: the arms alone left an object neither golden nor the base
+// has).
+template <class PkgMap, class TdMap>
+inline bool castPatTsKnown639(const Expression& e, const PkgMap& pkgTop, const TdMap& td) {
+    static const bool on = fixOn(639, "R11V639_TSKNOWN_OFF");
+    if (!on)
+        return true;
+    if (!e.type)
+        return false;
+    if (pkgTop.count((const void*)(const Symbol*)&e.type->getCanonicalType()))
+        return true;
+    if (e.type->kind == SymbolKind::TypeAlias) {
+        if (pkgTop.count((const void*)&e.type->as<TypeAliasType>()))
+            return true;
+        if (td.count((const Symbol*)e.type))
+            return true;
+    }
+    if (e.type->kind == SymbolKind::PredefinedIntegerType)
+        switch (e.type->as<PredefinedIntegerType>().integerKind) {
+            case PredefinedIntegerType::Integer:
+            case PredefinedIntegerType::Int:
+            case PredefinedIntegerType::ShortInt:
+            case PredefinedIntegerType::LongInt:
+            case PredefinedIntegerType::Byte:
+                return true;
+            default:
+                break;
+        }
+    return false;
+}
+
+inline const Expression& repPat557(Compilation& comp, const Expression& e) {
+    static const bool on = lawOn(557, "R11U557_REPSTRUCT_OFF");
+    if (!on || e.kind != ExpressionKind::SimpleAssignmentPattern || !e.syntax ||
+        e.syntax->kind != syntax::SyntaxKind::AssignmentPatternExpression)
+        return e;
+    const syntax::AssignmentPatternSyntax* pat =
+        e.syntax->as<syntax::AssignmentPatternExpressionSyntax>().pattern.get();
+    if (!pat || pat->kind != syntax::SyntaxKind::ReplicatedAssignmentPattern ||
+        !e.type->getCanonicalType().isStruct())
+        return e;
+    auto& m = repPatRebuild557();
+    if (auto it = m.find(&e); it != m.end())
+        return *(const Expression*)it->second;
+    m[&e] = &e;
+    auto& rs = pat->as<syntax::ReplicatedAssignmentPatternSyntax>();
+    auto elems = e.as<SimpleAssignmentPatternExpression>().elements();
+    size_t n = rs.items.size();
+    auto ck = rs.countExpr->kind;
+    if (!n || elems.size() < n || elems.size() % n ||
+        (ck != syntax::SyntaxKind::IntegerLiteralExpression &&
+         ck != syntax::SyntaxKind::IntegerVectorExpression))
+        return e;
+    ASTContext cx(comp.getRoot(), LookupLocation::max);
+    auto& cnt = Expression::bind(*rs.countExpr, cx);
+    auto cv = tryEval557(cx, cnt);
+    if (cnt.bad() || !cv.isInteger() || cv.integer().hasUnknown() ||
+        cv.integer().template as<uint64_t>().value_or(0) != elems.size() / n)
+        return e;
+    auto* r = comp.emplace<ReplicatedAssignmentPatternExpression>(
+        *e.type, cnt, elems.subspan(0, n), e.sourceRange);
+    r->syntax = e.syntax;
+    m[&e] = r;
+    return *r;
+}
+
+// § subBodyListUnwrap557 (r11u557, R11U557_BODYLIST_OFF) — Surelog compiles a
+// subroutine's body item by item from its parse tree
+// (CompileHelper::compileFunction / compileTask,
+// third_party/Surelog/src/DesignCompile/CompileStmt.cpp:2653 / :2284), so one statement
+// it cannot resolve does not change the statements beside it. slang v12.2
+// (commit ef65ce82b, Statement::bindItems, source/ast/Statement.cpp:362-389)
+// now returns a body of two or more items as an InvalidStatement over the
+// StatementList when any item is bad, where v12.1 returned the list itself
+// with the bad item inside it. bindItems is called only for a subroutine body
+// (SubroutineSymbol::getBody, SubroutineSymbols.cpp:55), its wrapper carries
+// no syntax, and InvalidStatement has no visitStmts, so every emitter read of
+// the body lost the list (the begin wrapper, the item walk, every visitor).
+// body557 hands back the list, which is the v12.1 tree exactly.
+inline const Statement& body557(const SubroutineSymbol& s) {
+    auto& b = s.getBody();
+    static const bool on = lawOn(557, "R11U557_BODYLIST_OFF");
+    if (on && b.kind == StatementKind::Invalid && !b.syntax)
+        if (auto* ch = b.as<InvalidStatement>().child;
+            ch && ch->kind == StatementKind::List)
+            return *ch;
+    return b;
+}
+
+// § requireConstantEval557, verifier fix (v11u557, R11V557_UNINITREAD_OFF) —
+// Surelog's evalFunc (ExprEval.cpp:8377) gives a function's locals a TYPE
+// (`vars`, from func->Variables()) but no value: only an assignment
+// (evalStmt -> setValueInInstance) gives one. A local READ before any
+// assignment (`int c; c = c + n;`, `acc = acc + 2` in a loop) leaves a
+// ref_obj the reduction cannot fold, the call stays a func_call (grid
+// tools/probe/v11u557repro: a02, a16, a17, a19, golden func_call). slang's
+// RequireConstant evaluation gives a static local its type's default value
+// (0 / x) and folds it. So the flag is withheld (the evaluation is slang
+// v12.2's own, which fails on the static local: pristine) when the
+// expression reaches, through any user call, a subroutine whose static,
+// uninitialised local may be read before a definite assignment. Definite
+// assignment is a forward walk: a plain `v = rhs` (or a for initializer)
+// at the walk's level assigns v; a branch assigns what every arm assigns;
+// a loop body's assignments do not outlive the loop (do-while's do). Any
+// other read of a tracked local before that is a read. Automatic locals are
+// not tracked: slang v12.2 evaluates them as v12.1 did, flag or not.
+inline bool uninitStaticRead557(const SubroutineSymbol& s);
+// § loopRunsAssigns559 (r11u559, R11U559_LOOPRUNS_OFF) — Surelog's evalStmt
+// RUNS a for loop (third_party/Surelog/third_party/UHDM/templates/
+// ExprEval.cpp:8195-8262: the initializers through setValueInInstance, then
+// body and steps while the reduced condition holds), and every assignment it
+// executes stores through setValueInInstance (:7314), so a static local
+// assigned in the body of a loop that runs holds a value after it: golden
+// folds `for (i = 0; i < 3; i = i + 1) acc = i + a; f = acc;` (grid
+// tools/probe/r11u559repro/cases/V v03 v06, v11u557 residue a25) where the
+// definite-assignment walk of v11u557 dropped the body's assignments and
+// withheld RequireConstant (slang v12.2 then fails the static local: the call
+// was kept). A loop is claimed to run only when its header alone decides it:
+// every loop variable and initializer assigns a constant, the stop condition
+// reads only those (and constants) and holds on entry, and the body holds no
+// break, continue or return (an early exit could skip the assignments).
+// § loopRunsAssigns559, verifier fix (v11u559, R11V559_LOOPSTMT_OFF) — the
+// law speaks of a run of Surelog's evalStmt; a body that holds a statement
+// evalStmt has no arm for (its `default:` sets invalidValue, ExprEval.cpp:
+// 8365-8373: a system or user task call, a void'() call, foreach, an empty
+// statement, ...) never completes that run, the call is kept, and the law
+// has nothing to claim: it abstains for the whole subroutine (golden
+// v11u559 L l25 l28 l31: `$display` or `void'(g(i))` in or after the loop,
+// golden keeps the call; the law had folded it). The arms evalStmt runs:
+// case, if / if-else, begin, named begin, assignment, repeat, for, return,
+// while, do-while, continue, break, `++` / `--` (:8099-8364).
+inline const Expression& stripImplicitConv(const Expression& e);
+// § evalStmtSkipsDisplay784 (r11u784, R11U784_DISPLAYSKIP_OFF) — UHDM v1.94+
+// ExprEval::evalStmt has an arm for a system task call statement
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp, evalStmt's
+// `uhdmsys_func_call` case): `$display`, `$displayb`, `$displayo`,
+// `$displayh`, `$write`, `$writeb`, `$writeo`, `$writeh`, `$strobe`,
+// `$monitor`, `$info` and `$warning` are run as no-ops (their arguments are
+// not read), any other system task sets invalidValue.  So a body that holds
+// such a statement evaluates as the body without it: golden folds a call of
+// `function int f(int a); $display(a); return a; endfunction` exactly as it
+// folds `return a;` (grid tools/probe/r11u784repro/cases/D: a01 `$display`,
+// a04 `$write`, a05 `$strobe`, a06 `$info`, a07 `$warning`, a08
+// `$displayh`, a11 two of them, c01 / c03 / c06 in a loop body; kept: a03
+// `$error`, a09 `$fatal`, a10 and c04 `$strobeb`, c02 `$error`).  Read by the
+// evaluator models that walk a body statement by statement: the loop run of
+// § loopRunsAssigns559 (evalStmtRuns559) and the one-return body of
+// § pkgRetCallFoldSharesCalleeRet300 (retShareKind300, retShareExpr457).
+inline bool evalStmtSkipsDisplay784(const Statement& st) {
+    static const bool on = lawOn(784, "R11U784_DISPLAYSKIP_OFF");
+    if (!on || st.kind != StatementKind::ExpressionStatement)
+        return false;
+    auto& e = stripImplicitConv(st.as<ExpressionStatement>().expr);
+    if (e.kind != ExpressionKind::Call || !e.as<CallExpression>().isSystemCall())
+        return false;
+    static constexpr std::string_view kSkipped[] = {
+        "$display", "$displayb", "$displayo", "$displayh", "$write", "$writeb",
+        "$writeo",  "$writeh",   "$strobe",   "$monitor",  "$info",  "$warning"};
+    std::string_view n = e.as<CallExpression>().getSubroutineName();
+    for (std::string_view k : kSkipped)
+        if (n == k)
+            return true;
+    return false;
+}
+inline bool evalStmtRuns559(const Statement& st) {
+    switch (st.kind) {
+        case StatementKind::List:
+            for (auto* c : st.as<StatementList>().list)
+                if (!evalStmtRuns559(*c))
+                    return false;
+            return true;
+        case StatementKind::Block:
+            return evalStmtRuns559(st.as<BlockStatement>().body);
+        case StatementKind::VariableDeclaration:
+        case StatementKind::Return:
+        case StatementKind::Break:
+        case StatementKind::Continue:
+            return true;
+        case StatementKind::ExpressionStatement: {
+            if (evalStmtSkipsDisplay784(st)) {
+                lawTrace(784, "§ evalStmtSkipsDisplay784", "loop run");
+                return true;
+            }
+            auto& e = stripImplicitConv(st.as<ExpressionStatement>().expr);
+            if (e.kind == ExpressionKind::Assignment)
+                return true;
+            if (e.kind != ExpressionKind::UnaryOp)
+                return false;
+            auto op = e.as<UnaryExpression>().op;
+            return op == UnaryOperator::Preincrement || op == UnaryOperator::Predecrement ||
+                   op == UnaryOperator::Postincrement || op == UnaryOperator::Postdecrement;
+        }
+        case StatementKind::Conditional: {
+            auto& cs = st.as<ConditionalStatement>();
+            return evalStmtRuns559(cs.ifTrue) && (!cs.ifFalse || evalStmtRuns559(*cs.ifFalse));
+        }
+        case StatementKind::Case: {
+            auto& cs = st.as<CaseStatement>();
+            for (auto& g : cs.items)
+                if (!evalStmtRuns559(*g.stmt))
+                    return false;
+            return !cs.defaultCase || evalStmtRuns559(*cs.defaultCase);
+        }
+        case StatementKind::ForLoop:
+            return evalStmtRuns559(st.as<ForLoopStatement>().body);
+        case StatementKind::RepeatLoop:
+            return evalStmtRuns559(st.as<RepeatLoopStatement>().body);
+        case StatementKind::WhileLoop:
+            return evalStmtRuns559(st.as<WhileLoopStatement>().body);
+        case StatementKind::DoWhileLoop:
+            return evalStmtRuns559(st.as<DoWhileLoopStatement>().body);
+        default:
+            return false;
+    }
+}
+inline bool forRunsOnce559(const SubroutineSymbol& s, const ForLoopStatement& fl) {
+    static const bool on = lawOn(559, "R11U559_LOOPRUNS_OFF");
+    if (!on || !fl.stopExpr)
+        return false;
+    static const bool stmtFix = fixOn(559, "R11V559_LOOPSTMT_OFF");
+    if (stmtFix && !evalStmtRuns559(body557(s)))
+        return false;
+    bool exits = false;
+    fl.body.visit(makeVisitor(
+        [&](auto&, const BreakStatement&) { exits = true; },
+        [&](auto&, const ContinueStatement&) { exits = true; },
+        [&](auto&, const ReturnStatement&) { exits = true; }));
+    if (exits)
+        return false;
+    ASTContext cx(*s.getParentScope(), LookupLocation::max);
+    std::vector<std::pair<const ValueSymbol*, ConstantValue>> init;
+    for (auto* lv : fl.loopVars) {
+        auto* ie = lv->getInitializer();
+        if (!ie)
+            return false;
+        auto v = cx.tryEval(*ie);
+        if (!v || !v.isInteger() || v.integer().hasUnknown())
+            return false;
+        init.emplace_back(lv, std::move(v));
+    }
+    for (auto* ie : fl.initializers) {
+        if (ie->kind != ExpressionKind::Assignment)
+            return false;
+        auto& ae = ie->as<AssignmentExpression>();
+        if (ae.isCompound() || ae.left().kind != ExpressionKind::NamedValue)
+            return false;
+        auto v = cx.tryEval(ae.right());
+        if (!v || !v.isInteger() || v.integer().hasUnknown())
+            return false;
+        init.emplace_back(&ae.left().as<NamedValueExpression>().symbol.as<ValueSymbol>(),
+                          std::move(v));
+    }
+    if (init.empty())
+        return false;
+    bool foreign = false;
+    fl.stopExpr->visit(makeVisitor(
+        [&](auto& v, const NamedValueExpression& nv) {
+            bool mine = nv.symbol.kind == SymbolKind::Parameter ||
+                        nv.symbol.kind == SymbolKind::EnumValue;
+            for (auto& [sym, val] : init)
+                if (sym == &nv.symbol)
+                    mine = true;
+            if (!mine)
+                foreign = true;
+            v.visitDefault(nv);
+        },
+        [&](auto& v, const CallExpression& ce) {
+            foreign = true;
+            v.visitDefault(ce);
+        }));
+    if (foreign)
+        return false;
+    // the condition is read in a frame of the subroutine: every formal holds
+    // a temporary (slang's frame invariant, see Emu497::slangEval), the
+    // header's names their entry values
+    EvalContext ec(cx, EvalFlags::RequireConstant);
+    if (!ec.pushFrame(s, fl.stopExpr->sourceRange.start(), LookupLocation::max))
+        return false;
+    for (auto* fa : s.getArguments())
+        *ec.createLocal(fa) = ConstantValue();
+    for (auto& [sym, val] : init)
+        if (auto* p = ec.findLocal(sym))
+            *p = val;
+        else
+            ec.createLocal(sym, val);
+    ConstantValue c = fl.stopExpr->eval(ec);
+    ec.popFrame();
+    return c && c.isInteger() && !c.integer().hasUnknown() && c.isTrue();
+}
+inline bool uninitReadIn557(const Expression& e, const std::set<const Symbol*>* tracked,
+                            const std::set<const Symbol*>* asg) {
+    bool bad = false;
+    e.visit(makeVisitor(
+        [&](auto& v, const NamedValueExpression& nv) {
+            if (tracked && tracked->count(&nv.symbol) && !asg->count(&nv.symbol))
+                bad = true;
+            v.visitDefault(nv);
+        },
+        [&](auto& v, const CallExpression& ce) {
+            if (!ce.isSystemCall())
+                if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine))
+                    if (*sp && uninitStaticRead557(**sp))
+                        bad = true;
+            v.visitDefault(ce);
+        }));
+    return bad;
+}
+inline bool uninitStaticRead557(const Expression& e) {
+    static const bool on = fixOn(557, "R11V557_UNINITREAD_OFF");
+    return on && uninitReadIn557(e, nullptr, nullptr);
+}
+inline bool uninitStaticRead557(const SubroutineSymbol& s) {
+    static const bool on = fixOn(557, "R11V557_UNINITREAD_OFF");
+    if (!on)
+        return false;
+    auto& memo = uninitStaticRead557Memo();
+    if (auto it = memo.find(&s); it != memo.end())
+        return it->second == 2;
+    memo[&s] = 1; // in progress: a recursive call reads as clean
+    std::set<const Symbol*> tracked;
+    bool bad = false;
+    using Set = std::set<const Symbol*>;
+    auto chk = [&](const Expression* e, const Set& asg) {
+        if (e && !bad && uninitReadIn557(*e, &tracked, &asg))
+            bad = true;
+    };
+    auto assignTo = [&](const Expression& e, Set& asg) -> bool {
+        if (e.kind != ExpressionKind::Assignment)
+            return false;
+        auto& ae = e.as<AssignmentExpression>();
+        if (ae.isCompound())
+            return false;
+        // A select target (`d[1] = ...`, `st[0][2] = ...`) gives the root a
+        // value too (setValueInInstance); its indices are reads.
+        const Expression* l = &ae.left();
+        std::vector<const Expression*> idx;
+        while (true) {
+            if (l->kind == ExpressionKind::ElementSelect) {
+                idx.push_back(&l->as<ElementSelectExpression>().selector());
+                l = &l->as<ElementSelectExpression>().value();
+            }
+            else if (l->kind == ExpressionKind::RangeSelect) {
+                idx.push_back(&l->as<RangeSelectExpression>().left());
+                idx.push_back(&l->as<RangeSelectExpression>().right());
+                l = &l->as<RangeSelectExpression>().value();
+            }
+            else if (l->kind == ExpressionKind::MemberAccess) {
+                l = &l->as<MemberAccessExpression>().value();
+            }
+            else
+                break;
+        }
+        if (l->kind != ExpressionKind::NamedValue)
+            return false;
+        for (auto* x : idx)
+            chk(x, asg);
+        chk(&ae.right(), asg);
+        asg.insert(&l->as<NamedValueExpression>().symbol);
+        return true;
+    };
+    auto meet = [](const Set& a, const Set& b) {
+        Set r;
+        for (auto* x : a)
+            if (b.count(x))
+                r.insert(x);
+        return r;
+    };
+    std::function<void(const Statement&, Set&)> walk = [&](const Statement& st, Set& asg) {
+        if (bad)
+            return;
+        switch (st.kind) {
+            case StatementKind::List:
+                for (auto* c : st.as<StatementList>().list)
+                    walk(*c, asg);
+                return;
+            case StatementKind::Block:
+                walk(st.as<BlockStatement>().body, asg);
+                return;
+            case StatementKind::VariableDeclaration: {
+                auto& vs = st.as<VariableDeclStatement>().symbol;
+                if (auto* init = vs.getInitializer())
+                    chk(init, asg);
+                else if (vs.lifetime == VariableLifetime::Static)
+                    tracked.insert(&vs);
+                return;
+            }
+            case StatementKind::ExpressionStatement: {
+                auto& e = st.as<ExpressionStatement>().expr;
+                if (!assignTo(e, asg))
+                    chk(&e, asg);
+                return;
+            }
+            case StatementKind::Conditional: {
+                auto& cs = st.as<ConditionalStatement>();
+                for (auto& c : cs.conditions) {
+                    chk(c.expr, asg);
+                    if (c.pattern)
+                        bad = true;
+                }
+                Set a = asg;
+                walk(cs.ifTrue, a);
+                if (cs.ifFalse) {
+                    Set b = asg;
+                    walk(*cs.ifFalse, b);
+                    asg = meet(a, b);
+                }
+                return;
+            }
+            case StatementKind::Case: {
+                auto& cs = st.as<CaseStatement>();
+                chk(&cs.expr, asg);
+                std::optional<Set> all;
+                for (auto& g : cs.items) {
+                    for (auto* x : g.expressions)
+                        chk(x, asg);
+                    Set a = asg;
+                    walk(*g.stmt, a);
+                    all = all ? meet(*all, a) : a;
+                }
+                if (cs.defaultCase) {
+                    Set a = asg;
+                    walk(*cs.defaultCase, a);
+                    asg = all ? meet(*all, a) : a;
+                }
+                return;
+            }
+            case StatementKind::ForLoop: {
+                auto& fl = st.as<ForLoopStatement>();
+                for (auto* lv : fl.loopVars)
+                    chk(lv->getInitializer(), asg);
+                for (auto* i : fl.initializers)
+                    if (!assignTo(*i, asg))
+                        chk(i, asg);
+                chk(fl.stopExpr, asg);
+                // § loopRunsAssigns559: a loop that provably runs keeps the
+                // assignments of its body
+                if (forRunsOnce559(s, fl)) {
+                    lawTrace(559, "§ loopRunsAssigns559", std::string(s.name));
+                    walk(fl.body, asg);
+                    for (auto* x : fl.steps)
+                        chk(x, asg);
+                    return;
+                }
+                Set b = asg;
+                walk(fl.body, b);
+                for (auto* x : fl.steps)
+                    chk(x, b);
+                return;
+            }
+            case StatementKind::WhileLoop: {
+                auto& wl = st.as<WhileLoopStatement>();
+                chk(&wl.cond, asg);
+                Set b = asg;
+                walk(wl.body, b);
+                return;
+            }
+            case StatementKind::DoWhileLoop: {
+                auto& dl = st.as<DoWhileLoopStatement>();
+                walk(dl.body, asg);
+                chk(&dl.cond, asg);
+                return;
+            }
+            case StatementKind::RepeatLoop: {
+                auto& rl = st.as<RepeatLoopStatement>();
+                chk(&rl.count, asg);
+                Set b = asg;
+                walk(rl.body, b);
+                return;
+            }
+            case StatementKind::ForeverLoop: {
+                Set b = asg;
+                walk(st.as<ForeverLoopStatement>().body, b);
+                return;
+            }
+            case StatementKind::Return:
+                chk(st.as<ReturnStatement>().expr, asg);
+                return;
+            case StatementKind::Break:
+            case StatementKind::Continue:
+            case StatementKind::Empty:
+                return;
+            default:
+                // Anything else: every tracked name it mentions is a read.
+                st.visit(makeVisitor(
+                    [&](auto& v, const NamedValueExpression& nv) {
+                        if (tracked.count(&nv.symbol) && !asg.count(&nv.symbol))
+                            bad = true;
+                        v.visitDefault(nv);
+                    },
+                    [&](auto& v, const CallExpression& ce) {
+                        chk(&ce, asg);
+                        v.visitDefault(ce);
+                    }));
+                return;
+        }
+    };
+    Set asg;
+    walk(body557(s), asg);
+    memo[&s] = bad ? 2 : 3;
+    return bad;
+}
 
 // § impTdParamCaFoldTs471 (r11u471): a module's import copy of a package
 // parameter typed by a TYPEDEF of a vector, whose definition typespec is
@@ -510,6 +1188,306 @@ inline bool assignPatternInExpr57(const Expression& root) {
     return found;
 }
 
+// § bitsTypeParamElabFolds500 — may the ELABORATED compile size this
+// `$bits(<type parameter>)`?  Surelog's `getTypespec`
+// (src/DesignCompile/CompileExpression.cpp:5858-5884) takes the instance's
+// BINDING when the parameter is overridden, and otherwise compiles the
+// parameter's written DEFAULT type node against the instance.  A default that
+// names ANOTHER TYPE PARAMETER does not compile to a sized type there: a bare
+// `rid_t = id_t` keeps the call (grid cases/TB tb22, tb23 u1/u2), and
+// `rt_t = id_t [1:0]` folds to a width golden alone computes (tb24, 32) — so
+// both abstain and keep the landed § 57 emission.
+inline bool tpDefaultNamesTypeParam500(const TypeParameterSymbol& tp) {
+    auto* ds = tp.getSyntax();
+    if (!ds || ds->kind != syntax::SyntaxKind::TypeAssignment)
+        return false;
+    auto* asg = ds->as<syntax::TypeAssignmentSyntax>().assignment;
+    if (!asg || !asg->type)
+        return false;
+    auto* scope = tp.getParentScope();
+    if (!scope)
+        return false;
+    bool found = false;
+    std::function<void(const syntax::SyntaxNode&)> walk =
+        [&](const syntax::SyntaxNode& n) {
+            if (found)
+                return;
+            // A package-qualified name (`pk::req_t`) names no parameter of
+            // this scope, whatever its last component spells.
+            if (n.kind == syntax::SyntaxKind::ScopedName)
+                return;
+            if (n.kind == syntax::SyntaxKind::IdentifierName) {
+                auto nm = n.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                if (auto* m = scope->find(std::string(nm));
+                    m && m != &tp && m->kind == SymbolKind::TypeParameter)
+                    found = true;
+                return;
+            }
+            for (size_t i = 0; i < n.getChildCount(); i++)
+                if (auto* c = n.childNode(i))
+                    walk(*c);
+        };
+    walk(*asg->type);
+    return found;
+}
+
+// § bitsStructTpDefaultsDef643 — the width Surelog's compile of a module's
+// own typedefs gives a packed struct or union typedef whose members reach the
+// module's TYPE PARAMETERS: every type parameter at its WRITTEN DEFAULT (the
+// typedef is compiled once, in the definition, where no override is bound).
+// The width walks typedef names, packed dimensions, nested packed structs
+// (sum) and unions (widest member); a default naming another type parameter
+// takes that one's default in turn.  Answers only when the top type is a
+// packed struct or union and at least one type parameter was reached; any
+// other type on the way (an enum, a class, a non-integral type) abstains.
+inline bool tpDefaultWidth643(const slang::ast::Type& x, uint64_t& w, bool& sawTp, int depth = 0) {
+    using namespace slang::ast;
+    if (depth > 16)
+        return false;
+    if (typeParamAliasType53(&x)) {
+        auto* scope = x.getParentScope();
+        auto* sym = scope ? scope->find(std::string(x.name)) : nullptr;
+        if (!sym || sym->kind != SymbolKind::TypeParameter)
+            return false;
+        auto& tp = sym->as<TypeParameterSymbol>();
+        // A MODULE's type parameter only: an interface's is pass 641's
+        // ground (grid BT b17 abstains).
+        auto* home643 = tp.getParentScope() ? &tp.getParentScope()->asSymbol() : nullptr;
+        if (!home643 || home643->kind != SymbolKind::InstanceBody ||
+            home643->as<InstanceBodySymbol>().getDefinition().definitionKind !=
+                DefinitionKind::Module)
+            return false;
+        // The WRITTEN default (slang's ParameterBuilder keeps it as
+        // `defaultValSyntax` on the elaborated symbol, which carries no
+        // syntax of its own there).
+        auto* dvs = tp.defaultValSyntax;
+        if (!dvs || !syntax::DataTypeSyntax::isKind(dvs->kind) || !tp.getParentScope())
+            return false;
+        // Compiled in a context that sees the module's names: a default
+        // naming another type parameter yields that parameter's alias,
+        // which this walk resolves to ITS default in turn.
+        ASTContext ac(*tp.getParentScope(), LookupLocation::max);
+        auto& dt = tp.getParentScope()->getCompilation().getType(
+            dvs->as<syntax::DataTypeSyntax>(), ac);
+        if (dt.isError())
+            return false;
+        // § bitsStructTpDefaultsDef643v (v11u643, R11V643_BITSMODEL_OFF) —
+        // a DEFAULT that is a packed array of a struct or union
+        // (`p::s6_t [2:0]`): golden sizes it without its dimensions (7 for
+        // `{tag_t tag; logic v;}` over a 6-bit struct, att/BT c11, c11b),
+        // where the model multiplied (13, 19): the model abstains.
+        if (dt.kind == SymbolKind::PackedArrayType && fixOn(643, "R11V643_BITSMODEL_OFF")) {
+            auto& el = dt.as<PackedArrayType>().elementType.getCanonicalType();
+            if (el.kind == SymbolKind::PackedStructType || el.kind == SymbolKind::PackedUnionType)
+                return false;
+        }
+        sawTp = true;
+        return tpDefaultWidth643(dt, w, sawTp, depth + 1);
+    }
+    if (x.kind == SymbolKind::TypeAlias) {
+        // § bitsStructTpDefaultsDef643v (R11V643_BITSMODEL_OFF) — a typedef
+        // whose target is a type parameter (`typedef tag_t t2_t;`, also
+        // through further aliases or a packed vector of it): golden keeps
+        // the `$bits` call in the definition (att/BT c16, c16b, c16c; the
+        // implementer's b03 / b05 for the typedef itself), where the model
+        // folded the default: the model abstains.
+        if (fixOn(643, "R11V643_BITSMODEL_OFF")) {
+            const Type* t = &x.as<TypeAliasType>().targetType.getType();
+            while (!typeParamAliasType53(t) && (t->kind == SymbolKind::TypeAlias ||
+                                                t->kind == SymbolKind::PackedArrayType))
+                t = t->kind == SymbolKind::TypeAlias
+                        ? &t->as<TypeAliasType>().targetType.getType()
+                        : &t->as<PackedArrayType>().elementType;
+            if (typeParamAliasType53(t))
+                return false;
+        }
+        return tpDefaultWidth643(x.as<TypeAliasType>().targetType.getType(), w, sawTp, depth + 1);
+    }
+    if (x.kind == SymbolKind::PackedArrayType) {
+        auto& pa = x.as<PackedArrayType>();
+        uint64_t ew = 0;
+        if (!tpDefaultWidth643(pa.elementType, ew, sawTp, depth + 1))
+            return false;
+        w = ew * (uint64_t)pa.range.width();
+        return true;
+    }
+    if (x.kind == SymbolKind::PackedStructType || x.kind == SymbolKind::PackedUnionType) {
+        const bool isUnion = x.kind == SymbolKind::PackedUnionType;
+        uint64_t acc = 0;
+        for (auto& f : x.as<Scope>().membersOfType<FieldSymbol>()) {
+            uint64_t fw = 0;
+            if (!tpDefaultWidth643(f.getType(), fw, sawTp, depth + 1))
+                return false;
+            acc = isUnion ? std::max(acc, fw) : acc + fw;
+        }
+        w = acc;
+        return true;
+    }
+    auto& ct = x.getCanonicalType();
+    if (ct.kind == SymbolKind::PackedStructType || ct.kind == SymbolKind::PackedUnionType ||
+        ct.kind == SymbolKind::PackedArrayType || !ct.isIntegral() || ct.kind == SymbolKind::EnumType)
+        return false;
+    w = ct.getBitWidth();
+    return true;
+}
+inline bool structTpDefaultBits643(const slang::ast::Type& t0, uint64_t& w) {
+    using namespace slang::ast;
+    const Type* t = &t0;
+    while (t->kind == SymbolKind::TypeAlias && !typeParamAliasType53(t))
+        t = &t->as<TypeAliasType>().targetType.getType();
+    if (t->kind != SymbolKind::PackedStructType && t->kind != SymbolKind::PackedUnionType)
+        return false;
+    bool sawTp = false;
+    uint64_t r = 0;
+    if (!tpDefaultWidth643(*t, r, sawTp) || !sawTp)
+        return false;
+    w = r;
+    return true;
+}
+// The `$bits` argument the rule owns: a data type, or a module-level net or
+// variable declared with that type (`$bits(e)`, `entry_t e`).
+// § bitsStructTpDefaultsDef643v (v11u643, R11V643_BITSHOME_OFF) — `home`,
+// when given, is the scope whose listing is written: the type or signal must
+// be declared there.  A parameter whose value comes from its instantiation
+// (`sub #(.N($bits(entry_t))) s`, entry_t the PARENT's) is not the module's
+// own typedef: golden keeps the instance width on it (att/BT s07, s07c),
+// where the law wrote the parent's default width.
+inline bool bitsArgTpDefaultBits643(const slang::ast::Expression& a0, uint64_t& w,
+                                    const slang::ast::Scope* home = nullptr) {
+    using namespace slang::ast;
+    auto& a = stripImplicitConv(a0);
+    if (home && !fixOn(643, "R11V643_BITSHOME_OFF"))
+        home = nullptr;
+    if (a.kind == ExpressionKind::DataType && a.type) {
+        if (home && a.type->getParentScope() != home)
+            return false;
+        return structTpDefaultBits643(*a.type, w);
+    }
+    if (a.kind == ExpressionKind::NamedValue) {
+        auto& sym = a.as<NamedValueExpression>().symbol;
+        if (sym.kind != SymbolKind::Net && sym.kind != SymbolKind::Variable)
+            return false;
+        auto* ps = sym.getParentScope();
+        if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody)
+            return false;
+        if (home && ps != home)
+            return false;
+        return structTpDefaultBits643(sym.getDeclaredType()->getType(), w);
+    }
+    return false;
+}
+
+// v11u500 (R11V500_CHAINDEF_OFF) — does the WRITTEN DEFAULT of the type
+// parameter a signal is declared over resolve the member / select chain
+// `arg` (root first)?  Surelog's definition compile sizes `$bits(r.a)`
+// through the default's typespec (`decodeHierPath`) and folds when the
+// member exists; it keeps the call when it does not (default `logic`).
+inline bool defaultResolvesChain500(const DeclaredType& dt, const Expression& arg) {
+    const Type& al = dt.getType();
+    auto* scope = al.getParentScope();
+    if (!scope)
+        return false;
+    auto* sym = scope->find(std::string(al.name));
+    if (!sym || sym->kind != SymbolKind::TypeParameter)
+        return false;
+    auto* ds = sym->getSyntax();
+    if (!ds || ds->kind != syntax::SyntaxKind::TypeAssignment)
+        return false;
+    auto* asg = ds->as<syntax::TypeAssignmentSyntax>().assignment;
+    if (!asg || !asg->type)
+        return false;
+    ASTContext ac(*scope, LookupLocation::max);
+    const Type* t = &scope->getCompilation().getType(*asg->type, ac).getCanonicalType();
+    std::vector<const Expression*> chain;
+    for (const Expression* e = &arg;;) {
+        const Expression* rp = e;
+        while (rp->kind == ExpressionKind::Conversion &&
+               rp->as<ConversionExpression>().isImplicit())
+            rp = &rp->as<ConversionExpression>().operand();
+        auto& r = *rp;
+        if (r.kind == ExpressionKind::MemberAccess) {
+            chain.push_back(&r);
+            e = &r.as<MemberAccessExpression>().value();
+        } else if (r.kind == ExpressionKind::ElementSelect) {
+            chain.push_back(&r);
+            e = &r.as<ElementSelectExpression>().value();
+        } else if (r.kind == ExpressionKind::RangeSelect) {
+            chain.push_back(&r);
+            e = &r.as<RangeSelectExpression>().value();
+        } else
+            break;
+    }
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+        auto& r = **it;
+        if (t->isError())
+            return false;
+        if (r.kind == ExpressionKind::MemberAccess) {
+            auto nm = r.as<MemberAccessExpression>().member.name;
+            const Scope* ss = nullptr;
+            switch (t->kind) {
+                case SymbolKind::PackedStructType: ss = &t->as<PackedStructType>(); break;
+                case SymbolKind::UnpackedStructType: ss = &t->as<UnpackedStructType>(); break;
+                // A union member is not resolved through the default
+                // (att a39: golden keeps `$bits(r.w)` under a packed-union
+                // default), so a union keeps the call like a missing member.
+                default: return false;
+            }
+            auto* f = ss->find(nm);
+            if (!f || f->kind != SymbolKind::Field)
+                return false;
+            t = &f->as<FieldSymbol>().getType().getCanonicalType();
+        } else if (r.kind == ExpressionKind::ElementSelect) {
+            if (t->isArray()) {
+                t = &t->getArrayElementType()->getCanonicalType();
+            } else if (t->isIntegral() && t->getBitWidth() > 1) {
+                t = &scope->getCompilation().getLogicType();
+            } else
+                return false;
+        } else {
+            if (!t->isArray() && !(t->isIntegral() && t->getBitWidth() > 1))
+                return false;
+        }
+    }
+    return true;
+}
+
+// True when every `$bits(<type parameter>)` the elaborated reduce reaches in
+// `e` is one the instance sizes (overridden, or a default that names no type
+// parameter).
+inline bool bitsTypeParamElabFoldable500(const Expression& e) {
+    bool ok = true;
+    auto visitor = makeVisitor([&](auto& v, const CallExpression& c) {
+        if (bitsOfTypeParamCall53(c)) {
+            const Type* t = c.arguments()[0]->type.get();
+            const Symbol* sym = t->getParentScope()->find(std::string(t->name));
+            auto* tp = static_cast<const TypeParameterSymbol*>(sym);
+            if (!tp->isOverridden() && tpDefaultNamesTypeParam500(*tp))
+                ok = false;
+            // § bitsTypeParamElabFolds500, verifier fix (v11u500,
+            // R11V500_PKGTP_OFF) — `boundTypeParamTypespec` resolves a BARE
+            // name through the ModuleInstance only; a package's type
+            // parameter read qualified from a module (`$bits(pk::w_t)`) is no
+            // parameter of the instance and the golden keeps the call in
+            // every view (tools/probe/v11u500repro att a33).
+            bool inBody500 = false;
+            for (auto* sc = tp->getParentScope(); sc;
+                 sc = sc->asSymbol().getParentScope()) {
+                if (sc->asSymbol().kind == SymbolKind::InstanceBody) {
+                    inBody500 = true;
+                    break;
+                }
+                if (sc->asSymbol().kind == SymbolKind::Root)
+                    break;
+            }
+            if (!inBody500 && fixOn(500, "R11V500_PKGTP_OFF"))
+                ok = false;
+        }
+        v.visitDefault(c);
+    });
+    e.visit(visitor);
+    return ok;
+}
+
 // The whole question in one call: the sub-expression this initializer's
 // elaborated Rhs must be emitted FROM, or null when the producer folds it.
 inline const Expression* bitsOfTypeParamInExpr57(const Expression& e0) {
@@ -620,6 +1598,7 @@ struct SLAdjustedConst {
     std::string prefix;  // "INT:" / "UINT:" / "BIN:"
     int32_t constType = 0;
     int32_t size = 0;
+    std::string deco;    // § xzLitWidens503: a decompile that differs from digits
 };
 
 // `digits` is the constant's BIN: payload (no prefix), `origSize` its VpiSize
@@ -628,6 +1607,71 @@ struct SLAdjustedConst {
 inline bool slAdjustBinConst(std::string_view digits, int32_t origSize,
                              bool constantIsSigned, int32_t size,
                              bool signedLhs, SLAdjustedConst& out) {
+    // § xzLitWidens503 (r11u503, R11U503_XZWIDEN_OFF) — Surelog f5b4881cad,
+    // CompileHelper::adjustSize (third_party/Surelog/src/DesignCompile/
+    // CompileHelper.cpp:4413-4450): a SIZED binary literal holding x / z / ?
+    // into a WIDER target is cloned and rewritten before any value is read:
+    // its leftmost x/z digit extends it to its own size, then zeros (the
+    // literal's sign digit when it is `'s`) extend it to the target;
+    // `BIN:<v>`, decompile `<size>'b<v>`, size = the target.  Golden: cases/XZ
+    // z04 `assign o = 1'bx` on 32 bits `32'b0...0X`, z05 `4'bz1` on 8 bits
+    // `8'b0000zzz1`, z06 `1'sbx` all x.  v1.87 shared the literal unchanged.
+    if (origSize > 0 && size > origSize && !digits.empty() &&
+        digits.size() <= (size_t)size &&
+        digits.find_first_of("xXzZ?") != std::string_view::npos &&
+        digits.find_first_not_of("01xXzZ?") == std::string_view::npos &&
+        lawOn(503, "R11U503_XZWIDEN_OFF")) {
+        std::string v(digits);
+        const char msd = v[0];
+        const bool xz = msd == 'x' || msd == 'X' || msd == 'z' || msd == 'Z' ||
+                        msd == '?';
+        while ((int32_t)v.size() < origSize)
+            v.insert(v.begin(), xz ? msd : '0');
+        while ((int32_t)v.size() < size)
+            v.insert(v.begin(), constantIsSigned ? v[0] : '0');
+        out.digits = v;
+        out.deco = std::to_string(size) + "'b" + v;
+        out.prefix = "BIN:";
+        out.constType = vpiBinaryConst;
+        out.size = size;
+        return true;
+    }
+    // § unszBinXzPrefixMask533 (r11u533, R11U533_UNSZBINXZ_OFF; grid
+    // tools/probe/r11u533repro/cases/UB) — an UNSIZED binary literal with an
+    // x/z digit (`'b1z`, `'b01x`) is NOT value-less to adjustSize
+    // (CompileHelper.cpp:4455): UHDM's ExprEval::get_value reads a
+    // vpiBinaryConst through NumUtils::parseBinary = std::from_chars
+    // (templates/ExprEval.cpp:2162-2173, templates/NumUtils.h:56-82), which
+    // parses the leading [01] prefix and fails (invalidValue, `strict`
+    // defaults to true, ExprEval.h:104) only when there is none.  A prefix
+    // worth exactly 1 therefore takes adjustSize's `orig_size == -1` mask arm
+    // (CompileHelper.cpp:4588-4607): a fresh UINT all-ones cell at the target
+    // width (golden ua18 `assign a1 = 'b1z` UINT:1099511627775 size 40).
+    // Any other prefix value stays with the callers (no clone).
+    if (origSize == -1 && size > 0 && !digits.empty() &&
+        digits.find_first_not_of("01xXzZ?") == std::string_view::npos &&
+        digits.find_first_not_of("01") != std::string_view::npos &&
+        lawOn(533, "R11U533_UNSZBINXZ_OFF")) {
+        std::string_view pre = digits.substr(0, digits.find_first_not_of("01"));
+        while (!pre.empty() && pre.front() == '0')
+            pre.remove_prefix(1);
+        if (pre != "1")
+            return false;
+        lawTrace(533, "§ unszBinXzPrefixMask533", std::string(digits));
+        if (size <= 64) {
+            uint64_t mask = size == 64 ? ~(uint64_t)0
+                                       : (((uint64_t)1 << size) - 1);
+            out.digits = std::to_string(mask);
+            out.prefix = "UINT:";
+            out.constType = vpiUIntConst;
+        } else {
+            out.digits = std::string((size_t)size, '1');
+            out.prefix = "BIN:";
+            out.constType = vpiBinaryConst;
+        }
+        out.size = size;
+        return true;
+    }
     if (digits.empty() || digits.find_first_not_of("01") != std::string_view::npos)
         return false;  // x/z: get_value fails, adjustSize does nothing
     if (size <= 0)
@@ -782,6 +1826,208 @@ inline bool structTsIsNetStrict(const UHDM::typespec* ts) {
     return true;
 }
 
+// § pkgStructUnpackedWire525 / § pkgStructAliasNoWire525 (r11u525; cases
+// tools/probe/r11u525repro/cases/W) — the WIRE tag Surelog's
+// `bindStructInPackage` (third_party/Surelog/src/DesignCompile/ElaborationStep.cpp:1288-1301)
+// puts on a signal written `pkg::T` (the Class_scope arm, :1430-1440): it
+// looks `T` up in the package, takes `getActual()` and sets the SIGNAL's type
+// to paNetType_Wire when that is a Struct whose `isNet()` holds
+// (Design/Struct.cpp:44-63: every member's typespec a logic_typespec).
+// `writeNets` (UhdmWriter.cpp:897) and `elabSignal` (NetlistElaboration.cpp,
+// `netKeyword ?: sig->getType()`) both read that Signal type, so:
+//  - pkgStructUnpackedWire525: the tag is a property of the SIGNAL, not of
+//    its dimensions — an UNPACKED array of such a struct (`p::t m[2][4];`)
+//    prints vpiNetType 1 on the definition net and on the elaborated
+//    array_net's element struct_net, where we stopped at the unpacked dim
+//    (uhdm2rtlil struct_array_elem_field_read, array2d_row_default_elem_write,
+//    array_default_struct_pattern);
+//  - pkgStructAliasNoWire525: a package typedef written over another type
+//    NAME (`typedef base_t alias_t;`) is compiled to a DummyType that already
+//    carries its typespec (CompileHelper.cpp:1026-1038, packages compile it
+//    at once), so bindTypedefs_ never rebinds it (ElaborationStep.cpp:195-200
+//    reads `noTypespec` false) and `getActual()` stops at the DummyType: not a
+//    Struct, no tag (uhdm2rtlil bits_pkg_typedef_alias `pk::alias_t v`).
+// Members are tested as the def-view arm tests them (four-state, no atom, no
+// enum, no struct or packed-array-of-struct member).
+inline bool pkgStructFlat525(const Type& sc) {
+    if (!sc.isStruct())
+        return false;
+    for (auto& f : sc.as<Scope>().members()) {
+        if (f.kind != SymbolKind::Field)
+            continue;
+        auto& fc = f.as<FieldSymbol>().getType().getCanonicalType();
+        if (fc.kind == SymbolKind::PredefinedIntegerType ||
+            fc.kind == SymbolKind::EnumType || !fc.isFourState() || fc.isStruct())
+            return false;
+        const Type* el = &fc;
+        while (el->getCanonicalType().kind == SymbolKind::PackedArrayType)
+            el = &el->getCanonicalType().as<PackedArrayType>().elementType;
+        if (el->getCanonicalType().isStruct() ||
+            el->getCanonicalType().kind == SymbolKind::EnumType)
+            return false;
+    }
+    return true;
+}
+// The package typedef a `pkg::T` declaration names, through unpacked dims
+// only (`p::t x`, `p::t x [2][4]`); null otherwise.
+inline const TypeAliasType* pkgScopedAlias525(const Symbol& sym, bool* unpacked) {
+    auto* dt = sym.getDeclaredType();
+    if (!dt)
+        return nullptr;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType ||
+        tsyn->as<syntax::NamedTypeSyntax>().name->kind != syntax::SyntaxKind::ScopedName)
+        return nullptr;
+    const Type* t = &dt->getType();
+    bool up = false;
+    while (t->kind == SymbolKind::FixedSizeUnpackedArrayType) {
+        t = &t->as<FixedSizeUnpackedArrayType>().elementType;
+        up = true;
+    }
+    if (t->kind != SymbolKind::TypeAlias)
+        return nullptr;
+    auto& ta = t->as<TypeAliasType>();
+    auto* ps = ta.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::Package)
+        return nullptr;
+    if (unpacked)
+        *unpacked = up;
+    return &ta;
+}
+// § pkgStructAliasNoWire525: true when the tag must NOT be printed because
+// the named package typedef is written over another type name.
+inline bool pkgStructAliasNoWire525(const Symbol& sym) {
+    auto* ta = pkgScopedAlias525(sym, nullptr);
+    if (!ta || !ta->getCanonicalType().isStruct())
+        return false;
+    auto* tsy = ta->getSyntax();
+    if (!tsy || tsy->kind != syntax::SyntaxKind::TypedefDeclaration ||
+        tsy->as<syntax::TypedefDeclarationSyntax>().type->kind !=
+            syntax::SyntaxKind::NamedType ||
+        !lawOn(525, "R11U525_PKGALIASNOWIRE_OFF"))
+        return false;
+    lawTrace(525, "§ pkgStructAliasNoWire525", std::string(sym.name));
+    return true;
+}
+inline bool hasVarKeywordDecl(const Symbol& sym);
+// § pkgStructUnpackedWire525: true when an UNPACKED array of a flat package
+// struct carries the tag (the no-dimension signal is the older arms' job).
+// Verifier fence (v11u525, R11V525_PKGUNPVAR_OFF; cases
+// tests/probe/v11u525repro/cases/A a04, K k_var_unp2): a declaration spelled
+// `var p::t m [2];` takes compileDataDeclaration's `var` arm
+// (CompileHelper.cpp:2541-2550, the § defVarKwNoNetType525 road), so the
+// Signal never reaches bindStructInPackage's Struct test and golden prints no
+// net type on either the definition net or the element.
+inline bool pkgStructUnpackedWire525(const Symbol& sym) {
+    bool up = false;
+    auto* ta = pkgScopedAlias525(sym, &up);
+    if (!ta || !up || ta->getCanonicalType().kind != SymbolKind::PackedStructType ||
+        !pkgStructFlat525(ta->getCanonicalType()) || pkgStructAliasNoWire525(sym) ||
+        !lawOn(525, "R11U525_PKGUNPWIRE_OFF"))
+        return false;
+    if (hasVarKeywordDecl(sym) && lawFixOn(525, "R11V525_PKGUNPVAR_OFF")) {
+        lawTrace(525, "§ pkgStructUnpackedWire525 var fence", std::string(sym.name));
+        return false;
+    }
+    lawTrace(525, "§ pkgStructUnpackedWire525", std::string(sym.name));
+    return true;
+}
+
+// Verifier fix (v11u525, R11V525_PKGUNPKW_OFF; cases
+// tests/probe/v11u525repro/cases/A a01, a02, a19 and K) — the vpiNetType of
+// an unpacked array of a flat package struct declared with an explicit net
+// keyword other than `wire` (`tri p::t m [2];`).  bindStructInPackage
+// overwrites the SIGNAL's type with paNetType_Wire whatever the keyword, so
+// writeNets prints 1 on the definition net; elabSignal reads
+// `netKeyword ?: sig->getType()`, so the element struct_net keeps the
+// keyword's own type (tri 4, wand 2, wor 3, uwire 13, ...).  Returns that
+// keyword type (0 for `wire`, a variable or a port).
+inline int32_t pkgStructUnpackedKw525v(const Symbol& sym) {
+    if (sym.kind != SymbolKind::Net)
+        return 0;
+    auto* dsy = sym.getSyntax();
+    if (!dsy || dsy->kind != syntax::SyntaxKind::Declarator || !dsy->parent ||
+        dsy->parent->kind != syntax::SyntaxKind::NetDeclaration)
+        return 0;
+    int32_t k = 0;
+    switch (sym.as<NetSymbol>().netType.netKind) {
+        case NetType::WAnd: k = vpiWand; break;
+        case NetType::WOr: k = vpiWor; break;
+        case NetType::Tri: k = vpiTri; break;
+        case NetType::TriAnd: k = vpiTriAnd; break;
+        case NetType::TriOr: k = vpiTriOr; break;
+        case NetType::Tri0: k = vpiTri0; break;
+        case NetType::Tri1: k = vpiTri1; break;
+        case NetType::TriReg: k = vpiTriReg; break;
+        case NetType::Supply0: k = vpiSupply0; break;
+        case NetType::Supply1: k = vpiSupply1; break;
+        case NetType::UWire: k = vpiUwire; break;
+        default: k = 0; break;
+    }
+    if (!k || !lawFixOn(525, "R11V525_PKGUNPKW_OFF"))
+        return 0;
+    return k;
+}
+
+// Verifier fix (v11u525, R11V525_LATERDECL_OFF; cases
+// tests/probe/v11u525repro/cases/K k_wire_multi, k_tri_multi, D d06) — only
+// the FIRST declarator of a net declaration carries the keyword into the
+// elaborated net (§ defOnlyNetLaterDeclNoType440v's rule): golden
+// `wire p::t m [2], n [2];` prints no vpiNetType on n's element struct_net,
+// and `wire t [2:0] w1, w2;` none on w2's elaborated struct_net.
+inline bool laterNetDeclarator525v(const Symbol& sym) {
+    auto* dsy = sym.getSyntax();
+    if (!dsy || dsy->kind != syntax::SyntaxKind::Declarator || !dsy->parent ||
+        dsy->parent->kind != syntax::SyntaxKind::NetDeclaration)
+        return false;
+    auto& nd = dsy->parent->as<syntax::NetDeclarationSyntax>();
+    if (nd.declarators.empty() || nd.declarators[0] == dsy ||
+        !lawFixOn(525, "R11V525_LATERDECL_OFF"))
+        return false;
+    lawTrace(525, "§ v11u525 later declarator", std::string(sym.name));
+    return true;
+}
+
+// § genPkgStructWire525 (r11u525; cases tools/probe/r11u525repro/cases/G) —
+// the same Signal tag on a GENERATE-block local written `pkg::T`: the
+// generate scope's signals are bound by the same bindPortType_
+// (DesignElaboration.cpp:2884) and elaborated by the same elabSignal, so a
+// flat package struct local is a struct_net with vpiNetType 1 (uhdm2rtlil
+// comb_member_write_genscope_temp `p::user_t combined_user;`), where the
+// generate road printed none.
+inline bool genPkgStructWire525(const Symbol& sym) {
+    bool up = false;
+    auto* ta = pkgScopedAlias525(sym, &up);
+    if (!ta || up || ta->getCanonicalType().kind != SymbolKind::PackedStructType ||
+        !pkgStructFlat525(ta->getCanonicalType()) || pkgStructAliasNoWire525(sym) ||
+        !lawOn(525, "R11U525_GENPKGWIRE_OFF"))
+        return false;
+    lawTrace(525, "§ genPkgStructWire525", std::string(sym.name));
+    return true;
+}
+
+// § vecTdOverTypeParamNoWrap525 (r11u525, R11U525_TDTPWRAP_OFF; cases
+// tools/probe/r11u525repro/cases/T t08, t09) — true when the typedef @a t (a
+// TypeAliasType) reaches a TYPE PARAMETER through its chain of typedef names
+// (`typedef word_t [0:0] data_t;`, word_t a type parameter).  bindTypeDef_
+// binds such a typedef to the Parameter (ElaborationStep.cpp:829-856), not to
+// a SimpleType, so makeVar_'s vector-typedef arm (ElaborationStep.cpp:1809-1830,
+// the packed_array_var wrap of § genVecTypedefPackedVar523 and the module
+// road emitVectorTypedefArrayVar) does not run: golden `data_t [3:0] arr;` is a
+// logic_var over the typedef's typespec (uhdm2rtlil typaram_pav_dims).
+inline bool vecTdOverTypeParam525(const Type& t) {
+    const Type* a = &t;
+    for (int hop = 0; hop < 32 && a->kind == SymbolKind::TypeAlias; hop++) {
+        if (auto* syn = a->getSyntax();
+            syn && syn->kind == syntax::SyntaxKind::TypeAssignment)
+            return hop > 0 && lawOn(525, "R11U525_TDTPWRAP_OFF");
+        a = &a->as<TypeAliasType>().targetType.getType();
+        while (a->kind == SymbolKind::PackedArrayType)
+            a = &a->as<PackedArrayType>().elementType;
+    }
+    return false;
+}
+
 // Surelog re-lexes based literals compactly ("8'd 3" -> "8'd3"); spans that
 // contain them shrink by the whitespace between the base char and the digits.
 inline size_t basedLiteralSpaceCount(std::string_view text) {
@@ -848,6 +2094,67 @@ inline bool hasVarKeywordDecl(const Symbol& sym) {
         return false;
     }
     return false;
+}
+
+// § arrElemPackedAggWrap523 verifier fences (v11u523; cases
+// tests/probe/v11u523repro/cases).  Surelog's makeVar_ wrap
+// (ElaborationStep.cpp:2206-2217) runs only on the bare body declaration whose
+// typedef var is an enum_var / struct_var:
+//  - a body declaration spelled with `var` (`var s_t [1:0] r [2];`,
+//    `var nib_t [1:0] w;` in a generate block, `var e_t [1:0] x;` in an
+//    interface) takes the typespec road instead: golden's element is a
+//    packed_array_var over a packed_array_typespec with no ranges (aggregate
+//    leaf) or a logic_var over a logic_typespec (vector typedef), so the
+//    pass-523 rewrites abstain (R11V523_VARKW_OFF);
+//  - a typedef that itself holds packed dims under further written dims
+//    (`typedef e_t [1:0] ea_t; ea_t [2:0] a [2];`) builds a packed_array_var
+//    already, which makeVar_ does not wrap: golden is a bare
+//    packed_array_var on the typedef's typespec (R11V523_TDDIMS_OFF);
+//  - a body NET declaration (`wire e_t [1:0] w [2];`) stays an array_net of
+//    enum_nets, where a port (`input wire e_t [1:0] i [2]`) is the array_var
+//    (R11V523_NETENUM_OFF).
+inline bool varKwFence523(const Symbol& sym) {
+    if (!hasVarKeywordDecl(sym) || !fixOn(523, "R11V523_VARKW_OFF"))
+        return false;
+    lawTrace(523, "v523 varKwFence", std::string(sym.name));
+    return true;
+}
+inline bool tdDimsFence523(const Type& t) {
+    const Type* e = &t;
+    while (e->kind == SymbolKind::PackedArrayType)
+        e = &e->as<PackedArrayType>().elementType;
+    if (e->kind != SymbolKind::TypeAlias ||
+        e->getCanonicalType().kind != SymbolKind::PackedArrayType)
+        return false;
+    // A VECTOR typedef (`typedef logic [3:0] nib_t`, `logic [1:0][3:0]`) is a
+    // packed array of scalars: the logic_var road, not this fence.
+    const Type* l = &e->getCanonicalType();
+    while (l->getCanonicalType().kind == SymbolKind::PackedArrayType)
+        l = &l->getCanonicalType().as<PackedArrayType>().elementType;
+    if (l->getCanonicalType().kind == SymbolKind::ScalarType ||
+        !fixOn(523, "R11V523_TDDIMS_OFF"))
+        return false;
+    lawTrace(523, "v523 tdDimsFence", std::string(e->name));
+    return true;
+}
+inline bool bodyNetFence523(const Symbol& sym) {
+    if (sym.kind != SymbolKind::Net)
+        return false;
+    bool bodyNet = false;
+    for (auto p = sym.getSyntax(); p; p = p->parent) {
+        if (p->kind == syntax::SyntaxKind::NetDeclaration) {
+            bodyNet = true;
+            break;
+        }
+        if (p->kind == syntax::SyntaxKind::DataDeclaration ||
+            p->kind == syntax::SyntaxKind::ImplicitAnsiPort ||
+            p->kind == syntax::SyntaxKind::PortDeclaration)
+            break;
+    }
+    if (!bodyNet || !fixOn(523, "R11V523_NETENUM_OFF"))
+        return false;
+    lawTrace(523, "v523 bodyNetFence", std::string(sym.name));
+    return true;
 }
 
 // True when a declaration's type is written with a `::` SCOPE qualifier
@@ -930,6 +2237,41 @@ inline bool ansiHeaderIsDirectionlessVar(const syntax::VariablePortHeaderSyntax&
            h.dataType->kind != syntax::SyntaxKind::TypeReference;
 }
 
+// § ansiGroupedVecPortDirected514 — Surelog v1.88 (6fbb79ac4f,
+// CompileHelper.cpp:2066-2101 compileAnsiPortDeclaration) sends a header with
+// NO direction keyword whose data type is a VECTOR keyword (`logic`, `reg`,
+// `bit`: paIntVec_TypeLogic/Reg/Bit) down the DIRECTED path, the direction
+// inherited from the group (`port_direction`, CompileModule.cpp:586, carried
+// across the list; slNoType before the first keyword).  Such a port is no
+// longer a directionless VARIABLE port: the head keeps its place in the def
+// net list, the port carries its vpiTypedef (the header's typespec), the
+// elab signal shares the header typespec, and a continuation (`logic [7:0]
+// a, b`) reuses the head's Signal (CompileHelper.cpp:2246-2262).  The
+// variable-ness of the old model stays only while NO direction keyword has
+// been written yet (port_direction slNoType): grid GA g01/g02 elaborate
+// logic_var, g03/g04/g06/g08 (inherited input/output) a net, exactly like the
+// directed form.  Other builtin types (`int k`, PR g10) keep the v1.87 path.
+// Switch R11U514_GROUPVEC_OFF.
+inline bool ansiHeaderIsVecKwNoDir514(const syntax::VariablePortHeaderSyntax& h) {
+    if (h.direction.valid() || h.varKeyword.valid() || !h.dataType)
+        return false;
+    auto k = h.dataType->kind;
+    return k == syntax::SyntaxKind::LogicType || k == syntax::SyntaxKind::RegType ||
+           k == syntax::SyntaxKind::BitType;
+}
+
+// § realLitValueBare514 — Surelog v1.88 5a43a34477 (CompileExpression.cpp:
+// 647-659 compileConst, slRealConst arm): a real literal's VpiValue is
+// "REAL:" + its spelling with every digit separator `_` REMOVED; the
+// decompile keeps the spelling (`236.123_763_e-12` -> REAL:236.123763e-12,
+// sv-tests 5.7.2-real-constants, grid RL).  Applies wherever the value is
+// the source text.  Switch R11U514_REALBARE_OFF.
+inline std::string realLitValueBare514(std::string t) {
+    if (t.find('_') != std::string::npos && lawOn(514, "R11U514_REALBARE_OFF"))
+        t.erase(std::remove(t.begin(), t.end(), '_'), t.end());
+    return t;
+}
+
 // The ImplicitAnsiPort this port's internal symbol was declared in, or null.
 inline const syntax::ImplicitAnsiPortSyntax* ansiPortSyntaxOf(const Symbol& internal) {
     for (auto p = internal.getSyntax(); p; p = p->parent) {
@@ -948,20 +2290,156 @@ inline bool ansiTypedVarPortHead(const Symbol& internal) {
     if (!ap || ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
         return false;
     auto& h = ap->header->as<syntax::VariablePortHeaderSyntax>();
+    if (ansiHeaderIsVecKwNoDir514(h) && lawOn(514, "R11U514_GROUPVEC_OFF"))
+        return false; // § ansiGroupedVecPortDirected514: keeps its place
     return !ansiHeaderIsInherited(h) && ansiHeaderIsDirectionlessVar(h);
 }
 
+// § ansiNamedTypeHeadLast662 (r11u662, R11U662_NAMEDHEADLAST_OFF) — an ANSI
+// port header with NO direction keyword (and no `var`) whose data type is a
+// TYPE NAME (`S5 [1:0] b`, `P::S5 b`) is, to Surelog's parser, an interface
+// port header: compileAnsiPortDeclaration's last branch
+// (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:2316-2343) pushes
+// a PORT and no signal, and the signal is made when the name binds at
+// elaboration, after every body declaration — so its net goes where the
+// directionless-variable heads go (the group above), in both views.  A
+// continuation (`S5 [1:0] b, c`: `c`'s header is empty) keeps its place (it
+// reuses the last port's type in the branch below, with a signal).  Pairs
+// tests/probe/r11u662repro/cases/AN: an02 `input logic x, S5 b, output ...`
+// (b last) / an01 `input S5 b` (in place); an09 (after the body's `w`) /
+// an33 `input S5 [1:0] b`; an27 `S5 [1:0] b, S5 [1:0] c` (both last) / an17
+// `S5 [1:0] b, c` (c in place); an02 / an26 `logic [4:0] b` (a keyword:
+// § ansiGroupedVecPortDirected514, in place).  Scoped (an14), unpacked
+// (an15) and first in the list (an20) alike (an interface's list, an25 under
+// tools/probe/r11u662repro, orders the same; its kind differs).
+inline bool ansiNamedTypeHeadLast662(const Symbol& internal) {
+    auto* ap = ansiPortSyntaxOf(internal);
+    if (!ap || ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
+        return false;
+    auto& h = ap->header->as<syntax::VariablePortHeaderSyntax>();
+    if (h.direction.valid() || h.varKeyword.valid() || !h.dataType ||
+        h.dataType->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    if (!lawOn(662, "R11U662_NAMEDHEADLAST_OFF"))
+        return false;
+    // § namedHeadLastVecAliasBare662v (v11u662, R11V662_VECALIASBARE_OFF) —
+    // an UNSCOPED type name whose type is an integral vector (`typedef logic
+    // [3:0] t_t; module top(t_t a, t_t [1:0] b, ...)`, not a packed struct,
+    // union or enum): golden's signal is a logic_var / packed_array_var, ours
+    // the base's logic_net; moved last, the net stands in golden's order with
+    // the wrong kind and the dump reads further (lc662 a01 113->125, a08,
+    // a10).  The law abstains there; the scoped name (`P::V b`, ours a
+    // logic_var as golden's) keeps it.  Pair tests/probe/v11u662repro/cases/
+    // AV kq_vec (scoped, moved, equal) / tools/probe/v11u662repro/cases/AV
+    // vab_first (bare, base order).
+    if (h.dataType->as<syntax::NamedTypeSyntax>().name->kind !=
+            syntax::SyntaxKind::ScopedName &&
+        ValueSymbol::isKind(internal.kind)) {
+        const Type* t = &internal.as<ValueSymbol>().getType();
+        while (!t->isAlias() && t->kind == SymbolKind::PackedArrayType)
+            t = &t->as<PackedArrayType>().elementType;
+        // the typedef's element, every packed dimension stripped: a scalar
+        // bit or a predefined integer (a packed array of a struct, `typedef S
+        // [1:0] SA`, is golden's packed_array_var in ours too and keeps the
+        // law: AV k_sa, AW b_sa read nearer with it).
+        const Type* et = &t->getCanonicalType();
+        while (et->kind == SymbolKind::PackedArrayType)
+            et = &et->as<PackedArrayType>().elementType.getCanonicalType();
+        // a typedef only: a type parameter (`parameter type T = logic [3:0]`,
+        // lc662 a06) is an alias too and converts with the law.
+        if (t->isAlias() && t->getSyntax() &&
+            t->getSyntax()->kind == syntax::SyntaxKind::TypedefDeclaration &&
+            (et->isScalar() || et->isPredefinedInteger()) &&
+            fixOn(662, "R11V662_VECALIASBARE_OFF")) {
+            lawTrace(662, "§ namedHeadLastVecAliasBare662v", std::string(internal.name));
+            return false;
+        }
+    }
+    return true;
+}
+
+// § bareAnsiTdDimsKeptUnscoped662 (r11u662, R11U662_BAREDIMS_OFF) — the
+// packed dimensions of a port written with no direction keyword are dropped
+// from its elaborated signal (ModuleEmit's bareAnsiPort9, read off
+// `dm::hartinfo_t [N-1:0] p`) only where Surelog's interface-branch Signal
+// loses them: the branch keeps a Packed_dimension that is the type name's
+// own sibling (CompileHelper.cpp:2331-2340, Surelog #4211), which a SCOPED
+// name (`P::S5 [1:0]`: class_scope, StringConst, then the dimension) never
+// has; a continuation (`b, c`) reuses the port before it (:2349-2356), so it
+// keeps or loses with that header, and the continuation of a DIRECTED header
+// took the directed path's packed dimension.  True when the drop holds:
+// the effective header is an undirected `var`-less VariablePortHeader whose
+// type name is scoped, or the effective header is not a VariablePortHeader
+// with a named type at all (a net header, an implicit type: not measured,
+// the drop stays).  Pairs tests/probe/r11u662repro/cases/AN: an03 `S5 [1:0]
+// b` (packed_array_var) / an14 `P::S5 [1:0] b` (struct_net); an17 `S5 [1:0]
+// b, c` / an28 `P::S5 [1:0] b, c` (c's kind); an29 `input P::S5 [1:0] b, c`
+// (c a packed_array_net) / an28.
+inline bool ansiBareDimDropHolds662(const Symbol& internal) {
+    auto* ap = ansiPortSyntaxOf(internal);
+    if (!ap || ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
+        return true;
+    const syntax::VariablePortHeaderSyntax* eh =
+        &ap->header->as<syntax::VariablePortHeaderSyntax>();
+    if (ansiHeaderIsInherited(*eh)) {
+        const syntax::SyntaxNode* list = ap->parent;
+        if (!list)
+            return true;
+        const syntax::VariablePortHeaderSyntax* owner = nullptr;
+        for (size_t ci = 0; ci < list->getChildCount(); ci++) {
+            const syntax::SyntaxNode* cn = list->childNode(ci);
+            if (!cn)
+                continue;
+            if (cn == (const syntax::SyntaxNode*)ap)
+                break;
+            if (cn->kind != syntax::SyntaxKind::ImplicitAnsiPort)
+                continue;
+            auto& cp = cn->as<syntax::ImplicitAnsiPortSyntax>();
+            if (cp.header->kind != syntax::SyntaxKind::VariablePortHeader) {
+                owner = nullptr;
+                continue;
+            }
+            auto& vh = cp.header->as<syntax::VariablePortHeaderSyntax>();
+            if (!ansiHeaderIsInherited(vh))
+                owner = &vh;
+        }
+        if (!owner)
+            return true;
+        eh = owner;
+    }
+    if (!eh->dataType || eh->dataType->kind != syntax::SyntaxKind::NamedType)
+        return true;
+    if (eh->direction.valid())
+        return false;
+    if (eh->varKeyword.valid())
+        return true;
+    return eh->dataType->as<syntax::NamedTypeSyntax>().name->kind ==
+           syntax::SyntaxKind::ScopedName;
+}
+
 // This port's EFFECTIVE header (its own, or the one it continues) is a
-// directionless variable header.
-inline bool ansiDirectionlessVarPort(const Symbol& internal) {
+// directionless variable header.  `grouped514` (out) is set when that header
+// is § ansiGroupedVecPortDirected514's shape; the answer is then false while
+// the law is on (the port is directed), and `*grouped514` tells the caller.
+inline bool ansiDirectionlessVarPort(const Symbol& internal, bool* grouped514 = nullptr) {
+    if (grouped514)
+        *grouped514 = false;
     auto* ap = ansiPortSyntaxOf(internal);
     if (!ap)
         return false;
     if (ap->header->kind != syntax::SyntaxKind::VariablePortHeader)
         return false;
     auto& h = ap->header->as<syntax::VariablePortHeaderSyntax>();
+    auto answer514 = [&](const syntax::VariablePortHeaderSyntax& oh) {
+        if (ansiHeaderIsVecKwNoDir514(oh) && lawOn(514, "R11U514_GROUPVEC_OFF")) {
+            if (grouped514)
+                *grouped514 = true;
+            return false;
+        }
+        return ansiHeaderIsDirectionlessVar(oh);
+    };
     if (!ansiHeaderIsInherited(h))
-        return ansiHeaderIsDirectionlessVar(h);
+        return answer514(h);
     // Continuation: walk back to the nearest preceding port that owns a
     // header and answer for that one.
     const syntax::SyntaxNode* list = ap->parent;
@@ -987,8 +2465,43 @@ inline bool ansiDirectionlessVarPort(const Symbol& internal) {
     }
     if (!owner)
         return false;
-    return ansiHeaderIsDirectionlessVar(
-        owner->header->as<syntax::VariablePortHeaderSyntax>());
+    return answer514(owner->header->as<syntax::VariablePortHeaderSyntax>());
+}
+
+// § ansiGroupedVecPortDirected514, the variable half: the port is the law's
+// shape AND no port before it in the list wrote a direction keyword
+// (Surelog's port_direction is still slNoType), so it elaborates a variable
+// as in v1.87 (GA g01, g02; sv-tests p469, p488).
+inline bool ansiGroupedVecNoDirYet514(const Symbol& internal) {
+    bool g = false;
+    ansiDirectionlessVarPort(internal, &g);
+    if (!g)
+        return false;
+    auto* ap = ansiPortSyntaxOf(internal);
+    const syntax::SyntaxNode* list = ap ? ap->parent : nullptr;
+    if (!list)
+        return false;
+    for (size_t ci = 0; ci < list->getChildCount(); ci++) {
+        const syntax::SyntaxNode* cn = list->childNode(ci);
+        if (!cn)
+            continue;
+        if (cn == (const syntax::SyntaxNode*)ap)
+            return true;
+        if (cn->kind == syntax::SyntaxKind::ImplicitAnsiPort) {
+            const syntax::SyntaxNode& hd = *cn->as<syntax::ImplicitAnsiPortSyntax>().header;
+            if (hd.kind == syntax::SyntaxKind::VariablePortHeader &&
+                hd.as<syntax::VariablePortHeaderSyntax>().direction.valid())
+                return false;
+            if (hd.kind == syntax::SyntaxKind::NetPortHeader &&
+                hd.as<syntax::NetPortHeaderSyntax>().direction.valid())
+                return false;
+        }
+        else if (cn->kind == syntax::SyntaxKind::ExplicitAnsiPort) {
+            if (cn->as<syntax::ExplicitAnsiPortSyntax>().direction.valid())
+                return false;
+        }
+    }
+    return false;
 }
 
 inline const syntax::NetPortHeaderSyntax* ansiNetHeader(const Symbol& internal) {
@@ -1075,6 +2588,92 @@ inline const TypeParameterSymbol* portTypeParam(const Symbol& internal) {
     auto* sym = scope->find(std::string(name));
     if (sym && sym->kind == SymbolKind::TypeParameter)
         return &sym->as<TypeParameterSymbol>();
+    return nullptr;
+}
+
+// § tpPkgBound620 (r11u620) — THE PACKAGE TYPE A TYPE PARAMETER'S NAMED
+// OVERRIDE BINDS.  Surelog v1.95 (b12f15bcdd, CompileType.cpp
+// bindInstanceTypeParam) compiles a declaration written with a type
+// parameter's name against the INSTANCE's own overridden type parameters
+// (ModuleInstance::getTypeParams, which DesignElaboration fills from a named
+// `.T(x)` and a positional data-type actual) and, when the bound typespec is
+// self-contained (owned by a package, or a `::` name with no owner), takes a
+// clone of it instead of the definition's default.  Golden (grid
+// tests/probe/r11u620repro/cases/P; residues tools/probe/r11u620repro/cases/P): a named override with a package typedef
+// binds (p01, p08, p09, p12, p13); a positional one does not (p03: the
+// Parameter Surelog builds for it holds no package-owned typespec); a $unit
+// (p04), module-local (p05), builtin (p06) or class-scoped (p14) actual does
+// not; a default (p07) is not an override.  The override is followed through
+// a relay `.T(T)` of an enclosing instance's type parameter (r11u291 TB/b24,
+// v11u547 TR/r1) and through packed dimensions written in the actual, which
+// Surelog's compile of the actual drops (`.T(pk::w_t [1:0])` binds `w_t`,
+// r11u291 TB/b02).  Returns the package typedef, or null.
+inline const TypeAliasType* tpPkgBound620(const TypeParameterSymbol& tp) {
+    if (!tp.isOverridden() || tp.isLocalParam())
+        return nullptr;
+    auto* sc = tp.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    auto& body = sc->asSymbol().as<InstanceBodySymbol>();
+    const syntax::SyntaxNode* hs =
+        body.parentInstance ? body.parentInstance->getSyntax() : nullptr;
+    const syntax::SyntaxNode* hi = hs ? (const syntax::SyntaxNode*)hs->parent : nullptr;
+    if (!hi || hi->kind != syntax::SyntaxKind::HierarchyInstantiation)
+        return nullptr;
+    auto* pv = hi->as<syntax::HierarchyInstantiationSyntax>().parameters;
+    if (!pv)
+        return nullptr;
+    bool named = false;
+    for (auto* pa : pv->parameters)
+        if (pa && pa->kind == syntax::SyntaxKind::NamedParamAssignment &&
+            pa->as<syntax::NamedParamAssignmentSyntax>().name.valueText() == tp.name)
+            named = true;
+    if (!named)
+        return nullptr;
+    const Type* t = &tp.getTypeAlias().as<TypeAliasType>().targetType.getType();
+    for (int guard = 0; t && guard < 32; guard++) {
+        if (t->kind == SymbolKind::PackedArrayType) {
+            t = &t->as<PackedArrayType>().elementType;
+            continue;
+        }
+        if (t->kind != SymbolKind::TypeAlias)
+            return nullptr;
+        auto& ta = t->as<TypeAliasType>();
+        auto* ps = ta.getParentScope();
+        if (!ps)
+            return nullptr;
+        if (auto* f = ps->find(ta.name); f && f->kind == SymbolKind::TypeParameter &&
+                                         &f->as<TypeParameterSymbol>().getTypeAlias() == (const Type*)&ta) {
+            // § tpRelayNamedOnly620v (v11u620, R11V620_RELAYPOS_OFF) — a relay
+            // `.T(T)` of an enclosing parameter that its own instantiation
+            // OVERRIDES binds only when that override binds (named, package):
+            // golden keeps the default under a relay of a positional
+            // `mid #(pk::s_t)` (tests/probe/v11u620repro/cases/N n11, logic_var
+            // `work@dut.u.k.r`) and binds under a named one (n12) and under an
+            // enclosing DEFAULT `parameter type T = pk::s_t` (n13).
+            auto& etp = f->as<TypeParameterSymbol>();
+            if (etp.isOverridden() && !etp.isLocalParam() &&
+                fixOn(620, "R11V620_RELAYPOS_OFF"))
+                return tpPkgBound620(etp);
+            t = &ta.targetType.getType();
+            continue;
+        }
+        if (ps->asSymbol().kind == SymbolKind::Package)
+            return &ta;
+        // § tpLocalAliasOfPkg620v (v11u620, R11V620_LOCALALIAS_OFF) — a
+        // typedef of the instantiating module or of `$unit` that ALIASES a
+        // package typedef (`typedef pk::s_t m_t; .T(m_t)`) binds that package
+        // typedef: golden's port and signal take `pk::s_t` (struct_net) and
+        // the bare `d_t` copy exactly as for `.T(pk::s_t)` (v11u620 cases H
+        // h09s / h09d / h11s against h03s, a module-local typedef WRITTEN with
+        // its own type, which does not bind).
+        if (ta.targetType.getType().kind == SymbolKind::TypeAlias &&
+            fixOn(620, "R11V620_LOCALALIAS_OFF")) {
+            t = &ta.targetType.getType();
+            continue;
+        }
+        return nullptr;
+    }
     return nullptr;
 }
 
@@ -1360,6 +2959,211 @@ inline bool foreignPkgTypedef(const Symbol& declSym, const Symbol* home) {
            &sc->asSymbol() != home;
 }
 
+// § classStaticCallBinds501 — the LINK's frontier.  bindPendingClassMethodCalls
+// runs ONCE, right after the classes compile (CompileDesign.cpp:455), and then
+// clears the list (:345).  An elaborated generate scope's items are compiled
+// LATER, during elaboration, so the func_calls they mint are recorded after the
+// drain and never bound: golden SC sc28 / sc30 / sc32 carry `func_call (C::f)`
+// with its arguments and NO vpiFunction under every gen_scope, while the
+// definition view and a child instance's body (cloned from its definition,
+// sc31 / sc33) keep the link.  The walk stops at the first instance / scope
+// owner, so a child module under a generate block is not "inside" it. A gen-scope
+// PROCESS is emitted before it is parented, so the call sites also read
+// `inGenScopeProc` (sc28, an `initial` in a gen-for).
+inline bool inElabGenScope501(const UHDM::any* p) {
+    // An elaborated module-level VARIABLE's initializer (golden SC sc34,
+    // v11u152 KW/KX `C c1 = C::make();`, listed in the elaborated instance
+    // only) is an elaboration-time compile too; so is an ELABORATED port
+    // HighConn (sc36; the definition listing keeps the link), which the call
+    // sites read from `elabConnEmit21`.
+    if (p && dynamic_cast<const UHDM::variables*>(p) && p->VpiParent() &&
+        (p->VpiParent()->UhdmType() == UHDM::uhdmmodule_inst ||
+         p->VpiParent()->UhdmType() == UHDM::uhdminterface_inst))
+        return true;
+    for (int g = 0; p && g < 128; g++, p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+        case UHDM::uhdmgen_scope:
+            return true;
+        case UHDM::uhdmmodule_inst:
+        case UHDM::uhdminterface_inst:
+        case UHDM::uhdmprogram:
+        case UHDM::uhdmpackage:
+        case UHDM::uhdmclass_defn:
+        case UHDM::uhdmdesign:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § classStaticCallBinds501, verifier fix (v11u501, R11V501_PARAMCALL_OFF):
+// a call in a PARAMETER's value (module header parameter, body / package
+// localparam) is the class_scope node's call: golden v11u501 VA va29 / va30 /
+// va31 / va18 write `func_call (U::f)` with its arguments, spanning `U::`
+// (the class token to the method token, 5:22-5:25 over `U::f(3)`), and NO
+// vpiFunction.  True when `p` sits under a param_assign before any statement
+// owner.
+inline bool inParamAssign501(const UHDM::any* p) {
+    for (int g = 0; p && g < 64; g++, p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+        case UHDM::uhdmparam_assign:
+            return true;
+        case UHDM::uhdmmodule_inst:
+        case UHDM::uhdminterface_inst:
+        case UHDM::uhdmprogram:
+        case UHDM::uhdmpackage:
+        case UHDM::uhdmclass_defn:
+        case UHDM::uhdmdesign:
+        case UHDM::uhdmfunction:
+        case UHDM::uhdmtask:
+        case UHDM::uhdmcont_assign:
+        case UHDM::uhdminitial:
+        case UHDM::uhdmalways:
+        case UHDM::uhdmgen_scope:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § classCallPartSelBound513 (r11u513, R11U513_PSELBOUND_OFF; cases
+// tests/probe/r11u513repro/cases/PC pc29-pc31, pc34, pc36; tools/probe
+// v11u201repro/cases/C c06) — a class-scope call written in a PART-SELECT's
+// range (`x[K::f(3):0]`, directly or as an operand of the bound) is golden's
+// func_call spanning the qualifier `K::` (5:17-5:20) with NO vpiFunction, in
+// a continuous assignment, a process and a class method alike, for a plain
+// class and a clone-road class alike; a bit-select index (pc32) and an
+// indexed part-select base (pc33) keep the class-token span and the link.
+// The range is compiled the way § classStaticCallBinds501's parameter-value
+// calls are (inParamAssign501), so the call sites take that road.  True when
+// `p` is a part_select, reached through operations only.
+inline bool inPartSelRange513(const UHDM::any* p) {
+    for (int g = 0; p && g < 32; g++, p = p->VpiParent()) {
+        if (p->UhdmType() == UHDM::uhdmpart_select)
+            return true;
+        if (p->UhdmType() != UHDM::uhdmoperation)
+            return false;
+    }
+    return false;
+}
+
+// § classCallPartSelBound513, verifier clause (v11u513, R11V513_CONSTCTX_OFF;
+// cases tests/probe/v11u513repro/cases/VP) — the arm is Surelog's
+// CONSTANT-PRIMARY one: a `subroutine_call` under `constant_primary`
+// (SV3_1aParser.g4 constant_primary) compiles through the paSubroutine_call
+// case of CompileExpression.cpp:4053-4130, whose class_scope branch
+// (:4083-4106) names the func_call `K::f`, locates it at the class_scope node
+// (`K::`) and asks getTaskFunc, which finds no class method: unlinked.  Every
+// constant_expression position takes it, not only a part-select's range: an
+// indexed part-select's WIDTH (`x[0 +: K::f(4)]`, vp01; the base is an
+// `expression`, pc33) and a dimension range (`logic [K::f(3):0]`, vp02).
+// True when `p`, reached through operations only, is such a position.
+inline bool inConstCtx513v(const UHDM::any* p) {
+    const UHDM::any* prev = nullptr;
+    for (int g = 0; p && g < 32; g++, prev = p, p = p->VpiParent()) {
+        if (p->UhdmType() == UHDM::uhdmindexed_part_select) {
+            auto* ips = (const UHDM::indexed_part_select*)p;
+            return ips->Base_expr() && ips->Base_expr() != prev;
+        }
+        if (p->UhdmType() == UHDM::uhdmrange)
+            return true;
+        if (p->UhdmType() != UHDM::uhdmoperation)
+            return false;
+    }
+    return false;
+}
+
+// § classStaticCallBinds501 (r11u501, R11U501_CLSCALL_OFF; cases
+// tests/probe/r11u501repro/cases/SC, grid and residues
+// tools/probe/r11u501repro) — THE PREDICATE.  Surelog v1.88 (bc5730cbe4,
+// "Bind a call to a static method of a class") added a fourth way out of
+// compileComplexFuncCall's class_scope arm
+// (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:6925-6928):
+// when getTaskFunc missed (`call == nullptr`), the FIRST written segment names
+// no package (`pack == nullptr`), the name is followed by an ARGUMENT LIST
+// (`paList_of_arguments`, `C::f()` included, a bare `C::f` not) and
+// `design->getClassDefinition(<first>)` or `("work@" + <first>)` finds a
+// class, it mints a func_call (always a func_call, a task too) at the
+// class-name token (:6951-6953) with the arguments (:7036-7041).  Those keys are a LITERAL name: a
+// $unit / compilation-unit class registers as `work@C`
+// (ResolveSymbols.cpp:160-165), a builtin class (`process`, `mailbox`,
+// `semaphore`) as its bare name (Builtin.cpp:392), while a package class is
+// `pkg::C` (:121-131) and a module class `work@top::C` (:180-194), which a
+// bare identifier never matches.  So the lookup is by NAME over the
+// compilation units, whatever the call's scope resolves the name to (grid
+// sc26: a module-local `C` shadowing a $unit `C` binds the $unit class's
+// method).  Returns that unit class, or null when the arm does not fire.
+// `generic` is set for a class whose binding Surelog CLONES (any parameter or
+// localparam, CompileDesign.cpp:314-337), which this pass leaves alone.
+// § classCallParamClone513 (r11u513): `clone513`, when given, receives the
+// unit class (the GenericClassDef or the ClassType) whose binding takes the
+// clone road, so the caller can follow Surelog there.
+inline const slang::ast::ClassType* unitClassStaticCall501(
+    const slang::ast::Compilation& comp, std::string_view f12, bool& generic,
+    const slang::ast::Symbol** clone513 = nullptr) {
+    using namespace slang::ast;
+    generic = false;
+    if (clone513)
+        *clone513 = nullptr;
+    if (f12.empty() || comp.getPackage(f12))
+        return nullptr;
+    for (auto* cu : comp.getCompilationUnits()) {
+        auto* m = cu->find(f12);
+        if (!m)
+            continue;
+        if (m->kind == SymbolKind::GenericClassDef) {
+            generic = true;
+            if (clone513)
+                *clone513 = m;
+            return nullptr;
+        }
+        if (m->kind != SymbolKind::ClassType)
+            continue;
+        auto& ct = m->as<ClassType>();
+        for (auto& mem : ct.members())
+            if (mem.kind == SymbolKind::Parameter ||
+                mem.kind == SymbolKind::TypeParameter) {
+                generic = true;
+                if (clone513)
+                    *clone513 = &ct;
+                return nullptr;
+            }
+        // A FILE-level import, written before the class in the class's own
+        // file, of a package that declares parameters hands the class those
+        // parameters as param_assigns (golden SC sc38: `import p::*;` with
+        // `parameter int K`, the call bound to a CLONE `work@top.f` carrying
+        // `param_assign K`), so that class takes the clone road too.  The
+        // builtin `process` of a UVM test is in its own file and keeps its
+        // own function (sv-tests chapter-16 rows, `work@process::self`).
+        for (auto& um : cu->members()) {
+            if (um.location.buffer() != ct.location.buffer() ||
+                !(um.location < ct.location))
+                continue;
+            const PackageSymbol* ip = nullptr;
+            if (um.kind == SymbolKind::WildcardImport)
+                ip = um.as<WildcardImportSymbol>().getPackage();
+            else if (um.kind == SymbolKind::ExplicitImport)
+                ip = um.as<ExplicitImportSymbol>().package();
+            if (!ip)
+                continue;
+            for (auto& pm : ip->members())
+                if (pm.kind == SymbolKind::Parameter ||
+                    pm.kind == SymbolKind::TypeParameter) {
+                    generic = true;
+                    if (clone513)
+                        *clone513 = &ct;
+                    return nullptr;
+                }
+        }
+        return &ct;
+    }
+    return nullptr;
+}
+
 // § r10fsv3 S5.  Surelog cannot size an enum declared with NO base type
 // (`typedef enum { A, B } e;`) — the same blind spot § r10fsv2 R-c measured on
 // pattern substitution — so such a member contributes ZERO bits to the packed
@@ -1368,13 +3172,46 @@ inline bool foreignPkgTypedef(const Symbol& declSym, const Symbol* home) {
 // FuncStructVal's `cva6_cfg_t` is the measurement: slang says 10131 bits and
 // golden's elaborated `cva6_cfg_empty = '0` is BIN:0 at 10099 — exactly the
 // 32-bit `noc_type_e NOCType` member removed.
+//
+// § baselessEnumInt32_499 (R11U499_ENUM32_OFF) — v1.88: Surelog's bundled
+// UHDM 81a92ac (Surelog 38c8083796) gives `ExprEval::size` of an
+// enum_typespec with NO base type 32 bits (IEEE 1800-2017 6.19: an int),
+// third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:1576-1585,
+// where v1.87 left `bits` at 0.  Every zero-width model of that arm reads
+// this one value: S5 here, § pkgBitsTypeEnumZero459, § enumNoBaseTypespecZeroBits28
+// (ExprEmit) and § impEnumParamRefNoSize409 (through slPackedWidth).  Switched
+// off, the v1.87 zero comes back.
+//
+// § baselessEnumInt32_499, the verifier's fence (v11u499, R11V499_INLINE_OFF):
+// the 32 is the TYPEDEF'd enum's.  An enum written INLINE (`enum {A, B} v;`,
+// a struct member `enum {P, Q} b;`, a port, a `localparam enum {..} E`)
+// still sizes 0 in v1.88: `$bits` of such a declaration never reaches an
+// enum_typespec (the signal's type node is no type name, CompileExpression.cpp
+// compileBits' signal road, and the inline road links no Actual_typespec), so
+// `ExprEval::size` meets no enum arm.  Measured golden-side:
+// `enum {A,B} v; $bits(v)` 0, `struct packed {e_t a; enum {P,Q} b; logic c;}`
+// 33 (32 + 0 + 1), `struct {enum {A,B} f; byte g;}` 8, an inline input port 0,
+// an interface variable 0 (cases tests/probe/v11u499repro/cases/VD).
+inline uint64_t srlgBaselessEnumBits499(const Type& ct) {
+    static const bool on = lawOn(499, "R11U499_ENUM32_OFF");
+    if (!on)
+        return 0;
+    static const bool fence = fixOn(499, "R11V499_INLINE_OFF");
+    if (fence) {
+        auto* syn = ct.getSyntax();
+        if (syn && syn->parent && syn->parent->kind != syntax::SyntaxKind::TypedefDeclaration)
+            return 0;
+    }
+    return 32;
+}
+
 inline uint64_t slPackedWidth(const Type& t0) {
     const Type* t = &t0.getCanonicalType();
     if (t->kind == SymbolKind::EnumType) {
         auto* syn = t->getSyntax();
         if (syn && syn->kind == syntax::SyntaxKind::EnumType &&
             syn->as<syntax::EnumTypeSyntax>().baseType == nullptr)
-            return 0;
+            return srlgBaselessEnumBits499(*t);
         return t->getBitWidth();
     }
     if (t->kind == SymbolKind::PackedStructType) {
@@ -1445,7 +3282,7 @@ inline bool srlgZeroEnumBits459(const Type& t0, uint64_t& out, bool& reached,
         if (syn && syn->kind == syntax::SyntaxKind::EnumType &&
             syn->as<syntax::EnumTypeSyntax>().baseType == nullptr) {
             reached = true;
-            out = 0;
+            out = mult * srlgBaselessEnumBits499(*ct);  // § baselessEnumInt32_499
             return true;
         }
     }
@@ -1866,6 +3703,28 @@ inline AliasBind67 aliasBind67(const Symbol& internal) {
     // cross a scope boundary but never a same-scope dummy.
     const Type* a = w;
     for (int hop = 0; hop < 32; hop++) {
+        // § ifacePortTdNetNoRebind633 (r11u633, R11U633_IFPORTTDNET_OFF;
+        // cases tests/probe/r11u633repro/cases/NT) — a typedef written over
+        // a name taken THROUGH an interface port (`typedef t.nib_t nib_t;`)
+        // is never rebound by bindTypedefs_: bindTypeDef_ finds no data type
+        // named `t.nib_t` in the module, the TypeDef keeps its DummyType,
+        // and a net declared with it prints no net type (golden
+        // iface_port_typedef_alias_chain `logic_net (work@child.n)` with
+        // none, where the rebound walk stamped 36).
+        if (auto* asyn633 = a->getSyntax();
+            asyn633 && asyn633->kind == syntax::SyntaxKind::TypedefDeclaration) {
+            auto* aty633 = asyn633->as<syntax::TypedefDeclarationSyntax>().type.get();
+            if (aty633->kind == syntax::SyntaxKind::NamedType &&
+                aty633->as<syntax::NamedTypeSyntax>().name->kind ==
+                    syntax::SyntaxKind::ScopedName &&
+                aty633->as<syntax::NamedTypeSyntax>()
+                        .name->as<syntax::ScopedNameSyntax>()
+                        .separator.kind == parsing::TokenKind::Dot &&
+                lawOn(633, "R11U633_IFPORTTDNET_OFF")) {
+                lawTrace(633, "§ ifacePortTdNetNoRebind633", std::string(internal.name));
+                return AliasBind67::Dummy;
+            }
+        }
         const Type* t =
             stripPacked67(&a->as<TypeAliasType>().targetType.getType());
         if (t->kind != SymbolKind::TypeAlias)
@@ -1874,13 +3733,37 @@ inline AliasBind67 aliasBind67(const Symbol& internal) {
         if (aliasHomeNeverRebound67(*a))
             return AliasBind67::Dummy;
         if (auto* syn = t->getSyntax();
-            syn && syn->kind == syntax::SyntaxKind::TypeAssignment)
+            syn && syn->kind == syntax::SyntaxKind::TypeAssignment) {
+            // § tdChainTypeParamDummy525 (r11u525, R11U525_TDCHAINTP_OFF;
+            // cases tools/probe/r11u525repro/cases/T t01, t05) — a module
+            // typedef written over a TYPE PARAMETER (`typedef word_t [1:0]
+            // pair_t;`) is bound by bindTypeDef_ (ElaborationStep.cpp:829-856)
+            // to the parameter, not to a SIMPLE_TYPEDEF, so bindPortType_'s
+            // rewrite (:1540-1550) never sets a net keyword on a signal
+            // written with it or with a typedef over it: the bare name prints
+            // none (golden t05 `entry_t e`, uhdm2rtlil typaram_typedef_2d),
+            // exactly the Dummy answer.
+            if (lawOn(525, "R11U525_TDCHAINTP_OFF")) {
+                lawTrace(525, "§ tdChainTypeParamDummy525",
+                         std::string(internal.name));
+                return AliasBind67::Dummy;
+            }
             return AliasBind67::NotApplicable;
+        }
         // A is rebound to T's OWN DataType.
         const Type* tt =
             stripPacked67(&t->as<TypeAliasType>().targetType.getType());
-        if (tt->kind == SymbolKind::TypeAlias && aliasSameScope67(*a, *t))
-            return AliasBind67::Unknown;  // the bind ORDER decides
+        // § tdChainBaseFirst525 (r11u525, R11U525_TDCHAINORDER_OFF; cases
+        // tools/probe/r11u525repro/cases/T t03, t07) — Surelog v1.88 binds a
+        // same-scope chain BASE-FIRST (bindTypedefs_' dependency reorder,
+        // third_party/Surelog/src/DesignCompile/ElaborationStep.cpp:158-194),
+        // so the bind order no longer depends on the names: A is rebound to
+        // T's DataType after T was rebound, and the walk goes on (golden t03
+        // `entry_t e` over `pair_t` over `logic [7:0] word_t` = 36, both name
+        // orders).
+        if (tt->kind == SymbolKind::TypeAlias && aliasSameScope67(*a, *t) &&
+            !lawOn(525, "R11U525_TDCHAINORDER_OFF"))
+            return AliasBind67::Unknown;  // the bind ORDER decides (v1.87)
         a = t;
     }
     return AliasBind67::Unknown;
@@ -2034,7 +3917,195 @@ inline int32_t unpackedAliasNetType65(const Symbol& internal) {
     return vpiNet;
 }
 
+// ---------------------------------------------------------------- pass 565
+// `$unit::name` (IEEE 1800-2023 3.12.1 / 26.5): the ScopedName whose left is
+// the `$unit` keyword, joined by `::`, and whose right is a plain identifier.
+// Surelog v1.92 (commit c7ac0a6abe) parses it as a class scope with no class
+// or package called `$unit`; slang resolves it to the compilation-unit
+// declaration.  Null for any other syntax.
+inline const slang::syntax::ScopedNameSyntax* unitScopedName565(
+    const slang::syntax::SyntaxNode* n) {
+    using SK = slang::syntax::SyntaxKind;
+    if (!n || n->kind != SK::ScopedName)
+        return nullptr;
+    auto& sn = n->as<slang::syntax::ScopedNameSyntax>();
+    if (sn.separator.kind != slang::parsing::TokenKind::DoubleColon || !sn.left ||
+        sn.left->kind != SK::UnitScope || !sn.right ||
+        sn.right->kind != SK::IdentifierName)
+        return nullptr;
+    return &sn;
+}
+
+// § unitScopedValueRefBare565's context: true when the `$unit::name` read
+// `n` stands alone (not the base of a select, a member access, a call or a
+// deeper scope) in an EXPRESSION Surelog's grammar writes as `expression`
+// (a continuous assignment, a statement), where its `primary` arm hands the
+// name to compileComplexFuncCall.  A declaration, a parameter value or a
+// dimension is a `constant_expression` (Surelog's Constant_primary arm,
+// CompileExpression.cpp:4384, writes `$unit::name` whole there): false.  A
+// variable's initializer is an expression too.
+inline bool unitScopedExprCtx565(const slang::syntax::SyntaxNode* n) {
+    using SK = slang::syntax::SyntaxKind;
+    if (!n || !n->parent)
+        return false;
+    switch (n->parent->kind) {
+    case SK::ElementSelectExpression:
+    case SK::MemberAccessExpression:
+    case SK::InvocationExpression:
+    case SK::ScopedName:
+    case SK::ElementSelect:
+        return false;
+    default:
+        break;
+    }
+    for (const slang::syntax::SyntaxNode *c = n, *p = n->parent; p; c = p, p = p->parent) {
+        // v11u565 (fixOn R11V565_UNITREFCONST_OFF): the constant_expression
+        // slots INSIDE an expression -- both bounds of a `[a:b]`
+        // part-select (Surelog's constant_range), the width of an indexed
+        // `[b+:w]` / `[b-:w]` (indexed_range: expression part_select_op
+        // constant_expression) and the count of a `'{N{...}}` pattern --
+        // are written whole by Surelog like any constant expression (golden
+        // v11u565repro b01 `ref_obj (work@dut.a.$unit::K)`, b03/b19 the
+        // width `$unit::W`, b17 the count); the indexed base is an
+        // expression (b03/b19 base `ref_obj (K)`, the law's).
+        if (fixOn(565, "R11V565_UNITREFCONST_OFF")) {
+            if (p->kind == SK::SimpleRangeSelect)
+                return false;
+            if ((p->kind == SK::AscendingRangeSelect ||
+                 p->kind == SK::DescendingRangeSelect) &&
+                c == p->as<slang::syntax::RangeSelectSyntax>().right.get())
+                return false;
+            if (p->kind == SK::ReplicatedAssignmentPattern &&
+                c == p->as<slang::syntax::ReplicatedAssignmentPatternSyntax>()
+                         .countExpr.get())
+                return false;
+        }
+        if (p->kind == SK::ContinuousAssign ||
+            slang::syntax::StatementSyntax::isKind(p->kind))
+            return true;
+        switch (p->kind) {
+        case SK::EqualsValueClause:
+            // A variable's initializer is an `expression` (golden UP/up09
+            // `int v = $unit::K;`); any other initializer abstains.
+            return p->parent && p->parent->kind == SK::Declarator &&
+                   p->parent->parent &&
+                   p->parent->parent->kind == SK::DataDeclaration;
+        case SK::DataDeclaration:
+        case SK::NetDeclaration:
+        case SK::ParameterDeclaration:
+        case SK::ParameterDeclarationStatement:
+        case SK::TypeParameterDeclaration:
+        case SK::VariableDimension:
+        case SK::Declarator:
+        case SK::LocalVariableDeclaration:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § unitScopedCallElabAbstains565 (v11u565): true when a `$unit::f(...)`
+// call is written where Surelog v1.92 compiles it at ELABORATION, after every
+// definition's compile: a port connection or a parameter override of an
+// instance (NetlistElaboration.cpp:1529, DesignElaboration.cpp), a module
+// variable's or net's declaration initializer (NetlistElaboration.cpp:2328
+// sig->getDefaultValue()), a parameter value, or any item of a program
+// (programs compile after every module, CompileDesign.cpp:1742, and their
+// calls land in the program instance).  Golden v11u565repro a01, a21-a23,
+// a25, a26, a28, a29, a31: the subroutine hangs under that call (or under a
+// call reduced away, full names bare), which the definition-order rank does
+// not model.
+inline bool unitScopedCallElabSite565(const slang::syntax::SyntaxNode* n) {
+    using SK = slang::syntax::SyntaxKind;
+    for (const slang::syntax::SyntaxNode* p = n ? n->parent : nullptr; p; p = p->parent) {
+        switch (p->kind) {
+        case SK::HierarchyInstantiation:
+        case SK::ParameterValueAssignment:
+        case SK::ParameterDeclaration:
+        case SK::ParameterDeclarationStatement:
+        case SK::NetDeclaration:
+        case SK::ProgramDeclaration:
+            return true;
+        case SK::DataDeclaration:
+            if (p->parent && (p->parent->kind == SK::ModuleDeclaration ||
+                              p->parent->kind == SK::InterfaceDeclaration))
+                return true;
+            break;
+        case SK::FunctionDeclaration:
+        case SK::TaskDeclaration:
+            return false;
+        default:
+            break;
+        }
+    }
+    return false;
+}
+
+// § unitScopedCallShadowSkips565 (v11u565): true when the bare name of a
+// `$unit::name(...)` call is declared as a task or function of the module,
+// interface or program that writes the call, or is imported there from a
+// package that declares it (`import p::*;` / `import p::name;`, header or
+// body).  Surelog v1.92's compileComplexFuncCall looks the call up by its
+// BARE name from the calling component (CompileExpression.cpp:7037-7039,
+// getTaskFunc(basename, component, ...)), which finds the component's own or
+// the imported subroutine before the compilation unit's, so `tf->VpiParent`
+// (:7050) moves THAT subroutine and the `$unit` one stays a design listing
+// with its bare names (golden v11u565repro a33 `function (f)` beside
+// `function (work@dut.f)`, a34 beside `function (p::f)`).
+inline bool unitScopedCallShadowed565(const slang::ast::Compilation& comp,
+                                      const slang::syntax::SyntaxNode* call,
+                                      std::string_view name) {
+    using SK = slang::syntax::SyntaxKind;
+    const slang::syntax::SyntaxNode* m = call;
+    while (m && m->kind != SK::ModuleDeclaration && m->kind != SK::InterfaceDeclaration &&
+           m->kind != SK::ProgramDeclaration)
+        m = m->parent;
+    if (!m)
+        return false;
+    auto& md = m->as<slang::syntax::ModuleDeclarationSyntax>();
+    auto imports = [&](const slang::syntax::PackageImportDeclarationSyntax& id) {
+        for (auto* it : id.items) {
+            auto item = it->item.valueText();
+            if (item != "*" && item != name)
+                continue;
+            if (auto* pk = comp.getPackage(it->package.valueText()); pk && pk->find(name))
+                return true;
+        }
+        return false;
+    };
+    for (auto* id : md.header->imports)
+        if (imports(*id))
+            return true;
+    for (auto* mem : md.members) {
+        if (mem->kind == SK::PackageImportDeclaration &&
+            imports(mem->as<slang::syntax::PackageImportDeclarationSyntax>()))
+            return true;
+        if ((mem->kind == SK::FunctionDeclaration || mem->kind == SK::TaskDeclaration) &&
+            mem->as<slang::syntax::FunctionDeclarationSyntax>()
+                    .prototype->name->getLastToken()
+                    .valueText() == name)
+            return true;
+    }
+    return false;
+}
+
 inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
+    // § defVarKwNoNetType525 (r11u525; cases
+    // tools/probe/r11u525repro/cases/V) — § caImportedPkgDefNetTypeVar80's
+    // rule at MODULE scope: compileDataDeclaration's `var` arm
+    // (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:2541-2550)
+    // steps past Var_type, so `Child(data_type)` is one level too deep and the
+    // Signal carries slNoType; writeNets' getVpiNetType (UhdmWriter.cpp:897)
+    // answers 0 for `var logic [3:0] v;` (uhdm2rtlil lrm_var_keyword), where
+    // the LogicType arm below stamped 36.  Definition view only (the
+    // elaborated view lists a variable).
+    if (defView && internal.kind == SymbolKind::Variable &&
+        hasVarKeywordDecl(internal) && lawOn(525, "R11U525_DEFVARKW_OFF")) {
+        lawTrace(525, "§ defVarKwNoNetType525", std::string(internal.name));
+        return 0;
+    }
     // A `parameter type T`-typed port carries no net type (Surelog).
     if (portTypeParam(internal))
         return 0;
@@ -2071,8 +4142,32 @@ inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
     if (internal.kind == SymbolKind::Net) {
         // Implicitly-declared nets (created by an undeclared name in an assign
         // or port connection) print as a bare wire.
-        if (internal.as<NetSymbol>().isImplicit)
+        if (internal.as<NetSymbol>().isImplicit) {
+            // § implicitNetDefaultNetType794 (r11u794,
+            // R11U794_IMPLNETTYPE_OFF; grid tools/probe/r11u794repro/cases/N)
+            // — the implicit net carries the `default_nettype in force:
+            // Surelog stamps getVpiNetType(m_defaultNetType) on both of its
+            // mints (UhdmWriter.cpp:4092, NetlistElaboration.cpp:3482):
+            // tri 4, wand 2, wor 3, tri0 5, tri1 6, trireg 7, triand 8,
+            // trior 9, uwire 13 (n_<kind> against n_wire).  A generate
+            // scope's net keeps its wire (§ genScopeConnImplicitNet794
+            // stamps vpiWire itself: g_tri_gen).
+            if (lawOn(794, "R11U794_IMPLNETTYPE_OFF")) {
+                switch (internal.as<NetSymbol>().netType.netKind) {
+                    case NetType::WAnd: return vpiWand;
+                    case NetType::WOr: return vpiWor;
+                    case NetType::Tri: return vpiTri;
+                    case NetType::TriAnd: return vpiTriAnd;
+                    case NetType::TriOr: return vpiTriOr;
+                    case NetType::Tri0: return vpiTri0;
+                    case NetType::Tri1: return vpiTri1;
+                    case NetType::TriReg: return vpiTriReg;
+                    case NetType::UWire: return vpiUwire;
+                    default: break;
+                }
+            }
             return vpiWire;
+        }
         // DEF view only (net_types; the ELAB/top view keeps real kinds):
         // a PREDEFINED-INTEGER net (wire integer x) prints NO net type; a
         // net declared via a MODULE-LOCAL vector typedef prints 36
@@ -2081,7 +4176,20 @@ inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
             if (dt0->getType().getCanonicalType().kind ==
                 SymbolKind::PredefinedIntegerType)
                 return 0;
-            if (dt0->getType().kind == SymbolKind::TypeAlias && !dummyChain67) {
+            // § unitScopedTypeNoNetType565: a `$unit::T` net (an input or
+            // inout port) is the scoped form, the declared-type arm's.  A
+            // body net declaration (`wire $unit::T w;`) abstains (UT/ut03, a
+            // residue: golden prints no net type there either, as for the
+            // package-qualified pc03).
+            const bool unit565 =
+                !(internal.getSyntax() && internal.getSyntax()->parent &&
+                  internal.getSyntax()->parent->kind == syntax::SyntaxKind::NetDeclaration) &&
+                dt0->getTypeSyntax() &&
+                dt0->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                unitScopedName565(
+                    dt0->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name) &&
+                lawOn(565, "R11U565_UNITTYPENT_OFF");
+            if (dt0->getType().kind == SymbolKind::TypeAlias && !dummyChain67 && !unit565) {
                 auto& ta1 = dt0->getType().as<TypeAliasType>();
                 auto ck1 = ta1.targetType.getType().getCanonicalType().kind;
                 if (auto ps1 = ta1.getParentScope();
@@ -2228,6 +4336,24 @@ inline int32_t netTypeFor(const Symbol& internal, bool defView = false) {
                         if (auto sc = la->as<TypeAliasType>().getParentScope();
                             sc && sc->asSymbol().kind == SymbolKind::Package)
                             return 0;
+                    // § unitScopedTypeNoNetType565 (r11u565,
+                    // R11U565_UNITTYPENT_OFF; grid tools/probe/r11u565repro/
+                    // cases) -- `$unit::T` is the same paClass_scope written
+                    // form as `pkg::T` (CompileHelper's Class_scope arm), so
+                    // the definition view's net prints no vpiNetType either
+                    // (golden US/us02 `output $unit::word_t z`, UT/ut02 a
+                    // body `$unit::word_t v`); v1.92 resolves the typespec as
+                    // the bare name's (CompileType.cpp:1656-1662, commit
+                    // c7ac0a6abe).  The bare spelling keeps 36.
+                    if (la->kind == SymbolKind::TypeAlias &&
+                        unitScopedName565(tsyn->as<syntax::NamedTypeSyntax>().name))
+                        if (auto sc = la->as<TypeAliasType>().getParentScope();
+                            sc && sc->asSymbol().kind == SymbolKind::CompilationUnit &&
+                            lawOn(565, "R11U565_UNITTYPENT_OFF")) {
+                            lawTrace(565, "unitScopedTypeNoNetType565",
+                                     std::string(internal.name));
+                            return 0;
+                        }
                     // § aliasBindSimpleType67 LAW B — a chain that stops at a
                     // never-rebound DummyType is not rewritten, and a bare
                     // named type carries no net type of its own.
@@ -2414,6 +4540,16 @@ inline int32_t mapBinaryOp(BinaryOperator op) {
         case BinaryOperator::LogicalEquivalence:
             if (!lawOn(401, "R11U401_LOGEQUIV_OFF"))
                 return 0;
+            // § logEquivIsIffOp512 (r11u512, R11U512_IFFOP_OFF) — Surelog
+            // v1.88 7f03cd70cd maps paBinOp_Equivalence to vpiIffOp (68), the
+            // op the property `iff` writes (UhdmWriter.cpp:252-257
+            // UhdmWriter::getVpiOpType); v1.87 wrote vpiEqOp.  Grid
+            // tools/probe/r11u512repro/cases/IFF (continuous, procedural,
+            // nested, multi-bit operands: golden 68 everywhere).
+            if (lawOn(512, "R11U512_IFFOP_OFF")) {
+                lawTrace(512, "§ logEquivIsIffOp512");
+                return vpiIffOp;
+            }
             lawTrace(401, "logEquivIsEqOp401");
             return vpiEqOp;
         case BinaryOperator::LogicalShiftLeft:
@@ -2585,6 +4721,113 @@ inline bool isImplicitPortParam(const ParameterSymbol& ps) {
     }
     return false;
 }
+// verifier fix R11V516_OVERRIDE_OFF (§ evalFuncUnsizedFill516) — true when a
+// parameter initializer of the subroutine's own scope calls the subroutine
+// that declares `var`: Surelog runs that call with the INSTANCE's parameter
+// values, where a continuous assignment's run sizes with the defaults (golden
+// r10rgg13repro/top `LP = flp(P)`: P's override; v11u516 O o01-o07: the
+// default).
+inline bool paramInitCallsSub516(const Symbol& var) {
+    const SubroutineSymbol* sub = nullptr;
+    for (auto* sc = var.getParentScope(); sc; sc = sc->asSymbol().getParentScope())
+        if (sc->asSymbol().kind == SymbolKind::Subroutine) {
+            sub = &sc->asSymbol().as<SubroutineSymbol>();
+            break;
+        }
+    if (!sub || !sub->getParentScope())
+        return false;
+    bool hit = false;
+    for (auto& m : sub->getParentScope()->members()) {
+        if (hit || m.kind != SymbolKind::Parameter)
+            continue;
+        if (auto* in = m.as<ParameterSymbol>().getInitializer())
+            in->visit(makeVisitor([&](auto& v, const CallExpression& ce) {
+                if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine);
+                    sp && *sp == sub)
+                    hit = true;
+                v.visitDefault(ce);
+            }));
+    }
+    return hit;
+}
+// § pkgParamFillFolds601 (r11u601, R11U601_PKGPARAMFILL_OFF) — A PACKAGE
+// PARAMETER WRITTEN AS AN EXPRESSION SIZES THE RUN'S FILL.  The rewrite's
+// `ExprEval::size` (UHDM templates/ExprEval.cpp:7991-8016) reduces the range
+// through the parameter's param_assign; a module's definition holds the
+// expression as written (no width: § evalFuncUnsizedFill516's scan), a
+// package's holds the value Surelog folded at its elaboration, so `W = 2 *
+// 6`, `$clog2(4096)`, `V` or `4'd3 * 4` size like a literal (golden
+// tools/probe/r11u601repro/cases/PK k02 k04 k11 k12 k13, the module's own
+// `W = 2 * 6` keeps width 1: pair k02 / k09; an imported package parameter
+// too: k07).  A based or sized literal itself is not folded and keeps width 1
+// as in a module (k05: § evalFuncUnsizedFill516's R11V516_BASEDLIT_OFF,
+// untouched).  True when the parameter is a package's and the law is on.
+// verifier fix R11V601_BASEDVAL_OFF (v11u601) — a package parameter whose
+// value golden holds as a BASED constant keeps width 1, as the based literal
+// itself does: the literal reached through a reference to another parameter
+// (`V = 32'd12; W = V`), parentheses, a unary `+`, the taken side of a
+// conditional (`1 ? 32'd12 : 4`), a concatenation or a replication (golden
+// tools/probe/v11u601repro/cases/K f17 f21 g01 g03 g04 g05 g07 g08 g09 g11
+// g12 h04: width 1, the base's bytes); an arithmetic operation, a unary
+// `-` / `~`, a cast or a system function folds to a decimal value and sizes
+// (f19 g02 g06 g10 h01 h02 h03 h06 h08: 12).  Measured; the Surelog site is
+// not decoded.
+inline bool pkgBasedVal601(const Expression& e0, int depth = 0) {
+    if (depth > 16)
+        return false;
+    const Expression* e = &stripImplicitConv(e0);
+    for (int g = 0; g < 32; ++g) {
+        if (e->kind == ExpressionKind::UnaryOp &&
+            e->as<UnaryExpression>().op == UnaryOperator::Plus) {
+            e = &stripImplicitConv(e->as<UnaryExpression>().operand());
+            continue;
+        }
+        if (e->kind == ExpressionKind::ConditionalOp) {
+            auto* k = e->as<ConditionalExpression>().knownSide();
+            if (!k)
+                return false;
+            e = &stripImplicitConv(*k);
+            continue;
+        }
+        break;
+    }
+    switch (e->kind) {
+        case ExpressionKind::IntegerLiteral: {
+            const slang::syntax::SyntaxNode* sx = e->syntax;
+            while (sx && sx->kind == slang::syntax::SyntaxKind::ParenthesizedExpression)
+                sx = sx->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+            return !sx || sx->kind != slang::syntax::SyntaxKind::IntegerLiteralExpression;
+        }
+        case ExpressionKind::Concatenation:
+        case ExpressionKind::Replication:
+            return true;
+        case ExpressionKind::NamedValue: {
+            auto& s = e->as<NamedValueExpression>().symbol;
+            if (s.kind != SymbolKind::Parameter)
+                return false;
+            auto* in = s.as<ParameterSymbol>().getInitializer();
+            return in && pkgBasedVal601(*in, depth + 1);
+        }
+        default:
+            return false;
+    }
+}
+inline bool pkgParamFold601(const Symbol& param) {
+    auto* sc = param.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::Package)
+        return false;
+    if (!static_cast<const ParameterSymbol&>(param).getInitializer())
+        return false;
+    if (!lawOn(601, "R11U601_PKGPARAMFILL_OFF"))
+        return false;
+    static const bool basedFix601 = lawFixOn(601, "R11V601_BASEDVAL_OFF");
+    if (basedFix601 && pkgBasedVal601(*static_cast<const ParameterSymbol&>(param).getInitializer())) {
+        lawTrace(601, "§ pkgParamFillFolds601", "based value " + std::string(param.name));
+        return false;
+    }
+    lawTrace(601, "§ pkgParamFillFolds601", std::string(param.name));
+    return true;
+}
 inline bool isOverriddenParam(const Symbol& sym) {
     if (sym.kind != SymbolKind::Parameter)
         return false;
@@ -2731,8 +4974,16 @@ inline bool castElabFoldsTarget(syntax::SyntaxKind k, const Type* t) {
         case syntax::SyntaxKind::BitType:
         case syntax::SyntaxKind::EnumType:
             return true;
+        // § castLogicArm522 (r11u522, R11U522_CASTLOGICARM_OFF) — UHDM
+        // ffc047f (Surelog 1eaac1fb1d, v1.88) gave ExprEval's vpiCastOp arm a
+        // uhdmlogic_typespec branch (third_party/Surelog/third_party/UHDM/
+        // templates/ExprEval.cpp:5856-5925): `logic'` / `reg'` and a named
+        // LOGIC vector typedef now fold (UINT at the typespec width), where
+        // the measured v1.87 grid above kept the operation.  Grid
+        // tools/probe/r11u522repro/cases/C c01 c09 c14 c15 c16.
         case syntax::SyntaxKind::LogicType:
         case syntax::SyntaxKind::RegType:
+            return lawOn(522, "R11U522_CASTLOGICARM_OFF");
         case syntax::SyntaxKind::ByteType:
         case syntax::SyntaxKind::TimeType:
         case syntax::SyntaxKind::ShortRealType:
@@ -2762,7 +5013,16 @@ inline bool castElabFoldsTarget(syntax::SyntaxKind k, const Type* t) {
         }
     }
     if (ct.kind == SymbolKind::ScalarType)
-        return ct.as<ScalarType>().scalarKind == ScalarType::Bit;
+        return ct.as<ScalarType>().scalarKind == ScalarType::Bit ||
+               (ct.as<ScalarType>().scalarKind != ScalarType::Bit &&
+                lawOn(522, "R11U522_CASTLOGICARM_OFF"));
+    // § castLogicArm522: a named one-range LOGIC vector typedef is a
+    // logic_typespec too (`typedef logic [2:0] size_t; size_t'(13)`)
+    if (ct.kind == SymbolKind::PackedArrayType && ct.isFourState() &&
+        ct.as<PackedArrayType>().elementType.getCanonicalType().kind ==
+            SymbolKind::ScalarType &&
+        lawOn(522, "R11U522_CASTLOGICARM_OFF"))
+        return true;
     return false;  // struct / union / vector / packed array / real / string
 }
 
@@ -2877,8 +5137,13 @@ inline bool isNetLvalueSyntax(const syntax::ExpressionSyntax& e) {
 // of one or two values, so `sub #(1) i(x,y)`, `sub #(1,2) i(x,y)` and
 // `Example #("FOO") e2(a,b,c,d)` are all UDPs.  Three or more values, or any
 // NAMED override, exceed delay2 and leave a module_instantiation (measured).
+inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn);
 inline bool udpShapedInstantiation(const InstanceSymbol& inst) {
-    auto syn = inst.getSyntax();
+    return udpShapedInstanceSyntax(inst.getSyntax());
+}
+// The same test on the instance's syntax (an instance array's
+// HierarchicalInstance: § modArrUdpShapedNoDefListing662).
+inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn) {
     if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance)
         return false;
     auto& hi = syn->as<syntax::HierarchicalInstanceSyntax>();
@@ -2961,6 +5226,18 @@ inline bool containsOperation(const Expression& expr) {
         case ExpressionKind::StructuredAssignmentPattern:
         case ExpressionKind::ReplicatedAssignmentPattern:
             return true;
+        case ExpressionKind::ElementSelect:
+        case ExpressionKind::RangeSelect: {
+            // § replicationSelectIsReplication670 — a select of a multiple
+            // concatenation IS the replication operation, so the instance
+            // view lists its own cont_assign, as for `assign e = {2{c}};`
+            // (golden SC s01: one cell per view, s02 likewise).
+            static const bool on670 = lawOn(670, "R11U670_REPSEL_OFF");
+            auto& v670 = expr.kind == ExpressionKind::ElementSelect
+                             ? expr.as<ElementSelectExpression>().value()
+                             : expr.as<RangeSelectExpression>().value();
+            return on670 && stripImplicitConv(v670).kind == ExpressionKind::Replication;
+        }
         default:
             return false;
     }
@@ -3099,6 +5376,90 @@ inline bool isExplicitNonAnsiPort(const PortSymbol& ps) {
     auto syn = ps.getSyntax();
     return !ps.isAnsiPort && !ps.isNullPort && syn && syn->parent &&
            syn->parent->kind == syntax::SyntaxKind::ExplicitNonAnsiPort;
+}
+
+// § nullPortSlot677 / § repeatedPortSecond677 (r11u677) -- the two port-list
+// shapes of a non-ANSI header that name no new port declaration.  Surelog
+// (CompileHelper::compilePortDeclaration, CompileHelper.cpp:1979-1987) files
+// an EMPTY slot (`m(a, , b)`) as a signal of no name and no direction, and a
+// name listed AGAIN (`m(a, a)`) finds its port declaration already taken;
+// the writer gives both the direction of the port written before them in the
+// list (inout when nothing precedes).  Golden on tools/probe/r11u677repro/
+// cases/P (README there).
+inline bool emptyPortSlot677(const Symbol& pb) {
+    if (pb.kind != SymbolKind::Port)
+        return false;
+    auto& ps = pb.as<PortSymbol>();
+    auto* syn = ps.getSyntax();
+    return ps.isNullPort && !ps.isAnsiPort && syn &&
+           syn->kind == syntax::SyntaxKind::EmptyNonAnsiPort;
+}
+// § childPortsRebuiltByName677v (v11u677, R11V677_REBUILTBYNAME_OFF) -- a
+// child instance whose port list golden rebuilds BY NAME: a module
+// instantiation (not the udp_instantiation parse, udpShapedInstanceSyntax)
+// that names its connections, or orders FEWER connection elements than the
+// definition has ports (Surelog NetlistElaboration::high_conn_, "Add
+// missing ports": every port is found again by its name).  The rebuilt list
+// loses an empty slot (no name to find) and lists a repeated name's FIRST
+// port object again.  Golden v11u677repro cases/A (a01 `u(i)`, a02 `u(i, )`,
+// e8 `u(i & j, i)`, s4 `#(.P(2))`, s5 `u(1'b0, i)`: dropped; a04 / a15 / d8 /
+// s1-s3 / s6, udp-shaped: listed; a03 / a17-a19, complete: listed) and
+// cases/R (r1, r2, r5: the first `a` again; r3, r4, udp-shaped: its own).
+inline bool childPortsRebuiltByName677v(const InstanceSymbol& inst,
+                                        const InstanceBodySymbol& body) {
+    auto syn = inst.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance)
+        return false;
+    auto& hi = syn->as<syntax::HierarchicalInstanceSyntax>();
+    // An empty element (`u(i, , o)`) is an ordered element of its own.
+    for (auto conn : hi.connections)
+        if (conn->kind != syntax::SyntaxKind::OrderedPortConnection &&
+            conn->kind != syntax::SyntaxKind::EmptyPortConnection)
+            return true;
+    if (udpShapedInstanceSyntax(syn))
+        return false;
+    return hi.connections.size() < body.getPortList().size();
+}
+// A bare non-ANSI port reference whose symbol an EARLIER bare reference of
+// the same list already names (`m(a, b, a)`: the second `a`).
+inline bool repeatedPort677(const InstanceBodySymbol& body, const Symbol& pb) {
+    if (pb.kind != SymbolKind::Port)
+        return false;
+    auto& ps = pb.as<PortSymbol>();
+    if (ps.isAnsiPort || !ps.internalSymbol || isExplicitNonAnsiPort(ps))
+        return false;
+    for (auto* q : body.getPortList()) {
+        if (q == &pb)
+            return false;
+        if (q->kind != SymbolKind::Port)
+            continue;
+        auto& qs = q->as<PortSymbol>();
+        if (!qs.isAnsiPort && qs.internalSymbol == ps.internalSymbol &&
+            !isExplicitNonAnsiPort(qs))
+            return true;
+    }
+    return false;
+}
+// The direction the list carries to `pb` (vpiInput / vpiOutput / vpiInout),
+// 0 when it cannot be read: a port before it that is not a plain port
+// (interface port, concatenation) or a `ref` direction (not on the grid).
+inline int carriedPortDir677(const InstanceBodySymbol& body, const Symbol& pb) {
+    int dir = vpiInout;
+    for (auto* q : body.getPortList()) {
+        if (q == &pb)
+            return dir;
+        if (q->kind != SymbolKind::Port)
+            return 0;
+        if (emptyPortSlot677(*q) || repeatedPort677(body, *q))
+            continue;
+        switch (q->as<PortSymbol>().direction) {
+            case ArgumentDirection::In: dir = vpiInput; break;
+            case ArgumentDirection::Out: dir = vpiOutput; break;
+            case ArgumentDirection::InOut: dir = vpiInout; break;
+            default: return 0;
+        }
+    }
+    return 0;
 }
 
 // ...and the same port written over a CONCATENATION rather than one symbol
@@ -3295,6 +5656,26 @@ struct NetOrderItem {
 // An interface handled by the interface_inst path: variables/nets/parameters/
 // ports/cont-assigns/processes are supported; child instances, generate, and
 // modports still fall through to the (incomplete) module_inst path.
+// § ifaceChildAbstain794v (v11u794, R11V794_IFCHILDABST_OFF; grid
+// tools/probe/v11u794repro) — § ifaceChildIfaceInst794 abstains on an
+// interface whose own items also hold an implicit net (z14, z15, i02) or a
+// generate-for (v11u685 q02, i15): golden writes an interface_inst there too,
+// but the interface path's writing of those two items has objects golden
+// lacks (a definition-view net and an instance-net logic_typespec; a
+// definition-view `begin` under the gen_for), so the interface keeps the
+// module path's bytes until that writing is golden's.
+inline bool ifaceChildAbstain794v(const InstanceBodySymbol& body) {
+    if (!fixOn(794, "R11V794_IFCHILDABST_OFF"))
+        return false;
+    for (auto& m : body.members()) {
+        if (m.kind == SymbolKind::GenerateBlockArray)
+            return true;
+        if (m.kind == SymbolKind::Net && m.as<NetSymbol>().isImplicit)
+            return true;
+    }
+    return false;
+}
+
 inline bool isSimpleInterfaceBody(const InstanceBodySymbol& body) {
     for (auto& m : body.members()) {
         switch (m.kind) {
@@ -3303,6 +5684,14 @@ inline bool isSimpleInterfaceBody(const InstanceBodySymbol& body) {
             // blocks are now handled by the interface path (def-view gen_stmts +
             // elab gen_scope_arrays).
             case SymbolKind::Instance:
+                // § ifaceChildIfaceInst794 — an interface whose child
+                // instances are interfaces (the only kind 1800-2017 25.3
+                // lets an interface instantiate) is an interface_inst in
+                // golden (grid tools/probe/r11u794repro/cases/I i03).
+                if (m.as<InstanceSymbol>().isInterface() &&
+                    lawOn(794, "R11U794_IFCHILD_OFF") &&
+                    !ifaceChildAbstain794v(body))
+                    break;
                 return false;
             default:
                 break;
@@ -3675,8 +6064,9 @@ inline bool strPortRevertedInit92(const Symbol& sym) {
     return !strPortInitOff92 && netDeclStrengthDrop92(sym);
 }
 
-inline std::vector<NetOrderItem> collectNetOrder(const InstanceBodySymbol& body,
-                                                 bool strPortRevert = false) {
+inline std::vector<NetOrderItem> collectNetOrder(
+    const InstanceBodySymbol& body, bool strPortRevert = false,
+    const std::vector<const Symbol*>* unitImports556 = nullptr) {
     std::vector<NetOrderItem> sorted, implicitPorts, mintedNets, typedVarPorts;
     std::set<const Symbol*> portInternals;
     for (auto pb : body.getPortList()) {
@@ -3694,6 +6084,10 @@ inline std::vector<NetOrderItem> collectNetOrder(const InstanceBodySymbol& body,
             continue;
         auto& ps = pb->as<PortSymbol>();
         if (!ps.internalSymbol)
+            continue;
+        // § repeatedPortSecond677 -- a name listed again adds no signal:
+        // golden keeps the one net, anchored at the FIRST listing (q01).
+        if (repeatedPort677(body, ps) && lawOn(677, "R11U677_REPEATPORT_OFF"))
             continue;
         // An EXPLICIT port keeps its own net in the port group; the
         // expression's symbol falls through to the member loop and sorts by
@@ -3729,7 +6123,8 @@ inline std::vector<NetOrderItem> collectNetOrder(const InstanceBodySymbol& body,
                     ps.internalSymbol->name.data());
         // The port that CARRIES a directionless variable data type is
         // appended after every body declaration (see ansiTypedVarPortHead).
-        if (!it.bodyDecl && ansiTypedVarPortHead(*ps.internalSymbol))
+        if (!it.bodyDecl && (ansiTypedVarPortHead(*ps.internalSymbol) ||
+                             ansiNamedTypeHeadLast662(*ps.internalSymbol)))  // § ansiNamedTypeHeadLast662
             typedVarPorts.push_back(it);
         else if (it.bodyDecl || hasExplicitDeclLoc(*ps.internalSymbol))
             sorted.push_back(it);
@@ -3753,11 +6148,56 @@ inline std::vector<NetOrderItem> collectNetOrder(const InstanceBodySymbol& body,
     auto locLess = [](const NetOrderItem& a, const NetOrderItem& b) {
         return a.sym->location < b.sym->location;
     };
-    std::stable_sort(sorted.begin(), sorted.end(), locLess);
+    // § macroDeclNetUseSiteOrder738 (r11u738, R11U738_MACRONETORDER_OFF;
+    // cases tools/probe/r11u738repro/cases/K, CLAUSES) -- a declaration a
+    // macro expansion wrote sorts at the macro's USE site: Surelog collects
+    // the nets from the preprocessed text, where the expansion stands in
+    // place.  A raw location of a macro buffer orders by buffer id, after
+    // every file location (golden K/k05 `SIG(x)` then `logic z;`: x before
+    // z; K/k03 the same without a macro; ibex_controller's DV_FCOV_SIGNAL
+    // nets before `rvfi_flush_next`).
+    static const bool use738 = lawOn(738, "R11U738_MACRONETORDER_OFF");
+    auto useLoc738 = [](slang::SourceLocation l) {
+        if (helperSM && l != slang::SourceLocation::NoLocation && helperSM->isMacroLoc(l))
+            return helperSM->getFullyExpandedLoc(l);
+        return l;
+    };
+    auto locLess738 = [&](const NetOrderItem& a, const NetOrderItem& b) {
+        return useLoc738(a.sym->location) < useLoc738(b.sym->location);
+    };
+    if (use738 && helperSM &&
+        std::any_of(sorted.begin(), sorted.end(), [](const NetOrderItem& x) {
+            return x.sym && helperSM->isMacroLoc(x.sym->location);
+        })) {
+        std::stable_sort(sorted.begin(), sorted.end(), locLess738);
+        lawTrace(738, "§ macroDeclNetUseSiteOrder738", std::to_string(sorted.size()));
+    }
+    else
+        std::stable_sort(sorted.begin(), sorted.end(), locLess);
     std::stable_sort(mintedNets.begin(), mintedNets.end(), locLess);
     sorted.insert(sorted.end(), implicitPorts.begin(), implicitPorts.end());
+    // § unitVarImportedSignal556 -- the imported `$unit` signals end the
+    // definition's signal list (CompileModule.cpp:301 appends them after the
+    // body and port declarations are collected): after every port group
+    // (grid UA ua20 explicit, ua21 strength, ua22 directionless-var, ua23
+    // declaration-only ports) and before the nets a connection mints at
+    // elaboration (ua19).  A definition with both a minted net and a
+    // directionless-var port is not on the grid: the imports go before both.
+    if (unitImports556)
+        for (auto* u : *unitImports556)
+            sorted.push_back({u, nullptr, true});
     sorted.insert(sorted.end(), mintedNets.begin(), mintedNets.end());
-    sorted.insert(sorted.end(), typedVarPorts.begin(), typedVarPorts.end());
+    // v11u556 fix (R11V556_VARPORTFIRST_OFF; case tests/probe/v11u556repro/
+    // cases/VC/vc03): with a minted net as well, the directionless-var ports
+    // still go before the imports (golden def view a, b, v, u1, imp for
+    // `module top(input logic a, int v)`, `$unit` u1, minted imp).
+    if (unitImports556 && !unitImports556->empty() &&
+        (mintedNets.empty() || fixOn(556, "R11V556_VARPORTFIRST_OFF"))) {
+        // the directionless-var ports go before the imports
+        sorted.insert(sorted.end() - (unitImports556->size() + mintedNets.size()),
+                      typedVarPorts.begin(), typedVarPorts.end());
+    } else
+        sorted.insert(sorted.end(), typedVarPorts.begin(), typedVarPorts.end());
     return sorted;
 }
 
@@ -3799,6 +6239,136 @@ inline slang::BufferID unitRootBuf477(const slang::SourceManager& sm,
     return b;
 }
 
+// § unitVarImportedSignal556 (r11u556, R11U556_UNITVARIMPORT_OFF; grid
+// tools/probe/r11u556repro/cases/UA, cases tests/probe/r11u556repro) -- A
+// `$unit` VARIABLE IS ONE OF THE MODULE'S OWN SIGNALS.  Surelog v1.92
+// (CompileModule::importUnitScopeSignals_, src/DesignCompile/
+// CompileModule.cpp:254-302, commit 4bd606ca4b; typedef-typed and net
+// declarations compiled onto the FileContent by CompileFileContent.cpp:141-152,
+// commit 7cc46e4a6d) appends to every MODULE and INTERFACE definition
+// (CompileModule.cpp:178, 201; not a program) each file-scope signal whose
+// name occurs as ANY identifier in the definition's text (a lexical scan:
+// a member name `s.label`, a function local `label`, a reference inside a
+// generate block or a class all count), unless the definition declares a
+// port or a module-level signal of that name.  Candidates are the signals of
+// the definition's own file first, then of every other file; a name declared
+// in two other files (and not in the own file) is ambiguous and dropped.
+// The imported signals follow the definition's own signals, in NAME order
+// (the std::set the scan fills), and are elaborated exactly as a module
+// variable declared at their file-scope declaration: def view logic_net with
+// its typespec, elaborated view the typed variable with its initializer
+// (grid UA/ua01: nets clk, o, b, c, aa, zz for `string zz; int aa;`).  It
+// supersedes § unitVarRefMintsNet418, § unitVarNestedScopeAbstain418v,
+// § ifcUnitVarRefMintsNet424 and § unitVarNetSourceOrder420 on this matrix
+// (v1.88 never elaborated the variable and late-bound a wire instead).
+// `unitVarImports556(body)` returns the imported symbols in Surelog's order;
+// empty when the law is off.
+inline std::vector<const Symbol*> unitVarImports556(const InstanceBodySymbol& body) {
+    std::vector<const Symbol*> out;
+    if (!lawOn(556, "R11U556_UNITVARIMPORT_OFF"))
+        return out;
+    auto& def = body.getDefinition();
+    if (def.definitionKind != DefinitionKind::Module &&
+        def.definitionKind != DefinitionKind::Interface)
+        return out;
+    auto* dsyn = def.getSyntax();
+    if (!dsyn)
+        return out;
+    auto& cache = unitVarImportCache556();
+    if (auto f = cache.find(dsyn); f != cache.end())
+        return f->second;
+    auto& comp = body.getCompilation();
+    auto* sm = comp.getSourceManager();
+    auto rootOf = [&](SourceLocation l) {
+        return sm ? unitRootBuf477(*sm, l) : l.buffer();
+    };
+    auto ownBuf = rootOf(def.location);
+    std::map<std::string_view, const Symbol*> unitSigs;
+    std::set<std::string_view> ambiguous;
+    std::vector<const Symbol*> others;
+    for (auto* cu : comp.getCompilationUnits())
+        for (auto& mem : cu->members()) {
+            if (mem.kind != SymbolKind::Variable && mem.kind != SymbolKind::Net)
+                continue;
+            if (mem.name.empty())
+                continue;
+            if (rootOf(mem.location) == ownBuf)
+                unitSigs.emplace(mem.name, &mem);
+            else
+                others.push_back(&mem);
+        }
+    std::map<std::string_view, const Symbol*> fromOther;
+    for (auto* o : others) {
+        if (unitSigs.count(o->name))
+            continue;
+        auto [it, ins] = fromOther.emplace(o->name, o);
+        if (!ins && it->second != o)
+            ambiguous.insert(o->name);
+    }
+    for (auto& [n, o] : fromOther)
+        if (!ambiguous.count(n))
+            unitSigs.emplace(n, o);
+    if (!unitSigs.empty()) {
+        for (auto* pb : body.getPortList())
+            unitSigs.erase(pb->name);
+        for (auto& mem : body.members())
+            if (mem.kind == SymbolKind::Net || mem.kind == SymbolKind::Variable)
+                unitSigs.erase(mem.name);
+    }
+    if (!unitSigs.empty()) {
+        std::set<std::string_view> referenced;
+        std::function<void(const syntax::SyntaxNode&)> walk =
+            [&](const syntax::SyntaxNode& n) {
+                for (size_t i = 0; i < n.getChildCount(); i++) {
+                    if (auto* c = n.childNode(i))
+                        walk(*c);
+                    else {
+                        auto t = n.childToken(i);
+                        if (t.kind == parsing::TokenKind::Identifier) {
+                            auto f = unitSigs.find(t.valueText());
+                            if (f != unitSigs.end())
+                                referenced.insert(f->first);
+                        }
+                    }
+                }
+            };
+        walk(*dsyn);
+        for (auto nm : referenced) {
+            out.push_back(unitSigs[nm]);
+            if (lawTraceOn(556))
+                lawTrace(556, "unitVarImportedSignal556",
+                         std::string(def.name) + " <- " + std::string(nm));
+        }
+    }
+    cache.emplace(dsyn, out);
+    return out;
+}
+
+// § unitVarNamesakeBinds556 (r11u556, R11U556_UNITVARBIND_OFF; cases
+// tests/probe/r11u556repro, residues r11u418repro UV/uv13, v11u269repro
+// VB/vb03_unit_var, r11u75repro grid/w8_unitname) -- the imported `$unit`
+// signal (§ unitVarImportedSignal556) sits in the module's own Variables()
+// and Nets(), so CompileHelper::bindVariable's NAME walk (CompileStmt.cpp,
+// the module_inst case) finds it like a module-body declaration: a
+// generate-local continuous-assignment target that shares its name binds to
+// it and its Rhs is sized to it (golden uv13: `work@top.g.un` -> logic_var
+// work@top.un).  This answers the module-body lookup of every site that
+// models that walk by `Scope::find`, where `find` misses.
+inline const Symbol* unitImportFind556(const Scope& sc, std::string_view nm) {
+    if (sc.asSymbol().kind != SymbolKind::InstanceBody || nm.empty())
+        return nullptr;
+    if (!lawOn(556, "R11U556_UNITVARBIND_OFF"))
+        return nullptr;
+    for (auto* u : unitVarImports556(sc.asSymbol().as<InstanceBodySymbol>()))
+        if (u->name == nm) {
+            if (lawTraceOn(556))
+                lawTrace(556, "unitVarNamesakeBinds556", std::string(nm));
+            return u;
+        }
+    return nullptr;
+}
+
+
 // § paramEncNoAddLeaf477v (v11u477, R11V477_PARAMENC_OFF; cases
 // tests/probe/v11u477repro/cases/VA/va33, va34, va37) -- the parameter
 // marker paramIntEnc is NOT widened by § caAddLeafIntMint477.  A marked
@@ -3836,6 +6406,83 @@ inline bool unitImpReachesDef477(const slang::ast::Compilation& comp,
         lawTrace(477, "unitImpRootFileDef477",
                  std::string(what) + " " + std::string(sm->getFileName(defLoc)));
     return true;
+}
+
+// § unitImpPkgVarTsNoInst560 (r11u560, R11U560_PKGVARNOINST_OFF; grid
+// tools/probe/r11u560repro/cases/PI, cases tests/probe/r11u560repro) -- A
+// FILE-SCOPE IMPORT OF A PACKAGE WRITTEN IN THE SAME FILE RE-SCOPES THE
+// PACKAGE'S OWN VARIABLE TYPESPECS.  A file-scope `import p::*` (or
+// `import p::v`) runs CompileHelper::importPackage on the FileContent
+// (Surelog src/DesignCompile/CompileFileContent.cpp:82-92), whose Nets arm
+// (CompileHelper.cpp:183-190) pushes the package's own Signal objects onto
+// the FileContent's signal list.  Surelog v1.92's elabSignal
+// (src/DesignCompile/NetlistElaboration.cpp:2210-2231, commit 7cc46e4a6d)
+// compiles the typespec of any signal found on its own FileContent's list in
+// the FileContent's scope with no instance, so the ELABORATED package
+// (design->getPackage, the topPackages copy; elaboratePackages,
+// NetlistElaboration.cpp:113-130) writes a fresh typespec whose vpiInstance
+// is null where it was the package (CompileType.cpp:2416-2418).  A typedef
+// name resolves to the typedef's own typespec, which keeps the package
+// stamp.  The definition copy (allPackages) holds cloned signals and keeps
+// the stamp.  The same Signal object rides every package that imports `pkg`
+// (importPackage at package scope pushes the pointer), so a file-scope import
+// of such a package (in pkg's file) re-scopes it too, and an importing
+// package lists that shared signal in BOTH of its views (golden
+// v11u465repro VL/vl04: `a::pa` without vpiInstance in allPackages and
+// topPackages, `h::pa` without it in topPackages only).  True when `var`, a
+// member of `pkg`, is pushed by a file-scope import in pkg's root file (the
+// root-file rule of § unitImpRootFileDef477).
+inline bool unitImpPkgVarNoInst560(const PackageSymbol& pkg, const Symbol& var) {
+    if (!lawOn(560, "R11U560_PKGVARNOINST_OFF"))
+        return false;
+    auto& comp = pkg.getCompilation();
+    auto* sm = comp.getSourceManager();
+    auto rootOf = [&](SourceLocation l) {
+        return sm ? unitRootBuf477(*sm, l) : l.buffer();
+    };
+    auto pkgBuf = rootOf(pkg.location);
+    // Does importing package `y` push `var` (a signal of `pkg`)?  `y` is
+    // `pkg` itself, or a package whose own imports (transitively) pushed the
+    // signal onto y's list (importPackage's Nets arm at package scope).
+    auto reaches = [&](const PackageSymbol* y) {
+        std::vector<const PackageSymbol*> work{y};
+        std::set<const PackageSymbol*> seen{y};
+        for (size_t i = 0; i < work.size(); i++) {
+            if (work[i] == &pkg)
+                return true;
+            for (auto& pm : work[i]->members()) {
+                const PackageSymbol* q = nullptr;
+                if (pm.kind == SymbolKind::WildcardImport)
+                    q = pm.as<WildcardImportSymbol>().getPackage();
+                else if (pm.kind == SymbolKind::ExplicitImport &&
+                         pm.as<ExplicitImportSymbol>().importName == var.name)
+                    q = pm.as<ExplicitImportSymbol>().package();
+                if (q && seen.insert(q).second)
+                    work.push_back(q);
+            }
+        }
+        return false;
+    };
+    for (auto* cu : comp.getCompilationUnits())
+        for (auto& m : cu->members()) {
+            bool hit = false;
+            if (m.kind == SymbolKind::WildcardImport) {
+                auto* y = m.as<WildcardImportSymbol>().getPackage();
+                hit = y && reaches(y);
+            }
+            else if (m.kind == SymbolKind::ExplicitImport) {
+                auto& ei = m.as<ExplicitImportSymbol>();
+                auto* y = ei.package();
+                hit = y && ei.importName == var.name && reaches(y);
+            }
+            if (hit && rootOf(m.location) == pkgBuf) {
+                if (lawTraceOn(560))
+                    lawTrace(560, "unitImpPkgVarTsNoInst560",
+                             std::string(pkg.name) + "::" + std::string(var.name));
+                return true;
+            }
+        }
+    return false;
 }
 
 inline std::vector<std::pair<const PackageSymbol*, int>> collectMaterializedPkgs(
@@ -4808,6 +7455,80 @@ inline size_t arithBoundHeadLen(const std::string& raw) {
     return (allDigits || ident) ? d : 0;
 }
 
+// § scopedDimsAbstainCtx648v (v11u648, R11V648_SCOPEDCTX_OFF) — a scoped
+// named type written inside an INTERFACE or a FUNCTION / TASK declaration:
+// there our emitter writes the variable of the imported spelling `t [..] x`
+// in another kind than golden (an interface member: a logic_var over a
+// logic_typespec where golden lists a packed_array_var; a subroutine
+// local over an enum: a packed_array_var where golden lists an enum_var),
+// and reading the scoped spelling's dims hands that wrong object the
+// definition view's operation (cases tests/probe/v11u648repro/cases/X
+// ifc_s / ifc_i, fn_s / fn_i).  So inside a NET declaration (`wire p::t
+// [N-1:0] v`: golden a logic_net, ours a packed_array_var; cases W
+// pl_wire, tools/probe/r11u290repro T t04_wire).  The pass-648 laws abstain
+// there.
+inline bool scopedDimsAbstainCtx648v(const syntax::SyntaxNode* n) {
+    for (const syntax::SyntaxNode* q = n; q; q = q->parent)
+        if (q->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+            q->kind == syntax::SyntaxKind::NetDeclaration ||
+            q->kind == syntax::SyntaxKind::FunctionDeclaration ||
+            q->kind == syntax::SyntaxKind::TaskDeclaration)
+            return true;
+    return false;
+}
+
+// § boundFormOk648v (v11u648, R11V648_BOUNDFORM_OFF) — the bound forms whose
+// definition-view operation tree the pass-648 laws write as golden does:
+// an integer literal, or a binary expression whose operands are literals,
+// names, binary expressions, a unary minus or `$clog2(...)`.  A
+// parenthesized bound, a bare name, a conditional, another system call
+// (`$bits`) or a package-qualified ENUM CONSTANT operand (`q::K3`, which
+// emitSyntaxExpr folds to a constant where golden keeps the reference) is
+// written in another form than golden's (cases
+// tools/probe/v11u648repro/cases W v_par, v_id, v_cond, v_bits; E v_qk3):
+// the laws abstain.  `top` is the bound itself.
+inline bool boundFormOk648v(const syntax::ExpressionSyntax* e, const slang::ast::Scope* sc,
+                            bool top) {
+    using SK = syntax::SyntaxKind;
+    if (!e)
+        return false;
+    if (e->kind == SK::IntegerLiteralExpression)
+        return true;
+    if (syntax::BinaryExpressionSyntax::isKind(e->kind)) {
+        auto& b = e->as<syntax::BinaryExpressionSyntax>();
+        return boundFormOk648v(b.left, sc, false) && boundFormOk648v(b.right, sc, false);
+    }
+    if (top)
+        return false;
+    if (e->kind == SK::IdentifierName)
+        return true;
+    if (e->kind == SK::ScopedName) {
+        if (!sc)
+            return false;
+        std::string nm;
+        for (char ch : e->toString())
+            if (!isspace((unsigned char)ch))
+                nm += ch;
+        const slang::ast::Symbol* sy = sc->lookupName(nm);
+        return sy && sy->kind != slang::ast::SymbolKind::EnumValue;
+    }
+    if (e->kind == SK::UnaryMinusExpression)
+        return boundFormOk648v(e->as<syntax::PrefixUnaryExpressionSyntax>().operand, sc, false);
+    if (e->kind == SK::InvocationExpression) {
+        auto& iv = e->as<syntax::InvocationExpressionSyntax>();
+        if (!iv.left || iv.left->kind != SK::SystemName ||
+            iv.left->as<syntax::SystemNameSyntax>().systemIdentifier.valueText() != "$clog2" ||
+            !iv.arguments || iv.arguments->parameters.size() != 1)
+            return false;
+        auto* a = iv.arguments->parameters[0];
+        if (!a || a->kind != SK::OrderedArgument)
+            return false;
+        return boundFormOk648v(connActualSyntax(a->as<syntax::OrderedArgumentSyntax>().expr), sc,
+                               false);
+    }
+    return false;
+}
+
 // The packed dimensions written after a NAMED type (`my_vec_t [1:`N-1] x`)
 // are parsed by slang onto the type's NAME — an `IdentifierSelectName` whose
 // selectors carry them — not onto the `DataTypeSyntax`, which is a bare
@@ -4821,8 +7542,50 @@ namedTypeDimBounds(const syntax::SyntaxNode* tsyn) {
     if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
         return out;
     const syntax::NameSyntax* nm = tsyn->as<syntax::NamedTypeSyntax>().name;
+    // § scopedNamedDimBounds648 (r11u648, R11U648_SCOPEDDIMS_OFF) — a
+    // package-qualified named type (`p::t [N-1:0] x`) carries its packed
+    // dims on the RIGHTMOST name of its ScopedName, the IdentifierSelectName
+    // `t [N-1:0]`; Surelog reads the dims of `p::t [..]` and of `t [..]`
+    // (the same typedef imported) alike (compileTypespec's
+    // paPacked_dimension after the slStringConst / class-scope name,
+    // CompileType.cpp:1329-1379), and golden is the same on both spellings:
+    // pairs tools/probe/r11u648repro/cases/EB var_tdi / var_tds,
+    // port_tdi / port_tds.  We read no bound syntax for the scoped spelling
+    // and wrote every bound a folded UINT over its whole text.
+    bool scoped648 = false;
+    if (nm && nm->kind == syntax::SyntaxKind::ScopedName &&
+        lawOn(648, "R11U648_SCOPEDDIMS_OFF") &&
+        !(fixOn(648, "R11V648_SCOPEDCTX_OFF") && scopedDimsAbstainCtx648v(tsyn))) {
+        while (nm && nm->kind == syntax::SyntaxKind::ScopedName)
+            nm = nm->as<syntax::ScopedNameSyntax>().right;
+        scoped648 = true;
+        if (nm && nm->kind == syntax::SyntaxKind::IdentifierSelectName)
+            lawTrace(648, "§ scopedNamedDimBounds648", std::string(nm->toString()));
+    }
     if (!nm || nm->kind != syntax::SyntaxKind::IdentifierSelectName)
         return out;
+    // § lawLeftoverDrop648v: the bounds read for the scoped spelling, by
+    // (line, column), for the pre-save sweep.
+    if (scoped648 && helperSM && fixOn(648, "R11V648_GC_OFF"))
+        for (const syntax::ElementSelectSyntax* sel :
+             nm->as<syntax::IdentifierSelectNameSyntax>().selectors)
+            if (sel && sel->selector &&
+                sel->selector->kind == syntax::SyntaxKind::SimpleRangeSelect) {
+                auto& rs = sel->selector->as<syntax::RangeSelectSyntax>();
+                for (const syntax::ExpressionSyntax* b : {(const syntax::ExpressionSyntax*)rs.left,
+                                                          (const syntax::ExpressionSyntax*)rs.right})
+                    if (b) {
+                        // A bound inside a macro: the objects take the
+                        // expansion's place (tests/probe/v11u290repro/cases/VT/vt14_macro),
+                        // so both places are recorded.
+                        auto l = origLoc(b->sourceRange().start());
+                        boundPos648v().insert({(uint32_t)helperSM->getLineNumber(l),
+                                               (uint32_t)helperSM->getColumnNumber(l)});
+                        auto x = helperSM->getFullyExpandedLoc(b->sourceRange().start());
+                        boundPos648v().insert({(uint32_t)helperSM->getLineNumber(x),
+                                               (uint32_t)helperSM->getColumnNumber(x)});
+                    }
+            }
     for (const syntax::ElementSelectSyntax* sel :
          nm->as<syntax::IdentifierSelectNameSyntax>().selectors) {
         const syntax::SelectorSyntax* sl = sel ? sel->selector : nullptr;
@@ -4936,6 +7699,29 @@ inline SelWidthFold selWidthParamFold(const Expression& w) {
 // reaches is the var_select builder's `forceConstParent = isLiteralExpr(idx)`
 // (`qq[1][$]`), which the constant-parenting predicate alone would leave
 // unparented while golden parents it.
+// v11u512 (R11V512_CATSELCONST_OFF), the abstain of § concatSelectNameless512:
+// Surelog v1.88 keeps a select on a concatenation only under a
+// paRange_expression (CompileExpression.cpp:5171-5177
+// compileSelectOnExpression); in a CONSTANT-expression position the grammar
+// reads constant_primary `constant_concatenation [constant_range_expression]`
+// and the select is still dropped (golden: the bare concatenation).  The
+// positions measured: a parameter / localparam value (module, package), an
+// ANSI port default, an enum member value (cases
+// tests/probe/v11u512repro/cases/VC vc04, vc15, vc16, vc20, vc14).
+inline bool catSelConstCtx512(const syntax::SyntaxNode* n) {
+    for (; n; n = n->parent) {
+        switch (n->kind) {
+            case syntax::SyntaxKind::ParameterDeclaration:
+            case syntax::SyntaxKind::ImplicitAnsiPort:
+            case syntax::SyntaxKind::EnumType:
+                return true;
+            default:
+                break;
+        }
+    }
+    return false;
+}
+
 inline bool isLiteralExpr(const Expression& e) {
     auto& c = stripImplicitConv(e);
     return c.kind == ExpressionKind::IntegerLiteral ||
@@ -5106,6 +7892,290 @@ inline uint64_t srlgTimeLitVal(std::string_view raw) {
     return (uint64_t)d;
 }
 
+// § timeLitScaled505 (r11u505, R11U505_TIMELITFS_OFF) — Surelog v1.88's
+// time-literal value (third_party/Surelog/src/DesignCompile/CompileExpression.cpp:781-836,
+// commit 967a9234f "A time literal was never scaled to the module's time
+// unit"): the magnitude is the literal's own spelling with `_` removed, read
+// as a DOUBLE (NumUtils::parseDouble, so `1.5ns` is 1.5 and `1_000ns` 1000;
+// the tree-shape listener now keeps the text, SV3_1aTreeShapeListener.cpp:747-
+// 760), times the unit in femtoseconds (s 1e15, ms 1e12, us 1e9, ns 1e6,
+// ps 1e3, fs 1; an unknown unit is Picosecond, TimeInfo.cpp:30-44); the
+// femtoseconds are rounded to the PRECISION in force (std::round, half away
+// from zero) and divided by the UNIT in force, then llround'ed.  The unit
+// and precision come from § timeLitModuleUnit505; 1ns/1ns where the scope
+// declares nothing.  v1.87 (§ srlgTimeLitVal above) multiplied an atoi'd
+// integer by a fixed, ns/us-swapped table and never read the timescale.
+// Golden grid tools/probe/r11u505repro/cases/M (13 timescale / timeunit
+// combinations x 15 literals): every cell is this arithmetic.
+inline double timeUnitFs505(std::string_view u) {
+    if (u == "s")
+        return 1e15;
+    if (u == "ms")
+        return 1e12;
+    if (u == "us")
+        return 1e9;
+    if (u == "ns")
+        return 1e6;
+    if (u == "fs")
+        return 1;
+    return 1e3; // ps, and unitFromString's fallthrough
+}
+inline uint64_t srlgTimeLitVal505(std::string_view raw, double unitFs,
+                                  double precFs) {
+    size_t u = raw.size();
+    while (u > 0 && isalpha((unsigned char)raw[u - 1]))
+        u--;
+    std::string bare;
+    for (size_t i = 0; i < u; i++)
+        if (raw[i] != '_')
+            bare += raw[i];
+    double mag = 0;
+    {
+        char* end = nullptr;
+        errno = 0;
+        double d = bare.empty() ? 0 : std::strtod(bare.c_str(), &end);
+        // strToIeee: the whole text must be consumed, else 0.
+        if (!bare.empty() && end && *end == '\0' && errno == 0)
+            mag = d;
+    }
+    double fs = mag * timeUnitFs505(raw.substr(u));
+    fs = std::round(fs / precFs) * precFs;
+    double q = std::round(fs / unitFs);
+    // llround out of range: x86 yields LLONG_MIN, cast to uint64.
+    if (!(q >= -9223372036854775808.0 && q < 9223372036854775808.0))
+        return 0x8000000000000000ull;
+    return (uint64_t)(long long)q;
+}
+
+// § timeLitModuleUnit505 (r11u505, R11U505_TIMELITUNIT_OFF) — WHICH unit and
+// precision a time literal is scaled to.  compileConst reads
+// `component->getDesignElement()->m_timeInfo` (CompileExpression.cpp:816-830)
+// and only CompileModule ever sets a component's design element
+// (CompileModule.cpp:126, by `fC->getDesignElement(m_module->getName())`),
+// so ONLY a literal compiled in a module or interface definition is scaled.
+// A package, program, class (even one declared inside a module), a NESTED
+// module (its name `work@top::inner` misses the element map) and a generate
+// block (compiled as its own gen-scope component) all read nullptr and take
+// 1ns/1ns.  The module's TimeInfo: the `timescale in force at its line
+// (CompilationUnit::getTimeInfo, CompilationUnit.cpp:67-81; the last
+// directive carries into the next file of the unit, CompilationUnit.cpp:101-109,
+// slang's --single-unit preprocessor state is the same), overridden field by
+// field by its timeunit / timeprecision declarations
+// (SV3_1aTreeShapeListener.cpp:680-688, 738-745, 780-818: getTimeValue atoi's
+// the magnitude); a field still 0 falls back (unit 1ns, precision = unit).
+// The -timescale option is never read (CheckCompile.cpp:80-90 only logs it).
+// An override `child #(.P(5ns))` is compiled in the PARENT (grid E), so the
+// literal's own lexical scope decides.  Grids S and G (verdicts), E (values).
+inline void buildTimeScopes505(const slang::ast::Compilation& comp,
+                               const slang::SourceManager& sm) {
+    auto& v = timeScopes505();
+    timeScopesBuilt505() = true;
+    using SK = syntax::SyntaxKind;
+    auto tuVal = [](std::string_view t, double& val, std::string_view& unit) {
+        size_t u = t.size();
+        while (u > 0 && isalpha((unsigned char)t[u - 1]))
+            u--;
+        val = (double)atoi(std::string(t.substr(0, u)).c_str());
+        unit = t.substr(u);
+    };
+    for (auto& tree : comp.getSyntaxTrees()) {
+        std::map<const syntax::SyntaxNode*, std::optional<slang::TimeScale>> meta;
+        for (auto& [decl, node] : tree->getMetadata().nodeMeta)
+            meta[decl] = node.timeScale;
+        std::function<void(const syntax::SyntaxNode&, int, int)> walk =
+            [&](const syntax::SyntaxNode& n, int depth, int modDepth) {
+                int nd = depth, nm = modDepth;
+                bool rec = false, scaled = false;
+                double uFs = 1e6, pFs = 1e6;
+                switch (n.kind) {
+                    case SK::ModuleDeclaration:
+                    case SK::InterfaceDeclaration: {
+                        rec = true;
+                        nm++;
+                        if (modDepth > 0)
+                            break; // nested: no design element
+                        scaled = true;
+                        bool any = false;
+                        double uv = 0, pv = 0;
+                        std::string_view uu, pu;
+                        double uMul = 1e15, pMul = 1e15; // Unit::Second default
+                        auto it = meta.find(&n);
+                        if (it != meta.end() && it->second) {
+                            any = true;
+                            auto mag = [](slang::TimeScaleMagnitude m) {
+                                return m == slang::TimeScaleMagnitude::Hundred ? 100.0
+                                       : m == slang::TimeScaleMagnitude::Ten   ? 10.0
+                                                                                : 1.0;
+                            };
+                            auto ufs = [](slang::TimeUnit t) {
+                                switch (t) {
+                                    case slang::TimeUnit::Seconds: return 1e15;
+                                    case slang::TimeUnit::Milliseconds: return 1e12;
+                                    case slang::TimeUnit::Microseconds: return 1e9;
+                                    case slang::TimeUnit::Nanoseconds: return 1e6;
+                                    case slang::TimeUnit::Picoseconds: return 1e3;
+                                    case slang::TimeUnit::Femtoseconds: return 1.0;
+                                }
+                                return 1e6;
+                            };
+                            uv = mag(it->second->base.magnitude);
+                            uMul = ufs(it->second->base.unit);
+                            pv = mag(it->second->precision.magnitude);
+                            pMul = ufs(it->second->precision.unit);
+                        }
+                        auto& md = n.as<syntax::ModuleDeclarationSyntax>();
+                        for (auto* mem : md.members) {
+                            if (mem->kind != SK::TimeUnitsDeclaration)
+                                continue;
+                            auto& td = mem->as<syntax::TimeUnitsDeclarationSyntax>();
+                            any = true;
+                            double val;
+                            std::string_view un;
+                            tuVal(td.time.rawText(), val, un);
+                            if (td.keyword.kind == parsing::TokenKind::TimeUnitKeyword) {
+                                uv = val;
+                                uMul = timeUnitFs505(un);
+                                if (td.divider) {
+                                    tuVal(td.divider->value.rawText(), val, un);
+                                    pv = val;
+                                    pMul = timeUnitFs505(un);
+                                }
+                            }
+                            else {
+                                pv = val;
+                                pMul = timeUnitFs505(un);
+                            }
+                        }
+                        (void)uu;
+                        (void)pu;
+                        if (any) {
+                            uFs = uv * uMul;
+                            pFs = pv * pMul;
+                            if (uFs <= 0)
+                                uFs = 1e6;
+                            if (pFs <= 0)
+                                pFs = uFs;
+                        }
+                        break;
+                    }
+                    case SK::ProgramDeclaration:
+                    case SK::PackageDeclaration:
+                        rec = true;
+                        nm++;
+                        break;
+                    case SK::ClassDeclaration:
+                    case SK::IfGenerate:
+                    case SK::LoopGenerate:
+                    case SK::CaseGenerate:
+                        rec = true;
+                        break;
+                    default:
+                        break;
+                }
+                if (rec) {
+                    auto r = n.sourceRange();
+                    SourceLocation a = r.start(), b = r.end();
+                    // § timeLitModuleUnit505, verifier fix (v11u505,
+                    // R11V505_MACROEXT_OFF): an extent whose first or last
+                    // token comes from a macro (`define MK(n) module n; ...
+                    // endmodule`, a class or an `endmodule` written by a
+                    // macro) is recorded at its EXPANSION site, the same
+                    // place a literal inside it is looked up (timeScopeAt505
+                    // maps a literal with getFullyExpandedLoc): Surelog
+                    // compiles the preprocessed text.  The definition text
+                    // (getFullyOriginalLoc) dropped the extent, or put it in
+                    // the `define's buffer, so a module written by a macro
+                    // read 1ns/1ns (golden 2500 for 2.5ns under 1ps) and a
+                    // class written by a macro inside a module took the
+                    // module's unit.  Case tests/probe/v11u505repro/atk/S/
+                    // s_macro_defines_module and its siblings.
+                    if (fixOn(505, "R11V505_MACROEXT_OFF")) {
+                        if (sm.isMacroLoc(a))
+                            a = sm.getFullyExpandedLoc(a);
+                        for (int g = 0; g < 64 && sm.isMacroLoc(b); g++)
+                            b = sm.getExpansionRange(b).end();
+                    }
+                    else {
+                        if (sm.isMacroLoc(a))
+                            a = sm.getFullyOriginalLoc(a);
+                        if (sm.isMacroLoc(b))
+                            b = sm.getFullyOriginalLoc(b);
+                    }
+                    if (a.buffer() == b.buffer() && a.valid()) {
+                        TimeScope505 t;
+                        t.buf = a.buffer().getId();
+                        t.lo = a.offset();
+                        t.hi = b.offset();
+                        t.depth = depth;
+                        t.scaled = scaled;
+                        t.unitFs = uFs;
+                        t.precFs = pFs;
+                        v.push_back(t);
+                    }
+                    nd++;
+                }
+                for (size_t i = 0; i < n.getChildCount(); i++)
+                    if (auto* c = n.childNode(i))
+                        walk(*c, nd, nm);
+            };
+        walk(tree->root(), 0, 0);
+    }
+}
+
+// The (unit, precision) in femtoseconds of the literal at `loc`.
+inline std::pair<double, double> timeScopeAt505(const slang::ast::Compilation& comp,
+                                                const slang::SourceManager& sm,
+                                                SourceLocation loc) {
+    if (!lawOn(505, "R11U505_TIMELITUNIT_OFF") || !loc.valid())
+        return {1e6, 1e6};
+    if (!timeScopesBuilt505())
+        buildTimeScopes505(comp, sm);
+    auto key = std::make_pair(loc.buffer().getId(), loc.offset());
+    auto& memo = timeScopeMemo505();
+    if (auto it = memo.find(key); it != memo.end())
+        return it->second;
+    // The literal's file location and every include site above it.
+    // A macro location maps to its EXPANSION site (Surelog compiles the
+    // preprocessed text, so the literal sits where the macro was used, not
+    // where it was defined: case S/s13_macro_include's `DLY).
+    std::vector<SourceLocation> chain;
+    SourceLocation l = sm.isMacroLoc(loc) ? sm.getFullyExpandedLoc(loc) : loc;
+    for (int g = 0; g < 64 && l.valid(); g++) {
+        chain.push_back(l);
+        auto up = sm.getIncludedFrom(l.buffer());
+        if (!up.valid())
+            break;
+        l = sm.isMacroLoc(up) ? sm.getFullyExpandedLoc(up) : up;
+    }
+    const TimeScope505* best = nullptr;
+    for (auto& t : timeScopes505())
+        for (auto& c : chain)
+            if (c.buffer().getId() == t.buf && c.offset() >= t.lo &&
+                c.offset() < t.hi) {
+                if (!best || t.depth > best->depth)
+                    best = &t;
+                break;
+            }
+    std::pair<double, double> r{1e6, 1e6};
+    if (best && best->scaled)
+        r = {best->unitFs, best->precFs};
+    lawTrace(505, "§ timeLitModuleUnit505",
+             std::to_string(r.first) + "/" + std::to_string(r.second));
+    memo[key] = r;
+    return r;
+}
+
+// The value a time literal carries: v1.88's scaling, or with the switch set
+// the v1.87 fixed table.
+inline uint64_t timeLitVal505(const slang::ast::Compilation& comp,
+                              const slang::SourceManager& sm,
+                              slang::SourceRange range, std::string_view raw) {
+    if (!lawOn(505, "R11U505_TIMELITFS_OFF"))
+        return srlgTimeLitVal(raw);
+    auto [u, p] = timeScopeAt505(comp, sm, range.start());
+    return srlgTimeLitVal505(raw, u, p);
+}
+
 // § classPropTimeLitInit2 (predicate 1 of 2) — does this type land on a
 // Surelog `time_typespec`?
 //
@@ -5207,6 +8277,145 @@ inline bool classScopedTypedefProp73(const slang::ast::ClassPropertySymbol& cp,
             return nts->name &&
                    nts->name->kind == syntax::SyntaxKind::ScopedName;
     return false;
+}
+
+// ---------------------------------------------------------------------------
+// § clsScopedTdPropResolved616 — the FORM of a class-scoped typedef name that
+// Surelog v1.95 RESOLVES (r11u616; the law, its grid and its residues are in
+// tools/probe/r11u616repro/README.md; the site is the class property arm of
+// UhdmExporter.cpp).
+//
+// v1.95 (third_party/Surelog commit 3192da6144,
+// src/DesignCompile/CompileType.cpp compileTypespec's paClass_scope arm,
+// lines 1828-1890) looks a `CLS::T` whose scope is not a package up as a
+// CLASS: by the written name, by `work@<name>`, then `<scope>::<name>` for
+// the declaring component and each scope above it -- and only when the scope
+// is not specialized (`C#(...)::t` keeps the unsupported typespec) and the
+// use adds no packed range.  It then follows the member's definition chain:
+// a typespec already bound on the way, or the typedef's own definition node
+// compiled anew in the owner class.  compileTypeDef
+// (src/DesignCompile/CompileHelper.cpp:696-1250) chose that node per form,
+// which is what the three answers below are:
+//   1  a NAMED target -- a struct or union (the node is the typedef's NAME,
+//      which resolves back to the typedef's own typespec), an enum without a
+//      base type (no node: the chain reaches the Enum's typespec), a type name
+//      (the DummyType's bound typespec): the owner's LISTING object, shared;
+//   2  a KEYWORD target (integer, vector, real, string): the keyword type
+//      compiled anew -- an unnamed copy, spanned at the typedef's written
+//      type, parented by the declaration;
+//   3  an enum WITH a base type: the enum compiled anew -- an unnamed,
+//      unlocated enum_typespec whose base reference is a fresh copy of the
+//      base.
+// 0 = not resolved (the earlier laws stand); -1 = resolved, form not
+// reproduced (abstained: README residues).
+inline int clsScopedTdForm616(const slang::ast::Type& dt,
+                              const slang::syntax::SyntaxNode* declTypeSyn,
+                              const slang::ast::Symbol& userCls) {
+    using namespace slang::syntax;
+    if (dt.kind != slang::ast::SymbolKind::TypeAlias || !declTypeSyn)
+        return 0;
+    // (a) WRITTEN `CLS::T`: one unspecialized class segment.
+    auto* nts = declTypeSyn->as_if<NamedTypeSyntax>();
+    if (!nts || !nts->name || nts->name->kind != SyntaxKind::ScopedName)
+        return 0;
+    auto& sn = nts->name->as<ScopedNameSyntax>();
+    if (sn.left->kind != SyntaxKind::IdentifierName ||
+        sn.right->kind != SyntaxKind::IdentifierName ||
+        sn.separator.kind != slang::parsing::TokenKind::DoubleColon)
+        return 0;
+    // (b) the scope names the typedef's own class (not a typedef of it), and
+    // that class is one Surelog's lookup reaches: one in the compilation
+    // unit, a NESTED class (reached lexically or through a base class, in any
+    // package), or one declared in a scope enclosing the user class -- not a
+    // class of another package reached through an import.
+    const slang::ast::Scope* home = dt.getParentScope();
+    if (!home || home->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+        return 0;
+    if (sn.left->as<IdentifierNameSyntax>().identifier.valueText() !=
+        home->asSymbol().name)
+        return 0;
+    const slang::ast::Scope* ownerParent = home->asSymbol().getParentScope();
+    if (!ownerParent)
+        return 0;
+    bool reach = ownerParent->asSymbol().kind ==
+                     slang::ast::SymbolKind::CompilationUnit ||
+                 ownerParent->asSymbol().kind == slang::ast::SymbolKind::ClassType;
+    for (const slang::ast::Symbol* sc = &userCls; sc && !reach;) {
+        if (sc->isScope() && &sc->as<slang::ast::Scope>() == ownerParent)
+            reach = true;
+        auto* ps = sc->getParentScope();
+        sc = ps ? &ps->asSymbol() : nullptr;
+    }
+    if (!reach)
+        return 0;
+    // (c) the form of the owner typedef's written target.
+    auto* tsyn = dt.getSyntax();
+    if (!tsyn || tsyn->kind != SyntaxKind::TypedefDeclaration)
+        return -1;
+    auto& td = tsyn->as<TypedefDeclarationSyntax>();
+    if (!td.dimensions.empty())
+        return -1;
+    const SyntaxNode* tt = td.type;
+    if (!tt)
+        return -1;
+    switch (tt->kind) {
+        case SyntaxKind::StructType:
+        case SyntaxKind::UnionType:
+        case SyntaxKind::NamedType:
+            return 1;
+        case SyntaxKind::EnumType: {
+            // A NAMED base (`enum ptd_t {...}`) is not reproduced (grid K
+            // k34: golden's base copy is the bare-named recompile).
+            auto* bt = tt->as<EnumTypeSyntax>().baseType;
+            if (!bt)
+                return 1;
+            return bt->kind == SyntaxKind::NamedType ? -1 : 3;
+        }
+        case SyntaxKind::BitType:
+        case SyntaxKind::LogicType:
+        case SyntaxKind::RegType: {
+            // A packed range golden's fresh copy FOLDS (`logic [W-1:0]`: a
+            // constant where the listing keeps the operation, grid K k40) is
+            // not reproduced: only literal bounds.
+            for (auto* d : tt->as<IntegerTypeSyntax>().dimensions) {
+                auto* sp = d->specifier;
+                if (!sp || sp->kind != SyntaxKind::RangeDimensionSpecifier)
+                    return -1;
+                const SelectorSyntax* sel =
+                    sp->as<RangeDimensionSpecifierSyntax>().selector.get();
+                auto* rs = sel->as_if<RangeSelectSyntax>();
+                // § clsTdBasedBound616v (v11u616, R11V616_BASEDBOUND_OFF) — a
+                // BASED literal bound (`4'h7`, `3'b111`, `'d7`) is a literal
+                // too: golden's fresh copy keeps its form (HEX / BIN / DEC,
+                // its size) exactly as the listing does, no fold (grid
+                // tools/probe/v11u616repro cases A c10 c11 a21 a22); a signed
+                // or parenthesized bound stays abstained (golden folds it).
+                static const bool based616v =
+                    fixOn(616, "R11V616_BASEDBOUND_OFF");
+                auto lit616 = [&](const ExpressionSyntax* e) {
+                    return e->kind == SyntaxKind::IntegerLiteralExpression ||
+                           (based616v &&
+                            e->kind == SyntaxKind::IntegerVectorExpression);
+                };
+                if (!rs || !lit616(rs->left) || !lit616(rs->right))
+                    return -1;
+            }
+            return 2;
+        }
+        case SyntaxKind::ByteType:
+        case SyntaxKind::ShortIntType:
+        case SyntaxKind::IntType:
+        case SyntaxKind::LongIntType:
+        case SyntaxKind::IntegerType:
+        case SyntaxKind::TimeType:
+        case SyntaxKind::RealType:
+        case SyntaxKind::StringType:
+            return 2;
+        // `shortreal` is golden's bare logic_var (grid K k33): no variable
+        // kind follows it; `realtime` unmeasured (k41).
+        default:
+            return -1;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -7657,6 +10866,40 @@ inline std::vector<std::pair<uint32_t, uint64_t>> includeExpandedKey(
     const slang::SourceManager& sm, slang::SourceLocation loc) {
     std::vector<std::pair<uint32_t, uint64_t>> path;
     slang::SourceLocation l = loc;
+    // § macroDeclSortsAtExpansion751 (r11u751, R11U751_MACROEXPKEY_OFF;
+    // cases tests/probe/r11u751repro/cases/M) — a declaration a MACRO
+    // expands takes its place in Surelog's flattened (preprocessed) text at
+    // the macro's USE, not in the macro's buffer: golden lists the
+    // `_local_report_object_` a `uvm_info / `uvm_fatal in an out-of-body
+    // constructor declares between that constructor's own locals, in the
+    // order of the uses; a macro buffer has no includer, so its (buffer,
+    // offset) key sorted after every file.  The key is the expansion
+    // point's, with the place inside the expansion as the last step.
+    uint64_t inMacro751 = 0;
+    bool macro751 = false;
+    // § macroNestKeyByExpansionChain751v (verifier of pass 751,
+    // R11V751_MACRONESTKEY_OFF; cases tools/probe/v11u751repro/cases/M nested
+    // against nested_plain) — inside NESTED expansions the place inside the
+    // expansion is one step per level: the token's offset in its expansion,
+    // then the offset of that expansion's use in the enclosing one, up to the
+    // outermost use.  getOriginalLoc's offset alone mixes buffers (a body
+    // token's original is the define text, a macro argument's is the text of
+    // the enclosing expansion): golden lists `int z;` of `OUT before the
+    // `IN(_x_)` / `IN(_y_)` locals that follow it in OUT's body.
+    std::vector<uint64_t> chain751v;
+    if (l && sm.isMacroLoc(l) && lawOn(751, "R11U751_MACROEXPKEY_OFF")) {
+        inMacro751 = (uint64_t)sm.getOriginalLoc(l).offset();
+        if (lawOn(751, "R11V751_MACRONESTKEY_OFF")) {
+            slang::SourceLocation c = l;
+            for (int g = 0; c && sm.isMacroLoc(c) && g < 64; g++) {
+                chain751v.push_back((uint64_t)c.offset());
+                c = sm.getExpansionLoc(c);
+            }
+            std::reverse(chain751v.begin(), chain751v.end());
+        }
+        l = sm.getFullyExpandedLoc(l);
+        macro751 = true;
+    }
     for (int guard = 0; l && guard < 64; guard++) {
         path.push_back({l.buffer().getId(), (uint64_t)l.offset()});
         slang::SourceLocation inc = sm.getIncludedFrom(l.buffer());
@@ -7665,6 +10908,18 @@ inline std::vector<std::pair<uint32_t, uint64_t>> includeExpandedKey(
         l = inc;
     }
     std::reverse(path.begin(), path.end());
+    if (macro751 && !chain751v.empty())
+        for (auto o751v : chain751v)
+            path.push_back({0u, o751v});
+    else if (macro751)
+        path.push_back({0u, inMacro751});
+    // § rootBufferRankOrder608: the root's rank in the syntax trees' order,
+    // not its BufferID (a ranked root sorts ahead of any other root).
+    if (!path.empty() && !rootRank608().empty()) {
+        auto it = rootRank608().find(path.front().first);
+        path.front().first = it != rootRank608().end() ? it->second
+                                                       : 0x80000000u + path.front().first;
+    }
     return path;
 }
 
@@ -8195,6 +11450,230 @@ inline bool nameBasedArrayTdDeclIsRefVar166(const slang::ast::Symbol& declSym) {
     return home166->asSymbol().kind == slang::ast::SymbolKind::ClassType;
 }
 
+// § oobLocalClassArrTdIsRefVar747 — the declaration side of the law at its
+// one site (src/StmtEmit.cpp): the written type is ONE bare identifier, the
+// declarator has no dimension, and it names a typedef declared in a CLASS
+// whose target is an unpacked array of any base.  The out-of-body test is
+// the caller's.
+inline bool oobLocalClassArrTd747(const slang::ast::Symbol& declSym) {
+    const slang::ast::DeclaredType* dt = declSym.getDeclaredType();
+    if (!dt)
+        return false;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const auto& nt = tsyn->as<syntax::NamedTypeSyntax>();
+    if (!nt.name || nt.name->kind != syntax::SyntaxKind::IdentifierName)
+        return false;
+    if (auto* dsyn = declSym.getSyntax())
+        if (dsyn->kind == syntax::SyntaxKind::Declarator &&
+            !dsyn->as<syntax::DeclaratorSyntax>().dimensions.empty())
+            return false;
+    const slang::ast::Type& t = dt->getType();
+    if (t.kind != slang::ast::SymbolKind::TypeAlias)
+        return false;
+    const auto& al = t.as<slang::ast::TypeAliasType>();
+    const syntax::SyntaxNode* asyn = al.getSyntax();
+    if (!asyn || asyn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    switch (al.getCanonicalType().kind) {
+        case slang::ast::SymbolKind::QueueType:
+        case slang::ast::SymbolKind::DynamicArrayType:
+        case slang::ast::SymbolKind::AssociativeArrayType:
+        case slang::ast::SymbolKind::FixedSizeUnpackedArrayType:
+            break;
+        default:
+            return false;
+    }
+    const slang::ast::Scope* home = al.getParentScope();
+    return home && home->asSymbol().kind == slang::ast::SymbolKind::ClassType;
+}
+// § scopedClassArrTdLocalIsClassVar747 — the declaration side of the law at
+// its two sites (src/StmtEmit.cpp, src/TaskFuncEmit.cpp): the written type
+// is `Owner::td` (two identifiers), the declarator has no dimension, and td
+// is a CLASS typedef of an unpacked array that § clsTdUnpackedNoDimLocal-
+// Flat747 does not take (no placeholder name).  The declaration stands in
+// a class method that is out of body, or in body in a class that is not
+// the owner and does not derive from it (golden's own-class in-body twin
+// keeps the array_var; a module function abstains).
+inline bool scopedClassArrTd747(const slang::ast::Symbol& declSym, bool oob) {
+    const slang::ast::DeclaredType* dt = declSym.getDeclaredType();
+    if (!dt)
+        return false;
+    auto* tsyn = dt->getTypeSyntax();
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const auto& nt = tsyn->as<syntax::NamedTypeSyntax>();
+    if (!nt.name || nt.name->kind != syntax::SyntaxKind::ScopedName)
+        return false;
+    const auto& sn = nt.name->as<syntax::ScopedNameSyntax>();
+    if (!sn.left || sn.left->kind != syntax::SyntaxKind::IdentifierName ||
+        !sn.right || sn.right->kind != syntax::SyntaxKind::IdentifierName ||
+        sn.separator.rawText() != "::")
+        return false;
+    if (auto* dsyn = declSym.getSyntax())
+        if (dsyn->kind == syntax::SyntaxKind::Declarator &&
+            !dsyn->as<syntax::DeclaratorSyntax>().dimensions.empty())
+            return false;
+    const slang::ast::Type& t = dt->getType();
+    if (t.kind != slang::ast::SymbolKind::TypeAlias)
+        return false;
+    const auto& al = t.as<slang::ast::TypeAliasType>();
+    const syntax::SyntaxNode* asyn = al.getSyntax();
+    if (!asyn || asyn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return false;
+    switch (al.getCanonicalType().kind) {
+        case slang::ast::SymbolKind::QueueType:
+        case slang::ast::SymbolKind::DynamicArrayType:
+        case slang::ast::SymbolKind::AssociativeArrayType:
+        case slang::ast::SymbolKind::FixedSizeUnpackedArrayType:
+            break;
+        default:
+            return false;
+    }
+    const slang::ast::Scope* home = al.getParentScope();
+    if (!home || home->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+        return false;
+    const slang::ast::Symbol* encl = nullptr;
+    for (auto* sc = declSym.getParentScope(); sc; sc = sc->asSymbol().getParentScope())
+        if (sc->asSymbol().kind == slang::ast::SymbolKind::ClassType) {
+            encl = &sc->asSymbol();
+            break;
+        }
+    if (!encl)
+        return false;
+    if (oob)
+        return true;
+    for (const slang::ast::Type* c = &encl->as<slang::ast::ClassType>(); c;) {
+        if (&c->getCanonicalType() == &home->asSymbol().as<slang::ast::ClassType>().getCanonicalType())
+            return false;
+        auto* bc = c->getCanonicalType().as<slang::ast::ClassType>().getBaseClass();
+        c = (bc && bc->getCanonicalType().kind == slang::ast::SymbolKind::ClassType) ? bc : nullptr;
+    }
+    return true;
+}
+// § externProtoBareTdRet747 — the class-body prototype of an `extern`
+// function written with the BARE name of a class typedef of an unpacked
+// array: 1 when Surelog's prototype compile writes a ref_var (the typedef is
+// inherited, or its own base is written as a name, § 166's split), 0 when
+// the law does not speak (the callers keep a 2 arm for an array_var that no
+// shape reaches today).
+inline int protoBareClsArrTdRet747(const slang::ast::MethodPrototypeSymbol& mp) {
+    const slang::ast::DeclaredType* dt = mp.getDeclaredType();
+    const syntax::SyntaxNode* rsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!rsyn || rsyn->kind != syntax::SyntaxKind::NamedType)
+        return 0;
+    const auto& nt = rsyn->as<syntax::NamedTypeSyntax>();
+    if (!nt.name || nt.name->kind != syntax::SyntaxKind::IdentifierName)
+        return 0;
+    const slang::ast::Type& t = mp.getReturnType();
+    if (t.kind != slang::ast::SymbolKind::TypeAlias)
+        return 0;
+    const auto& al = t.as<slang::ast::TypeAliasType>();
+    const syntax::SyntaxNode* asyn = al.getSyntax();
+    if (!asyn || asyn->kind != syntax::SyntaxKind::TypedefDeclaration)
+        return 0;
+    switch (al.getCanonicalType().kind) {
+        case slang::ast::SymbolKind::QueueType:
+        case slang::ast::SymbolKind::DynamicArrayType:
+        case slang::ast::SymbolKind::AssociativeArrayType:
+        case slang::ast::SymbolKind::FixedSizeUnpackedArrayType:
+            break;
+        default:
+            return 0;
+    }
+    const slang::ast::Scope* home = al.getParentScope();
+    const slang::ast::Scope* own = mp.getParentScope();
+    if (!home || !own || home->asSymbol().kind != slang::ast::SymbolKind::ClassType ||
+        own->asSymbol().kind != slang::ast::SymbolKind::ClassType)
+        return 0;
+    if (&home->asSymbol() != &own->asSymbol())
+        return 1;
+    const auto& td = asyn->as<syntax::TypedefDeclarationSyntax>();
+    if (td.type && td.type->kind == syntax::SyntaxKind::NamedType)
+        return 1;
+    // The class's own typedef over a keyword base: golden writes an
+    // array_var over a clone of the listing and the definition's
+    // return-name copy clones it again (k03 k06 k12 k14); not yet ours.
+    // ABSTAINS.
+    return 0;
+}
+// § builtinClassOutsideClassIsUnsup751 — the written type is the bare name
+// of a class of the built-in package (`process`, `semaphore`, `mailbox`,
+// `mailbox #(T)`); `name` and `rng` receive the class name as written and
+// its token.
+inline bool builtinClsTypeName751(const syntax::SyntaxNode* tsyn,
+                                  const slang::ast::Type& t, std::string& name,
+                                  slang::SourceRange& rng) {
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const syntax::NameSyntax* n = tsyn->as<syntax::NamedTypeSyntax>().name;
+    if (!n)
+        return false;
+    parsing::Token id;
+    if (n->kind == syntax::SyntaxKind::IdentifierName)
+        id = n->as<syntax::IdentifierNameSyntax>().identifier;
+    else if (n->kind == syntax::SyntaxKind::ClassName)
+        id = n->as<syntax::ClassNameSyntax>().identifier;
+    else
+        return false;
+    std::string_view v = id.valueText();
+    if (v != "process" && v != "semaphore" && v != "mailbox")
+        return false;
+    const slang::ast::Type& ct = t.getCanonicalType();
+    if (ct.kind != slang::ast::SymbolKind::ClassType)
+        return false;
+    const slang::ast::Scope* ps = ct.as<slang::ast::ClassType>().getParentScope();
+    if (!ps || ps->asSymbol().kind != slang::ast::SymbolKind::Package ||
+        ps->asSymbol().name != "std")
+        return false;
+    name = std::string(v);
+    rng = id.range();
+    return true;
+}
+// § scopedTypeParamIsUnsup751 — the written type is `C::T`, two identifier
+// segments joined by `::`, where T is a TYPE PARAMETER of the class C the
+// first segment names (the declared type resolves to the parameter's alias,
+// declared in class C).  `name` receives `C::T`, `rng` the span from the
+// type's start to the start of its last segment (the paClass_scope node,
+// as § classScopedTdDeclTsUnsupported11's placeholder).
+inline bool scopedTypeParamName751(const syntax::SyntaxNode* tsyn,
+                                   const slang::ast::Type& t, std::string& name,
+                                   slang::SourceRange& rng) {
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    const syntax::NameSyntax* n = tsyn->as<syntax::NamedTypeSyntax>().name;
+    if (!n || n->kind != syntax::SyntaxKind::ScopedName)
+        return false;
+    auto& sn = n->as<syntax::ScopedNameSyntax>();
+    if (sn.separator.kind != parsing::TokenKind::DoubleColon || !sn.left || !sn.right ||
+        sn.left->kind != syntax::SyntaxKind::IdentifierName ||
+        sn.right->kind != syntax::SyntaxKind::IdentifierName)
+        return false;
+    std::string_view l = sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    std::string_view r = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    if (l.empty() || r.empty() || t.kind != slang::ast::SymbolKind::TypeAlias ||
+        t.name != r)
+        return false;
+    const slang::ast::Scope* ps = t.getParentScope();
+    if (!ps || ps->asSymbol().kind != slang::ast::SymbolKind::ClassType ||
+        ps->asSymbol().name != l)
+        return false;
+    bool isParam = false;
+    for (auto& m : ps->members())
+        if (m.kind == slang::ast::SymbolKind::TypeParameter && m.name == r &&
+            &m.as<slang::ast::TypeParameterSymbol>().getTypeAlias() == &t)
+            isParam = true;
+    if (!isParam)
+        return false;
+    auto s0 = tsyn->sourceRange().start();
+    auto s1 = sn.right->sourceRange().start();
+    if (!s0.valid() || !s1.valid())
+        return false;
+    name = std::string(l) + "::" + std::string(r);
+    rng = slang::SourceRange(s0, s1);
+    return true;
+}
 inline bool stmtScopeHasTdListing157(const slang::ast::Scope& sc) {
     for (const auto& m : sc.members())
         if (m.kind == slang::ast::SymbolKind::TypeAlias)
@@ -8375,11 +11854,25 @@ inline bool red72UvalueRefusesObj(const UHDM::any* ob) {
 /// operators at operand 0 of a detector struct): `^` (op30), `~^`/`^~` (op31),
 /// `===` (op16), `!==` (op17), `==?` (op69) and unary `+` (op2) survive; every
 /// other operator, cast, call, concatenation and replication folds.
+// § xorReduces503 (r11u503, R11U503_XORREDUCES_OFF) — since v1.88 `^` is
+// no longer in the set: UHDM 3a17780 (pulled in by Surelog 79057dfaab /
+// 4c69f969e3) gave reduceExpr a `case vpiBitXorOp`
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:4624-4655,
+// wideBitop :140-175)
+// that folds like `&` / `|` beside it — `UINT:<v0 ^ v1>`, size 64, wideBitop
+// above 64 bits — while `~^` / `^~` (op31) still has no case.  Golden v1.88:
+// `assign o = 8'd6 ^ 8'd3` is the locless `UINT:5` size 8 (cases/XR x01),
+// a parameter-read `A ^ B` folds (x06).  Switched off, the v1.87 set returns.
+inline bool xorReduces503() {
+    static const bool on = lawOn(503, "R11U503_XORREDUCES_OFF");
+    return on;
+}
 inline bool red72ReduceLeavesOp(const Expression& e0) {
     const Expression& e = stripImplicitConv(e0);
     if (e.kind == ExpressionKind::BinaryOp) {
         switch (e.as<BinaryExpression>().op) {
             case BinaryOperator::BinaryXor:
+                return !xorReduces503();
             case BinaryOperator::BinaryXnor:
             case BinaryOperator::CaseEquality:
             case BinaryOperator::CaseInequality:
@@ -13120,10 +16613,36 @@ inline bool utdVarElemIsLogic106(const TypeAliasType& ta) {
            e->as<ScalarType>().scalarKind == ScalarType::Logic;
 }
 
+/// § utdVarFoldAtomElem517 (v11u517, R11U517_UTDATOMFOLD_OFF; cases
+/// tools/probe/v11u517repro/cases/tdel) — the same fold for an element that is
+/// a keyword ATOM (`int`, `int unsigned`, `byte`, `shortint`, `longint`,
+/// `integer`) or a `bit` scalar or vector.  The producer never looks at the
+/// element: `CompileHelper::elabTypespec` (CompileType.cpp:2395-2450) clones
+/// any array_typespec that has ranges and reduces its own bounds.  Golden
+/// `typedef int unsigned s_t [W]; s_t v;` reads `INT:3` on the elaborated
+/// variable's copy where ours kept the definition's `W-1` operation
+/// (uhdm2rtlil typedef_unpacked_array_elem_select, typedef_2d_unpacked_elem_select).
+inline bool utdVarElemIsAtom517(const TypeAliasType& ta) {
+    const Type* e = &ta.targetType.getType();
+    while (e->kind == SymbolKind::FixedSizeUnpackedArrayType)
+        e = &e->as<FixedSizeUnpackedArrayType>().elementType;
+    while (e->kind == SymbolKind::PackedArrayType)
+        e = &e->as<PackedArrayType>().elementType;
+    if (e->kind == SymbolKind::PredefinedIntegerType)
+        return true;
+    return e->kind == SymbolKind::ScalarType &&
+           e->as<ScalarType>().scalarKind == ScalarType::Bit;
+}
+
 inline void utdVarFold106(UHDM::Serializer& s, UHDM::array_typespec* cp,
                           const TypeAliasType& ta) {
-    if (!cp || !cp->Ranges() || !utdVarFoldOp106 || !utdVarElemIsLogic106(ta))
+    if (!cp || !cp->Ranges() || !utdVarFoldOp106)
         return;
+    if (!utdVarElemIsLogic106(ta)) {
+        if (!utdVarElemIsAtom517(ta) || !lawOn(517, "R11U517_UTDATOMFOLD_OFF"))
+            return;
+        lawTrace(517, "§ utdVarFoldAtomElem517", std::string(ta.name));
+    }
     // § bitsAnonVecOne109 — the size form `[$bits(<vector type>)]` is
     // `[0 : $bits(..) - 1]` and its right bound reduces to INT:0; any other
     // `$bits`-of-a-vector dimension still declines the whole typedef.
@@ -13747,7 +17266,28 @@ inline bool rhsStructBareCopy111(const ParameterSymbol& y, const Expression& sre
 ///   U2 bare `ut_e`, Typedef_alias ref `ut_e` -> U3;  U3 bare `ut_e`
 /// (Surelog CompileHelper.cpp:890-1043: the typedef's `tpclone` pair).
 /// Returns ut_e's alias when the shape applies.
+///
+/// § pkgTdOfNamedDimsWideTarget737 (r11u737, R11U737_WIDETARGET_OFF) — the
+/// FACE 3 shape does not stop at a target `ut_e` written with ONE LITERAL
+/// range: golden writes the same L / A / B / U objects when ut_e is written
+/// `logic` with several packed ranges (`logic [3:0][7:0]`, pair
+/// tools/probe/r11u737repro/cases/A a08 against a06's `typedef f_t a_t`) or
+/// with a parameter bound (`logic [0:M-1]`, a13), and the U copies carry
+/// ut_e's ranges with every symbolic bound folded (`NUM_F-1` -> INT:7 at the
+/// operation's leftmost leaf, the copy rule copyFoldedRange111 already
+/// writes for FACE 1).  `allowWide` admits those targets; the narrow
+/// predicate is the one pass 111 measured.
+inline const TypeAliasType* tdOfNamedDimsImpl737(const TypeAliasType& ta, bool allowWide);
 inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
+    return tdOfNamedDimsImpl737(ta, lawOn(737, "R11U737_WIDETARGET_OFF"));
+}
+/// The target was admitted only by § pkgTdOfNamedDimsWideTarget737: its U
+/// copies take the folded ranges.
+inline bool tdOfNamedDimsWide737(const TypeAliasType& ta) {
+    return lawOn(737, "R11U737_WIDETARGET_OFF") && tdOfNamedDimsImpl737(ta, true) &&
+           !tdOfNamedDimsImpl737(ta, false);
+}
+inline const TypeAliasType* tdOfNamedDimsImpl737(const TypeAliasType& ta, bool allowWide) {
     if (!tdOfNamedDims111On())
         return nullptr;
     auto* hs = ta.getParentScope();
@@ -13783,6 +17323,15 @@ inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
               (uc.kind == SymbolKind::PackedArrayType && uc.isFourState() &&
                uc.as<PackedArrayType>().elementType.getCanonicalType().kind ==
                    SymbolKind::ScalarType);
+    if (!ok && allowWide && uc.kind == SymbolKind::PackedArrayType && uc.isFourState()) {
+        // § pkgTdOfNamedDimsWideTarget737: several packed levels over a
+        // `logic` scalar
+        const Type* lf737 = &uc;
+        while (lf737->kind == SymbolKind::PackedArrayType)
+            lf737 = &lf737->as<PackedArrayType>().elementType.getCanonicalType();
+        ok = lf737->kind == SymbolKind::ScalarType &&
+             lf737->as<ScalarType>().scalarKind == ScalarType::Logic;
+    }
     if (!ok || uc.isSigned())
         return nullptr;
     // ut_e is declared BEFORE T (the listing loop builds in source order, so
@@ -13797,7 +17346,7 @@ inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
     if (!uty || uty->kind != syntax::SyntaxKind::LogicType)
         return nullptr;
     auto& uit = uty->as<syntax::IntegerTypeSyntax>();
-    if (uit.signing.valid() || uit.dimensions.size() > 1)
+    if (uit.signing.valid() || (uit.dimensions.size() > 1 && !allowWide))
         return nullptr;
     for (auto* dm : uit.dimensions) {
         if (!dm->specifier ||
@@ -13808,8 +17357,8 @@ inline const TypeAliasType* tdOfNamedDims111(const TypeAliasType& ta) {
         if (!sel || sel->kind != syntax::SyntaxKind::SimpleRangeSelect)
             return nullptr;
         auto& rs = sel->as<syntax::RangeSelectSyntax>();
-        if (rs.left->kind != syntax::SyntaxKind::IntegerLiteralExpression ||
-            rs.right->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+        if (!allowWide && (rs.left->kind != syntax::SyntaxKind::IntegerLiteralExpression ||
+                           rs.right->kind != syntax::SyntaxKind::IntegerLiteralExpression))
             return nullptr;
     }
     return &u;
@@ -13828,7 +17377,8 @@ inline TdOfNamedDims111 buildTdOfNamedDims111(
     const std::string& dbl, const std::string& uName, const UHDM::typespec* uDef,
     int32_t left, int32_t right, bool leftInt, bool rightInt,
     const std::function<void(UHDM::BaseClass*, SourceRange)>& loc, SourceRange typeSpan,
-    SourceRange rangeSpan, SourceRange leftSpan, SourceRange rightSpan) {
+    SourceRange rangeSpan, SourceRange leftSpan, SourceRange rightSpan,
+    const std::vector<std::pair<int32_t, int32_t>>* uFold737 = nullptr) {
     TdOfNamedDims111 out;
     auto mkRange = [&](UHDM::any* parent) {
         auto* r = s.MakeRange();
@@ -13852,7 +17402,9 @@ inline TdOfNamedDims111 buildTdOfNamedDims111(
         return rv;
     };
     auto mkU = [&](UHDM::any* parent) {
-        UHDM::logic_typespec* u = copyLogicTs111(s, uDef, std::string());
+        // § pkgTdOfNamedDimsWideTarget737: a wide target's copies fold its
+        // symbolic bounds
+        UHDM::logic_typespec* u = copyLogicTs111(s, uDef, std::string(), uFold737);
         if (!u)
             u = s.MakeLogic_typespec();
         u->VpiName(uName);
@@ -14357,6 +17909,596 @@ inline bool caseItemImpRef114On() {
     static const bool on = lawOn(114, "R11U114_F2_OFF");
     return on;
 }
+// § pkgPackedConcatFolds496 (r11u496, R11U496_PKGCATFOLD_OFF) — the PREDICATE.
+//
+// Surelog v1.88 `CompileHelper::compileParameterDeclaration`
+// (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:3980-4047, commit
+// 0c946cf656 "fold a concatenation assigned to a PACKED package parameter")
+// compiles a PACKAGE (or $unit) parameter whose RHS holds a `{...}` with the
+// package pass's own reduce mode instead of forcing Reduce::No, so in the
+// Reduce::Yes pass (CompilePackage.cpp:63) the RHS folds to a constant like
+// any arithmetic RHS (:4045-4047), when ALL of:
+//   * the parameter is not multidimensional (isMultidimensional, :3938 — two
+//     or more WRITTEN packed ranges on a logic/bit typespec, or unpacked dims);
+//   * the RHS subtree holds a Constant_concatenation (:3985);
+//   * no slIntConst in the RHS spells x, z or ? (:4002-4010);
+//   * no Assignment_pattern / Array_member_label / DEFAULT in it (:4011-4020);
+//   * the parameter's typespec is logic, bit, int, integer, byte, shortint or
+//     longint (:4021-4036): an untyped parameter (no typespec), a struct,
+//     union, enum, time, real or packed_array typespec keeps Reduce::No.
+// The DEFINITION package listing is the Reduce::No compile (:4165-4171) and
+// keeps the operation.
+// Golden grid tools/probe/r11u496repro (Surelog v1.88): folds for logic,
+// localparam, bit, int, integer, byte, shortint, longint, int unsigned,
+// signed, reg, 1-bit bit, implicit `[3:0]`, implicit `[1:0][1:0]` (no
+// typespec ranges, see writtenPackedDimCount), implicit `signed`, a typedef
+// of logic (same and other package), replication, concat under `+`, wide
+// (72 bits), enum-member operands, cross-package operands, an x reached
+// through a PARAMETER operand, $unit; keeps for untyped, struct, enum cast,
+// enum typedef, packed-array typedef, `logic [1:0][1:0]`, unpacked, time,
+// a literal x or ? operand.
+// § pkgCatCastWideKeeps748 (r11u748, R11U748_CATCASTWIDE_OFF) — a
+// package parameter's concatenation that holds a SIZE CAST whose operand is
+// wider than 64 bits does not fold in the reduced (elaborated) listing:
+// UHDM's ExprEval reduces a size cast through get_value, which answers
+// invalid for a BIN / HEX / OCT constant above 64 bits
+// (ExprEval.cpp get_value, vpiCastOp's integer_typespec arm), so the cast
+// stays an operation and the concatenation's fold (vpiConcatOp: every
+// operand must be a constant) gives up; the operands the reduce did fold
+// stay folded (an inner concatenation of literals is the BIN constant of
+// its bits at its own span).  Golden C/c03 and the u2r row
+// genvar_param_slice_by_struct_array_member (`96'({80'h.., 16'h..})`)
+// against a 64-bit operand that folds (cases/C cw02).  Abstains unless
+// every leaf of the concatenation is an integer literal (a parameter read
+// is substituted by the reduce, a shape this law does not write).
+inline bool pkgCatCastWide748(const ParameterSymbol& ps) {
+    auto* in = ps.getInitializer();
+    if (!in)
+        return false;
+    auto& top = stripImplicitConv(*in);
+    if (top.kind != ExpressionKind::Concatenation)
+        return false;
+    bool wide = false, other = false;
+    std::function<void(const Expression&)> leaves = [&](const Expression& e0) {
+        auto& e = stripImplicitConv(e0);
+        switch (e.kind) {
+            case ExpressionKind::IntegerLiteral:
+                return;
+            case ExpressionKind::Concatenation:
+                for (auto* o : e.as<ConcatenationExpression>().operands())
+                    leaves(*o);
+                return;
+            case ExpressionKind::Conversion: {
+                auto& cv = e.as<ConversionExpression>();
+                if (!e.syntax || e.syntax->kind != syntax::SyntaxKind::CastExpression ||
+                    e.syntax->as<syntax::CastExpressionSyntax>().left->kind !=
+                        syntax::SyntaxKind::IntegerLiteralExpression) {
+                    other = true;
+                    return;
+                }
+                auto& op = stripImplicitConv(cv.operand());
+                if (op.type && op.type->getBitWidth() > 64)
+                    wide = true;
+                leaves(op);
+                return;
+            }
+            default:
+                other = true;
+                return;
+        }
+    };
+    for (auto* o : top.as<ConcatenationExpression>().operands())
+        leaves(*o);
+    if (!wide || other)
+        return false;
+    // § catParamReadAbstain748v (v11u748, R11V748_CATPARAMREAD_OFF) — a
+    // parameter declaration whose initializer is the bare or qualified name of
+    // the parameter (`localparam logic [135:0] L = Big;`, `parameter ... D =
+    // wp::Big`) reads the kept operation where golden writes a clone of it at
+    // the initializer's span; the law writes a wide UINT constant typed by a
+    // reference onto a spanless logic_typespec there, which neither golden nor
+    // the base has (tools/probe/v11u748repro cases E e03 against e02, e04).
+    // The parameter abstains: the base's fold.
+    if (fixOn(748, "R11V748_CATPARAMREAD_OFF")) {
+        auto& memo = catParamReadMemo748v();
+        auto mit = memo.find(&ps);
+        if (mit == memo.end()) {
+            bool hit = false;
+            auto* sc = ps.getParentScope();
+            std::function<void(const syntax::SyntaxNode&)> walk =
+                [&](const syntax::SyntaxNode& n) {
+                    if (hit)
+                        return;
+                    if (n.kind == syntax::SyntaxKind::Declarator && n.parent &&
+                        n.parent->kind == syntax::SyntaxKind::ParameterDeclaration) {
+                        if (auto* iv = n.as<syntax::DeclaratorSyntax>().initializer) {
+                            auto* ex = iv->expr.get();
+                            if (ex->kind == syntax::SyntaxKind::IdentifierName &&
+                                ex->as<syntax::IdentifierNameSyntax>().identifier.valueText() ==
+                                    ps.name)
+                                hit = true;
+                            if (ex->kind == syntax::SyntaxKind::ScopedName) {
+                                auto& sn = ex->as<syntax::ScopedNameSyntax>();
+                                if (sn.right && sn.right->kind == syntax::SyntaxKind::IdentifierName &&
+                                    sn.right->as<syntax::IdentifierNameSyntax>()
+                                            .identifier.valueText() == ps.name)
+                                    hit = true;
+                            }
+                        }
+                        return;
+                    }
+                    for (size_t i = 0; i < n.getChildCount(); i++)
+                        if (auto* c = n.childNode(i))
+                            walk(*c);
+                };
+            if (sc)
+                for (auto& tr : sc->getCompilation().getSyntaxTrees())
+                    if (tr)
+                        walk(tr->root());
+            mit = memo.emplace(&ps, hit).first;
+            if (hit)
+                lawTrace(748, "§ catParamReadAbstain748v", std::string(ps.name));
+        }
+        if (mit->second)
+            return false;
+    }
+    return true;
+}
+
+inline bool pkgPackedConcatFolds496(const ParameterSymbol& ps) {
+    auto* sc = ps.getParentScope();
+    if (!sc)
+        return false;
+    auto sk = sc->asSymbol().kind;
+    if (sk != SymbolKind::Package && sk != SymbolKind::CompilationUnit)
+        return false;
+    const DeclaredType* dt = ps.getDeclaredType();
+    if (!dt)
+        return false;
+    auto* isyn = dt->getInitializerSyntax();
+    auto* tsyn = dt->getTypeSyntax();
+    if (!isyn || !tsyn)
+        return false;
+    // unpacked dimensions on the declarator
+    if (auto* ds = ps.getSyntax())
+        if (ds->kind == syntax::SyntaxKind::Declarator &&
+            !ds->as<syntax::DeclaratorSyntax>().dimensions.empty())
+            return false;
+    auto& ct = ps.getType().getCanonicalType();
+    if (ct.isUnpackedArray())
+        return false;
+    // the typespec kind: implicit with a signing or a range is logic; a
+    // keyword or typedef must reach logic/bit (at most ONE packed range: two
+    // make isMultidimensional true, a typedef element makes a
+    // packed_array_typespec) or an integer atom other than time.
+    if (tsyn->kind == syntax::SyntaxKind::ImplicitType) {
+        auto& it = tsyn->as<syntax::ImplicitTypeSyntax>();
+        if (!it.signing.valid() && it.dimensions.empty())
+            return false;  // untyped: no typespec
+    }
+    else if (ct.kind == SymbolKind::PredefinedIntegerType) {
+        if (ct.as<PredefinedIntegerType>().integerKind ==
+            PredefinedIntegerType::Time)
+            return false;
+    }
+    else if (ct.kind == SymbolKind::PackedArrayType) {
+        if (ct.as<PackedArrayType>().elementType.getCanonicalType().kind !=
+            SymbolKind::ScalarType)
+            return false;
+    }
+    else if (ct.kind != SymbolKind::ScalarType)
+        return false;
+    bool hasCat = false, bad = false;
+    std::function<void(const syntax::SyntaxNode&)> walk =
+        [&](const syntax::SyntaxNode& n) {
+            if (bad)
+                return;
+            switch (n.kind) {
+                case syntax::SyntaxKind::ConcatenationExpression:
+                case syntax::SyntaxKind::MultipleConcatenationExpression:
+                    hasCat = true;
+                    break;
+                case syntax::SyntaxKind::AssignmentPatternExpression:
+                case syntax::SyntaxKind::SimpleAssignmentPattern:
+                case syntax::SyntaxKind::StructuredAssignmentPattern:
+                case syntax::SyntaxKind::ReplicatedAssignmentPattern:
+                    bad = true;
+                    return;
+                case syntax::SyntaxKind::IntegerVectorExpression: {
+                    auto v = n.as<syntax::IntegerVectorExpressionSyntax>().value.rawText();
+                    if (v.find_first_of("xXzZ?") != std::string_view::npos) {
+                        bad = true;
+                        return;
+                    }
+                    break;
+                }
+                default:
+                    break;
+            }
+            for (size_t i = 0; i < n.getChildCount(); i++)
+                if (auto* c = n.childNode(i))
+                    walk(*c);
+        };
+    walk(*isyn);
+    if (!hasCat || bad)
+        return false;
+    // § pkgCatCastWideKeeps748 (the predicate is pkgCatCastWide748 below).
+    if (pkgCatCastWide748(ps) && lawOn(748, "R11U748_CATCASTWIDE_OFF")) {
+        lawTrace(748, "§ pkgCatCastWideKeeps748", std::string(ps.name));
+        return false;
+    }
+    return lawOn(496, "R11U496_PKGCATFOLD_OFF");
+}
+
+
+// § pkgPackedConcatFolds496 — the folded constant's bits: BIN digits of the
+// parameter's value at its width, x / z kept lowercase (golden a45 BIN:x1x1).
+inline std::string pkgCatBits496(const slang::SVInt& v, int32_t w) {
+    std::string b;
+    for (int32_t i = w - 1; i >= 0; i--) {
+        auto bit = v[i];
+        b += bit.isUnknown() ? (bit.value == slang::logic_t::z.value ? 'z' : 'x')
+                             : ((bool)bit ? '1' : '0');
+    }
+    return b;
+}
+
+// § pkgPackedConcatFolds496, verifier fix (v11u496, R11V496_CATWIDTH_OFF)
+// — the folded constant's digits follow the CONCATENATION's own width wc,
+// not the parameter's width w (golden v1.88, tools/probe/v11u496repro
+// f01-f04, b36, b37): wc < w writes the wc digits unextended (size stays
+// w); wc > w truncates a concatenation to w digits and gives it the bare
+// digits as vpiDecompile (the replication form), while a replication keeps
+// all wc digits.  `k` (1 concat, 2 replication) is the decompile form and
+// is raised to 2 for a truncated concatenation.
+//
+// § unitCatFold798 (r11u798, R11U798_UNITCATFOLD_OFF) — the digits of a
+// TYPED `$unit` parameter whose initializer is a concatenation or a
+// replication.  Surelog v1.96 folds it in the file-content pass
+// (CompileHelper.cpp compileParameterDeclaration, Reduce::Yes for a packed
+// $unit parameter, the predicate pkgPackedConcatFolds496) through UHDM's
+// ExprEval vpiConcatOp (ExprEval.cpp: each operand constant contributes
+// toBinary(VpiSize) bits, an UNSIZED decimal literal is a 64-bit UINT
+// constant and folds only as the concatenation's ONE operand), then
+// adjustSize (CompileHelper.cpp:4518) truncates the digits to the declared
+// width only under a logic_typespec and only for a concatenation (the
+// replication keeps its digits); under an int / integer / bit typespec, and
+// an implicit `[r]` or `signed [r]` declaration (Surelog gives it an
+// int_typespec), the digits stay the concatenation's own.  The value's
+// size is the declared width either way; the vpiDecompile is the bare
+// digits for a replication or a truncated concatenation, none otherwise.
+// Golden grid tools/probe/r11u798repro/cases/E: e01 (unsized, 64 digits),
+// e03/e20/e25/e21/e26 (wider kept), e04/e19 (logic/reg truncated), e18
+// (logic replication kept), e05/e15/e22/e23/e24 (narrower: own digits),
+// e06/e13 (replication decompile), e07 (an untyped $unit parameter operand,
+// 32 bits), e09 (logic, unsized: truncated).  Abstains (the base's bytes):
+// an untyped parameter (no fold in golden: e02), a byte / shortint /
+// longint / typedef type, an unsized operand that is not the one operand
+// of the concatenation (golden keeps the operation: e08), an unsized BASED
+// literal (golden writes an empty BIN: e11), and an operand that is not a
+// literal or a parameter whose own initializer holds no concatenation.
+// `anyType` (§ unitCatGenValued798) asks only whether the concatenation
+// itself is one the evaluator folds, whatever the parameter's type: the
+// type clauses and the digits are then not read.
+//
+// § unitExprBoundAbstains799v (v11u799, R11V799_EXPRBOUND_OFF; grid
+// tools/probe/v11u799repro/cases, CLAUSES) -- the declaration's packed
+// dimensions hold a bound that is neither a literal nor a bare name (`[W-1:0]`,
+// `[A+B:0]`, `[$clog2(A):0]`).  Golden folds such a bound to a constant in the
+// parameter's typespec (tools/probe/r11u799repro/cases/R y01 to y03); ours
+// keeps the operation there (the base's residue), so a typespec we give such a
+// parameter (§ unitCatFold798) or clone from it (§ unitParamReadTsClone799,
+// § unitBoundNameFold799) writes an operation, a reference and a constant under
+// the range that golden lacks (v11u799 F/f19, FR/fr19, C/c14).  Those laws
+// abstain on it.
+// A bare name is plain when it names an earlier compilation-unit parameter
+// whose own declaration is plain and whose initializer is not a concatenation
+// or a replication (its Rhs is then the constant § unitBoundNameFold799 folds
+// to; v11u799 C/c23 is the referent with an unfolded bound).
+inline bool unitDeclExprBound799v(const ParameterSymbol& ps, int depth = 0) {
+    if (depth > 16)
+        return true;
+    const DeclaredType* dt = ps.getDeclaredType();
+    auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!tsyn)
+        return false;
+    const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dl = nullptr;
+    if (tsyn->kind == syntax::SyntaxKind::ImplicitType)
+        dl = &tsyn->as<syntax::ImplicitTypeSyntax>().dimensions;
+    else if (syntax::IntegerTypeSyntax::isKind(tsyn->kind))
+        dl = &tsyn->as<syntax::IntegerTypeSyntax>().dimensions;
+    if (!dl)
+        return false;
+    auto plain = [&](const syntax::ExpressionSyntax* x) {
+        if (!x || x->kind == syntax::SyntaxKind::IntegerLiteralExpression ||
+            x->kind == syntax::SyntaxKind::IntegerVectorExpression)
+            return true;
+        if (x->kind != syntax::SyntaxKind::IdentifierName || !ps.getParentScope())
+            return false;
+        auto* sy = ps.getParentScope()->find(
+            x->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+        if (!sy || sy->kind != SymbolKind::Parameter || sy == &ps ||
+            !(sy->location < ps.location))
+            return false;
+        auto& rp = sy->as<ParameterSymbol>();
+        if (unitDeclExprBound799v(rp, depth + 1))
+            return false;
+        const Expression* ri = rp.getInitializer();
+        while (ri && ri->kind == ExpressionKind::Conversion &&
+               ri->as<ConversionExpression>().isImplicit())
+            ri = &ri->as<ConversionExpression>().operand();
+        return ri && ri->kind != ExpressionKind::Concatenation &&
+               ri->kind != ExpressionKind::Replication;
+    };
+    for (auto* vd : *dl) {
+        if (!vd || !vd->specifier ||
+            vd->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+            continue;
+        auto* sel = vd->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+        if (!sel)
+            continue;
+        if (sel->kind == syntax::SyntaxKind::SimpleRangeSelect) {
+            auto& rs = sel->as<syntax::RangeSelectSyntax>();
+            if (!plain(rs.left) || !plain(rs.right))
+                return true;
+        }
+        else if (sel->kind == syntax::SyntaxKind::BitSelect) {
+            if (!plain(sel->as<syntax::BitSelectSyntax>().expr))
+                return true;
+        }
+        else
+            return true;
+    }
+    return false;
+}
+
+// § unitCatSignedOnlySize799v (UhdmExporter.cpp) -- a compilation-unit
+// parameter declared with a signing keyword and no range; with `reader`, any
+// parameter declared with neither a type, a range nor a signing keyword.
+inline bool unitSignedOnly799v(const ParameterSymbol& ps, bool reader = false) {
+    auto* sc = ps.getParentScope();
+    if (!sc || (!reader && sc->asSymbol().kind != SymbolKind::CompilationUnit))
+        return false;
+    const DeclaredType* dt = ps.getDeclaredType();
+    auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::ImplicitType)
+        return false;
+    auto& it = tsyn->as<syntax::ImplicitTypeSyntax>();
+    return it.dimensions.empty() && it.signing.valid() != reader;
+}
+
+inline bool unitCatDigits798(const ParameterSymbol& ps, std::string& digits,
+                             bool& deco, bool anyType = false) {
+    auto* sc = ps.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::CompilationUnit ||
+        !ps.getInitializer())
+        return false;
+    bool truncLogic = false;
+    if (!anyType) {
+        const DeclaredType* dt = ps.getDeclaredType();
+        auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+        if (!tsyn)
+            return false;
+        switch (tsyn->kind) {
+            case syntax::SyntaxKind::ImplicitType:
+            case syntax::SyntaxKind::BitType:
+            case syntax::SyntaxKind::IntType:
+            case syntax::SyntaxKind::IntegerType:
+                break;
+            case syntax::SyntaxKind::LogicType:
+            case syntax::SyntaxKind::RegType:
+                truncLogic = true;
+                break;
+            default:
+                return false;
+        }
+        if (!pkgPackedConcatFolds496(ps))
+            return false;
+        // § unitExprBoundAbstains799v (above)
+        if (unitDeclExprBound799v(ps) && fixOn(799, "R11V799_EXPRBOUND_OFF"))
+            return false;
+    }
+    const Expression* e = ps.getInitializer();
+    while (e->kind == ExpressionKind::Conversion &&
+           e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    int k = e->kind == ExpressionKind::Concatenation ? 1
+            : e->kind == ExpressionKind::Replication ? 2
+                                                      : 0;
+    if (!k || !e->type)
+        return false;
+    // The operands: sized literals, parameters whose initializer holds no
+    // concatenation, nested concatenations and replications of those.
+    bool bad = false;
+    std::function<bool(const syntax::SyntaxNode&)> hasCat =
+        [&](const syntax::SyntaxNode& n) -> bool {
+        if (n.kind == syntax::SyntaxKind::ConcatenationExpression ||
+            n.kind == syntax::SyntaxKind::MultipleConcatenationExpression)
+            return true;
+        for (size_t i = 0; i < n.getChildCount(); i++)
+            if (auto* c = n.childNode(i))
+                if (hasCat(*c))
+                    return true;
+        return false;
+    };
+    std::function<void(const Expression&)> leaf = [&](const Expression& x0) {
+        if (bad)
+            return;
+        const Expression* x = &x0;
+        while (x->kind == ExpressionKind::Conversion &&
+               x->as<ConversionExpression>().isImplicit())
+            x = &x->as<ConversionExpression>().operand();
+        switch (x->kind) {
+            case ExpressionKind::IntegerLiteral:
+                if (x->as<IntegerLiteral>().isDeclaredUnsized)
+                    bad = true;
+                return;
+            case ExpressionKind::NamedValue: {
+                auto& sym = x->as<NamedValueExpression>().symbol;
+                if (sym.kind != SymbolKind::Parameter) {
+                    bad = true;
+                    return;
+                }
+                auto& pp = sym.as<ParameterSymbol>();
+                auto& v = pp.getValue();
+                if (!v.isInteger() || v.integer().hasUnknown()) {
+                    bad = true;
+                    return;
+                }
+                if (const DeclaredType* pd = pp.getDeclaredType())
+                    if (auto* pis = pd->getInitializerSyntax())
+                        if (hasCat(*pis))
+                            bad = true;
+                return;
+            }
+            case ExpressionKind::Concatenation:
+                for (auto* o : x->as<ConcatenationExpression>().operands())
+                    leaf(*o);
+                return;
+            case ExpressionKind::Replication:
+                leaf(x->as<ReplicationExpression>().concat());
+                return;
+            default:
+                bad = true;
+                return;
+        }
+    };
+    int32_t wc = (int32_t)e->type->getBitWidth();
+    if (k == 1) {
+        auto ops = e->as<ConcatenationExpression>().operands();
+        const Expression* o0 = ops.size() == 1 ? ops[0] : nullptr;
+        while (o0 && o0->kind == ExpressionKind::Conversion &&
+               o0->as<ConversionExpression>().isImplicit())
+            o0 = &o0->as<ConversionExpression>().operand();
+        if (o0 && o0->kind == ExpressionKind::IntegerLiteral &&
+            o0->as<IntegerLiteral>().isDeclaredUnsized) {
+            // The one unsized operand: a DECIMAL literal only.
+            if (!o0->syntax ||
+                o0->syntax->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                return false;
+            wc = 64;
+        }
+        else
+            leaf(*e);
+    }
+    else
+        leaf(*e);
+    if (bad || wc <= 0)
+        return false;
+    ASTContext actx(*sc, LookupLocation::max);
+    EvalContext ec(actx);
+    ConstantValue full = e->eval(ec);
+    if (!full.isInteger() || full.integer().hasUnknown())
+        return false;
+    auto& fv = full.integer();
+    int32_t fw = (int32_t)fv.getBitWidth();
+    if (fw > wc)
+        return false;
+    std::string bits = pkgCatBits496(fv, fw);
+    if (wc > fw) {
+        if (fv.isNegative())
+            return false;
+        bits.insert(0, (size_t)(wc - fw), '0');
+    }
+    int32_t w = (int32_t)ps.getType().getBitWidth();
+    deco = k == 2;
+    if (wc > w && truncLogic && k == 1) {
+        bits.erase(0, (size_t)(wc - w));
+        deco = true;
+    }
+    digits = bits;
+    return true;
+}
+
+inline std::string pkgCatDigits496(const ParameterSymbol& ps,
+                                   const slang::SVInt& v, int32_t w, int& k) {
+    // § unitCatFold798 — a $unit parameter's digits follow Surelog's fold.
+    {
+        std::string d798;
+        bool deco798 = false;
+        if (unitCatDigits798(ps, d798, deco798) &&
+            lawOn(798, "R11U798_UNITCATFOLD_OFF")) {
+            k = deco798 ? 2 : 1;
+            lawTrace(798, "§ unitCatFold798", std::string(ps.name) + " read " + d798);
+            return d798;
+        }
+    }
+    if (!fixOn(496, "R11V496_CATWIDTH_OFF") || !ps.getInitializer())
+        return pkgCatBits496(v, w);
+    const Expression* e = ps.getInitializer();
+    while (e->kind == ExpressionKind::Conversion &&
+           e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    int32_t wc = e->type ? (int32_t)e->type->getBitWidth() : 0;
+    if (wc <= 0 || wc == w)
+        return pkgCatBits496(v, w);
+    if (wc < w)
+        return pkgCatBits496(v, wc);
+    if (k == 1) {
+        k = 2;
+        return pkgCatBits496(v, w);
+    }
+    auto* sc = ps.getParentScope();
+    if (!sc)
+        return pkgCatBits496(v, w);
+    ASTContext actx(*sc, LookupLocation::max);
+    EvalContext ec(actx);
+    ConstantValue full = e->eval(ec);
+    if (!full.isInteger() || (int32_t)full.integer().getBitWidth() != wc)
+        return pkgCatBits496(v, w);
+    return pkgCatBits496(full.integer(), wc);
+}
+
+// § pkgPackedConcatFolds496 — the TOP of the initializer is the
+// concatenation itself (a concat under `+` folds through the arithmetic
+// road, which already writes golden's UINT; grid g1 a16).
+// Answers 1 for a concatenation, 2 for a replication (`{2{C0}}`), whose
+// folded constant also carries its bare bits as vpiDecompile where a
+// concatenation's carries none (grid g1 a15, a54, a55, a56).
+inline int pkgCatTop496(const ParameterSymbol& ps) {
+    auto* in = ps.getInitializer();
+    if (!in)
+        return 0;
+    const Expression* e = in;
+    while (e->kind == ExpressionKind::Conversion &&
+           e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    int k = e->kind == ExpressionKind::Concatenation ? 1
+            : e->kind == ExpressionKind::Replication ? 2
+                                                      : 0;
+    return k && pkgPackedConcatFolds496(ps) ? k : 0;
+}
+
+// § pkgCatReadIsFoldedBin496 (R11U496_CATREAD_OFF) — the module-side READ
+// of such a parameter (§ pkgPackedConcatFolds496): rewrite the read's
+// constant to the fold's BIN form.  `<w>'b<bits>` decompile only for a
+// package-QUALIFIED read; through a wildcard import none for a
+// concatenation, the bare bits for a replication.
+inline bool pkgCatReadBin496(UHDM::constant* c, const ParameterSymbol& ps,
+                             const Expression& rd, bool paHome = false) {
+    int k = c ? pkgCatTop496(ps) : 0;
+    if (!k || !lawOn(496, "R11U496_CATREAD_OFF"))
+        return false;
+    auto& cv = ps.getValue();
+    if (!cv.isInteger())
+        return false;
+    int32_t w = (int32_t)ps.getType().getBitWidth();
+    std::string b = pkgCatDigits496(ps, cv.integer(), w, k);
+    bool qual = rd.syntax ? rd.syntax->kind == syntax::SyntaxKind::ScopedName
+                          : false;
+    // A module PARAMETER default (`parameter P = pkg::X`, the param_assign
+    // home) is the package constant itself in the definition listing: no
+    // `<w>'b` even when qualified (u2r pkg_concat_param_default 26:55).
+    c->VpiDecompile(qual && !paHome ? std::to_string(w) + "'b" + b
+                                    : (k == 2 ? b : std::string()));
+    c->VpiSize(w);
+    c->VpiValue("BIN:" + b);
+    c->VpiConstType(vpiBinaryConst);
+    lawTrace(496, "pkgPackedConcatFolds496", std::string(ps.name) + " read " + b);
+    return true;
+}
+
+
 /// § pkgQualOpReadIsRef114 (FACE 2, qualified half) — `pkg::P` read in a
 /// module body: the producer's package-qualified arm folds a scalar value but
 /// not a concat/pattern-bearing one, so such a P stays `ref_obj (pkg::P)`, name
@@ -15886,6 +20028,25 @@ inline bool patternShape403(const slang::ast::Pattern& p, int pos) {
             auto* v = p.as<TaggedPattern>().valuePattern;
             if (!p.syntax || p.syntax->kind != slang::syntax::SyntaxKind::TaggedPattern)
                 return false;
+            // § taggedConstValue511 (r11u511, R11U511_TAGCONST_OFF) — a tagged
+            // member's CONSTANT value (`tagged a 4'd3`) is the tagged_pattern's
+            // vpiPattern constant, unparented like every pattern constant
+            // (Surelog v1.88 compiles the Pattern node under the tagged
+            // pattern; golden v11u403 vp01 `constant 4'b1x0?` under
+            // `tagged_pattern (a)`; grid cases/AP ap09, PC pc09, CO co08).
+            if (v && v->kind == PatternKind::Constant && lawOn(511, "R11U511_TAGCONST_OFF"))
+                return true;
+            // § taggedConstValue511 (v11u511 fix, R11V511_NESTTAG_OFF) — a
+            // tagged member whose value is itself a tagged pattern (`tagged a
+            // tagged q .v`, `tagged a tagged p 4'd3`) is compiled the same
+            // way, one tagged_pattern inside the other: the paTAGGED arm
+            // compiles its Expression, which reaches paTAGGED again
+            // (CompileExpression.cpp:2611-2625; golden tools/probe/
+            // v11u511repro cases/IF if14, CP cp09, CS cs07: `tagged_pattern
+            // (q)` parented at `tagged_pattern (a)`).
+            if (v && v->kind == PatternKind::Tagged && lawOn(511, "R11U511_TAGCONST_OFF") &&
+                fixOn(511, "R11V511_NESTTAG_OFF"))
+                return patternShape403(*v, -2);
             return !v || (v->kind != PatternKind::Tagged && v->kind != PatternKind::Constant &&
                           patternShape403(*v, -2));
         }
@@ -15963,6 +20124,25 @@ UHDM::any* matchPattern403(UHDM::Serializer& s, const slang::ast::Pattern& p,
         }
         case PatternKind::Variable: {
             auto& vs = p.syntax->as<slang::syntax::VariablePatternSyntax>();
+            // § anyPatternVar511 (r11u511, R11U511_ANYPAT_OFF) — Surelog v1.88
+            // compiles a `.name` pattern as an any_pattern named by the
+            // variable, located over the whole Pattern node (dot through
+            // name), parented at the enclosing pattern object: the paDOT arm
+            // under a paPattern parent (CompileExpression.cpp:2506-2517), and
+            // a list's FIRST element now reaches that arm too because the
+            // element's Pattern node itself is compiled when its child is a
+            // dot (CompileExpression.cpp:2582-2591, :2602-2607).  Whole
+            // pattern, tagged member value and every list position alike
+            // (grid cases/AP ap01, ap05, ap06; golden TaggedUnionMatches
+            // `any_pattern (w) 33:33-33:35`).
+            if (lawOn(511, "R11U511_ANYPAT_OFF")) {
+                auto* a = s.MakeAny_pattern();
+                a->VpiName(p.as<VariablePattern>().variable.name);
+                a->VpiParent(parent);
+                setLoc(a, p.syntax->sourceRange());
+                lawTrace(511, "anyPatternVar511", std::string(a->VpiName()));
+                return a;
+            }
             if (pos == 0)
                 return unsup(vs.dot.range());
             auto* r = s.MakeRef_obj();
@@ -15972,6 +20152,22 @@ UHDM::any* matchPattern403(UHDM::Serializer& s, const slang::ast::Pattern& p,
             return r;
         }
         case PatternKind::Wildcard:
+            // § anyPatternVar511 — `.*` is an any_pattern named "*" over the
+            // `.*` token (the paDOTSTAR arm, CompileExpression.cpp:2437-2444)
+            // wherever the compiler reaches the Pattern node: a tagged
+            // member's value (golden TaggedUnionMatches `any_pattern (*)
+            // 31:33-31:35`, grid ap02) and a list's later elements (ap03).  A
+            // list's FIRST `.*` is still compiled from the DOTSTAR token
+            // itself (only a dot child takes the Pattern node, :2585) and
+            // stays the unsupported_expr (ap04, the abstention).
+            if (pos != 0 && lawOn(511, "R11U511_ANYPAT_OFF")) {
+                auto* a = s.MakeAny_pattern();
+                a->VpiName("*");
+                a->VpiParent(parent);
+                setLoc(a, p.sourceRange);
+                lawTrace(511, "anyPatternVar511", "*");
+                return a;
+            }
             return unsup(p.sourceRange);
         case PatternKind::Constant: {
             UHDM::any* c = emitConst(stripImplicitConv(p.as<ConstantPattern>().expr), parent);
@@ -16001,6 +20197,101 @@ UHDM::operation* buildMatchOp403(UHDM::Serializer& s, const slang::ast::Expressi
     if (auto* r = matchPattern403(s, p, op, -1, emitE, setLoc, lineOf))
         ops->push_back(r);
     return op;
+}
+
+// § condPredCompAnd511 (r11u511, R11U511_COMPAND_OFF) — the end of one
+// cond_predicate term as Surelog locates it: the written term node, so a
+// parenthesized guard ends after its `)` while the guard object itself spans
+// the inner expression (slang binds the parentheses away).
+inline slang::SourceLocation condTermEnd511(const slang::ast::Expression& e,
+                                            const slang::ast::Pattern* p) {
+    for (const slang::syntax::SyntaxNode* n = e.syntax; n; n = n->parent)
+        if (n->kind == slang::syntax::SyntaxKind::ConditionalPattern)
+            return n->sourceRange().end();
+    return p ? p->sourceRange.end() : e.sourceRange.end();
+}
+
+// § condPredCompAnd511 — a cond_predicate of several `&&&` terms is a
+// vpiCompAndOp (79).  Two shapes, both measured:
+//   * `if (...)` (paExpression_or_cond_pattern, CompileExpression.cpp:2409-
+//     2435): LEFT-ASSOCIATIVE, one operation per `&&&`, [previous, term k],
+//     spanning the first term's start through term k's end, each built at
+//     the caller's parent and the previous result re-parented under it
+//     (grid cases/CA ca01-ca04; golden 12.6.2 pm06 `operation 79
+//     11:15-11:54`);
+//   * `... ? a : b` (the matches / COND_PRED_OP arm, :2816-2879): FLAT, one
+//     vpiCompAndOp over every term, spanning the first term through the
+//     SECOND term's end only (the span is set once, when the operation is
+//     made, :2842 / :2877), parented at the conditional (grid cases/CO
+//     co03-co06; golden TaggedUnionMatches `operation 79 33:14-33:50` over
+//     three terms).
+// A term with a pattern is the § matchesOpPattern403 vpiMatchOp.  The caller
+// checks every pattern with patternShape403 and that only the first term
+// carries one.
+template<class Conds, class EmitE, class SetLoc, class LineOf>
+UHDM::any* buildCondPred511(UHDM::Serializer& s, const Conds& conds, UHDM::any* parent,
+                            bool flat, EmitE emitE, SetLoc setLoc, LineOf lineOf) {
+    auto term = [&](size_t i, UHDM::any* par) -> UHDM::any* {
+        if (conds[i].pattern)
+            return buildMatchOp403(s, *conds[i].expr, *conds[i].pattern, par, emitE, setLoc,
+                                   lineOf);
+        return emitE(*conds[i].expr, par);
+    };
+    auto setPar = [](UHDM::any* o, UHDM::any* par) {
+        if (o)
+            ((UHDM::BaseClass*)o)->VpiParent(par);
+    };
+    const slang::SourceLocation start = conds[0].expr->sourceRange.start();
+    UHDM::any* pred = term(0, parent);
+    if (conds.size() == 1)
+        return pred;
+    if (flat) {
+        auto* andOp = s.MakeOperation();
+        andOp->VpiOpType(vpiCompAndOp);
+        andOp->VpiParent(parent);
+        setLoc(andOp, slang::SourceRange(start, condTermEnd511(*conds[1].expr,
+                                                               conds[1].pattern)));
+        auto* ops = s.MakeAnyVec();
+        andOp->Operands(ops);
+        if (pred) {
+            setPar(pred, andOp);
+            ops->push_back(pred);
+        }
+        for (size_t i = 1; i < conds.size(); ++i)
+            if (auto* g = term(i, andOp))
+                ops->push_back(g);
+        return andOp;
+    }
+    for (size_t i = 1; i < conds.size(); ++i) {
+        auto* andOp = s.MakeOperation();
+        andOp->VpiOpType(vpiCompAndOp);
+        andOp->VpiParent(parent);
+        setLoc(andOp, slang::SourceRange(start, condTermEnd511(*conds[i].expr,
+                                                               conds[i].pattern)));
+        auto* ops = s.MakeAnyVec();
+        andOp->Operands(ops);
+        if (pred) {
+            setPar(pred, andOp);
+            ops->push_back(pred);
+        }
+        if (auto* g = term(i, andOp))
+            ops->push_back(g);
+        pred = andOp;
+    }
+    return pred;
+}
+
+// § condPredCompAnd511 / § matchCondOp511 — the predicates this pass writes:
+// every pattern of the shape § matchesOpPattern403 knows, and none but the
+// first term's.
+template<class Conds>
+bool condPredShape511(const Conds& conds) {
+    if (conds.empty())
+        return false;
+    for (size_t i = 0; i < conds.size(); ++i)
+        if (conds[i].pattern && (i > 0 || !patternShape403(*conds[i].pattern, -1)))
+            return false;
+    return true;
 }
 
 // § ifaceValNoneBindsInst485 -- (reference, interface instance symbol)
@@ -16062,7 +20353,7 @@ struct SizeCastUbMask93 {
     const char* stop = "-";  // why the walk stopped (diagnostics only)
 };
 
-inline SizeCastUbMask93 srlgSizeCastUbMask93(const Expression& e) {
+inline SizeCastUbMask93 srlgSizeCastUbMask93(const Expression& e, bool wideKeeps550 = false) {
     SizeCastUbMask93 r;
     const Expression* p = &stripImplicitConv(e);
     for (int g = 0; g < 32; g++) {
@@ -16109,7 +20400,12 @@ inline SizeCastUbMask93 srlgSizeCastUbMask93(const Expression& e) {
             r.fires = true;
         if (r.depth == 0)
             r.width = w;
-        r.mask &= (w % 64 == 0) ? 0ULL : ((1ULL << (w % 64)) - 1ULL);
+        // § sizeCastWideKeepsBits550: with `wideKeeps550` a cast of 64 bits or
+        // more contributes no mask (v1.88 ExprEval, see the ExprEmit site).
+        if (wideKeeps550 && w >= 64)
+            ;
+        else
+            r.mask &= (w % 64 == 0) ? 0ULL : ((1ULL << (w % 64)) - 1ULL);
         r.depth++;
         p = &stripImplicitConv(cv.operand());
     }
@@ -16181,6 +20477,258 @@ struct CloneLvFormalTd449 {
 inline std::vector<CloneLvFormalTd449>& cloneLvFormalTd449() {
     static std::vector<CloneLvFormalTd449> v;
     return v;
+}
+
+// § subroutineLifetimeLocal494 (r11u494, Surelog v1.88's 785ff68e66 "Give a
+// function local the lifetime of its subroutine"; switch R11U494_SUBLIFE_OFF;
+// grid tools/probe/r11u494repro/cases/FA, FB).  Surelog's statement-level
+// `CompileHelper::compileDataDeclaration` (third_party/Surelog
+// src/DesignCompile/CompileStmt.cpp:1140-1150) now opens with the lifetime of
+// the enclosing subroutine instead of `false`: it walks `pstmt`'s VpiParent
+// chain and takes `task_func::VpiAutomatic()` of the first function / task,
+// stopping (static) at a module_inst, package, interface_inst, program or
+// class_defn or at a null parent; a written `automatic` / `static` still
+// overrides it (:1152-1161) and the flag is written on compileVariable's result
+// (:1212), so an array local's ELEMENT carries it and its array_var does not.
+// The subroutine's own VpiAutomatic is its WRITTEN `automatic` qualifier
+// (setFuncTaskQualifiers, CompileStmt.cpp:2077-2080, called at :2171 and
+// :2542 before the body is compiled) — exactly the flag this exporter already
+// writes on the task_func, so the law reads the emitted task_func.
+//
+// The chain is the PARTIALLY BUILT one: compileStmt parents a statement only
+// after compiling it (:1084), so an if / case / loop / delay / wait body sees
+// a parentless statement and stops (static: grid fa07, fa08, fa18 case arm,
+// fa20, fb02 foreach / do / #1 / forever).  Only three constructs keep the
+// chain whole: a begin / fork (parented before its items, :335, :430; fa05,
+// fa06, fa09, fa18 fork arm, fb03, fb04), an event control (parented before
+// its body, :1391; fb02 `@(ev) begin`), and an immediate / deferred assertion,
+// whose action blocks are compiled against the assertion's own pstmt
+// (CompileAssertion.cpp:289-296, :383-390).  `lifetimeChainAutomatic494(p)`
+// walks OUR parent chain from `p` the same way: through those kinds, to the
+// subroutine's flag; anything else answers false.
+inline bool lifetimeChainAutomatic494(const UHDM::any* p) {
+    for (; p != nullptr; p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+            case UHDM::uhdmfunction:
+            case UHDM::uhdmtask:
+                return static_cast<const UHDM::task_func*>(p)->VpiAutomatic();
+            case UHDM::uhdmbegin:
+            case UHDM::uhdmnamed_begin:
+            case UHDM::uhdmfork_stmt:
+            case UHDM::uhdmnamed_fork:
+            case UHDM::uhdmevent_control:
+            case UHDM::uhdmimmediate_assert:
+            case UHDM::uhdmimmediate_assume:
+            case UHDM::uhdmimmediate_cover:
+                continue;
+            default:
+                return false;
+        }
+    }
+    return false;
+}
+
+// § ctrlParentedEarlyLifetime597 (r11u597, switch R11U597_CTRLCHAIN_OFF; grid
+// tools/probe/r11u597repro, cases tests/probe/r11u597repro).  Surelog v1.94's
+// 9d6a2c15d6 ("Set loop/if parents early", #4317) parents an if / if-else /
+// while / do-while / forever / repeat statement at `pstmt` BEFORE its body is
+// compiled (CompileStmt.cpp:536, :688, :707, :726, :1466, :1484), so the walk
+// of compileDataDeclaration (CompileStmt.cpp:1213-1222) now passes those six
+// kinds on its way to the subroutine: a block local without a written
+// lifetime inside such a body takes the subroutine's own VpiAutomatic, where
+// v1.92 stopped at the parentless statement (static; the chain of
+// § subroutineLifetimeLocal494, which this law extends and does not edit).
+// `for` / `foreach` / `case` / `randcase` / delay / `wait` are still parented
+// by their caller after the body (CompileStmt.cpp:3255, :549, :1538) and
+// still stop the walk.  Same walk as lifetimeChainAutomatic494 plus the six.
+inline bool lifetimeChainAutomatic597(const UHDM::any* p) {
+    for (; p != nullptr; p = p->VpiParent()) {
+        switch (p->UhdmType()) {
+            case UHDM::uhdmfunction:
+            case UHDM::uhdmtask:
+                return static_cast<const UHDM::task_func*>(p)->VpiAutomatic();
+            case UHDM::uhdmbegin:
+            case UHDM::uhdmnamed_begin:
+            case UHDM::uhdmfork_stmt:
+            case UHDM::uhdmnamed_fork:
+            case UHDM::uhdmevent_control:
+            case UHDM::uhdmimmediate_assert:
+            case UHDM::uhdmimmediate_assume:
+            case UHDM::uhdmimmediate_cover:
+            case UHDM::uhdmif_stmt:
+            case UHDM::uhdmif_else:
+            case UHDM::uhdmwhile_stmt:
+            case UHDM::uhdmdo_while:
+            case UHDM::uhdmforever_stmt:
+            case UHDM::uhdmrepeat:
+                continue;
+            default:
+                return false;
+        }
+    }
+    return false;
+}
+
+// § tfArgUnpackedFormalWrites548 (r11u548, R11U548_UNPKFORMAL_OFF) — a
+// subroutine formal written `<typedef> name [dims]` relocates the typedef's
+// shared object like a plain `<typedef> name`: Surelog's
+// CompileHelper::compileTfPortList (CompileStmt.cpp:1958-1973) compiles the
+// unpacked dimensions onto the io_decl and then runs `compileTypespec` on the
+// data-type node and `populateCoreMembers(type, type, ts)` on the result, the
+// dimensions never reaching the typespec.  The writer scans compare the
+// formal's canonical type with the typedef's; this answers the element type
+// under any unpacked dimension (fixed, dynamic, associative, queue), or the
+// type itself when the law is off.  Golden tf_formal_array_elem_select
+// `opnd_t` 10:43 (the second function's `input opnd_t arr [2]`), where ours
+// kept the declaration's 6:9.  Grid tools/probe/r11u548repro/cases/UA.
+// v11u548 fix TASKFORMAL: the formal of a TASK does not — golden v11u548
+// UF/u01 (`output o_t arr [2]`) and u14 (`input o_t arr [2]`) keep `o_t` at
+// its declaration 1:9 — so the dimension strip applies to function formals
+// only (a task's plain formal keeps the answer it had).
+inline const Type& tfArgWriterCanon548(const slang::ast::FormalArgumentSymbol& a) {
+    const Type& t0 = a.getType();
+    const Type* t = &t0.getCanonicalType();
+    if (!lawOn(548, "R11U548_UNPKFORMAL_OFF"))
+        return *t;
+    if (fixOn(548, "R11V548_TASKFORMAL_OFF"))
+        if (auto* ps = a.getParentScope()) {
+            auto& pk = ps->asSymbol();
+            using slang::ast::SymbolKind;
+            using slang::ast::SubroutineKind;
+            if ((pk.kind == SymbolKind::Subroutine &&
+                 pk.as<slang::ast::SubroutineSymbol>().subroutineKind ==
+                     SubroutineKind::Task) ||
+                (pk.kind == SymbolKind::MethodPrototype &&
+                 pk.as<slang::ast::MethodPrototypeSymbol>().subroutineKind ==
+                     SubroutineKind::Task))
+                return *t;
+        }
+    while (t->isUnpackedArray()) {
+        const Type* e = t->getArrayElementType();
+        if (!e)
+            break;
+        t = &e->getCanonicalType();
+    }
+    return *t;
+}
+
+// Verifier fix (v11u586, R11V586_WIDTH64_OFF; tests/probe/v11u586repro/cases):
+// UHDM's ExprEval reduces a constant operand in 64-bit arithmetic, slang in
+// the operand's own width (32 bits for unsized decimals), so a value that
+// overflows the narrower width differs (golden `$clog2(1 << 40)` UINT:40,
+// `key_sel_e'(1 << 40)` UINT:1099511627776, `$unsigned(2 ** 40)` 2^40, where
+// slang's value is 0; `$clog2(5000000000)` 33, where slang truncates the
+// literal).  True when some arithmetic node of the operand, recomputed on its
+// operands' values extended to 64 bits, differs from slang's value of the node
+// extended the same way, or an unsized decimal literal holds more than 31 bits.
+// With zextTop the top node's value also matches as its own bits zero-extended
+// (a reader that takes the value unsigned: `$clog2(1 << 31)` golden 31, as slang).
+inline bool width64Differs586(const ASTContext& cx, const Expression& e0, int depth = 0,
+                              bool zextTop = false) {
+    using slang::ast::BinaryExpression;
+    using slang::ast::BinaryOperator;
+    using slang::ast::ConditionalExpression;
+    using slang::ast::ExpressionKind;
+    using slang::ast::UnaryExpression;
+    if (depth > 32)
+        return true;
+    auto& e = stripImplicitConv(e0);
+    auto v64 = [&](const Expression& x) -> std::optional<slang::SVInt> {
+        auto cv = tryEval557(cx, x);
+        if (!cv || !cv.isInteger() || cv.integer().hasUnknown() ||
+            cv.integer().getBitWidth() > 64)
+            return std::nullopt;
+        auto v = cv.integer();
+        return v.extend(64, v.isSigned());
+    };
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral: {
+            auto& il = e.as<slang::ast::IntegerLiteral>();
+            if (!il.isDeclaredUnsized || !e.syntax)
+                return false;
+            std::string_view raw = e.syntax->getFirstToken().rawText();
+            uint64_t acc = 0;
+            for (char ch : raw) {
+                if (ch == '_')
+                    continue;
+                if (ch < '0' || ch > '9')
+                    return false;
+                acc = acc * 10 + (uint64_t)(ch - '0');
+                if (acc > 0x7fffffffull)
+                    return true;
+            }
+            return false;
+        }
+        case ExpressionKind::UnaryOp:
+            return width64Differs586(cx, e.as<UnaryExpression>().operand(), depth + 1);
+        case ExpressionKind::Call: {
+            // a nested call's own argument (`$clog2($clog2(1 << 40))` golden 6)
+            auto& ce = e.as<slang::ast::CallExpression>();
+            if (!ce.isSystemCall())
+                return false;
+            for (auto* a : ce.arguments())
+                if (a && width64Differs586(cx, *a, depth + 1))
+                    return true;
+            return false;
+        }
+        case ExpressionKind::ConditionalOp: {
+            auto& c = e.as<ConditionalExpression>();
+            for (auto& cd : c.conditions)
+                if (width64Differs586(cx, *cd.expr, depth + 1))
+                    return true;
+            return width64Differs586(cx, c.left(), depth + 1) ||
+                   width64Differs586(cx, c.right(), depth + 1);
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            if (width64Differs586(cx, b.left(), depth + 1) ||
+                width64Differs586(cx, b.right(), depth + 1))
+                return true;
+            switch (b.op) {
+                case BinaryOperator::Add:
+                case BinaryOperator::Subtract:
+                case BinaryOperator::Multiply:
+                case BinaryOperator::LogicalShiftLeft:
+                case BinaryOperator::ArithmeticShiftLeft:
+                case BinaryOperator::Power:
+                    break;
+                default:
+                    return false;
+            }
+            auto l = v64(b.left()), r = v64(b.right()), n = v64(e);
+            if (!l || !r || !n)
+                return true;
+            uint64_t a = l->as<uint64_t>().value_or(0), c = r->as<uint64_t>().value_or(0), m = 0;
+            switch (b.op) {
+                case BinaryOperator::Add: m = a + c; break;
+                case BinaryOperator::Subtract: m = a - c; break;
+                case BinaryOperator::Multiply: m = a * c; break;
+                case BinaryOperator::Power: {
+                    m = 1;
+                    for (uint64_t k = 0; k < c && k < 128; k++)
+                        m *= a;
+                    if (c >= 128 && a > 1)
+                        return true;
+                    break;
+                }
+                default: m = c < 64 ? a << c : 0; break;
+            }
+            if (m == n->as<uint64_t>().value_or(0))
+                return false;
+            if (zextTop && depth == 0) {
+                auto z = tryEval557(cx, e);
+                if (z && z.isInteger()) {
+                    auto zi = z.integer();
+                    zi.setSigned(false);
+                    if (m == zi.extend(64, false).as<uint64_t>().value_or(0))
+                        return false;
+                }
+            }
+            return true;
+        }
+        default:
+            return false;
+    }
 }
 
 } // namespace slang_uhdm

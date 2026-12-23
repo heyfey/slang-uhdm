@@ -1,0 +1,7 @@
+module c #(parameter B = 1+1);
+  logic [7:0] o, p, q;
+endmodule
+module top;
+  c #(.B('d3)) u1();
+  c #(.B('d5)) u2();
+endmodule

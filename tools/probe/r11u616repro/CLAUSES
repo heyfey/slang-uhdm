@@ -1,0 +1,27 @@
+# Clause table of pass 616 (tools/probe/r11u616repro/README.md).  Direction:
+# golden = Surelog v1.95.  B: golden resolves the class-scoped name on the
+# first case (a typed variable) and keeps the bare logic_var of v1.94 on the
+# second, the two differing in the clause alone.  A: golden does more than the
+# law reproduces; the law abstains at the base's bytes there.
+clsScopedTdPropResolved616 | B | the written type is `CLS::T` with an unspecialized class scope (not `C#(...)::T`) | tests/probe/r11u616repro/cases/R2/p1_generic_own_scoped | tests/probe/r11u616repro/cases/R2/p2_generic_own_specialized
+clsScopedTdPropResolved616 | B | the scope names the typedef's own class, not a typedef of that class | tests/probe/r11u616repro/cases/R2/p3_scope_is_class | tests/probe/r11u616repro/cases/R2/p4_scope_is_typedef
+clsScopedTdPropResolved616 | B | reach: the owner class is declared in a scope enclosing the user class, not in another package reached through an import | tests/probe/r11u616repro/cases/R2/p5_owner_in_user_pkg | tests/probe/r11u616repro/cases/R2/p6_owner_imported
+clsScopedTdPropResolved616 | B | reach: an owner NESTED in a class (here a base class of another package) resolves | tests/probe/r11u616repro/cases/R2/p7_owner_nested_in_base | tests/probe/r11u616repro/cases/R2/p8_owner_imported_base
+clsScopedTdPropResolved616 | B | reach: an owner in the compilation unit resolves from a package class; the same class in another package imported into the user's package does not | tests/probe/r11u616repro/cases/R/r21_unit_owner_pkg_user_i | tests/probe/r11u616repro/cases/R/r03_otherpkg_import_i
+clsScopedTdPropResolved616 | B | form: a named target (struct, union, class, enum without base) binds the owner's listing object; a keyword target binds a fresh unnamed copy at the typedef's type | tests/probe/r11u616repro/cases/K/k07_pstruct | tests/probe/r11u616repro/cases/K/k01_int
+clsScopedTdPropResolved616 | B | form: an enum with a base type binds a fresh unnamed, unlocated enum copy (judged with builtins, the harness of the UVM rows) | tools/probe/r11u616repro/cases/K/k05_enum_bit2 | tools/probe/r11u616repro/cases/K/k04_enum_nobase
+clsScopedTdPropResolved616 | B | array element half: the element of `CLS::T m[...]` resolves like the scalar; the imported owner keeps the bare element | tests/probe/r11u616repro/cases/E/e_s_q | tests/probe/r11u616repro/cases/E/x_s_import
+clsScopedTdPropResolved616 | A | a typedef with unpacked dimensions (golden: the element keyword's scalar var, or the array listing) | tools/probe/r11u616repro/cases/K/k13_queue | tools/probe/r11u616repro/cases/K/k24_pstruct_arr
+clsScopedTdPropResolved616 | A | a packed range with a non-literal bound (golden folds it in the fresh copy) | tools/probe/r11u616repro/cases/K/k40_param_dim
+clsScopedTdPropResolved616 | A | a realtime target (golden time_var; unreproduced) | tools/probe/r11u616repro/cases/K/k41_realtime
+clsScopedTdPropResolved616 | A | shortreal, chandle, event targets (golden keeps the bare logic_var: the v1.94 form stands) | tools/probe/r11u616repro/cases/K/k33_shortreal | tools/probe/r11u616repro/cases/K/k29_chandle
+clsScopedTdPropResolved616 | A | an enum with a NAMED base type (golden's base copy is the bare-named recompile) | tools/probe/r11u616repro/cases/K/k34_enum_named_base
+clsScopedTdPropResolved616 | A | an enum form without builtins (the owner's enum listing is not built under --nobuiltin) | tools/probe/r11u616repro/cases/K/k04_enum_nobase | tools/probe/r11u616repro/cases/R/r01_unrel_e
+clsScopedTdPropResolved616 | A | an enum property with an initializer (golden names the reference `pol::A`) | tools/probe/r11u616repro/cases/R/r14_init_e
+clsScopedTdPropResolved616 | A | array element half: a bit / logic / reg target | tools/probe/r11u616repro/cases/E/e_l_q
+clsScopedTdPropResolved616 | A | every site other than a class property (method local, formal, return, block local, alias typedef, struct member, cast, $bits, package and module variable) | tools/probe/r11u616repro/cases/S/s01_local_i | tools/probe/r11u616repro/cases/S/s06_alias_i
+clsScopedTdPropResolved616 | A | array element half: a real element of a dynamic array (golden spans the fresh real copy at the typedef; the law does not fire there) | tools/probe/v11u616repro/cases/A/d07_real_dyn
+clsTdListingSpan616v | B | the fresh keyword copy takes the owner listing's span: a signing that repeats the keyword's default is not spanned (`int signed` the keyword; `int unsigned` the whole type) | tests/probe/v11u616repro/cases/A/c09_int_signed | tests/probe/v11u616repro/cases/A/a15_int_uns
+clsTdListingSpan616v | B | the same span on the array element half | tests/probe/v11u616repro/cases/A/d01_int_signed_q | tests/probe/v11u616repro/cases/A/d04_int_unsigned_q
+clsTdBasedBound616v | B | a BASED literal bound (`3'd7`) is a literal: golden keeps it as written in the fresh copy; a parenthesized bound `(7)` golden folds, and the law abstains | tests/probe/v11u616repro/cases/A/c19_dec_bound | tools/probe/v11u616repro/cases/A/c13_paren_bound
+clsTdBasedBound616v | A | a negated bound (`-1`): golden folds it to an INT constant; abstained | tools/probe/v11u616repro/cases/A/c12_neg_bounds

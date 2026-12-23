@@ -1,0 +1,4 @@
+module top (output logic [7:0] o);
+  localparam logic [7:0] T [2] = '{0: 8'h1, 1: 8'h2};
+  assign o = T[1];
+endmodule

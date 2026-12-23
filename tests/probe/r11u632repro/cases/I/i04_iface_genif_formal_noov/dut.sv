@@ -1,0 +1,11 @@
+interface oh #(parameter int WIDTH = 2);
+  if (WIDTH == 2) begin : g
+    function automatic logic [WIDTH-1:0] f(logic [WIDTH-1:0] bits);
+      return bits;
+    endfunction
+  end
+endinterface
+module top(input logic [1:0] a, output logic [1:0] y);
+  oh u();
+  assign y = u.g.f(a);
+endmodule

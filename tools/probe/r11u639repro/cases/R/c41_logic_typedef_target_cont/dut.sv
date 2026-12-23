@@ -1,0 +1,4 @@
+typedef logic [7:0] b8_t;
+module dut (output logic [7:0] o);
+  assign o = b8_t'{default: 1'b1};
+endmodule

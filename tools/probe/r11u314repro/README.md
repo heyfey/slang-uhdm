@@ -127,6 +127,16 @@ method (which may keep a func_call, § classScopeCallOfOutOfBodyMethodIsFuncCall
 non-trailing select's index (`iarr[item::sget()].f`, where golden keeps a func_call; v11u312repro VS/vs02). Cases:
 cases/SC.
 
+Clause cut back under Surelog v1.96 (rewritten by r11u778, § scopedCallIdxDirectClassDrop778,
+`R11U778_SCOPEDCALLDIRECT_OFF`): the bracket group is rendered only when the first segment does NOT name the
+called method's outermost class declared in `$unit`. Where it does (`item::sget()` with `item` a `$unit` class,
+SC sc01 and the r11u778 S cells s01 s05 s06 s08 s09), v1.96 binds a func_call and golden names `h.idx`. The render
+stays for a typedef alias (S s02), a package class qualified, imported or used inside its package (S s04 s03 s10,
+SC sc10, VS vs01 vs21) and a module-local class (S s07): tests/probe/r11u778repro/cases/S. The verifier widened
+the first segment (§ scopedCallIdxUnitPrefixClass778v, `R11V778_UNITPREFIX_OFF`): a `$unit` class that INHERITS
+the static method drops the index too, the method's class in `$unit` or in a package (v11u778 T t02 t19; a typedef
+alias of the subclass keeps the render, t22).
+
 ### § pkgQualIpsWidthSpanQualifier314 — `R11U314_PKGIPSW_OFF` (§ pkgQualBoundSpanQualifier192's and § psBoundPkgParamTs31's site, and § elabHierSelWidthFold's two member-path width folds)
 
 A written `pkg::P` folded as an indexed part select's WIDTH is Surelog's unreduced range compile, as a part select's

@@ -1,0 +1,13 @@
+package p;
+  class pg #(type T=int);
+    T m_context;
+  endclass
+  class afd;
+    typedef pg#(afd) g_t;
+    extern function void tr();
+  endclass
+  function void afd::tr();
+    g_t l;
+  endfunction
+endpackage
+module top; endmodule

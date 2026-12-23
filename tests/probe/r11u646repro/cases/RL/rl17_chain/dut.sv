@@ -1,0 +1,4 @@
+module dut(output [31:0] y);
+  function automatic int f(); int a, b; a = 2; b = a; return b; endfunction
+  localparam int P = f();
+endmodule

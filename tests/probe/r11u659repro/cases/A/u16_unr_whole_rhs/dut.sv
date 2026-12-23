@@ -1,0 +1,7 @@
+package p;
+  localparam U = 20'h0_8000;
+endpackage
+module top (input logic [19:0] a, output logic [19:0] y);
+  import p::*;
+  assign y = U;
+endmodule

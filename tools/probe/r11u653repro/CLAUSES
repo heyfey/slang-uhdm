@@ -1,0 +1,29 @@
+# Clause table of pass 653 (tools/probe/r11u653repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+# Verifier v11u653: the pairs that varied more than their property are replaced by minimal pairs
+# of tests/probe/v11u653repro/cases/P (each pair's diff is the property alone); the verifier's own
+# clauses and fixes stand in tools/probe/v11u653repro/CLAUSES.
+anonEnumPackedDimTs653 | B | the anonymous enum carries packed dimensions after its members: golden wraps it in a packed_array_typespec; without dimensions it is the enum_typespec of an enum_var | tests/probe/v11u653repro/cases/P/p01_dims | tests/probe/v11u653repro/cases/P/p02_nodims
+anonEnumPackedDimTs653 | B | the base type is written (`logic [1:0]`, `int`, `bit`): the wrapper spans the first member; with no base golden spans more than the first member and keeps a logic_net | tests/probe/r11u653repro/cases/EP/ep30_intbase | tools/probe/r11u653repro/cases/EP/ep03_nobase
+anonEnumPackedDimTs653 | A | a port: golden parents the wrapper at the port, which the typespec builder of a port does not reach | tools/probe/r11u653repro/cases/EP/ep06_port
+anonEnumPackedDimTs653 | A | a typedef of the enum with dimensions: golden keeps an enum_typespec named by the typedef with an empty constant | tools/probe/r11u653repro/cases/EP/ep08_typedef
+anonEnumPackedDimTs653 | A | a function's return type: golden keeps the return's logic_var at the keyword | tools/probe/r11u653repro/cases/EP/ep27_funcret
+anonEnumPackedDimTs653 | A | unpacked dimensions after the name (the declared type is an unpacked array) | tools/probe/r11u653repro/cases/EP/ep12_unpacked
+anonEnumPackedDimTs653 | A | a variable of a generate block (another builder; the law does not reach it) | tools/probe/r11u653repro/cases/EP/ep17_genblk
+anonEnumPackedDimVar653 | B | a module variable of the wrapped type is a packed_array_var; the dimensionless enum stays an enum_var | tests/probe/v11u653repro/cases/P/p01_dims | tests/probe/v11u653repro/cases/P/p02_nodims
+anonEnumPackedDimVar653 | B | a class property is a packed_array_var like a module or package variable; a subroutine local is a logic_var | tests/probe/v11u653repro/cases/P/p05_var_classprop | tests/probe/v11u653repro/cases/P/p06_var_classlocal
+anonEnumPackedDimVar653 | B | a block local (`initial begin ... end`) is a logic_var too, its wrapper parented at the block | tests/probe/v11u653repro/cases/P/p04_var_block | tests/probe/v11u653repro/cases/P/p03_var_module
+anonEnumDimRefCopy653 | B | a reference to a member of the enum with dimensions binds a fresh unlocated enum_const at the reference; the dimensionless enum binds the located listed constant | tests/probe/v11u653repro/cases/P/p01_dims | tests/probe/v11u653repro/cases/P/p02_nodims
+anonEnumDimRefCopy653 | B | one constant per reference site: the elaborated view of a second instance shares the definition's constant (one fresh constant with one instance and with two) | tests/probe/v11u653repro/cases/P/p08_ref_inst2 | tests/probe/v11u653repro/cases/P/p07_ref_inst1
+anonEnumDimRefCopy653 | B | a string-held value (x/z digits) decompiles `<size>'b<digits>`, a number its digits | tests/probe/v11u653repro/cases/P/p09_ref_xz | tests/probe/v11u653repro/cases/P/p10_ref_num
+caSelLhsEnumRhsFold653 | B | the left side is a select (bit, part, indexed part, concatenation): the elaborated cell is fresh, the right side folded; a whole-name left side is the older fold | tests/probe/r11u653repro/cases/SF/sf02_sel_hex | tests/probe/r11u653repro/cases/SF/sf01_plain_hex
+caSelLhsEnumRhsFold653 | B | the right side is an enum member; a signal right side shares the definition's cell | tests/probe/v11u653repro/cases/P/p11_fold_member | tests/probe/v11u653repro/cases/P/p12_fold_signal
+caSelLhsEnumRhsFold653 | B | the member is unqualified (declared in the module or imported); a package-qualified member shares the definition's cell | tests/probe/v11u653repro/cases/P/p13_fold_unqual | tests/probe/v11u653repro/cases/P/p14_fold_qual
+caSelLhsEnumRhsFold653 | B | the member's value is the fold's size: no left-side width adjust (`w[3:0] = KB` keeps 2) | tests/probe/v11u653repro/cases/P/p16_fold_wide | tests/probe/v11u653repro/cases/P/p15_fold_narrow
+caSelLhsEnumRhsFold653 | A | a continuous assignment of a generate block (another emitter; golden equal to the base there) | tests/probe/r11u653repro/cases/SF/sf11_genblk
+caSelLhsEnumRhsFold653 | A | an interface's continuous assignment | tools/probe/r11u653repro/cases/SF/sf18_iface
+anonEnumBasedLitValue653 | B | an inline enum (a variable's own `enum`, a struct member's, typedef'd struct or not) values a sized based literal UINT at its size; a typedef enum keeps the literal's encoding | tests/probe/v11u653repro/cases/P/p31_lit_inline | tests/probe/v11u653repro/cases/P/p32_lit_typedef
+anonEnumBasedLitValue653 | B | the same against a $unit typedef enum | tests/probe/v11u653repro/cases/P/p29_unit_inline | tests/probe/v11u653repro/cases/P/p30_unit_typedef
+anonEnumBasedLitValue653 | B | a sized literal is UINT at its size; an unsized based literal (`'d2`) is INT with no size | tests/probe/v11u653repro/cases/P/p27_lit_sized | tests/probe/v11u653repro/cases/P/p28_lit_unsized
+anonEnumBasedLitValue653 | A | a literal with x/z digits (the string value stands) | tests/probe/r11u653repro/cases/EP/ep36_xzval
+anonEnumBasedLitValue653 | A | a literal wider than 64 bits | tools/probe/r11u653repro/cases/AV/av13_anon_wide

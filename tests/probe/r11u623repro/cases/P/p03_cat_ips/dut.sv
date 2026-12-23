@@ -1,0 +1,5 @@
+module top(input logic [7:0] a_i, input logic [3:0] b_i, output logic [7:0] o [2]);
+  for (genvar g = 0; g < 2; g++) begin : gg
+    assign o[g] = {a_i[g*4 +: 4], b_i};
+  end
+endmodule

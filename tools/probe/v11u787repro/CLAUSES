@@ -1,0 +1,15 @@
+subrWildcardLifts787v | B | a wildcard import in a function body of the module lifts the item filter as one at the module's scope | tools/probe/v11u787repro/cases/R/c02_lift_func | tests/probe/v11u787repro/cases/K/a02_item_der
+subrWildcardLifts787v | B | the same for a task body | tools/probe/v11u787repro/cases/R/c07_lift_task | tests/probe/v11u787repro/cases/K/a02_item_der
+subrWildcardLifts787v | B | the same for a begin block inside a function body | tools/probe/v11u787repro/cases/R/c10_lift_func_begin | tests/probe/v11u787repro/cases/K/a02_item_der
+subrWildcardLifts787v | B | a function-body wildcard of an interface lifts the interface's item filter | tools/probe/v11u787repro/cases/R/g16_ifc_der_func_wild | tests/probe/v11u787repro/cases/I/g03_ifc_der
+subrWildcardLifts787v | B | a wildcard in a generate block does not lift the module's filter where a function body's does | tools/probe/v11u787repro/cases/R/c01_lift_genblk | tools/probe/v11u787repro/cases/R/c02_lift_func
+ifcItemKeyKeepsModuleParent787v | B | a class key a module's listing parents at the module keeps that parent: a module wildcard of the package beside the interface item | tests/probe/v11u787repro/cases/I/g18_mod_wild_ifc_der | tests/probe/v11u787repro/cases/I/g03_ifc_der
+ifcItemKeyKeepsModuleParent787v | B | the same for a module item naming the typedef | tests/probe/v11u787repro/cases/I/g17_mod_item_typedef_ifc_der | tests/probe/v11u787repro/cases/I/g03_ifc_der
+ifcItemKeyKeepsModuleParent787v | B | the same for a file-scope wildcard the module lists | tools/probe/v11u787repro/cases/R/g01_unit_before_ifc_der | tests/probe/v11u787repro/cases/I/g03_ifc_der
+ifcItemKeyKeepsModuleParent787v | A | a module item naming the class: golden parents the key at the module, ours at the interface on the base and after the law (the module's parent is not set when the interface publishes) | tools/probe/v11u787repro/cases/R/g13_ifc_and_mod_share_der
+caSelLhsTickBinKeepsSize787v | B | `'b1` on a part-select Lhs carries no size where `'b10` carries -1 | tests/probe/v11u787repro/cases/L/l01_ps_b1 | tests/probe/v11u787repro/cases/L/l03_ps_b10
+caSelLhsTickBinKeepsSize787v | B | `'b0` the same | tests/probe/v11u787repro/cases/L/l02_ps_b0 | tests/probe/v11u787repro/cases/L/l03_ps_b10
+caSelLhsTickBinKeepsSize787v | B | `'B1` the same | tests/probe/v11u787repro/cases/L/l16_ps_B1 | tests/probe/v11u787repro/cases/L/l03_ps_b10
+caSelLhsTickBinKeepsSize787v | A | a signed `'sb1`: golden -1 and the shared constant, ours folds the instance's copy to 32767; the law does not fire on it | tools/probe/v11u787repro/cases/R/l06_ps_sb1
+caSelLhsTickBinKeepsSize787v | A | an operand `~'b1` on a part-select Lhs: golden folds to UINT:0, ours keeps the operation | tools/probe/v11u787repro/cases/R/l14_ps_b1_operand
+caSelLhsTickBinKeepsSize787v | A | a select Lhs in an interface body: the size is golden's after the law, the instance cell is not | tools/probe/v11u787repro/cases/R/l22_ifc_ps_b1

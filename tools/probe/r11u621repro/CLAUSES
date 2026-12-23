@@ -1,0 +1,19 @@
+# Clause table of pass 621 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+constCallValueKind621 | B | the flowed kind only for a predefined-integer return (a logic return is re-encoded UINT) | tests/probe/r11u621repro/cases/FL/i04a | tests/probe/r11u621repro/cases/FL/l04a
+constCallValueKind621 | A | a bit [..] return (not a logic_typespec: golden flows the kind there too) | tools/probe/r11u621repro/cases/FL/b04a
+constCallValueKind621 | B | `return <e>` is a store to the return variable as `<f> = <e>` is (verifier: narrowed to the model's shapes, tools/probe/v11u621repro/CLAUSES) | tests/probe/r11u621repro/cases/FR/r01 | tests/probe/r11u621repro/cases/FR/r02
+constCallValueKind621 | B | Subtract / Multiply / Divide / Mod / Power: INT | tests/probe/r11u621repro/cases/FR/a03 | tests/probe/r11u621repro/cases/FR/a02
+constCallValueKind621 | B | Power: INT | tests/probe/r11u621repro/cases/FR/a12 | tests/probe/r11u621repro/cases/FR/a07
+constCallValueKind621 | B | unary Minus: INT | tests/probe/r11u621repro/cases/FK/k06_neglit | tests/probe/r11u621repro/cases/FR/a06
+constCallValueKind621 | B | BitwiseNot: UINT | tools/probe/r11u621repro/cases/FR/a11 | tests/probe/r11u621repro/cases/FR/a04
+constCallValueKind621 | B | BinaryAnd / BinaryOr / BinaryXor / LogicalShiftLeft / LogicalShiftRight: UINT whatever the operands | tests/probe/r11u621repro/cases/FK/k01_and_int | tests/probe/r11u621repro/cases/FK/k19_sub_int
+constCallValueKind621 | B | Add: INT when an operand is INT, UINT when both are UINT | tests/probe/r11u621repro/cases/FK/k20_add_int_lit | tests/probe/r11u621repro/cases/FK/k21_add_uint_lit
+constCallValueKind621 | A | an unsized decimal literal is UINT; any other literal is Unknown (a sized literal stored in an int reads INT in golden) | tools/probe/r11u621repro/cases/FK/k16_sizedlit
+constCallValueKind621 | B | a read of a local variable is the kind its stores agree on | tests/probe/r11u621repro/cases/FV/v01_int_mul | tests/probe/r11u621repro/cases/FV/v02_int_add
+constCallValueKind621 | B | an element read of a local unpacked array is the kind its element stores agree on | tests/probe/r11u621repro/cases/FV/v03_arr_mul | tests/probe/r11u621repro/cases/FV/v04_arr_add
+constCallValueKind621 | A | stores that disagree make the variable Unknown (golden follows the executed order) | tools/probe/r11u621repro/cases/FK/k13_for_decl_mul
+constCallValueKind621 | A | a compound assignment or an increment makes the variable Unknown | tools/probe/r11u621repro/cases/FK/k12_for_decl | tools/probe/r11u621repro/cases/FK/k15_compound
+constCallValueKind621 | A | a formal argument reads Unknown (golden: the call's argument's kind) | tools/probe/r11u621repro/cases/FR/a05
+constCallValueKind621 | B | LogicalAnd and LogicalOr fold UINT, not boolean BIN | tests/probe/r11u621repro/cases/FL/l07a | tests/probe/r11u621repro/cases/FL/l02a

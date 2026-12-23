@@ -1,0 +1,17 @@
+# pass 764, the verifier's fixes: one line per clause (law, B boundary or A abstention, clause, cases)
+qualPkgReadValueForm764v | B | a QUALIFIED read `pk::P` in a module-body process reads the value form: the imported read keeps the written DEC there | tests/probe/v11u764repro/cases/F/f_body_ff_q | tests/probe/v11u764repro/cases/F/f_body_ff_i
+qualPkgReadValueForm764v | B | the generate block's definition listing alike (the third copy of m02): the imported spelling keeps its reference there | tests/probe/v11u764repro/cases/F/f_for_ff_q | tests/probe/v11u764repro/cases/F/f_for_ff_i
+qualPkgReadValueForm764v | B | an initial alike for the qualified read, where the imported read keeps its reference | tests/probe/v11u764repro/cases/F/f_for_init_q | tools/probe/v11u764repro/cases/F/f_for_init_i
+qualPkgReadValueForm764v | B | a continuous assignment's operand alike: the imported read keeps DEC | tests/probe/v11u764repro/cases/G/g_body_ca_op_q | tests/probe/v11u764repro/cases/G/g_body_ca_op_i
+qualPkgReadValueForm764v | B | a parameter initializer abstains: golden keeps the written DEC in `localparam L = pk::SD` | tests/probe/v11u764repro/cases/H/h19_lpinit_proc_q | tests/probe/v11u764repro/cases/H/h18_lpinit_q
+qualPkgReadValueForm764v | A | a continuous assignment's whole right side outside a generate scope stays the landed qualified-read rule (its OCT arm, golden UINT, is a residue) | tools/probe/v11u764repro/cases/H/h15_ca_whole_q
+qualPkgReadValueForm764v | A | an interface's process is not reached (golden writes the value form there) | tools/probe/v11u764repro/cases/H/h03_iface_ff_q
+qualPkgReadValueForm764v | A | a port connection is not reached (golden writes the value form there) | tools/probe/v11u764repro/cases/H/h10_portconn_q
+qualPkgReadValueForm764v | A | a variable or net declaration's initializer is not reached | tools/probe/v11u764repro/cases/H/h04_varinit_body_q | tools/probe/v11u764repro/cases/H/h05_netinit_body_q
+qualPkgReadValueForm764v | A | a package function is not reached (golden writes the value form there) | tools/probe/v11u764repro/cases/H/h01_pkgfunc_q
+tdRefMdimUnfoldedAbstains764v | B | a type cast of the source keeps the landed arm: golden writes no constant at the relayed formal, a concatenation folds | tools/probe/v11u764repro/cases/W/w24_cast_cat160_2d | tools/probe/v11u764repro/cases/W/w05_cat160_2d
+tdRefMdimUnfoldedAbstains764v | B | a unary operator abstains, a binary one folds | tools/probe/v11u764repro/cases/W/w36_neg160_2d | tools/probe/v11u764repro/cases/W/w08_op160_2d
+tdRefMdimUnfoldedAbstains764v | B | an assignment pattern abstains, a concatenation folds | tools/probe/v11u764repro/cases/W/w22_pat160_2d | tools/probe/v11u764repro/cases/W/w05_cat160_2d
+tdRefMdimUnfoldedAbstains764v | B | a unary operator inside a concatenation abstains too | tools/probe/v11u764repro/cases/W/w37_redand_cat160_2d | tools/probe/v11u764repro/cases/W/w05_cat160_2d
+tdRefMdimUnfoldedAbstains764v | B | multi-dimensional only: a one-dimensional type cast folds and keeps the law | tools/probe/v11u764repro/cases/W/w24_cast_cat160_2d | tools/probe/v11u764repro/cases/W/w31_cast_cat160_1d
+tdRefOverrideSignedShares764v | B | an OVERRIDDEN signed parameter shares its typedef; the same signed default keeps the fresh int_typespec | tests/probe/v11u764repro/cases/S/s24_x_s_ov | tests/probe/v11u764repro/cases/S/s23_x_s_init

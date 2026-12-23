@@ -1,0 +1,17 @@
+module sub #(parameter int N = 1) (output logic [N-1:0][3:0] y);
+  function automatic bit [N-1:0][3:0] f(int n);
+    bit [N-1:0][3:0] l;
+    l = '0;
+    return l;
+  endfunction
+  localparam bit [N-1:0][3:0] P = f(N);
+  assign y = P;
+endmodule
+module tb(output logic [2:0][3:0] y);
+  localparam int A = 3;
+  sub #(.N(3)) u(.y(y));
+endmodule
+module ta(output logic [4:0][3:0] y);
+  localparam int B = 5;
+  sub #(.N(5)) u(.y(y));
+endmodule

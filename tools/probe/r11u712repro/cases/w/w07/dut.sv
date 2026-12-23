@@ -1,0 +1,12 @@
+package q;
+  localparam int P = 5;
+endpackage
+package t;
+  import q::P;
+  function int f();
+    f = P;
+  endfunction
+endpackage
+module dut (output int a);
+  assign a = 1;
+endmodule

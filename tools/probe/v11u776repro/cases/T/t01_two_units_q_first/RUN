@@ -1,0 +1,5 @@
+two compilation units, q.sv before p.sv on both command lines:
+  surelog -parse -nobuiltin -nocache q.sv p.sv
+  slang-uhdm q.sv p.sv --nobuiltin -o out.uhdm
+golden types q::f's default y (line 2, `3`); with p.sv first it stays bare.
+The law abstains for a callee in another compilation unit: the base's bytes in both orders.

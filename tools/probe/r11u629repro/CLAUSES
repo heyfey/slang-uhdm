@@ -1,0 +1,33 @@
+# Clause table of pass 629 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+boundLeafValueKind629 | B | the leaf takes INT when the instantiating instance's param_assign of the parameter is INT (`2**I`) and stays UINT when it is UINT (`I + 2`), same declared type, same digits | tests/probe/r11u629repro/cases/BL/pow_iu_op | tests/probe/r11u629repro/cases/BL/add_iu_op
+boundLeafValueKind629 | B | the declared type does not decide: an `int` parameter, the same pair | tests/probe/r11u629repro/cases/BL/pow_int_op | tests/probe/r11u629repro/cases/BL/add_int_op
+boundLeafValueKind629 | B | every INT operator of the int64 machine (power, sub, mul, div, minus, a conditional selecting one) against the UINT add | tests/probe/r11u629repro/cases/BL/sub_iu_op | tests/probe/r11u629repro/cases/BL/add_iu_op
+boundLeafValueKind629 | A | a bare bound `a_i[H:0]` (foldBareParamBound: golden installs the param_assign's own constant, size 32 with its typespec) | tools/probe/r11u629repro/cases/BL/pow_iu_bare | tools/probe/r11u629repro/cases/BL/pow_none_bare
+boundLeafValueKind629 | A | a `bit` / `logic` / `integer` parameter: the kind follows, but golden's leaf carries the parameter's own typespec kind where ours carries int_typespec | tools/probe/r11u629repro/cases/BL/pow_bit_op | tools/probe/r11u629repro/cases/BL/pow_lv_op
+boundLeafValueKind629 | A | a conditional parameter whose param_assign is UINT where golden writes INT (the param_assign, not the leaf) | tools/probe/r11u629repro/cases/BL/tern_none_op
+uniqOvPlainEnc629 | B | a child instantiated twice with different values (isMultiParamDef) encodes an untyped override like a child instantiated once | tests/probe/r11u629repro/cases/OU/expr_dec_two | tests/probe/r11u629repro/cases/OU/expr_dec_one
+uniqOvPlainEnc629 | B | a child holding a generate block, the same | tests/probe/r11u629repro/cases/OU/expr_dec_gen | tests/probe/r11u629repro/cases/OU/expr_dec_one
+uniqOvPlainEnc629 | B | a child placed in a generate block, the same (verifier's minimal pair: the generate block alone differs) | tests/probe/v11u629repro/cases/OU/genp_ud | tests/probe/v11u629repro/cases/OU/plain_ud
+uniqOvPlainEnc629 | B | an unbased actual `'d3` reads INT:3 at -1 in the uniquified child as in the plain one | tests/probe/r11u629repro/cases/OU/expr_ud_two | tests/probe/r11u629repro/cases/OU/expr_ud_one
+uniqOvPlainEnc629 | B | unranged: a ranged untyped parameter keeps the uniquified arm (golden sizes it at the range; verifier's minimal pair: `[7:0]` alone differs) | tests/probe/v11u629repro/cases/OU/rng_two_ud | tests/probe/v11u629repro/cases/OU/unr_two_ud
+uniqOvPlainEnc629 | A | a sized based literal actual (`8'h3`, `4'sd3`): the plain arms write it otherwise than golden over a default with no typespec | tools/probe/r11u629repro/cases/OU/expr_hex_two | tools/probe/r11u629repro/cases/OU/ref_hex_one | tools/probe/r11u629repro/cases/OU/expr_sdec_two | tools/probe/r11u629repro/cases/OU/ref_sdec_one
+uniqOvPlainEnc629 | A | a parameter with no default (`.B('d3)`: golden INT:3 at -1, the noDefLitMP fold writes UINT at 64) | tools/probe/r11u629repro/cases/OU/nodef_ud_two | tests/probe/r11u629repro/cases/OU/nodef_dec_two
+uniqOvPlainEnc629 | A | a typed parameter (its override is golden's already; the cell differs at the `8'(B)` fold of an `int` parameter) | tools/probe/r11u629repro/cases/OU/typed_dec_two
+uniqOvPlainEnc629 | A | an interface instance: the override converts, the interface's continuous assignment keeps its parent and full-name difference | tools/probe/r11u629repro/cases/OU/ref_dec_iface
+uniqOvPlainEnc629 | A | a cast of an overridden value past its width (`8'(B)`, B = 5000: golden UINT:136, ours INT:-120) | tools/probe/r11u629repro/cases/OU/expr_big_two
+caCastLeafFold629 | B | a literal-width cast is UINT at its width: a sub over two of them is INT, an add UINT (the operator decides) | tests/probe/r11u629repro/cases/CF/sub_nn_o7 | tests/probe/r11u629repro/cases/CF/add_nn_o7
+caCastLeafFold629 | B | a parameter-width cast `W'(5)` folds like `8'(5)` under a unary minus | tests/probe/r11u629repro/cases/CF/minus_w_o7 | tests/probe/r11u629repro/cases/CF/minus_n_o7
+caCastLeafFold629 | B | a literal-width cast of a signed predefined-integer parameter sign-extends and of an unsigned one does not (verifier's minimal pair: the parameter type alone differs) | tests/probe/v11u629repro/cases/CF/sub_int | tests/probe/v11u629repro/cases/CF/sub_iu
+caCastLeafFold629 | B | an untyped parameter does not sign-extend | tests/probe/v11u629repro/cases/CF/sub_none | tests/probe/v11u629repro/cases/CF/sub_int
+caCastLeafFold629 | B | an unsigned vector parameter does not sign-extend | tests/probe/v11u629repro/cases/CF/sub_lv | tests/probe/v11u629repro/cases/CF/sub_int
+caCastLeafFold629 | B | a parameter-width cast of a signed parameter does not sign-extend (the logic_typespec arm) | tests/probe/v11u629repro/cases/CF/wsub_int | tests/probe/v11u629repro/cases/CF/sub_int
+caCastLeafFold629 | B | the add does not wrap at the casts' width (`8'(-1) + 8'd1`: INT:256 on an 8-bit target, `8'(1) + 8'd1` INT:2) | tests/probe/v11u629repro/cases/CF/add_m1 | tests/probe/v11u629repro/cases/CF/add_p1
+caCastLeafFold629 | B | a UINT fold is masked to the target's width (`W'(5) + W'(P)`: UINT:260 on 16 bits, UINT:4 on 8) | tests/probe/r11u629repro/cases/CF/add_wp_o15 | tests/probe/r11u629repro/cases/CF/add_wp_o7
+caCastLeafFold629 | A | a negative operand of a parameter-width cast (golden keeps the operation) | tools/probe/r11u629repro/cases/CF/add_negw_o7 | tools/probe/r11u629repro/cases/CF/wpar_neg_o7
+caCastLeafFold629 | A | a `signed'` cast (golden INT:-2 for `signed'(8'd3) - 8'd5`; `8'(signed'(4'hf)) - 8'd1` golden INT:-8, not decoded) | tools/probe/r11u629repro/cases/CF/signedcast_o7 | tools/probe/r11u629repro/cases/CF/sub_signed_o7
+caCastLeafFold629 | A | a cast of a cast (golden INT:3 for `8'(4'(20)) - 8'd1`) | tools/probe/r11u629repro/cases/CF/castcast_o7
+caCastLeafFold629 | A | a type cast `byte'(3)` (golden keeps the whole operation; ours folds it as the base does) | tools/probe/r11u629repro/cases/CF/bytecast_o7
+caCastLeafFold629 | A | the same expression in a generate scope (golden folds it; another install) | tools/probe/r11u629repro/cases/CF/gen_sub | tools/probe/r11u629repro/cases/CF/gen_minus
+caCastLeafFold629 | A | an operand with x / z digits (not a constant of the int64 machine; golden and base agree) | tests/probe/r11u629repro/cases/CF/sub_x_o7

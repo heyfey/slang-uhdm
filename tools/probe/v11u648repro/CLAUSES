@@ -1,0 +1,35 @@
+# Clause table of the verifier of pass 648 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair: first on the side the rule writes, second on the side it leaves) or <law> | A | clause | residue case.
+# The implementer's lines stay in tools/probe/r11u648repro/CLAUSES; these are the verifier's fixes and extra pairs.
+lawLeftoverDrop648v | B | the signal typespec minted before a scoped enum port takes the variable route leaves the file when nothing reaches it; the imported spelling never mints it | tests/probe/r11u648repro/cases/PV/ou_e_s | tests/probe/r11u648repro/cases/PV/ou_e_i
+lawLeftoverDrop648v | B | a dropped typespec whose bound the laws wrote as an operation leaves with its operation, reference and constants; the imported spelling's leftovers keep folded bounds and stay as the base wrote them | tests/probe/r11u648repro/cases/EB/var_td | tests/probe/r11u648repro/cases/EB/var_tdi
+lawLeftoverDrop648v | B | the operand of a unary minus has no parent: it leaves with its operation | tools/probe/v11u648repro/cases/W/v_neg | tests/probe/v11u648repro/cases/W/v_add
+lawLeftoverDrop648v | B | elaborated view: the unparented constant the elaborator mints reducing a member operation the law wrote leaves | tests/probe/v11u648repro/cases/M/mods | tests/probe/v11u648repro/cases/M/s_add
+scopedDimsAbstainCtx648v | B | at module scope the laws read a scoped named type's dims; inside a net declaration they abstain (golden a logic_net, ours a packed_array_var, as the base) | tests/probe/v11u648repro/cases/G/var_s | tools/probe/v11u648repro/cases/W/pl_wire
+scopedDimsAbstainCtx648v | A | an interface member over a scoped typedef: ours a logic_var where golden lists a packed_array_var; the base stands | tools/probe/v11u648repro/cases/I/ifc_s
+scopedDimsAbstainCtx648v | A | an interface member written in a module's scope of a pass-290 shape: the base stands | tools/probe/v11u648repro/cases/W/pl_iface
+scopedDimsAbstainCtx648v | A | a function-local variable over a scoped enum with packed dims: golden an enum_var, ours a packed_array_var; the base stands (the imported spelling is equal: tests/probe/v11u648repro/cases/I/fn_i) | tools/probe/v11u648repro/cases/I/fn_s
+scopedDimsAbstainCtx648v | A | the same in a function over a scoped logic typedef | tools/probe/v11u648repro/cases/W/pl_func
+boundFormOk648v | B | a binary bound whose operands are literals, names, binary expressions, a unary minus or $clog2 is written as golden's operation; a parenthesized operand is not | tests/probe/v11u648repro/cases/W/v_add | tools/probe/v11u648repro/cases/W/v_par
+boundFormOk648v | B | an operand naming a module enum constant is a name; a package-qualified enum constant (q::K3) folds in emitSyntaxExpr where golden keeps the reference: abstain | tests/probe/v11u648repro/cases/E/v_k3 | tools/probe/v11u648repro/cases/E/v_qk3
+boundFormOk648v | A | a bare identifier bound, a conditional, $bits: the wrapper abstains, the base stands | tools/probe/v11u648repro/cases/W/v_id
+boundFormOk648v | A | the same: a conditional bound | tools/probe/v11u648repro/cases/W/v_cond
+boundFormOk648v | A | the same: a $bits bound | tools/probe/v11u648repro/cases/W/v_bits
+boundFormOk648v | A | a parenthesized member bound: the member law abstains, the base stands | tools/probe/v11u648repro/cases/M/s_par
+boundFormOk648v | A | a bare identifier member bound | tools/probe/v11u648repro/cases/M/s_id
+enumPortBareAbstains648v | B | an ANSI port whose own header names the type and no direction stays off the variable route (golden an enum_var with the dims dropped); a port that inherits the previous declaration (empty header) takes it | tests/probe/v11u648repro/cases/P/twoports | tools/probe/v11u648repro/cases/P/bare
+enumPortNonAnsiAtHeader648v | B | a non-ANSI port's variable sits at the port-list name; an ANSI port's at its declaration | tests/probe/v11u648repro/cases/P/nonansi | tests/probe/v11u648repro/cases/P/noimp
+wrapFormAbstains648v | B | one packed dimension wraps; two or more abstain (golden's wrapper has both ranges and no location, ours a bare logic_typespec) | tests/probe/v11u648repro/cases/D/s1two | tools/probe/v11u648repro/cases/D/s2
+wrapFormAbstains648v | B | a logic typedef wraps; a bit typedef abstains (golden a packed_array_typespec, ours a bit_typespec) | tests/probe/v11u648repro/cases/W/v_add | tools/probe/v11u648repro/cases/W/td_bit
+wrapFormAbstains648v | A | a bit typedef, one dimension, literal bounds | tools/probe/v11u648repro/cases/D/b1
+wrapFormAbstains648v | A | one declaration of two dims beside one of one dim: the one-dim net wraps, the two-dim one abstains | tools/probe/v11u648repro/cases/D/mix12
+wrapFormAbstains648v | A | two packed dims over a scoped logic typedef with a parameter bound | tools/probe/v11u648repro/cases/W/dim2
+wrapFormAbstains648v | A | not an abstention: a unary-minus operand in the bound (-1+N) wraps, the objects are golden's, the folded bound's constant is UINT where golden's is INT (the base's same difference; another rule) | tools/probe/v11u648repro/cases/W/v_neg
+lawLeftoverAnyBound648v | B | second round: a typespec nothing reaches, without a parent, built over a bound the laws read or wrote leaves whatever the bound's form; a literal bound (p::t [3:0] v) left the base's two such typespecs beside golden's wrapper; the imported spelling records no bound and keeps the base's | tests/probe/v11u648repro/cases/F/t_lit_var | tests/probe/r11u648repro/cases/EB/var_tdi
+lawLeftoverAnyBound648v | B | two variables in one declaration: both leftovers of each leave | tests/probe/v11u648repro/cases/F/t_lit_two | tests/probe/r11u648repro/cases/EB/var_tdi
+lawLeftoverAnyBound648v | B | inside a macro the wrapped bound is recorded at the place this exporter writes it (the expansion's line) | tests/probe/v11u290repro/cases/VT/vt14_macro | tests/probe/r11u648repro/cases/EB/var_tdi
+lawLeftoverNoLocConst648v | B | elaborated view: the elaborator's intermediate constants of a member operation the laws wrote (no parent, no location, named by nothing) leave; with no law operation nothing is dropped | tests/probe/v11u648repro/cases/F/t_clog_mem | tests/probe/r11u648repro/cases/EB/m_td_lit
+lawLeftoverNoLocConst648v | A | the same over an enum-constant operand (K3+1): the elaborated view converts, the default view keeps another difference (base's) | tools/probe/v11u648repro/cases/F/t_encop_mem
+lawLeftoverPerRoot648v | B | a root that a kept object still names (any field, a walk from every kept unreached object) stays alone; the others leave | tests/probe/v11u648repro/cases/F/t_lit_inst2 | tests/probe/r11u648repro/cases/EB/var_tdi
+scopedNamedDimBounds648 | A | a $bits operand (p::t [$bits(b)-13:0] v in a generate block or a port): the definition view's operation holds the folded constant where golden holds the $bits call; the same object the base put in the range (no rise of objects beyond golden: 15 -> 10, 15 -> 15) | tools/probe/v11u648repro/cases/F/t_bits_gen
+scopedNamedDimBounds648 | A | the same at a port | tools/probe/v11u648repro/cases/F/t_bits_port

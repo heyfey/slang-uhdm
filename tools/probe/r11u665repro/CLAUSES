@@ -1,0 +1,95 @@
+# Pass 665 clause table: <law> | B | clause | case | case   (a minimal golden pair)
+#                        <law> | A | clause | residue case
+unionCastCloneKeepsInst665 | B | the cast's union typedef is a module's own (the package home keeps the elaborated package stamp) | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc02_pkg_vec
+unionCastCloneKeepsInst665 | B | a wildcard import of the package's union is the package's, not this law | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc20_pkg_import
+unionCastCloneKeepsInst665 | B | every member of the clone keeps its original's instance: one member against two | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc03_mod_twomem
+unionCastCloneKeepsInst665 | B | the member's type: a vector against an int | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc04_mod_int
+unionCastCloneKeepsInst665 | B | a member of a typedef'd struct keeps the module stamp the typedef carries, an anonymous struct member none | tests/probe/r11u665repro/cases/UC/uc05_mod_structmem | tests/probe/r11u665repro/cases/UC/uc06_mod_anonstruct
+unionCastCloneKeepsInst665 | B | a member of a typedef'd enum | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc07_mod_enummem
+unionCastCloneKeepsInst665 | B | the cast in a continuous assignment against an always_comb (equal on the base: the process copy was already right) | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc08_mod_always
+unionCastCloneKeepsInst665 | B | the cast in a generate-if block | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc11_mod_genif
+unionCastCloneKeepsInst665 | B | a $unit union typedef | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc14_unit
+unionCastCloneKeepsInst665 | B | the cast in a module function (equal on the base) | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc15_mod_func
+unionCastCloneKeepsInst665 | B | a signed and an unsigned union | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc17_mod_signed
+unionCastCloneKeepsInst665 | B | two casts to one union: one clone each | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc18_mod_twocasts
+unionCastCloneKeepsInst665 | B | an unsized literal operand | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc19_mod_unsized
+unionCastCloneKeepsInst665 | A | two instances of the module: golden's second instance shares the first clone (another difference, cmp) | tools/probe/r11u665repro/cases/UC/uc09_mod_twoinst
+unionCastCloneKeepsInst665 | A | a generate-for of three iterations: equal in the elaborated mode, the default mode differs at the loop's nets (older difference) | tools/probe/r11u665repro/cases/UC/uc10_mod_genfor3
+unionCastCloneKeepsInst665 | A | a union typedef declared in the generate block (the clone is untouched, the block's typedef differs on the base) | tools/probe/r11u665repro/cases/UC/uc12_genblk_union
+unionCastCloneKeepsInst665 | A | an interface body | tools/probe/r11u665repro/cases/UC/uc13_iface
+unionCastCloneKeepsInst665 | A | a module instantiated inside a generate block | tools/probe/r11u665repro/cases/UC/uc16_mod_inst_in_gen
+streamSliceValueRef665 | B | the slice size names a value parameter against a typedef (golden keeps compileBits' minted constant for a type) | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss02_typedef
+streamSliceValueRef665 | B | a module port parameter against a local one | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss03_param
+streamSliceValueRef665 | B | a type parameter is a parameter, not a typedef | tests/probe/r11u665repro/cases/SS/ss02_typedef | tests/probe/r11u665repro/cases/SS/ss04_typeparam
+streamSliceValueRef665 | B | in a function the full name is the function's scope | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss05_func
+streamSliceValueRef665 | B | an always_comb | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss06_always
+streamSliceValueRef665 | B | two instances with two overrides | tests/probe/r11u665repro/cases/SS/ss03_param | tests/probe/r11u665repro/cases/SS/ss07_twoinst
+streamSliceValueRef665 | B | a generate-for of three iterations | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss08_genfor3
+streamSliceValueRef665 | B | a genvar | tests/probe/r11u665repro/cases/SS/ss08_genfor3 | tests/probe/r11u665repro/cases/SS/ss09_genvar
+streamSliceValueRef665 | B | a localparam of a generate-if block (full name the block's) | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss10_genif_lp
+streamSliceValueRef665 | B | a parameter imported by a wildcard import | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss11_pkg_import
+streamSliceValueRef665 | B | an enum constant, bound to its enum_const | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss13_enumconst
+streamSliceValueRef665 | B | the right-to-left against the left-to-right stream | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss14_rightstream
+streamSliceValueRef665 | B | the stream as an assignment target | tests/probe/r11u665repro/cases/SS/ss06_always | tests/probe/r11u665repro/cases/SS/ss15_lhs
+streamSliceValueRef665 | B | a module instantiated in a generate block | tests/probe/r11u665repro/cases/SS/ss07_twoinst | tests/probe/r11u665repro/cases/SS/ss16_inst_in_gen
+streamSliceValueRef665 | B | a function of a generate block | tests/probe/r11u665repro/cases/SS/ss05_func | tests/probe/r11u665repro/cases/SS/ss17_genfn
+streamSliceValueRef665 | B | an untyped parameter with an unsized based literal | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss18_unsized_lp
+streamSliceValueRef665 | B | a module typedef read in a generate block stays a type | tests/probe/r11u665repro/cases/SS/ss02_typedef | tests/probe/r11u665repro/cases/SS/ss21_modtypedef_in_gen
+streamSliceValueRef665 | A | a package-qualified name `p::W` (golden binds an implicit net) | tools/probe/r11u665repro/cases/SS/ss12_pkg_qual
+streamSliceValueRef665 | A | a typedef of the generate block itself (golden mints 0 and lists the typedef in the block; older difference) | tools/probe/r11u665repro/cases/SS/ss19_genblk_typedef
+streamSliceValueRef665 | A | a localparam declared inside the function (golden hoists an implicit net in the module) | tools/probe/r11u665repro/cases/SS/ss20_func_localparam
+streamSliceValueRef665 | A | an interface body (older interface differences) | tools/probe/r11u665repro/cases/SS/ss22_iface_lp
+foreachRegNetArrDefTs665 | B | the array is declared `reg` against `logic` (a variable keeps its array_typespec) | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn05_logic1d
+foreachRegNetArrDefTs665 | B | two unpacked dimensions | tests/probe/r11u665repro/cases/FN/fn02_reg2d | tests/probe/r11u665repro/cases/FN/fn03_logic2d
+foreachRegNetArrDefTs665 | B | `default_nettype none (the target's directive) | tests/probe/r11u665repro/cases/FN/fn01_reg2d_none | tests/probe/r11u665repro/cases/FN/fn02_reg2d
+foreachRegNetArrDefTs665 | B | an `int` and a `bit` array are variables | tests/probe/r11u665repro/cases/FN/fn06_int1d | tests/probe/r11u665repro/cases/FN/fn08_bit1d
+foreachRegNetArrDefTs665 | B | a scalar `reg` element | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn07_regscalar1d
+foreachRegNetArrDefTs665 | B | a `wire` net array | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn09_wire1d
+foreachRegNetArrDefTs665 | B | always_comb against initial | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn10_reg1d_always
+foreachRegNetArrDefTs665 | B | two instances bind the definition's one net | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn11_reg1d_twoinst
+foreachRegNetArrDefTs665 | B | in a module function | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn13_reg1d_func
+foreachRegNetArrDefTs665 | B | a `var logic` declaration is a variable | tests/probe/r11u665repro/cases/FN/fn05_logic1d | tests/probe/r11u665repro/cases/FN/fn14_logicvar1d
+foreachRegNetArrDefTs665 | B | a parameter-sized dimension | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn15_reg1d_paramdim
+foreachRegNetArrDefTs665 | B | a module instantiated in a generate block | tests/probe/r11u665repro/cases/FN/fn11_reg1d_twoinst | tests/probe/r11u665repro/cases/FN/fn17_reg1d_inst_in_gen
+foreachRegNetArrDefTs665 | B | a packed `reg` vector is the older packed law's | tests/probe/r11u665repro/cases/FN/fn04_reg1d | tests/probe/r11u665repro/cases/FN/fn18_reg_noarray_packed
+foreachRegNetArrDefTs665 | A | the array and the foreach in a generate-for block (golden binds an unsupported_typespec) | tools/probe/r11u665repro/cases/FN/fn12_reg1d_genfor3
+foreachRegNetArrDefTs665 | A | the array and the foreach in a generate-if block (the same) | tools/probe/r11u665repro/cases/FN/fn16_reg1d_genif
+enumConstModParamRef665 | B | the parameter's default is an unsized decimal literal against a sized one (`4'd2`: INT at the size, equal on the base) | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep07_ref_lp_sizedlit
+enumConstModParamRef665 | B | the member reads a parameter against a literal (a literal is the older literal law's) | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep02_lit
+enumConstModParamRef665 | B | a port parameter against a localparam | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep03_ref_param
+enumConstModParamRef665 | B | a `+` tree: UINT, decompile the written expression | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep04_add_lp
+enumConstModParamRef665 | B | an `int` parameter reads as an untyped one | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep05_ref_lp_int
+enumConstModParamRef665 | B | (verifier) a vector-typed parameter with an unsized decimal default is this law, with a sized one (`4'd2`) it is not (equal on the base); the implementer's pair ep05/ep06 varied the type and the default at once | tests/probe/r11u665repro/cases/EP/ep25_ref_lp_vec_dec | tests/probe/r11u665repro/cases/EP/ep06_ref_lp_vec
+enumConstModParamRef665 | B | an inline enum variable | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep10_anon_var
+enumConstModParamRef665 | B | an enum with no base type | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep11_nobase
+enumConstModParamRef665 | B | a `-` tree: INT | tests/probe/r11u665repro/cases/EP/ep04_add_lp | tests/probe/r11u665repro/cases/EP/ep12_sub_lp
+enumConstModParamRef665 | B | a `*` tree: INT | tests/probe/r11u665repro/cases/EP/ep04_add_lp | tests/probe/r11u665repro/cases/EP/ep19_mul_lp
+enumConstModParamRef665 | B | the member read in an always_comb | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep16_always
+enumConstModParamRef665 | B | a member no statement reads | tests/probe/r11u665repro/cases/EP/ep01_ref_lp | tests/probe/r11u665repro/cases/EP/ep18_unused
+enumConstModParamRef665 | B | the decompile spacing is prettyPrint's, not the source's | tests/probe/r11u665repro/cases/EP/ep04_add_lp | tests/probe/r11u665repro/cases/EP/ep21_add_nospace
+enumConstModParamRef665 | B | parentheses are not printed | tests/probe/r11u665repro/cases/EP/ep19_mul_lp | tests/probe/r11u665repro/cases/EP/ep22_add_paren
+enumConstModParamRef665 | B | two parameters in one tree | tests/probe/r11u665repro/cases/EP/ep04_add_lp | tests/probe/r11u665repro/cases/EP/ep23_two_params
+enumConstModParamRef665 | A | a parameter whose default is an unsized based literal (`'h2`: golden HEX at size -1) | tools/probe/r11u665repro/cases/EP/ep08_ref_lp_unsized
+enumConstModParamRef665 | A | a package enum reading a package parameter (the elaborated listing differs) | tools/probe/r11u665repro/cases/EP/ep09_pkg_ref
+enumConstModParamRef665 | A | two instances overriding the parameter: the constants read the default (right), the second instance's elaborated fold is another arm's (UINT of its own value, as on the base) | tools/probe/r11u665repro/cases/EP/ep13_twoinst_override
+enumConstModParamRef665 | A | the member read in a generate-for block: the block's fold keeps the member's decompile (another arm, not found) | tools/probe/r11u665repro/cases/EP/ep14_genfor3
+enumConstModParamRef665 | A | the enum declared in a generate block | tools/probe/r11u665repro/cases/EP/ep15_genblk_enum
+enumConstModParamRef665 | A | an interface body (older interface differences) | tools/probe/r11u665repro/cases/EP/ep17_iface
+enumConstModParamRef665 | A | an imported package parameter (golden UINT at 32, decompile the value) | tools/probe/r11u665repro/cases/EP/ep20_import_ref
+enumConstModParamRef665 | A | a `+` of literals only (the older literal-arithmetic law's ground, differs on the base) | tools/probe/r11u665repro/cases/EP/ep24_lit_add
+boundCallReadsRange665 | B | a bare `$high` bound is the array's range constant itself, against `$size` (no range object: equal on the base) | tests/probe/r11u665repro/cases/SC/sc02_high | tests/probe/r11u665repro/cases/SC/sc03_size
+boundCallReadsRange665 | B | an operation over two calls is kept parentless, the outer `+ 1` leaves nothing | tests/probe/r11u665repro/cases/SC/sc01_high_low | tests/probe/r11u665repro/cases/SC/sc04_low_plus
+boundCallReadsRange665 | B | `$low` and a literal: the operation holds a fresh literal constant | tests/probe/r11u665repro/cases/SC/sc02_high | tests/probe/r11u665repro/cases/SC/sc04_low_plus
+boundCallReadsRange665 | B | `$left` and `$right` both shared | tests/probe/r11u665repro/cases/SC/sc02_high | tests/probe/r11u665repro/cases/SC/sc05_left_right
+boundCallReadsRange665 | B | an ascending range: `$high` is the right bound | tests/probe/r11u665repro/cases/SC/sc05_left_right | tests/probe/r11u665repro/cases/SC/sc13_ascending
+boundCallReadsRange665 | B | two instances: each instance's own array | tests/probe/r11u665repro/cases/SC/sc02_high | tests/probe/r11u665repro/cases/SC/sc08_twoinst
+boundCallReadsRange665 | B | a generate-for of three iterations adding the genvar (no operation: equal on the base and here) | tests/probe/r11u665repro/cases/SC/sc04_low_plus | tests/probe/r11u665repro/cases/SC/sc09_genfor3
+boundCallReadsRange665 | B | a generate-if block reads the module's array | tests/probe/r11u665repro/cases/SC/sc02_high | tests/probe/r11u665repro/cases/SC/sc10_genif
+boundCallReadsRange665 | B | a sized decimal literal operand (DEC at its size) | tests/probe/r11u665repro/cases/SC/sc04_low_plus | tests/probe/r11u665repro/cases/SC/sc11_sized_lit
+boundCallReadsRange665 | B | a `*` operation | tests/probe/r11u665repro/cases/SC/sc04_low_plus | tests/probe/r11u665repro/cases/SC/sc14_mul
+boundCallReadsRange665 | B | a module instantiated in a generate block | tests/probe/r11u665repro/cases/SC/sc08_twoinst | tests/probe/r11u665repro/cases/SC/sc15_modinst_in_gen
+boundCallReadsRange665 | B | the size form `[$high(a)+1]` is not a range bound (equal on the base and here) | tests/probe/r11u665repro/cases/SC/sc04_low_plus | tests/probe/r11u665repro/cases/SC/sc17_size_form
+boundCallReadsRange665 | A | a packed operand (`logic [15:0] a`): golden shares the packed range constant (strict line, older) | tools/probe/r11u665repro/cases/SC/sc06_packed_arg
+boundCallReadsRange665 | A | the call in a continuous assignment, not a bound | tools/probe/r11u665repro/cases/SC/sc07_var_init
+boundCallReadsRange665 | A | an input port array (no array_var before the bound; the value is right, the shared object is not written) | tools/probe/r11u665repro/cases/SC/sc12_port_arr
+boundCallReadsRange665 | A | a wire array (an array_net, not an array_var: the same) | tools/probe/r11u665repro/cases/SC/sc16_wire_arr

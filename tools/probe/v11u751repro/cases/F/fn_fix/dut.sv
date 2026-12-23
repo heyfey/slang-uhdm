@@ -1,0 +1,13 @@
+package p;
+  class e;
+    int blks[string];
+  endclass
+  class b;
+    local b blks[int unsigned];
+    extern function void get(ref e q[2]);
+  endclass
+  function void b::get(ref e q[2]);
+    foreach (this.blks[k]) $display(k);
+  endfunction
+endpackage
+module top; endmodule

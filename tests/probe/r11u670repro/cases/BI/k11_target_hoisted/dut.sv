@@ -1,0 +1,15 @@
+package p;
+  class cfg #(type T = int);
+    static function void set(T v); endfunction
+  endclass
+  function automatic int f(); return 3; endfunction
+endpackage
+module top;
+  int x;
+    import p::cfg;
+    import p::*;
+  initial begin
+    cfg #(int)::set(1);
+    x = f();
+  end
+endmodule

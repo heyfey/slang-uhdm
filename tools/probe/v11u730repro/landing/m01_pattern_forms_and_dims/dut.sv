@@ -1,0 +1,35 @@
+package pa;
+  typedef enum logic [1:0] { DIS, PAR, MRG } u_t;
+  typedef u_t [0:3] row1_t;
+  typedef u_t [0:2][0:1] row2_t;
+  typedef u_t [2:0][1:0] dsc2_t;
+  typedef u_t [0:1][0:1][0:1] row3_t;
+  typedef struct packed { row1_t A; } s1_t;
+  typedef struct packed { logic [3:0] pre; row2_t B; logic post; } s2_t;
+  typedef struct packed { dsc2_t C; row2_t D; } s3_t;
+  typedef struct packed { row3_t E; } s4_t;
+  localparam s1_t P1 = '{A: '{default: PAR}};
+  localparam s1_t P1B = '{A: '{DIS, PAR, MRG, DIS}};
+  localparam s2_t P2 = '{pre: 4'h9, B: '{'{default: PAR}, '{DIS, MRG}, '{default: DIS}}, post: 1'b1};
+  localparam s2_t P2B = '{pre: 4'h0, B: '{default: '{default: MRG}}, post: 1'b0};
+  localparam s2_t P2C = '{pre: 4'h1, B: '{default: PAR}, post: 1'b0};
+  localparam s3_t P3 = '{C: '{'{default: MRG}, '{default: DIS}, '{PAR, DIS}}, D: '{'{PAR, PAR}, '{default: DIS}, '{default: MRG}}};
+  localparam s4_t P4 = '{E: '{'{'{default: PAR}, '{default: DIS}}, '{'{DIS, MRG}, '{default: PAR}}}};
+endpackage
+module dut (output logic [7:0] o1, o1b, output logic [16:0] o2, o2b, o2c, output logic [23:0] o3, output logic [15:0] o4);
+  import pa::*;
+  localparam s1_t Q1 = P1;
+  localparam s1_t Q1B = P1B;
+  localparam s2_t Q2 = P2;
+  localparam s2_t Q2B = P2B;
+  localparam s2_t Q2C = P2C;
+  localparam s3_t Q3 = P3;
+  localparam s4_t Q4 = P4;
+  assign o1 = Q1.A;
+  assign o1b = Q1B.A;
+  assign o2 = Q2;
+  assign o2b = {Q2B.pre, Q2B.B, Q2B.post};
+  assign o2c = {5'd0, Q2C.B};
+  assign o3 = {Q3.C, Q3.D};
+  assign o4 = Q4.E;
+endmodule

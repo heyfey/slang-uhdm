@@ -1,0 +1,43 @@
+# Clause table of pass 591 (fix-one-test §5). Cases: grid tools/probe/r11u591repro/cases,
+# probe cases under tests/probe. LHS golden = Surelog v1.94.
+# Root of every law: UHDM v1.94 ExprEval::size answers 64 for a real_typespec (was 32) and
+# for a time_typespec (`time`, `realtime`; v1.92 had no arm: invalidValue), UHDM 4a0a175.
+timeTsBits64Prop591 | B | timeLikeType2(pt2): a time / realtime property is now sized like any 64-bit integral one (decompile written) | tests/probe/r11u591repro/cases/T/t01_cls_time_lit | tests/probe/r11u591repro/cases/T/t04_cls_longint_lit
+timeTsBits64Prop591 | B | ic0.kind == TimeLiteral: a time literal (decimal decompile of the scaled value) against a based literal (its own text, untouched) | tests/probe/r11u591repro/cases/T/t01_cls_time_lit | tests/probe/r11u591repro/cases/T/t24_cls_time_hex
+timeTsBits64Lhs591 | B | timeLhs578: a whole time / realtime left side now clones and decompiles as a 64-bit logic one | tests/probe/r11u591repro/cases/T/t05_ca_time_lit | tests/probe/r11u591repro/cases/T/t22_ca_logic64_lit
+timeTsBits64Lhs591 | B | plainLhs: a select left side keeps the definition's constant (older arm R11V578_TIMESELLHS_OFF) | tests/probe/r11u591repro/cases/T/t05_ca_time_lit | tests/probe/r11u591repro/cases/T/t39_ca_time_sel
+timeTsBits64Lhs591 | A | a realtime module VARIABLE left side (another road of the cont_assign writer; golden decompiles, ours does not) | tools/probe/r11u591repro/cases/T/t25_ca_realtime_var
+timeTsBits64Net591 | B | the net's type is time: decompiled now as the `wire [63:0]` twin | tests/probe/v11u585repro/cases/TL/l10_timenet | tests/probe/v11u585repro/cases/TL/l25_w64_9ns
+timeTsBits64Net591 | A | a net declared through a typedef of time (first difference elsewhere: the net is a time_var in golden) | tools/probe/r11u591repro/cases/T/t36_nda_timetd_lit
+timeTsBits64Param591 | B | time572 (a `time` parameter): a hex literal sized 64 as for `longint` | tests/probe/r11u591repro/cases/T/t10_par_time_hex | tests/probe/r11u591repro/cases/T/t13_par_longint_hex
+timeTsBits64Param591 | B | the older law's hex-or-binary clause: a binary literal keeps its own size (BIN arm: logic / int typespec only) | tests/probe/r11u591repro/cases/T/t10_par_time_hex | tests/probe/r11u591repro/cases/T/t30_par_time_bin
+realTsBits64Param591 | B | floatKind == Real: 64, against shortreal 32 (short_real_typespec) | tests/probe/r11u591repro/cases/R/r01_real_big | tools/probe/r11u591repro/cases/R/r02_shortreal_big
+realTsBits64Param591 | A | a shortreal parameter (first difference elsewhere: its typespec is short_real_typespec in golden, real_typespec in ours) | tools/probe/r11u591repro/cases/R/r02_shortreal_big | tools/probe/r11u591repro/cases/R/r09_shortreal_ov_big
+realTsBits64Param591 | A | a realtime parameter (first difference elsewhere: time_typespec in golden) | tools/probe/r11u591repro/cases/R/r03_realtime_big
+realTsBits64Prop591 | B | floatKind == Real: the scaled value at 64, against the integral arm's mask to the property's width | tests/probe/r11u591repro/cases/T/t42_cls_real_lit_big | tests/probe/r11u591repro/cases/T/t44_cls_int_lit_big
+realTsBits64Prop591 | A | a shortreal property (golden parents the constant at the class_defn and lists no typespec) | tools/probe/r11u591repro/cases/T/t41_cls_shortreal_lit | tools/probe/r11u591repro/cases/T/t43_cls_shortreal_lit_big
+clsPropOpTimeLitDecompile591 | B | tl591: a DIRECT time-literal operand is decompiled, a nested one is not touched | tests/probe/r11u591repro/cases/T/t45_cls_int_expr | tests/probe/r11u591repro/cases/T/t50_cls_int_expr_nested
+clsPropOpTimeLitDecompile591 | B | the 414 gate isIntegral(): time (64) against int (masked to 32) | tests/probe/r11u591repro/cases/T/t49_cls_time_expr_big | tests/probe/r11u591repro/cases/T/t48_cls_int_expr_big
+clsPropOpTimeLitDecompile591 | A | a realtime property's operation (the 414 arm does not emit it: no vpiExpr) | tools/probe/r11u591repro/cases/T/t47_cls_realtime_expr
+floatLhsBits64Copy591 | B | rt591: a realtime left side copies as a real one, a shortreal left side shares | tests/probe/v11u582repro/cases/FL/fl_realtime_1p0e10 | tests/probe/v11u582repro/cases/FL/fl_shortreal_1p0e10
+floatLhsBits64Copy591 | B | floatKind != ShortReal: the copy sized 64 (real) | tests/probe/v11u582repro/cases/FL/fl_real_1p0e10 | tests/probe/v11u582repro/cases/FL/fl_shortreal_1p0e10
+elemBits64RealTime591 | B | f591: a real element 64, a shortreal element 32 | tests/probe/r11u591repro/cases/E/e01_arr_real_hex | tools/probe/r11u591repro/cases/E/e04_arr_shortreal_hex
+elemBits64RealTime591 | B | t591: a time element 64 (v1.92: the literal's own 4), as an int element is its width | tests/probe/r11u591repro/cases/E/e03_cls_arr_time_hex | tests/probe/r11u591repro/cases/E/e07_cls_arr_int_hex
+elemBits64RealTime591 | A | a module time / shortreal array (first difference elsewhere: the declaration's listing) | tools/probe/r11u591repro/cases/E/e06_arr_time_hex_mod | tools/probe/r11u591repro/cases/E/e04_arr_shortreal_hex
+# Verifier (v11u591repro): the one-line select pair, the fix's boundaries, and the sites golden
+# shows the same 64-bit answer at that no law covers yet (named abstentions with residue cases).
+timeTsBits64Lhs591 | B | plainLhs: a whole time left side clones and decompiles, a select left side keeps the definition's constant (one-line pair) | tests/probe/v11u591repro/cases/V/l21_time_whole_ctl | tests/probe/v11u591repro/cases/V/l20_time_sel_only
+timeTsBits64Lhs591 | A | a realtime port and a generate assign (golden: the decompiled clone at 64; ours: other roads) | tools/probe/v11u591repro/cases/L/l03_rt_port | tools/probe/v11u591repro/cases/L/l06_gen
+timeTsBits64Lhs591 | A | a program continuous assign (golden size 64) | tools/probe/v11u591repro/cases/L/l08_program
+timeTsBits64Lhs591 | A | a hex literal and a real left side | tools/probe/v11u591repro/cases/L/l11_time_hex | tools/probe/v11u591repro/cases/L/l14_real_lhs
+timeTsBits64Net591 | A | an interface time net and a hex initializer (golden decompiles / sizes 64) | tools/probe/v11u591repro/cases/N/n05_iface | tools/probe/v11u591repro/cases/N/n06_hex
+timeTsBits64Param591 | A | a package time parameter (golden 64'h5) | tools/probe/v11u591repro/cases/TP/tp18_pkg
+realTsBits64Param591 | A | an integer or hex value into a real parameter (golden 64), a whole real beyond 2^64 (golden UINT:0) | tools/probe/v11u591repro/cases/RP/rp09_int | tools/probe/v11u591repro/cases/RP/rp10_hex
+realTsBits64Param591 | A | a whole real beyond 2^64 | tools/probe/v11u591repro/cases/RP/rp06_1e20
+floatLhsBits64Copy591 | A | an interface assign and a typedef of realtime left side (golden copies, ours shares) | tools/probe/v11u591repro/cases/FL/fl21_iface | tools/probe/v11u591repro/cases/FL/fl13_rtd
+timeTsBits64Prop591 | A | a negative or unary time literal initializer (an operation: golden decompiles its operand) | tools/probe/v11u591repro/cases/CP/cp19_time_neg | tools/probe/v11u591repro/cases/CP/co10_time_unary
+elemBits64RealTime591 | B | !modTimeKwFixedArr591v() (verifier fix R11V591_MODTIMEARR_OFF): a fixed array of the time keyword in a module keeps the literal's size, a dynamic one is 64 | tools/probe/v11u591repro/cases/V/et11_mod_time_fixed | tests/probe/v11u591repro/cases/V/et12_mod_time_dyn
+elemBits64RealTime591 | B | !modTimeKwFixedArr591v(): the time keyword against a typedef of time | tools/probe/v11u591repro/cases/V/et11_mod_time_fixed | tools/probe/v11u591repro/cases/V/et13_mod_time_td
+elemBits64RealTime591 | B | !modTimeKwFixedArr591v(): time against realtime (64) | tools/probe/v11u591repro/cases/V/et11_mod_time_fixed | tests/probe/v11u591repro/cases/V/et16_mod_rt_fixed
+elemBits64RealTime591 | A | a based literal wider than 64 bits keeps its own width in golden (the older law 460's gap; int twin el26) | tools/probe/v11u591repro/cases/EL/el07_real_hex68 | tools/probe/v11u591repro/cases/V/el27_cls_real_hex65
+elemBits64RealTime591 | A | a localparam and a package real array | tools/probe/v11u591repro/cases/EL/el24_lparam_arr | tools/probe/v11u591repro/cases/EL/el22_pkg_real

@@ -1,0 +1,7 @@
+# Clause table of the verifier's fix of pass 710.  <law> | B | clause | case | case  or  <law> | A | clause | residue case
+compoundBitSelOnly710v | B | the select is a bit select (a one-bit part select `s[2:2] &= 1'b1` writes the right side alone in golden) | tests/probe/v11u710repro/cases/V/v_and_bit | tools/probe/v11u710repro/cases/V/v_and_part
+compoundBitSelOnly710v | B | the operator is a bitwise and, or, xor (`s[2] += 1'b1` folds the whole variable s + 1 in golden) | tests/probe/v11u710repro/cases/V/v_and_bit | tools/probe/v11u710repro/cases/V/v_add_bit
+compoundBitSelOnly710v | B | the operator is a bitwise and, or, xor (`s[2] <<= 1'b1` writes the right side alone in golden) | tests/probe/v11u710repro/cases/V/v_and_bit | tools/probe/v11u710repro/cases/V/v_shl_bit
+compoundBitSelOnly710v | B | the select is a bit select (an xor through a one-bit part select writes the right side alone in golden) | tests/probe/v11u710repro/cases/V/v_xor_bit | tools/probe/v11u710repro/cases/V/v_xor_part
+compoundBitSelOnly710v | A | the selected variable is a one-dimensional packed vector (golden folds `s[0] ^= 4'd3` of a two-dimensional packed array to the LRM value too; the law abstains) | tools/probe/v11u710repro/cases/V/v_xor_2d
+compoundBitSelOnly710v | A | the selected variable is a packed array (golden folds a bit xor of an `int` to the LRM value too; the law abstains) | tools/probe/v11u710repro/cases/V/v_xor_int

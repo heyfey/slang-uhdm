@@ -1,0 +1,3 @@
+module top #(parameter int N = 3) (input logic [+N:0] a, output logic z);
+  always_comb begin z = 0; foreach (a[k]) z ^= a[k]; end
+endmodule

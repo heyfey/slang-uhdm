@@ -1,0 +1,36 @@
+# Clause table of pass 649 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on the first case and not on the second) or
+# <law> | A | clause | residue case (golden does the same just outside, the law abstains).
+noPortListImpCopyElab649 | B | the importer has no parameter port list (with one, modDefImportShape already lists the elaborated shape: the same golden either way) | tests/probe/r11u649repro/cases/IC/ic01_castcat_np | tests/probe/r11u649repro/cases/IC/ic02_castcat_pl
+noPortListImpCopyElab649 | B | the package folds the initializer in its elaboration (a cast over a concatenation; a literal is the same in both listings) | tests/probe/r11u649repro/cases/IC/ic01_castcat_np | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+noPortListImpCopyElab649 | B | any operator the package folds: a cast of a reference, a negation, a ternary, a size cast of a literal, a replication cast | tests/probe/r11u649repro/cases/IC/ic03_castref_np | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+noPortListImpCopyElab649 | B | a unary operator | tests/probe/r11u649repro/cases/IC/ic04_not_np | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+noPortListImpCopyElab649 | B | a ternary | tests/probe/r11u649repro/cases/IC/ic05_ternary_np | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+noPortListImpCopyElab649 | B | the importer is an interface | tests/probe/r11u649repro/cases/IC/ic06_iface_castcat | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+noPortListImpCopyElab649 | B | the module has its own body parameter (still no port list) | tests/probe/r11u649repro/cases/IC/ic07_bodyparam | tests/probe/r11u649repro/cases/IC/ic02_castcat_pl
+noPortListImpCopyElab649 | B | the import stands in the body, not the header | tests/probe/r11u649repro/cases/IC/ic08_bodyimport | tests/probe/r11u649repro/cases/IC/ic02_castcat_pl
+noPortListImpCopyElab649 | B | the importer is instantiated (not a top) | tests/probe/r11u649repro/cases/IC/ic09_inst | tests/probe/r11u649repro/cases/IC/ic02_castcat_pl
+noPortListImpCopyElab649 | B | a replication under a cast | tests/probe/r11u649repro/cases/IC/ic10_repl_cast | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+noPortListImpCopyElab649 | B | the separate definition left side keeps its typespec clone (upLhs9) under the flip | tests/probe/r11u649repro/cases/IC/ic13_cast_int | tests/probe/r11u649repro/cases/IC/ic12_cast_pref
+noPortListImpCopyElab649 | B | the default is not a literal (a literal reads the same in both listings; an unbased fill keeps the unflipped elaborated location, r11u141 g05) | tests/probe/r11u649repro/cases/IC/ic01_castcat_np | tests/probe/r11u141verify/cases/p131_ptssep/g05_two_params_unread
+noPortListImpCopyElab649 | B | the default is not an assignment pattern (`int'{default: 1}` keeps the base listing) | tests/probe/r11u649repro/cases/IC/ic01_castcat_np | tests/probe/r11u649repro/cases/IC/ic14_pattern_int
+noPortListImpCopyElab649 | A | the type is an integral atom or a vector of scalars: a struct (packed or unpacked) parameter abstains (its listings are other laws' ground) | tests/probe/r11u268repro/cases/Q/q03_bare_hdr_import
+noPortListImpCopyElab649 | A | the parameter is declared with a type or a range: an implicitly typed one (`parameter P = 3'({3'h1})`) keeps the operation in the elaborated package and in the importer's definition listing (pristine shape) | tools/probe/r11u649repro/residue/IC/e14_untyped_castcat_np
+noPortListImpCopyElab649 | A | an unpacked-array parameter (impFlipAgg9) abstains as it does with a port list | tools/probe/r11u649repro/residue/IC/e08_unparr_np
+noPortListImpCopyElab649 | A | a signed cast: the elaborated package's own fold differs (a separate cause, both header forms) | tools/probe/r11u649repro/residue/IC/e05_signcast_np
+impFoldLocatedTyped649 | B | a typed import copy's fold is located at the initializer and carries the parameter's typespec reference, with a parameter port list | tests/probe/r11u649repro/cases/IF/if01_castcat_pl | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+impFoldLocatedTyped649 | B | the same with a cast of a reference | tests/probe/r11u649repro/cases/IF/if02_castref_pl | tests/probe/r11u649repro/cases/IC/ic11_hex_np
+impFoldLocatedTyped649 | B | the same without a parameter port list | tests/probe/r11u649repro/cases/IF/if03_castcat_np | tests/probe/r11u649repro/cases/IF/if04_plus_np
+impFoldLocatedTyped649 | B | a ranged parameter (`parameter [2:0] P`) counts as typed: the module copies are located and typed (the range's int_typespec gap of the literal form stays) | tools/probe/r11u649repro/residue/IF/h01_ranged_cast_np | tools/probe/r11u649repro/residue/IF/h04_ranged_lit_np
+impFoldLocatedTyped649 | B | the default is not a size cast of a literal (`3'(1)`: impSizeCastFoldLocated252 writes the copy golden reads, this constant is not reached) | tests/probe/r11u649repro/cases/IC/ic03_castref_np | tests/probe/r11u649repro/cases/IC/ic13_cast_int
+impFoldLocatedTyped649 | A | an implicitly typed parameter keeps the bare constant (no location, no typespec) | tools/probe/r11u649repro/residue/IC/e14_untyped_castcat_np
+impDefCopyUnaryOpSpan649 | B | a prefix-unary initializer: the definition listing's folded copy sits at the operator token (no port list) | tests/probe/r11u649repro/cases/UN/un01_not_np | tests/probe/r11u649repro/cases/IC/ic01_castcat_np
+impDefCopyUnaryOpSpan649 | B | the same with a parameter port list | tests/probe/r11u649repro/cases/UN/un02_not_pl | tests/probe/r11u649repro/cases/IF/if01_castcat_pl
+impDefCopyUnaryOpSpan649 | B | a negation of a literal | tests/probe/r11u649repro/cases/UN/un03_neg_np | tests/probe/r11u649repro/cases/IC/ic13_cast_int
+queryArgImpElabValue649 | B | a `$bits` argument naming an imported parameter whose default is not a literal is substituted by the elaborated package's folded value (a literal was already) | tests/probe/r11u649repro/cases/QA/qa02_plus | tests/probe/r11u649repro/cases/QA/qa01_lit
+queryArgImpElabValue649 | B | a qualified spelling: substituted, no typespec reference | tests/probe/r11u649repro/cases/QA/qa03_plus_qual | tests/probe/r11u649repro/cases/QA/qa01_lit
+queryArgImpElabValue649 | B | a cast over a concatenation, a size cast | tests/probe/r11u649repro/cases/QA/qa04_castcat | tests/probe/r11u649repro/cases/QA/qa08_cast_bits
+queryArgImpElabValue649 | B | a `$clog2` argument | tests/probe/r11u649repro/cases/QA/qa05_clog2_plus | tests/probe/r11u649repro/cases/QA/qa01_lit
+queryArgImpElabValue649 | B | an implicitly typed parameter | tests/probe/r11u649repro/cases/QA/qa06_untyped_plus | tests/probe/r11u649repro/cases/QA/qa01_lit
+queryArgImpElabValue649 | B | the elaborated package's value is a constant: a multi-dimensional concatenation stays an operation and golden keeps the reference | tests/probe/r11u649repro/cases/QA/qa02_plus | tests/probe/r11u649repro/cases/QA/qa07_mdim_concat
+queryArgImpElabValue649 | B | the call is written outside a generate block: golden keeps the read inside one (literal and computed alike) | tests/probe/r11u649repro/cases/QA/qa09_range_comp_pl | tests/probe/r11u198repro/cases/O/o02_if_sel_sysarg

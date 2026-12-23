@@ -1,0 +1,11 @@
+# verifier of pass 759: the clauses of the verifier's three fixes (the implementer's own stay in
+# tools/probe/r11u759repro/CLAUSES). Every pair differs in the named property alone; four modes measured.
+pkgVarTsLastDecl759v | B | a declaration of several declarators parents only the last declarator's typespec, where a declaration of one declarator parents its own | tests/probe/v11u759repro/cases/S/sa01_bit_two_decl | tests/probe/v11u759repro/cases/S/sa02_bit_one_decl
+pkgVarTsLastDecl759v | B | three declarators and class handles alike | tests/probe/v11u759repro/cases/S/sb05_bit_three_decl | tests/probe/v11u759repro/cases/S/sb12_handle_three_decl
+pkgVarTsLastDecl759v | B | two declarations of one declarator each parent both | tests/probe/v11u759repro/cases/S/sb07_bit_two_separate_decl | tests/probe/v11u759repro/cases/S/sa01_bit_two_decl
+pkgVarTsLastDecl759v | B | the last declarator a scalar after an array is parented, an earlier scalar before an array is not | tools/probe/v11u759repro/cases/S/sb11_unpacked_then_bit | tools/probe/v11u759repro/cases/S/sb06_bit_decl_then_unpacked
+pkgVarTsLastDecl759v | B | an importing module's copy alike | tests/probe/v11u759repro/cases/S/sa32_mod_import_two_decl | tests/probe/v11u759repro/cases/S/sa20_import_used_bit
+pkgVarTsLastDecl759v | A | hoisted constructor locals of several declarators fail elsewhere first | tools/probe/v11u759repro/cases/S/sb09_hoist_bit_three_decl | tools/probe/v11u759repro/cases/S/sa08_hoist_int_two_decl
+pkgVarTsNoGoldenTs759v | B | a shortreal package variable has no typespec in golden and keeps the base, where a real one is parented | tools/probe/v11u759repro/cases/S/sc01_pkg_shortreal | tests/probe/v11u759repro/cases/S/sc02_pkg_real
+pkgVarTsNoGoldenTs759v | A | a chandle package variable alike | tools/probe/v11u759repro/cases/S/sc03_pkg_chandle | tools/probe/r11u759repro/cases/S/s28_pkg_var_more_kinds
+clsParamTdNamedListing759v | A | a class enum typedef in the nobuiltin parse gives an unnamed typespec golden lacks, the law abstains there and keeps the builtin modes | tools/probe/v11u759repro/cases/G/gv27_lp_enum_td_const | tools/probe/r11u759repro/cases/G/g15_enum_td

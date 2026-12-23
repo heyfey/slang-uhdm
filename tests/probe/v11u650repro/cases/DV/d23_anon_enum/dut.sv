@@ -1,0 +1,5 @@
+module dut (output logic [7:0] w);
+  enum logic [2:0] { NOP = 0, LD, ST, JMP } op;
+  logic [7:0] x [ST];
+  assign w = x[0];
+endmodule

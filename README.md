@@ -3,7 +3,7 @@
 A SystemVerilog to [UHDM](https://github.com/chipsalliance/UHDM) exporter built on [slang](https://github.com/MikePopoloski/slang).
 It writes the same `.uhdm` database that [Surelog](https://github.com/chipsalliance/Surelog)
 writes for the same sources, so any downstream UHDM consumer
-([uhdm2rtlil](https://github.com/alainmarcel/uhdm2rtlil),
+([uhdm2rtlil](https://github.com/chipsalliance/uhdm2rtlil),
 [sv-pathfinder](https://github.com/heyfey/sv-pathfinder)) can use slang
 in place of `surelog -parse`.
 
@@ -12,19 +12,20 @@ in place of `surelog -parse`.
 ## Every result is verified
 
 The claim: for every test slang and Surelog both compile, the two generated
-databases are equal. "Equal" is measured, never asserted.
+databases are equal. "Equal" is measured, never asserted, and the tests
+where it does not hold are counted and listed with their cause.
 
 - **Surelog is the golden.** The pinned Surelog writes the reference
   database. Surelog, UHDM and slang are never patched.
 - **Two comparators must agree.** `uhdm-cmp` (UHDM's own structural compare)
   and `uhdm-strictcmp` (ours), which also compares full names, file names,
-  spans, decompiled text, sizes, values and child order. A pair is EQUAL only
-  when both say so.
+  spans, decompiled text, sizes, values, child order and the object every
+  reference is bound to. A pair is EQUAL only when both say so.
 - **A gated baseline.** `tests/sweep.sh` runs five stages and fails on any row
-  that leaves equality against the committed csvs in `results/`. Every commit
-  of the campaign passed the full gate first.
+  that leaves equality against the committed csvs in `results/`. Every
+  change to the exporter passed the full gate before it was committed.
 - **Downstream proof.** uhdm2rtlil's Yosys plugin synthesizes Surelog's and
-  slang-uhdm's database through the same flow; the netlists must be
+  slang-uhdm's database through the same flow. The netlists must be
   byte-identical or proven equivalent.
 
 Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests/README.md).
@@ -33,20 +34,25 @@ Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 798 | 484 | 480 | 99.2% |
-| uhdm2rtlil | 871 | 804 | 803 | 99.9% |
-| sv-tests | 2346 | 1940 | 1937 | 99.8% |
-| uhdm2rtlil downstream synthesis | 871 | 805 | 805 | 100% |
-| probe cases, `uhdm-cmp` | 32039 | 32039 | 32039 | 100% |
-| probe cases, strict | 32039 | 32039 | 30006 | 93.7% |
+| Surelog suite | 973 | 629 | 622 | 98.9% |
+| uhdm2rtlil | 1699 | 1591 | 1580 | 99.3% |
+| sv-tests | 2346 | 1959 | 1952 | 99.6% |
+| uhdm2rtlil downstream synthesis | 1699 | 1595 | 1593 | 99.9% |
+| probe cases, `uhdm-cmp` | 62706 | 62706 | 62367 | 99.5% |
+| probe cases, strict | 62706 | 62706 | 60309 | 96.2% |
+
+- 25 tests of the three suites compile in both tools and are not equal.
+  In each the cause lies in slang or in Surelog.
+- [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
+- The 2 downstream tests that are not equivalent are among the 25.
+- The probe cases are this project's own minimal sources, one rule of
+  Surelog's output each.
 
 Not claimed:
 
 - **Sources slang rejects.** slang-uhdm compiles what slang compiles. Tests
   Surelog accepts and slang diagnoses are out of scope (see tests/README.md
   for the counts).
-- **Four fenced tests** where slang and Surelog evaluate a constant
-  differently before the exporter runs ([tests/FENCED.md](tests/FENCED.md)).
 - **Surelog's non-database output:** caching, logging, preprocessor dumps.
 
 ## Quick start
@@ -56,14 +62,19 @@ Not claimed:
     cmake --build build -j 4
     build/slang-uhdm -f design.f -o design.uhdm
 
+The build needs GCC 11 or newer and CMake 3.28 to 3.31.
+
 Database options beyond slang's: `--elabuhdm` (Surelog's `-elabuhdm`),
-`--nobuiltin`, `--sverilog`, `--single-unit`.
+`--nobuiltin`, `--sverilog`, `--single-unit`, `--nogc` (Surelog's `-nogc`:
+keep the objects nothing reaches, which are collected before the save by
+default, as Surelog does).
 
-To reproduce the verification: `make -C third_party/Surelog release`, then
-`tests/sweep.sh`. The first run builds every golden and takes hours; later
-runs take about an hour.
+To reproduce the verification: `make -C third_party/Surelog release`,
+`(cd third_party/uhdm2rtlil && make)`, `scripts/setup_svtests.sh`, then
+`tests/sweep.sh`. The first run builds every golden and is the long one.
+Later runs are served from the cache.
 
-## Compatibility matrix
+## Versions
 
 Each slang-uhdm release is built on one slang and one UHDM, writes the same
 database as one Surelog version, and is verified with one uhdm2rtlil version.
@@ -71,13 +82,14 @@ The four are pinned as submodules under `third_party/`. A `.uhdm` file
 interops only with the UHDM version that wrote it (`slang-uhdm --version`
 prints it).
 
-| slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/alainmarcel/uhdm2rtlil) |
+| slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/chipsalliance/uhdm2rtlil) |
 |---|---|---|---|---|
+| `slang-v12.2-surelog-v1.96-uhdm-v1.96-uhdm2rtlil-v0.71.4` | v12.2 | v1.96 | v1.96 | v0.71.4 |
 | `slang-v12.1-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68` | v12.1 | v1.87 | v1.87 | v0.68 |
 | `slang-v12.0-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68` | v12.0 | v1.87 | v1.87 | v0.68 |
 
 A release is tagged with its matrix name, and its branch is `dev/<matrix>`.
-The default build compiles slang and UHDM in-tree from the submodules;
+The default build compiles slang and UHDM in-tree from the submodules.
 `-DSLANG_UHDM_USE_SYSTEM_DEPS=ON` links packages installed at a prefix instead.
 Surelog and uhdm2rtlil are built only to run the gate.
 
@@ -87,8 +99,8 @@ Surelog and uhdm2rtlil are built only to run the gate.
 |---|---|
 | [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md) | the target, the two modes, the flag policy |
 | [tests/README.md](tests/README.md) | the gate: stages, statuses, baselines, golden cache |
+| [results/README.md](results/README.md) | the measured baselines of the pinned versions, the tests that are not equal |
 | [tests/LAWS.md](tests/LAWS.md) | every law, its pass, commits, switches and cases |
-| [tests/FENCED.md](tests/FENCED.md) | the four fenced tests |
 | [AGENTS.md](AGENTS.md), [.agents/skills/](.agents/skills/) | how agents work here: the rules, and the skills to claim EQUAL, fix one test, converge a group |
 
 ## License

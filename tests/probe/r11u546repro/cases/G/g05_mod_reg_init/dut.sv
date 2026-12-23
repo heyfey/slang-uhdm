@@ -1,0 +1,5 @@
+module dut(input wire clk, input wire [7:0] d, output wire [7:0] q);
+  reg [7:0] r = 8'h00;
+  always @(posedge clk) r <= d;
+  assign q = r;
+endmodule

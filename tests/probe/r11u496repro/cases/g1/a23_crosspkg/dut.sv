@@ -1,0 +1,10 @@
+package p0;
+  parameter logic [1:0] C0 = 2'b10;
+endpackage
+package p1;
+  parameter logic [3:0] X = {p0::C0, 2'b01};
+endpackage
+module dut (input logic [3:0] i, output logic o);
+  import p1::*;
+  assign o = (i == X);
+endmodule

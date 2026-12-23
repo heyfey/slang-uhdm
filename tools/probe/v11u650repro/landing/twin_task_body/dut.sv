@@ -1,0 +1,10 @@
+package opc;
+  typedef enum logic [3:0] { NOP = 'h1, LD = 'h3, ST } op_t;
+endpackage
+module dut import opc::*; (output logic [7:0] w);
+  logic [7:0] x [LD];
+  task automatic t;
+    x[0] = 8'h1;
+  endtask
+  assign w = 8'h0;
+endmodule

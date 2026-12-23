@@ -1,0 +1,45 @@
+package o;
+  parameter bit [1:0] OtherSel = 2'd2;
+endpackage
+package p;
+  parameter int BW = 1;
+  parameter int PW = 3;
+  typedef enum logic [1:0] {K0 = 2'd0, K1 = 2'd1} k_e;
+  typedef struct packed { logic [1:0] sel; logic [BW+PW-1:0] addr; } pa_t;
+  typedef struct packed { logic [1:0] sel; logic [3:0] addr; } fa_t;
+  typedef struct packed { logic v; pa_t in; } na_t;
+  parameter bit [BW-1:0] Bank = 0;
+  parameter bit [1:0] Sel = 1;
+  parameter bit [PW-1:0] PgA = 1;
+  parameter bit [PW-1:0] PgB = 2;
+  parameter bit [PW-1:0] PgC = 5;
+  parameter bit [3:0] Whole = 4'hb;
+  parameter k_e KSel = K1;
+  parameter int IntSel = 1;
+  parameter USel = 2'd3;
+  parameter pa_t A2 [2] = '{ '{sel: Sel, addr: {Bank, PgA}}, '{sel: Sel, addr: {Bank, PgB}} };
+  parameter pa_t A3 [3] = '{ '{sel: Sel, addr: {Bank, PgA}}, '{sel: 2'd2, addr: {1'b1, PgB}}, '{sel: Sel, addr: {1'b0, 3'd7}} };
+  parameter pa_t AW [2] = '{ '{sel: Sel, addr: Whole}, '{sel: Sel, addr: 4'h3} };
+  parameter fa_t AF [2] = '{ '{sel: Sel, addr: {Bank, PgA}}, '{sel: Sel, addr: {Bank, PgC}} };
+  parameter na_t AN [2] = '{ '{v: 1'b1, in: '{sel: Sel, addr: {Bank, PgA}}}, '{v: 1'b0, in: '{sel: Sel, addr: {Bank, PgB}}} };
+  parameter pa_t AO [2] = '{ '{sel: o::OtherSel, addr: {Bank, PgA}}, '{sel: Sel, addr: {Bank, PgB}} };
+  parameter pa_t AK [2] = '{ '{sel: KSel, addr: {Bank, PgA}}, '{sel: K0, addr: {Bank, PgB}} };
+  parameter pa_t AI [2] = '{ '{sel: 2'(IntSel), addr: {Bank, PgA}}, '{sel: USel, addr: {Bank, PgB}} };
+  parameter bit [3:0] AV [2] = '{ {Bank, PgA}, {Bank, PgB} };
+  parameter pa_t S1 = '{sel: Sel, addr: {Bank, PgC}};
+  parameter pa_t A1 [1] = '{ '{sel: Sel, addr: {PgA, Bank}} };
+endpackage
+module dut import p::*; (input logic i, output logic [5:0] a [10], output logic [6:0] n, output logic [3:0] v);
+  assign a[0] = A2[i];
+  assign a[1] = A3[2];
+  assign a[2] = AW[i];
+  assign a[3] = AF[i];
+  assign a[4] = AO[i];
+  assign a[5] = AK[i];
+  assign a[6] = AI[i];
+  assign a[7] = S1;
+  assign a[8] = A1[0];
+  assign a[9] = A3[i];
+  assign n = AN[i];
+  assign v = AV[i];
+endmodule

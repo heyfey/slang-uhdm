@@ -1,0 +1,23 @@
+pe_g01_bare_inst PASS_CMP STRICT_EQUAL 
+pe_g02_bare_vec_top PASS_CMP STRICT_EQUAL 
+pe_g03_concat_top PASS_CMP STRICT_EQUAL 
+pe_g04_concat_inst PASS_CMP STRICT_EQUAL 
+pe_g05_psel_top PASS_CMP STRICT_EQUAL 
+pe_g06_psel_inst PASS_CMP STRICT_EQUAL 
+pe_g07_bsel_top PASS_CMP STRICT_EQUAL 
+pe_g08_two_psel_inst PASS_CMP STRICT_EQUAL 
+pe_g09_two_bare_top PASS_CMP STRICT_EQUAL 
+pe_g10_two_bare_inst PASS_CMP STRICT_EQUAL 
+pe_g11_concat_selop_inst PASS_CMP STRICT_EQUAL 
+pe_g12_samename_psel_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst
+pe_g13_mixed_top PASS_CMP STRICT_EQUAL 
+pe_g14_bare_then_concat_top PASS_CMP STRICT_EQUAL 
+pe_g15_concat_then_bare_top PASS_CMP STRICT_EQUAL 
+pe_g16_ipsel_top PASS_CMP STRICT_EQUAL 
+pe_g17_concat_out_inst CMP_FAIL NOT_EQUAL design(work@top) > module_inst
+pe_g18_bsel_inst PASS_CMP STRICT_EQUAL 
+pe_g19_bare_vec_inst PASS_CMP STRICT_EQUAL 
+pe_g20_two_bare_vec_top PASS_CMP STRICT_EQUAL 
+pe_g21_concat_one_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > ref_obj(b)
+pe_g22_psel_param_top CMP_FAIL NOT_EQUAL design(work@top) > module_inst > port(y) > part_select(out)
+pe_g23_dsel_inst PASS_CMP STRICT_EQUAL 

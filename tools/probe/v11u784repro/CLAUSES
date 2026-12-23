@@ -1,0 +1,4 @@
+# verifier of pass 784: one line per clause (law, B boundary or A abstention, clause, cases); the verifier's lines for the implementer's laws stand in tools/probe/r11u784repro/CLAUSES
+unpkQueryVecBoundShares784v | B | a based-literal bound of an unpacked range is golden's range constant re-parented at the assignment, not a fresh literal: not claimed; a decimal bound folds to a fresh constant | tests/probe/v11u784repro/cases/QV/x27_dec_range | tools/probe/v11u784repro/cases/QV/x16_based_range
+unpkQueryVecBoundShares784v | B | the packed fold of a based-literal bound is not this law's (the base's fresh constant, equal) | tests/probe/v11u784repro/cases/QV/x28_packed_based_range | tools/probe/v11u784repro/cases/QV/x16_based_range
+unpkQueryVecBoundShares784v | A | the right bound and an unsized based bound (resized to the net in golden) abstain alike | tools/probe/v11u784repro/cases/QV/x29_based_range_low | tools/probe/v11u784repro/cases/QV/x30_unsized_range

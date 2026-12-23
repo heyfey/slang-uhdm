@@ -1,0 +1,35 @@
+package p;
+  parameter int W = 4;
+  typedef logic [W-1:0] vec_t;
+  typedef enum logic [1:0] {E0, E1, E2} e_t;
+  typedef struct packed { logic [W-1:0] a; logic [3:0] b; logic [1:0] c; logic [7:0] d; } s_t;
+  parameter bit [3:0] L4 = 4'd3;
+  parameter bit [W-1:0] PR = 4'd5;
+  parameter vec_t TD = 4'd6;
+  parameter e_t EN = E1;
+  parameter int IN = 2;
+  parameter UN = 4'd9;
+  parameter logic [W-1:0] LG = 4'd7;
+  parameter s_t M1 = '{a: PR, b: L4, c: EN, d: 8'd1};
+  parameter s_t M2 = '{a: PR, b: PR, c: 2'd1, d: 8'd2};
+  parameter s_t M3 = '{a: TD, b: UN, c: 2'd0, d: 8'(IN)};
+  parameter s_t M4 = '{a: PR ^ LG, b: L4 + 4'd1, c: 2'd0, d: {PR, L4}};
+  parameter s_t M5 = '{a: LG, b: 4'd0, c: 2'd0, d: {4'd1, LG}};
+  parameter bit [W-1:0] WH = PR;
+  parameter bit [7:0] CC = {PR, L4};
+  parameter bit [W-1:0] AR [3] = '{PR, LG, PR};
+  parameter s_t SA [2] = '{ '{a: PR, b: L4, c: 2'd1, d: 8'd3}, '{a: LG, b: L4, c: 2'd2, d: 8'd4} };
+endpackage
+module dut import p::*; (input logic [1:0] i, output logic [17:0] o [6], output logic [3:0] w [3], output logic [7:0] c);
+  localparam s_t LM = '{a: PR, b: L4, c: EN, d: 8'd9};
+  assign o[0] = M1;
+  assign o[1] = M2;
+  assign o[2] = M3;
+  assign o[3] = M4;
+  assign o[4] = M5;
+  assign o[5] = LM ^ SA[i[0]];
+  assign w[0] = WH;
+  assign w[1] = AR[i];
+  assign w[2] = AR[0];
+  assign c = CC;
+endmodule

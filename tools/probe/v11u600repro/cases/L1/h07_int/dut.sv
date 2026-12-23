@@ -1,0 +1,12 @@
+interface bus(input int ck);
+  logic a, b;
+  modport m(input ck, a, output b);
+  modport s(input ck, b, output a);
+endinterface
+module sub(bus p);
+endmodule
+module top;
+  int ck;
+  bus i(ck);
+  sub u(.p(i));
+endmodule

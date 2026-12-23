@@ -1,0 +1,31 @@
+# Clause table of pass 743 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+ternaryLeftoverTakenArm743 | B | the member's right side is a conditional: the leftover is the taken arm's own literal object (the true arm on one side, the false arm on the other) | tests/probe/r11u743repro/cases/T/t01_lit_true | tests/probe/r11u743repro/cases/T/t02_lit_false
+ternaryLeftoverTakenArm743 | B | a computed arm leaves what it leaves written alone (a $clog2 arm a fresh UINT where a literal arm is the body object) | tests/probe/r11u743repro/cases/T/t05_clog2_arm | tests/probe/r11u743repro/cases/T/t01_lit_true
+ternaryLeftoverTakenArm743 | B | a formal member arm leaves the caller pattern's element as the plain read does | tests/probe/r11u743repro/cases/T/t06_formal_arm | tests/probe/r11u743repro/cases/T/t18_formal_plain
+ternaryLeftoverTakenArm743 | B | a division arm leaves the INT the plain division leaves | tests/probe/r11u743repro/cases/T/t04_div_arm | tests/probe/r11u743repro/cases/T/t16_div_plain
+ternaryLeftoverTakenArm743 | B | nested conditionals are followed to the taken leaf | tests/probe/r11u743repro/cases/T/t07_nested | tests/probe/r11u743repro/cases/T/t01_lit_true
+ternaryLeftoverTakenArm743 | B | a sized literal arm keeps its own form and size (decimal against binary) | tests/probe/r11u743repro/cases/T/t12_sized_dec | tests/probe/r11u743repro/cases/T/t08_sized_bit
+ternaryLeftoverTakenArm743 | B | an enum constant arm is the body's constant | tests/probe/r11u743repro/cases/T/t10_enum_arm | tests/probe/r11u743repro/cases/T/t01_lit_true
+ternaryLeftoverTakenArm743 | B | a condition over a local or a bit formal is decided by evaluation | tests/probe/r11u743repro/cases/T/t11_local_cond | tests/probe/r11u743repro/cases/T/t14_bit_cond
+ternaryLeftoverTakenArm743 | B | a condition over the built struct is decided by the member's value (true against false) | tests/probe/r11u743repro/cases/T/t19_self_cond | tests/probe/r11u743repro/cases/T/t20_self_cond_false
+ternaryLeftoverTakenArm743 | B | every evaluation (two instances, a generate loop, two calls) leaves the same arm (no caller writes no leftover) | tests/probe/r11u743repro/cases/H/h_t01_two_inst | tests/probe/r11u743repro/cases/H/h_t01_none
+ternaryLeftoverTakenArm743 | B | equal arms and a computed tie arm decide by the condition | tests/probe/r11u743repro/cases/T/t09_same_vals | tests/probe/r11u743repro/cases/T/t15_clog2_tie
+ternaryLeftoverTakenArm743 | A | a fill arm abstains: golden's assembled value is not the LRM's | tools/probe/r11u743repro/cases/T/t13_fill_arm
+ternaryLeftoverTakenArm743 | A | a module function builder abstains (no package body listing) | tools/probe/r11u743repro/cases/M/m01_t01_modfn
+ternaryLeftoverTakenArm743 | A | a call held by a package localparam: the leftover is golden's, another cause stands | tools/probe/r11u743repro/cases/H/h_t01_pkg
+localReadLeftoverStamp743 | B | a read of an initialized local carries the local's declared typespec (the same literal written directly is untyped) | tests/probe/r11u743repro/cases/L/l03_lit | tests/probe/r11u743repro/cases/L/l12_lit_direct
+localReadLeftoverStamp743 | B | a conditional initializer leaves its arm stamped (the conditional written directly is unstamped) | tests/probe/r11u743repro/cases/L/l07_tern_int | tests/probe/r11u743repro/cases/L/l11_tern_direct
+localReadLeftoverStamp743 | B | a computed initializer leaves a fresh constant stamped (an addition against a $clog2) | tests/probe/r11u743repro/cases/L/l08_add | tests/probe/r11u743repro/cases/L/l02_clog2
+localReadLeftoverStamp743 | B | a chain of locals stamps the innermost local's typespec | tests/probe/r11u743repro/cases/L/l10_chain | tests/probe/r11u743repro/cases/L/l07_tern_int
+localReadLeftoverStamp743 | B | an initializer that reads a formal keeps the element's own typespec | tests/probe/r11u743repro/cases/L/l09_formal_read | tests/probe/r11u743repro/cases/L/l03_lit
+localReadLeftoverStamp743 | B | a bit local and an unsigned cast of the read | tests/probe/r11u743repro/cases/L/l01_tern_bit | tests/probe/r11u743repro/cases/L/l05_tern_cast
+localReadLeftoverStamp743 | B | every evaluation leaves the stamped constant (two instances against no caller) | tests/probe/r11u743repro/cases/H/h_l01_two_inst | tests/probe/r11u743repro/cases/H/h_l01_none
+localReadLeftoverStamp743 | A | a local written again in the body abstains | tools/probe/r11u743repro/cases/L/l06_two_writes
+localReadLeftoverStamp743 | A | a call held by a package localparam: the leftover is golden's, another cause stands | tools/probe/r11u743repro/cases/H/h_l01_pkg
+castLeftoverRefNameFromTaggedPattern743 | B | a cast element copied as the leftover names its reference after its tagged_pattern reference (the base wrote none) | tests/probe/r11u743repro/cases/P/p01_cast_bit_read | tests/probe/r11u743repro/cases/T/t18_formal_plain
+castLeftoverRefNameFromTaggedPattern743 | B | the same element reached through a conditional arm | tests/probe/r11u743repro/cases/P/p02_cast_bit_tern | tests/probe/r11u743repro/cases/P/p01_cast_bit_read
+castLeftoverRefNameFromTaggedPattern743 | A | a caller pattern held by a module abstains | tools/probe/r11u743repro/cases/P/p03_cast_bit_modpat
+moduleCopyKeepsArmSpan743 | B | in the elaborated view a conditional over the built struct moves the shared arm's span and the module copy keeps the stamped span (a condition over the formal moves nothing) | tests/probe/r11u743repro/cases/T/t19_self_cond | tests/probe/r11u743repro/cases/T/t01_lit_true
+moduleCopyKeepsArmSpan743 | B | the false arm likewise | tests/probe/r11u743repro/cases/T/t20_self_cond_false | tests/probe/r11u743repro/cases/T/t02_lit_false

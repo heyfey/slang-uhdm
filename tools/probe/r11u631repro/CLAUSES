@@ -1,0 +1,21 @@
+# Clause table of pass 631 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+caRealCondKeeps631 | B | a real LITERAL operand reads REAL: the operation stays (`1.0 ?` kept, `1 ?` folded) | tests/probe/r11u631repro/cases/R/r17_tern_lit_one | tests/probe/r11u631repro/cases/R/r39_tern_intlit
+caRealCondKeeps631 | B | an own real parameter with a FRACTIONAL value reads REAL: the ternary stays (0.25 kept, 0.0 folded) | tests/probe/r11u631repro/cases/R/r01_tern_q | tests/probe/r11u631repro/cases/R/r04_tern_zero
+caRealCondKeeps631 | B | an own real parameter with a WHOLE value reads as its integer: the ternary folds by it and installs the literal arm (2.0 folded, 2.5 kept) | tests/probe/r11u631repro/cases/R/r15_tern_two | tests/probe/r11u631repro/cases/R/r38_tern_halfint
+caRealCondKeeps631 | B | the value read is the instance's own (an override 0.5 kept, 0.0 folded) | tests/probe/r11u631repro/cases/R/r58_child_ov_half | tests/probe/r11u631repro/cases/R/r59_child_ov_zero
+caRealCondKeeps631 | B | the operand of `!` (0.25 kept, 1.0 folded) | tests/probe/r11u631repro/cases/R/r02_not_q | tests/probe/r11u631repro/cases/R/r22_not_one
+caRealCondKeeps631 | B | the left operand of logical-or (0.25 kept, 1.0 folded) | tests/probe/r11u631repro/cases/R/r26_or_q | tools/probe/r11u631repro/cases/R/r26b_or_one
+caRealCondKeeps631 | B | the right operand of logical-or (0.25 kept, 1.0 folded) | tests/probe/r11u631repro/cases/R/r45_or_right | tools/probe/r11u631repro/cases/R/r45b_or_right_one
+caRealCondKeeps631 | B | an operand of logical-and (0.25 kept, 1.0 folded) | tests/probe/r11u631repro/cases/R/r27_and_q | tools/probe/r11u631repro/cases/R/r27b_and_one
+caRealCondKeeps631 | B | the operator reduces through get_value (a logical-or of Q kept; an equality of Q reads get_double and folds) | tests/probe/r11u631repro/cases/R/r26_or_q | tests/probe/r11u631repro/cases/R/r40_eq_q
+caRealCondKeeps631 | A | a whole value beyond the int64 range abstains where golden folds as well (verifier: golden folds 1e19, UINT:10000000000000000000, to the true arm; 1.0e30 golden UINT:0; the B pair r44 / r51 was not a golden boundary) | tools/probe/r11u631repro/cases/R/r51_real_huge | tools/probe/v11u631repro/cases/V/G_t_v1e19
+caRealCondKeeps631 | A | a whole value beyond the int64 range (golden param value UINT:0; ours REAL) | tools/probe/r11u631repro/cases/R/r51_real_huge
+caRealCondKeeps631 | A | the whole-value read taken to an arm that is not an integer literal (a fill arm; an operation arm whose downstream INT mint is v1.87's, wrong for an int condition as well: pass 625's ground) | tools/probe/r11u631repro/cases/R/r56_whole_fill_arm | tools/probe/r11u631repro/cases/R/r60_int_expr_arm
+caRealCondKeeps631 | A | a package-qualified or wildcard-imported real parameter (golden substitutes another shape) | tools/probe/r11u631repro/cases/R/r18_tern_pkgq | tools/probe/r11u631repro/cases/R/r21_tern_wild_q
+caRealCondKeeps631 | A | a generate scope (golden keeps the ternary with the parameter's constant as operand) | tools/probe/r11u631repro/cases/R/r11_tern_q_gen
+caRealCondKeeps631 | A | an interface | tools/probe/r11u631repro/cases/R/r37_iface
+caRealCondKeeps631 | A | the real operand below the top operator (`!Q ?`, `(Q*2) ?`, a nested ternary) | tools/probe/r11u631repro/cases/R/r24_tern_nested | tools/probe/r11u631repro/cases/R/r30_tern_expr | tools/probe/r11u631repro/cases/R/r49_child_once
+caRealCondKeeps631 | A | a parameter value or a variable declaration assignment | tools/probe/r11u631repro/cases/R/r14_param_val | tools/probe/r11u631repro/cases/R/r35_var_init
+caRealCondKeeps631 | A | the integral read of logical-and / logical-or keeps the base fold's encoding (ours BIN:1, golden UINT:1 at one bit) | tools/probe/r11u631repro/cases/R/r26b_or_one | tools/probe/r11u631repro/cases/R/r27b_and_one

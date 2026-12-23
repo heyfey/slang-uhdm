@@ -1,0 +1,22 @@
+package up;
+  class res;
+  endclass
+  class types;
+    typedef res rq_t;
+  endclass
+  class comp;
+    extern function new();
+  endclass
+  function comp::new();
+    types::rq_t rq;
+  endfunction
+endpackage
+package bp;
+  import up::*;
+  class bc extends comp;
+  endclass
+endpackage
+module top;
+  bp::bc c;
+  initial c = new;
+endmodule

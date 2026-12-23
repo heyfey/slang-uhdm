@@ -1,0 +1,25 @@
+# Clause table of pass 635 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+impPkgVarTdUnseenDefTs635 | B | the variable reaches the module through an explicit import of its own name, not a wildcard import | tests/probe/r11u635repro/cases/IV/iv01 | tests/probe/r11u635repro/cases/IV/iv02
+impPkgVarTdUnseenDefTs635 | B | the variable's typedef is not imported into the module | tests/probe/r11u635repro/cases/IV/iv01 | tests/probe/r11u635repro/cases/IV/iv03
+impPkgVarTdUnseenDefTs635 | A | a module-local typedef of the same name (golden binds it; base bytes) | tools/probe/r11u635repro/cases/IV/iv09
+impPkgVarTdUnseenDefTs635 | A | a wildcard-imported package offers a typedef of that name (golden binds it; base bytes) | tools/probe/r11u635repro/cases/IV/iv20
+impPkgVarTdUnseenDefTs635 | A | the declaration carries unpacked dimensions (not a bare alias type) | tools/probe/r11u635repro/cases/IV/iv13
+impPkgVarTdUnseenDefTs635 | A | the import stands at file level, not in the module | tools/probe/r11u635repro/cases/IV/iv08
+impPkgVarTdUnseenVarKind635 | B | the package declaration is a variable (struct_var), not a net (struct_net kept) | tests/probe/r11u635repro/cases/IV/iv19 | tests/probe/r11u635repro/cases/IV/iv18
+impPkgVarTdUnseenVarKind635 | B | the typedef unseen (struct_var) against seen (struct_net) | tests/probe/r11u635repro/cases/IV/iv19 | tests/probe/r11u635repro/cases/IV/iv03
+pkgScopedVecMemberElemShares635 | B | the member type is package-scoped with a packed dimension (unlocated wrapper, element the package typedef) against the same typedef reached bare (located wrapper, alias clone) | tests/probe/r11u635repro/cases/PQ/pq01 | tests/probe/r11u635repro/cases/PQ/pq04
+pkgScopedVecMemberElemShares635 | B | a packed dimension on the member (wrapper) against none (the typedef itself) | tests/probe/r11u635repro/cases/PQ/pq01 | tests/probe/r11u635repro/cases/PQ/pq03
+pkgScopedVecMemberElemShares635 | B | the element binds the package's elaborated typedef (folded bound) | tests/probe/r11u635repro/cases/PQ/pq21 | tests/probe/r11u635repro/cases/PQ/pq01
+pkgScopedVecMemberElemShares635 | A | an aggregate declared at file level ($unit: golden a packed_array_typespec) | tools/probe/r11u635repro/cases/PQ/pq18
+pkgScopedVecMemberElemShares635 | A | two or more packed dimensions | tools/probe/r11u635repro/cases/PQ/pq11
+pkgScopedVecMemberElemShares635 | A | a subroutine formal of the form (not an aggregate member; golden locates its wrapper) | tools/probe/r11u635repro/cases/PQ/pq12
+pkgAggElabAliasInstance635 | B | the aggregate is declared in a package (the elaborated alias clone has an instance) against a module (none) | tests/probe/r11u635repro/cases/PQ/pq14 | tests/probe/r11u635repro/cases/PQ/pq15
+pkgAggElabAliasInstance635 | B | a bit typedef element takes the same rule | tests/probe/r11u635repro/cases/PQ/pq16 | tests/probe/r11u635repro/cases/PQ/pq15
+ifaceElemCallHierPath635 | B | the call goes through one element of an interface array (bit_select element) against the whole instance | tests/probe/r11u635repro/cases/MC/mc03 | tests/probe/r11u635repro/cases/MC/mc04
+ifaceElemCallHierPath635 | B | a subroutine call against a variable read of the same element (already the element form) | tests/probe/r11u635repro/cases/MC/mc03 | tests/probe/r11u635repro/cases/MC/mc11
+ifaceElemCallHierPath635 | B | a name index (genvar: ref_obj parented at the path) against a number index (constant) | tests/probe/r11u635repro/cases/MC/mc01 | tests/probe/r11u635repro/cases/MC/mc03
+ifaceElemCallHierPath635 | A | two selects (golden a second nameless bit_select) | tools/probe/r11u635repro/cases/MC/mc14
+ifaceElemCallHierPath635 | A | the definition copy of a continuous assignment in a generate block (another emission site) | tools/probe/r11u635repro/cases/MC/mc02
+ifaceElemCallHierPath635 | A | the array is a port of the module (other causes first) | tools/probe/r11u635repro/cases/MC/mc05

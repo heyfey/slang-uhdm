@@ -1,0 +1,9 @@
+module dut (output logic o);
+  typedef enum logic [3:0] { A = 4'h6, B = 4'h9 } e_t;
+  function automatic bit chk();
+    bit unused_bit [((A == ~B) ? 1 : -1)];
+    unused_bit = '{default: 1'b0};
+    return unused_bit[0];
+  endfunction
+  assign o = 1'b0;
+endmodule

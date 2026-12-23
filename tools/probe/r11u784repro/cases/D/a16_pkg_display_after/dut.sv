@@ -1,0 +1,7 @@
+// pass 784 grid D: a local assignment and a `$display` before the return
+package q;
+  function int f(int a); $display(a); a = a; return a; endfunction
+  function int g(int v); return f(v); endfunction
+endpackage
+module top;
+endmodule

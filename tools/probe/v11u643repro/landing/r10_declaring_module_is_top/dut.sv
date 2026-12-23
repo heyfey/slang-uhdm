@@ -1,0 +1,6 @@
+module child #(parameter longint W = 4) (input logic w, output logic ow);
+  assign ow = w;
+endmodule
+module dut #(parameter int unsigned W = 9) (input logic [W:0] d, output logic wr);
+  child u (.w(d[0]), .ow(wr));
+endmodule

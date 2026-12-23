@@ -1,0 +1,18 @@
+# Clause table of pass 658 (tools/probe/r11u658repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+pkgAggArrBoundReduce658 | B | the bound is a binary operation (parentheses stripped); a literal bound keeps the token's UINT | tests/probe/r11u658repro/cases/A/a01_enum_sub | tests/probe/r11u658repro/cases/A/a15_enum_lit
+pkgAggArrBoundReduce658 | B | the encoding is reduceExpr's per operator (the shared table of pass 33, rangeBoundReduceEnc33): `-` INT, `+` over unsigned operands UINT | tests/probe/r11u658repro/cases/A/a01_enum_sub | tests/probe/r11u658repro/cases/A/a05_enum_add
+pkgAggArrBoundReduce658 | B | the span is the root operation's LEFT operand, one level (`N-1-1` spans `N-1`) | tests/probe/r11u658repro/cases/A/a09_enum_sub2 | tests/probe/r11u658repro/cases/A/a01_enum_sub
+pkgAggArrBoundReduce658 | B | an enum constant with an EXPLICIT value read by a `+` abstains (golden reduces it as its literal: `C = 2` UINT); under `-` the answer is INT whatever the operand | tests/probe/r11u658repro/cases/A/a37_enum_econst_expldec_sub | tools/probe/r11u658repro/cases/A/a34_enum_econst_expldec_add
+pkgAggArrBoundReduce658 | A | the explicit enum value written as a sized decimal (`C = 2'd2`, then `C+1`): golden INT, the law abstains | tools/probe/r11u658repro/cases/A/a33_enum_econst_expl_add
+pkgAggArrBoundReduce658 | A | a bare parameter bound (`[N:0]`): golden writes it at size 32 with the parameter's typespec, the law does not reduce it | tools/probe/r11u658repro/cases/A/a14_enum_bare
+pkgAggArrBoundReduce658 | A | an unsized based decimal operand of `+` (`N+'d1`): golden INT at size 32, the shared table abstains | tools/probe/r11u658repro/cases/A/a21_enum_add_unszd
+pkgAggArrBoundReduce658 | A | a parameter initialised by an enum constant under `+` (`N = C; [N+1:0]`): golden INT, the shared table answers UINT (the span is written, the kind stays the base's) | tools/probe/r11u658repro/cases/A/a32_enum_add_pecon
+pkgAggArrBoundReduce658 | A | an inline struct body (`typedef struct packed {..} [N-1:0] t`): the bounds are read off a named element spelling only | tools/probe/r11u658repro/cases/A/a56_struct_inline_sub
+pkgAggArrBoundReduce658 | A | a multi-dimensional array typedef: the listing itself differs (pkgEnumArrayTdAgg646's abstention) | tools/probe/r11u658repro/cases/A/a50_enum_sub_2d
+ovActEnumConstInt658 | B | an operand of the override actual's `+` is an enum constant (INT); a parameter of the same value stays UINT | tests/probe/r11u658repro/cases/O/o01_enum_add | tests/probe/r11u658repro/cases/O/o02_lp_add
+ovActEnumConstInt658 | B | the enum constant's value is implicit; an explicit plain decimal value (`N = 3`) reduces UINT | tests/probe/r11u658repro/cases/O/o01_enum_add | tests/probe/r11u658repro/cases/O/o49_enum_explicit_dec
+ovActEnumConstInt658 | A | an explicit value written as a sized decimal (`N = 4'd3`): golden INT, the law abstains | tools/probe/r11u658repro/cases/O/o52_enum_explicit_szd
+unpArrUnionElemVar658 | B | the element type is a packed union (union_var); a logic-vector typedef element stays logic_var | tests/probe/r11u658repro/cases/U/u01_mod_union | tests/probe/r11u658repro/cases/U/u03_mod_logic
+unpArrUnionElemVar658 | B | the element is written as a named type; an inline anonymous union is golden an array_net over a struct_net | tests/probe/r11u658repro/cases/U/u01_mod_union | tools/probe/r11u658repro/cases/U/u06_inline
+unpArrUnionElemVar658 | A | packed dimensions over the union element (`u_t [1:0] evt [3]`): golden wraps a union_var in a packed_array_var (arrElemPackedAggWrap523's shape, which takes enum and struct elements only) | tools/probe/r11u658repro/cases/U/u08_packed_dim

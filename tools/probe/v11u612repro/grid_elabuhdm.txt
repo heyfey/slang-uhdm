@@ -1,0 +1,16 @@
+IM_i21_lp_imply_reader base=NE impl=EQ ver=EQ MOVED offid vofid v=p
+IM_i15_cond_with_imply base=NE impl=NE ver=NE same offid vofid v!=p
+b_bxnor1 base=NE impl=NE ver=EQ MOVED offid vofid v!=p
+b_ceq base=NE impl=EQ ver=EQ MOVED offid vofid v=p
+b_imp base=NE impl=EQ ver=EQ MOVED offid vofid v=p
+p_child_default base=NE impl=EQ ver=EQ MOVED offid vofid v=p
+r_chain base=NE impl=EQ ver=EQ MOVED offid vofid v=p
+r_child_ovr base=NE impl=NE ver=NE MOVED offid vofid v!=p
+r_tern base=NE impl=NE ver=EQ MOVED offid vofid v!=p
+r_twice base=NE impl=EQ ver=EQ MOVED offid vofid v=p
+r_xnor base=NE impl=NE ver=EQ MOVED offid vofid v!=p
+t_l65_ceq base=NE impl=EQ ver=EQ MOVED offid vofid v=p
+w_clog2_imp base=NE impl=NE ver=NE same offid vofid v!=p
+w_bits_imp base=NE impl=NE ver=NE same offid vofid v!=p
+w_tern_f base=EQ impl=NE ver=EQ same offid vofid v!=p
+w_tern_t base=NE impl=EQ ver=EQ MOVED offid vofid v=p

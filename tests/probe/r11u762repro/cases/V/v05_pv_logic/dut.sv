@@ -1,0 +1,12 @@
+package p;
+  virtual class c;
+    typedef logic [3:0] size_t;
+    pure virtual function size_t size();
+  endclass
+  class d extends c;
+    virtual function size_t size(); return 0; endfunction
+  endclass
+endpackage
+module top;
+  p::d h; initial h = new;
+endmodule

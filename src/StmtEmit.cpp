@@ -20,6 +20,48 @@
 #include <uhdm/clone_tree.h>
 
 namespace slang_uhdm {
+// § blockTdThroughPortRefVar754v (v11u754, R11V754_BLKTDPORT_OFF; golden
+// tests/probe/v11u754repro/cases/U u7 u8, tools/probe/v11u754repro/cases/U)
+// — a BLOCK-ITEM local (a `begin` of a subroutine body or of a process)
+// declared with a typedef written over a name taken through an interface
+// port of its module or interface (`typedef types.hdr_t hdr_t;`) is a
+// ref_var in golden, as the same local written at the top of the function
+// body already is on the base (u3): u8 (a module function's if arm), u7 (a
+// module always_comb), u2 (a struct typedef) and u4 (a vector typedef) in an
+// interface nothing instantiates, u2 _inst an instantiated one, against u5
+// (the same local of the interface's own struct typedef: struct_var stays).
+// Tnoc tnoc_packet_if pack_header's `tnoc_request_header_fields
+// request_fields;`.
+static bool blockTdThroughPort754v(const slang::ast::Symbol& bm) {
+    using namespace slang::ast;
+    auto* dt = bm.getDeclaredType();
+    if (!dt || dt->getType().kind != SymbolKind::TypeAlias)
+        return false;
+    auto& ta = dt->getType().as<TypeAliasType>();
+    auto* syn = ta.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::TypedefDeclaration ||
+        !syn->as<syntax::TypedefDeclarationSyntax>().dimensions.empty())
+        return false;
+    auto* ty = syn->as<syntax::TypedefDeclarationSyntax>().type.get();
+    if (!ty || ty->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    auto* nm = ty->as<syntax::NamedTypeSyntax>().name.get();
+    if (!nm || nm->kind != syntax::SyntaxKind::ScopedName)
+        return false;
+    auto& sn = nm->as<syntax::ScopedNameSyntax>();
+    if (sn.separator.kind != parsing::TokenKind::Dot ||
+        sn.left->kind != syntax::SyntaxKind::IdentifierName)
+        return false;
+    auto* sc = ta.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    auto* port = sc->find(sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+    if (!port || port->kind != SymbolKind::InterfacePort)
+        return false;
+    static const bool on = fixOn(754, "R11V754_BLKTDPORT_OFF");
+    return on;
+}
+bool dimsTypeArg617(const syntax::SyntaxNode* n, const Scope* sc);  // TypeEmit.cpp, § copyAbstainsTypeArg617v
 extern std::vector<std::pair<UHDM::typespec*, UHDM::ref_typespec*>>
     g_cloneArrTs241; // § cloneLocalArrayTsParented241 (TaskFuncEmit.cpp)
 
@@ -99,6 +141,28 @@ struct CloneLocalWrap175 {
     std::string prefix;
 };
 static std::vector<CloneLocalWrap175> cloneLocalWraps175;
+// § tfItemInitLhsImportCopy507 (r11u507) — the Lhs of a TF-ITEM local's
+// initialiser assignment in a wildcard IMPORTER's copy of the subroutine is
+// its OWN copy, parented at the assignment.  Surelog v1.88 (b38da4281d,
+// #4212) hands every TF-item declaration assignment that has an Rhs to its
+// caller (third_party/Surelog/src/DesignCompile/CompileStmt.cpp:1794) and
+// prependTfLocalInits puts it at the front of the body (:1849, :1880); its
+// Lhs is the same variable the subroutine lists (:1828), so the home listing
+// meets one object.  A package that wildcard-imports the home package gets a
+// clone_tree of the subroutine (src/DesignCompile/CompileHelper.cpp:335,
+// `inPackage`), and the generated assignment::DeepClone clones the Lhs
+// (build/third_party/UHDM/generated/src/assignment.cpp:82): the importer's
+// assignment holds a variable copy parented at it, distinct from the copy
+// under the subroutine's vpiVariables.  § tfItemLocalInitPrepends502 built
+// the assignment with the shared variable, so the importer's walk met it once
+// (golden twice): the sv-tests generated/uvm-examples rows' depth(1) head,
+// `bit first` of uvm_component::m_set_cl_verb in the user package that
+// imports uvm_pkg.  The copy is made design-final with § 175's context
+// (cloneLocalLhs175).  Static and automatic locals alike (both are collected);
+// a module import shares the home subroutine (no clone), and a task without a
+// body port takes the block-item path § 175 already copies.  Grid
+// tools/probe/r11u507repro/cases/SL.  Switch R11U507_TFINITLHS_OFF.
+static void tfItemInitLhsCopy507(bool clone, UHDM::assignment* as, UHDM::variables* v);
 // the v11u178 verifier switches (ExprEmit.cpp)
 // The r11u181 switches and census trace (ExprEmit.cpp).
 // § invalidStmtAnchorSyntax181 (r11u181) — THE SUBROUTINE BODY'S WRAPPER
@@ -243,6 +307,12 @@ void drainImportCloneLocalCopies175(UHDM::Serializer& s) {
     cloneLocalLhs175.clear();
     drainBlkElemCopies244(s);  // § cloneBlockArrElemOwnCopy244
 }
+static void tfItemInitLhsCopy507(bool clone, UHDM::assignment* as, UHDM::variables* v) {
+    if (!clone || !as || !v || !lawOn(507, "R11U507_TFINITLHS_OFF"))
+        return;
+    lawTrace(507, "tfItemInitLhsImportCopy507", std::string(v->VpiName()));
+    cloneLocalLhs175.emplace_back(as, v);
+}
 
 // § controlBodyNoBind28 — the BODY of a conditional or loop statement.  See
 // UhdmExporter.h's ctrlBodyDepth28: a class method's reference-binding
@@ -301,6 +371,24 @@ struct NoFoldCtx58 {
     ~NoFoldCtx58() { --*p; }
 };
 
+// § genProcAssertActionParamRef722v (v11u722, R11V722_ASSERTACT_OFF) — the
+// ACTION statements of an immediate assertion (pass and else) in a
+// generate-scope process keep the parameter reference like its condition
+// (§ genProcAssertParamRef722 reads the same depth): golden v11u722 B vb21
+// `assert (d != 8'h0) x = 8'(P);` keeps `ref_obj P` where vb22, the same
+// statement beside the assertion, folds; vb23 vb24 vb25 vb26 alike.
+struct ImmAct722v {
+    bool on;
+    ImmAct722v() : on(fixOn(722, "R11V722_ASSERTACT_OFF")) {
+        if (on)
+            ++immAssertCond722();
+    }
+    ~ImmAct722v() {
+        if (on)
+            --immAssertCond722();
+    }
+};
+
 // § foreachArraySelfSelectAssignDropsTs19 (r10buvm19) — RAII for the stack of
 // ENCLOSING STATEMENT LISTS.  Every list emitted by `case StatementKind::List`
 // is one of Surelog's `begin` / `named_begin` / `fork` / `named_fork` blocks
@@ -337,6 +425,36 @@ struct CondWindow5 {
     ~CondWindow5() { --*p; }
 };
 
+// § ctrlStmtParentedEarly594 — Surelog v1.94 (9d6a2c15d6, #4317) gives an
+// `if` / `if_else` (CompileStmt.cpp:1466/1484), a `while` (:707), a
+// `do-while` (:726), a `repeat` (:688) and a `forever` (:536) their parent
+// BEFORE their body (and, for the three loops, their condition) is compiled.
+// The eager bindVariable walk from a reference in that body therefore no
+// longer dead-ends at the statement: it reaches the enclosing begin / task /
+// function and binds a formal or a subroutine local exactly as it does at the
+// top level of the body.  § controlBodyNoBind28's depth (which modelled
+// v1.92's dead end) is no longer raised at these five statements; a `for`
+// (compileForLoop, :3255), a `foreach` (:549) and a `case` item
+// (:1545/:1629) are still parented by their caller after their body, and keep
+// raising it.  Grid tools/probe/r11u594repro (README); cases
+// tests/probe/r11u594repro/cases/CB.  Switch R11U594_CTRLEARLY_OFF.
+struct CtrlBodyEarly594 {
+    int* p = nullptr;
+    explicit CtrlBodyEarly594(int& d, const char* kind) {
+        if (lawOn(594, "R11U594_CTRLEARLY_OFF")) {
+            lawTrace(594, "§ ctrlStmtParentedEarly594", kind);
+            return;
+        }
+        p = &d;
+        ++*p;
+    }
+    ~CtrlBodyEarly594() {
+        if (p)
+            --*p;
+    }
+};
+
+
 // § assertCondIsAClassMethodWindow161 — the RAII form of the three
 // `bool sX = classMethodNoBind; classMethodNoBind = false; … ; classMethodNoBind = sX;`
 // blocks the if / if_else / case CONDITION sites already spell by hand, so the
@@ -371,6 +489,27 @@ struct MethodWindow161 {
         *p = saved;
         if (bumped)
             --*d;
+    }
+};
+
+// § loopCondIsWindow594 — the same commit compiles a `while` / `do-while`
+// condition and a `repeat` count with the (now parented) loop statement as
+// their parent expression (CompileStmt.cpp:688-690, :707-709, :726), so the
+// eager walk from a reference there reaches the subroutine: the condition is
+// a binding window like an `if` condition (§ refVarLocalWindowBinds5's
+// CondWindow5 and the classMethodNoBind lift of MethodWindow161), where v1.92
+// left it bare (a2 b04, § 64's c13).  A `for` condition stays bare
+// (compileForLoop parents its condition at the unparented for_stmt).
+// Switch R11U594_LOOPCOND_OFF.
+struct LoopCondWindow594 {
+    std::optional<CondWindow5> cw;
+    std::optional<MethodWindow161> mw;
+    LoopCondWindow594(int& condDepth, bool& noBind, int& mwDepth, const char* kind) {
+        if (!lawOn(594, "R11U594_LOOPCOND_OFF"))
+            return;
+        lawTrace(594, "§ loopCondIsWindow594", kind);
+        cw.emplace(condDepth);
+        mw.emplace(noBind, mwDepth);
     }
 };
 
@@ -430,6 +569,22 @@ static bool writtenAutomaticKw80(const slang::ast::Symbol& bm) {
         return false;
     for (auto md : par->as<syntax::DataDeclarationSyntax>().modifiers)
         if (md.kind == parsing::TokenKind::AutomaticKeyword)
+            return true;
+    return false;
+}
+
+// § subroutineLifetimeLocal494 — a written `static` keeps a block local static
+// against the subroutine's lifetime (Surelog CompileStmt.cpp:1157-1161), the
+// same declaration-modifier read as writtenAutomaticKw80.
+static bool writtenStaticKw494(const slang::ast::Symbol& bm) {
+    const syntax::SyntaxNode* dsyn = bm.getSyntax();
+    if (!dsyn || dsyn->kind != syntax::SyntaxKind::Declarator)
+        return false;
+    const syntax::SyntaxNode* par = dsyn->parent;
+    if (!par || par->kind != syntax::SyntaxKind::DataDeclaration)
+        return false;
+    for (auto md : par->as<syntax::DataDeclarationSyntax>().modifiers)
+        if (md.kind == parsing::TokenKind::StaticKeyword)
             return true;
     return false;
 }
@@ -728,13 +883,40 @@ bool UhdmExporter::beginSelTrack() {
     selLocalSel122.clear();
     selLocalSelVars122.clear();
     selBlockDecls122.clear();
+    earlyBoundRefs609().clear();
+    genProcNetRefs676().clear();  // § genProcNetRefTakesBlockSel676
     return true;
 }
 
 void UhdmExporter::endSelTrack() {
+    // § lateBinderOnlyRepointsUnbound609 — Surelog has ONE producer for a whole
+    // reference bound to a select: UhdmWriter::lateBinding's block arm
+    // (UhdmWriter.cpp:3630-3667, the begin's Variables(), then its
+    // Parameters(), then the first DIRECT assignment whose Lhs is a select of
+    // the name), and it runs only on a reference the compile-time walk left
+    // unbound (:3382).  Two clauses of that one rule, read here:
+    //   * a reference bound at compile time never moves (earlyBoundRefs609,
+    //     raised in the NamedValue arm): golden binds the formal or the local
+    //     in an if / case / while condition, a case item and a statement
+    //     call's argument, and the select in an assignment, an expression
+    //     call's argument, a for condition, a cast operand, a system call's
+    //     argument (grid r11u609repro W);
+    //   * a subroutine LOCAL is answered by the block that declares it before
+    //     any select that block holds — § localBlockStmtSelBinds122's walk
+    //     below; this loop's part-select arm re-pointed a local without asking
+    //     the declaring block (grid D: d01 the variable, d02 the select).  It
+    //     keeps the nets and formals (switch R11U609_LOCALDECL_OFF).
+    const bool on609 = lawOn(609, "R11U609_EARLYBOUND_OFF");
+    const bool onLocal609 = lawOn(609, "R11U609_LOCALDECL_OFF");
     for (auto& wr : selWholeRefs) {
         if (!selLhsSelVars.count(wr.sym))
             continue;
+        if ((on609 && earlyBoundRefs609().count(wr.ref)) ||
+            (onLocal609 && localVarDecl122(wr.ref->Actual_group()))) {
+            lawTrace(609, "§ lateBinderOnlyRepointsUnbound609",
+                     "keep1 " + std::string(wr.ref->VpiName()));
+            continue;
+        }
         // Innermost enclosing block first, then its ancestors: a whole ref in
         // a nested block DOES see an outer block's select, but never the
         // reverse (purpose-built golden /tmp/r10scr5_e a1/a3).
@@ -870,6 +1052,11 @@ void UhdmExporter::endSelTrack() {
         const UHDM::any* cur = wr.ref->Actual_group();
         if (!localVarDecl122(cur))
             continue;
+        if (on609 && earlyBoundRefs609().count(wr.ref)) {
+            lawTrace(609, "§ lateBinderOnlyRepointsUnbound609",
+                     "keep122 " + std::string(wr.ref->VpiName()));
+            continue;
+        }
         UHDM::expr* sel = nullptr;
         for (int sc : wr.chain) {
             if (selBlockDecls122.count({sc, wr.sym}))
@@ -919,8 +1106,37 @@ void UhdmExporter::endSelTrack() {
                 break;
             }
         }
+    // § genProcNetRefTakesBlockSel676 — an elaborated generate-scope process's
+    // whole reference to a module net or port, unbound there, takes the first
+    // DIRECT select lvalue of that name in the innermost block of its chain
+    // that has one (UhdmWriter::lateBinding's begin arm, the registry
+    // § nonblockingSelLhsBindsWholeRef151 fills for a logic_net, blocking or
+    // not, and § localBlockStmtSelBinds122 for a variable); no such lvalue
+    // leaves it unbound (grid r11u676repro GS g03 g13 g25 g28 against g17
+    // g18).
+    for (auto& wr676 : genProcNetRefs676()) {
+        if (wr676.ref->Actual_group())
+            continue;
+        auto* sym676 = (const slang::ast::Symbol*)wr676.sym;
+        for (int sc : wr676.chain) {
+            UHDM::expr* sel676 = nullptr;
+            if (auto it = selNetLhs151().find({sc, sym676}); it != selNetLhs151().end())
+                sel676 = it->second;
+            else if (auto it2 = selLocalSel122.find({sc, sym676});
+                     it2 != selLocalSel122.end())
+                sel676 = it2->second;
+            if (!sel676)
+                continue;
+            wr676.ref->Actual_group(sel676);
+            lawTrace(676, "§ genProcNetRefTakesBlockSel676",
+                     std::string(wr676.ref->VpiName()));
+            break;
+        }
+    }
+    genProcNetRefs676().clear();
     selNetLhs151().clear();
     selNetNbVars151().clear();
+    earlyBoundRefs609().clear();
     selTrackActive = false;
     selFirstSelect.clear();
     selLhsSelVars.clear();
@@ -946,6 +1162,63 @@ void UhdmExporter::noteSelectObj(const slang::ast::Symbol* base, UHDM::any* selO
         selLhsSelVars.insert(base);
 }
 
+// § nonAnsiLocalsAreTheSubroutines609 — TRUE for a variable declared in the
+// body of a subroutine whose header is non-ANSI in Surelog's sense: a FUNCTION
+// written without a parenthesised port list (compileFunction skips every
+// leading tf_item_declaration, CompileStmt.cpp:2853-2890), or a TASK without
+// one whose declarations hold a `input` / `output` / `inout` / `ref` port
+// declaration (a portless `task t;` compiles its locals as statements, like
+// `task t();`), and then only a local declared before the first item that is
+// neither a port nor a data declaration: compileTask's run stops there
+// (:2432-2443) and the declarations after it are compiled as statements of
+// the body begin (grid A t6: a `parameter` between the port and the local).
+static bool nonAnsiBodyLocal609(const slang::ast::VariableSymbol& v) {
+    auto* ps = v.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::Subroutine)
+        return false;
+    auto& sub = ps->asSymbol().as<SubroutineSymbol>();
+    auto* syn = sub.getSyntax();
+    if (!syn || (syn->kind != syntax::SyntaxKind::FunctionDeclaration &&
+                 syn->kind != syntax::SyntaxKind::TaskDeclaration))
+        return false;
+    auto& fd = syn->as<syntax::FunctionDeclarationSyntax>();
+    if (!fd.prototype || fd.prototype->portList)
+        return false;
+    // verifier fix R11V609_NONANSIINIT_OFF — a local WITH an initializer:
+    // compileTfPortDecl hands its declaration assignment to
+    // prependTfLocalInits (CompileStmt.cpp:1957, :2075-2109), which puts it
+    // FIRST in the body begin's Stmts(); its Lhs is the variable itself, so
+    // the late binder's assignment scan of that begin answers with the
+    // variable before any select (grid v11u609repro E: NA_init_asg_automatic
+    // logic_var against NA_noinit_automatic bit_select; NA_task_init).
+    if (v.getInitializer() && lawFixOn(609, "R11V609_NONANSIINIT_OFF"))
+        return false;
+    if (sub.subroutineKind == SubroutineKind::Function)
+        return true;
+    bool port = false, before = false, run = true;
+    const syntax::SyntaxNode* decl = v.getSyntax() ? v.getSyntax()->parent : nullptr;
+    for (auto* it : fd.items) {
+        if (it->kind == syntax::SyntaxKind::PortDeclaration) {
+            port = true;
+            continue;
+        }
+        if (it->kind != syntax::SyntaxKind::DataDeclaration) {
+            // the leading run of declarations ends at a statement (portInRun's
+            // scan) and the locals it keeps end at any other item
+            if (it->kind != syntax::SyntaxKind::TypedefDeclaration &&
+                it->kind != syntax::SyntaxKind::ParameterDeclarationStatement &&
+                it->kind != syntax::SyntaxKind::ForwardTypedefDeclaration &&
+                it->kind != syntax::SyntaxKind::LetDeclaration)
+                break;
+            run = false;
+            continue;
+        }
+        if (it == decl && run)
+            before = true;
+    }
+    return port && before;
+}
+
 // § localBlockStmtSelBinds122 — QUESTION 1: the block's own `Variables()`.
 // Registered against the SAME scope id `noteLocalStmtSel122` and
 // `noteSelectObj` use, so "declared here" and "selected here" are always
@@ -956,9 +1229,23 @@ void UhdmExporter::noteBlockDecls122(const Statement& stmt) {
         return;
     const int id = selScopeStack.back().id;
     auto one = [&](const Statement& st) {
-        if (st.kind == StatementKind::VariableDeclaration)
-            selBlockDecls122.insert(
-                {id, &st.as<VariableDeclStatement>().symbol});
+        if (st.kind != StatementKind::VariableDeclaration)
+            return;
+        // § nonAnsiLocalsAreTheSubroutines609 — a NON-ANSI subroutine's
+        // body-level locals are compiled by compileTfPortDecl onto the
+        // function / task itself (CompileStmt.cpp:2848-2851 for a function
+        // with no parenthesised port list; :2413-2446 for a task whose leading
+        // declarations hold a port), never into the body `begin`'s Variables(),
+        // so that begin answers a whole reference with its first select lvalue
+        // (golden grid r11u609repro A: n1 n3 n4 t2 select; n2 t1 t3 t4 the
+        // variable).
+        const auto& vs609 = st.as<VariableDeclStatement>().symbol;
+        if (nonAnsiBodyLocal609(vs609) && lawOn(609, "R11U609_NONANSI_OFF")) {
+            lawTrace(609, "§ nonAnsiLocalsAreTheSubroutines609",
+                     std::string(vs609.name));
+            return;
+        }
+        selBlockDecls122.insert({id, &vs609});
     };
     // A `begin`'s declarations live in the StatementList slang wraps its body
     // in, and BOTH the Block and that List push a block scope.  The decls are
@@ -2069,6 +2356,31 @@ UHDM::any* UhdmExporter::emitCtorBody27(const Statement& slStmt,
     size_t firstCounted =
         tfBodyCtorNoPorts27 ? (el.empty() || el[0].k == EK_FSN ? 0u : 1u) : 0u;
     size_t walkFrom = tfBodyCtorNoPorts27 ? 1u : 0u;
+    // § ctorLeadStmtKept599 (R11U599_CTORLEAD_OFF) — SINCE SURELOG v1.94 a
+    // port-less constructor keeps a LEADING statement or `super.new`.
+    // CompileStmt.cpp:2638-2647 (v1.94, commit bfefcc6116 "ivtest
+    // sv_class21"): when the element `fC->Child(nodeId)` read as the port
+    // list is a function_statement_or_null OR a super_dot_new, the walk
+    // starts ON it, and the begin walk (:2697 `Stmt = firstStmt`) starts at
+    // the same element as the count.  v1.92 counted a leading statement but
+    // walked from its sibling and neither counted nor walked a leading
+    // super.new.  A leading block_item_declaration is still eaten (the
+    // `else` arm, unchanged).  Grid tools/probe/r11u599repro/cases/G: a
+    // leading super.new alone (bare under the function), with a statement
+    // (both in the wrapper begin), a leading statement with others (all of
+    // them), in-body and out-of-body, in $unit, module and package; the
+    // controls (a port list, a leading declaration, one statement) do not
+    // move.  The one clause is the KIND of the leading element (pair G
+    // g04_stmt_stmt / g29_lead_decl); `firstCounted || walkFrom` only keeps
+    // the law silent where § constructorBodyElementShift27 shifted nothing
+    // (a port list: both are already 0).
+    if ((firstCounted || walkFrom) && !el.empty() &&
+        (el[0].k == EK_FSN || el[0].k == EK_SUPER) &&
+        lawOn(599, "R11U599_CTORLEAD_OFF")) {
+        lawTrace(599, "§ ctorLeadStmtKept599", prefix);
+        firstCounted = 0;
+        walkFrom = 0;
+    }
     size_t nb = 0;
     for (size_t i = firstCounted; i < el.size(); ++i)
         if (el[i].k != EK_ARGS)
@@ -2382,7 +2694,16 @@ static const slang::ast::Type* foreachArrNamesClass417(
             // binds no class_typespec to it: golden keeps the ref_var over
             // the array_typespec, pristine's bytes (v11u417repro VC/vc02:
             // pristine STRICT_EQUAL, the law NOT_EQUAL).
-            if (sy->as<ClassType>().isInterface &&
+            // § foreachIfaceClassIsClass595 (r11u595, R11U595_IFACEFOREACH_OFF;
+            // v11u417repro VC/vc02) takes this cell over: Surelog v1.94
+            // registers an interface class as a class (ResolveSymbols.cpp
+            // createFastLookup lists paInterface_class_declaration beside
+            // paClass_declaration), so the foreach name binds it like any
+            // class (golden vc02: class_var over class_typespec (b)).
+            static const bool ifaceIsCls595 = lawOn(595, "R11U595_IFACEFOREACH_OFF");
+            if (sy->as<ClassType>().isInterface && ifaceIsCls595)
+                lawTrace(595, "§ foreachIfaceClassIsClass595", std::string(nm));
+            if (sy->as<ClassType>().isInterface && !ifaceIsCls595 &&
                 fixOn(417, "R11V417_IFCLASS_OFF")) {
                 lawTrace(417, "foreachIfaceClassAbstain417v", std::string(nm));
                 notFound417v = true;
@@ -2552,17 +2873,31 @@ bool UhdmExporter::foreachScopedArrayName33(
 // `other.a[i] = v;` compile to a `hier_path` whose `VpiName` is the DOTTED
 // text, which never equals the array's name (grid cell `thissel19`: golden
 // KEEPS the typespec there).
-bool UhdmExporter::foreachSelfSelAssign19(const Symbol* arrSym) const {
+bool UhdmExporter::foreachSelfSelAssign19(const Symbol* arrSym,
+                                          bool declIsRefVar758) const {
     if (!arrSym)
         return false;
+    // § refVarDeclSkippedSelAssign758 (r11u758, R11U758_REFVARDECL_OFF;
+    // cases tests/probe/r11u758repro/cases/C) — lateTypedefBinding skips a
+    // declaration that is a ref_var (`if (decl->UhdmType() == uhdmref_var)
+    // continue;`, UhdmWriter.cpp lateTypedefBinding), so a local Surelog left
+    // unresolved does not end the walk: the select assignment in its own
+    // block clears the reference's typespec.  Golden c01 (`x[this] = 1;`
+    // beside `edges_t x;` in an out-of-body function), c02 (a task, the loop
+    // in a while), c04 (a string key); the loop body's own assignment is no
+    // ancestor (c03), a whole assignment is the bare spelling Surelog skips
+    // (c05).  UVM: uvm_phase::wait_for_self_and_siblings_to_drop's
+    // `siblings[this] = 1;` before `foreach (siblings[sib])`.  The caller
+    // passes declIsRefVar758 (the emitted declaration is a ref_var).
     for (size_t i = blockAnc19.size(); i-- > 0;) {
         const StatementList& sl = *blockAnc19[i];
         // Surelog reads the block's Variables() first: a declaration of the
         // name here wins over any assignment, and ends the walk.
-        for (auto st : sl.list)
-            if (st->kind == StatementKind::VariableDeclaration &&
-                &st->as<VariableDeclStatement>().symbol == arrSym)
-                return false;
+        if (!declIsRefVar758)
+            for (auto st : sl.list)
+                if (st->kind == StatementKind::VariableDeclaration &&
+                    &st->as<VariableDeclStatement>().symbol == arrSym)
+                    return false;
         for (auto st : sl.list) {
             if (st->kind != StatementKind::ExpressionStatement)
                 continue;
@@ -2638,6 +2973,108 @@ static bool vifTdClsScopedName479v(const slang::ast::Symbol& v) {
     if (!fixOn(479, "R11V479_CLSSCOPED_OFF"))
         return false;
     lawTrace(479, "vifTdClsScopedAbstain479v", std::string(v.name));
+    return true;
+}
+
+// § labelNamesAtomicStmt666 — a LABELLED statement's own span.  slang's range
+// of `lbl: while (c) ...` starts at the label, and the arms that span a
+// keyword (`while`, `repeat`, `forever`, `break`, `continue`, `return`, `for`)
+// measure the keyword from that start.  Surelog computes the statement's span
+// as if it were unlabelled and only then moves its start to the label, so the
+// statement is emitted with its range starting at the first token after the
+// label (the label's statement syntax: the label, the attributes, then its
+// own children), and the range is put back afterwards.
+class LblSpan666 {
+public:
+    LblSpan666(const Statement* st, const syntax::SyntaxNode* sx, const char* what)
+        : what_(what) {
+        if (!sx || !syntax::StatementSyntax::isKind(sx->kind))
+            return;
+        auto& ss = sx->as<syntax::StatementSyntax>();
+        if (!ss.label || !ss.attributes.empty())
+            return;
+        // the first token after the label's colon (the statement keyword)
+        const SourceLocation colon = ss.label->colon.location();
+        for (size_t i = 0; i < sx->getChildCount(); i++) {
+            parsing::Token t;
+            if (auto* n = sx->childNode(i))
+                t = n->getFirstToken();
+            else
+                t = sx->childToken(i);
+            if (!t || !t.location().valid() || t.location().buffer() != colon.buffer() ||
+                !(colon < t.location()))
+                continue;
+            if (!kw_.valid() || t.location() < kw_)
+                kw_ = t.location();
+        }
+        if (st)
+            arm(st);
+    }
+    void arm(const Statement* st) {
+        if (st_ || !st || !kw_.valid() || !lawOn(666, "R11U666_LABELSTMT_OFF"))
+            return;
+        auto r = st->sourceRange;
+        if (!r.start().valid() || r.start().buffer() != kw_.buffer() || !(r.start() < kw_))
+            return;
+        st_ = const_cast<Statement*>(st);
+        old_ = r;
+        st_->sourceRange = SourceRange(kw_, r.end());
+        lawTrace(666, "§ labelNamesAtomicStmt666", std::string("span ") + what_);
+    }
+    void restore() {
+        if (st_)
+            st_->sourceRange = old_;
+        st_ = nullptr;
+    }
+    ~LblSpan666() { restore(); }
+
+private:
+    const char* what_;
+    SourceLocation kw_;
+    Statement* st_ = nullptr;
+    SourceRange old_;
+};
+
+// § varImplicitTypeLocal666 (r11u666, R11U666_VARIMPLICIT_OFF; grid
+// tools/probe/r11u666repro/cases/V, uhdm2rtlil var_decl_in_block) — a
+// PROCEDURAL `var` declaration with an IMPLICIT type (`var x;`, `var [7:0]
+// y;`, `var signed [8:0] z;`, a block or a subroutine-body local) takes
+// CompileStmt.cpp's `Implicit_type` arm (Surelog CompileStmt.cpp:1261-1345):
+// a logic_var whose ref_typespec is located at the Data_type_or_implicit
+// node (`populateCoreMembers(Implicit_type, Implicit_type, rt)`: the signing
+// and packed dimensions, `signed [8:0]` 12:9-12:21; with neither, a
+// zero-width span at the name, 10:9-10:9) and that carries vpiSigned when
+// the typespec is signed.  An explicit type (`var logic [7:0] x;`, V v04,
+// v15) goes through compileVariable and keeps an unlocated reference; a
+// module-scope `var [7:0] x;` is another road (v05, v10: residues).  True
+// when `v` is such a declaration: `span` is the reference's span and `sgn`
+// the written `signed`.  Abstains on an unpacked dimension (an array_var).
+bool varImplicitTs666(const ValueSymbol& v, SourceRange& span, bool& sgn) {
+    auto* dsx = v.getSyntax();
+    if (!dsx || dsx->kind != syntax::SyntaxKind::Declarator || !dsx->parent ||
+        dsx->parent->kind != syntax::SyntaxKind::DataDeclaration)
+        return false;
+    auto& decl = dsx->as<syntax::DeclaratorSyntax>();
+    if (!decl.dimensions.empty())
+        return false;
+    auto& dd = dsx->parent->as<syntax::DataDeclarationSyntax>();
+    bool var = false;
+    for (auto t : dd.modifiers)
+        if (t.kind == parsing::TokenKind::VarKeyword)
+            var = true;
+    if (!var || dd.type->kind != syntax::SyntaxKind::ImplicitType)
+        return false;
+    auto& it = dd.type->as<syntax::ImplicitTypeSyntax>();
+    sgn = it.signing.kind == parsing::TokenKind::SignedKeyword;
+    if (!it.signing && it.dimensions.empty()) {
+        span = SourceRange(decl.name.location(), decl.name.location());
+        return true;
+    }
+    SourceLocation st = it.signing ? it.signing.location()
+                                   : it.dimensions[0]->sourceRange().start();
+    SourceLocation en = !it.dimensions.empty() ? it.dimensions.back()->sourceRange().end()
+                                               : it.signing.range().end();
+    span = SourceRange(st, en);
     return true;
 }
 
@@ -2985,8 +3422,16 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // depth, and golden binds through them).
             {
                 const Expression& ie21 = stripImplicitConv(es.expr);
+                // § incDecBlkLocalInOpaqueBody598 (r11u598) — inside a
+                // `for` / `foreach` / `case` body too: the walk starts at the
+                // enclosing block and finds a local of an unnamed block opened
+                // inside that body before it reaches the still-parentless
+                // loop / case item (golden `for (...) begin int cur; cur++;
+                // end` binds `cur`; a formal or a local declared outside the
+                // body stays bare).  The symbol half is read in the bind gate
+                // (blkLocalSameCtrlDepth57).  Switch R11U598_INCDECBLK_OFF.
                 if (ie21.kind == ExpressionKind::UnaryOp &&
-                    ctrlBodyDepth28 == 0 &&
+                    (ctrlBodyDepth28 == 0 || lawOn(598, "R11U598_INCDECBLK_OFF")) &&
                     // V-FIX vbuvm21 — § incDecOpaqueCarrier21
                     incDecOpaqueDepth21 == 0) {
                     using UO21 = slang::ast::UnaryOperator;
@@ -3044,6 +3489,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                  bs.syntax->kind == syntax::SyntaxKind::ForeachLoopStatement)) {
                 UHDM::any* result = nullptr;
                 auto& fbody = bs.body;
+                // § labelNamesAtomicStmt666 — the loop half: a for_stmt and a
+                // foreach_stmt are scopes, not atomic statements, so a label
+                // in front of them is dropped and the loop keeps the span of
+                // its own keyword (golden L l10 / l27 / l28 `for_stmt`
+                // 6:10-6:13 at `for`, where ours started at the label).
+                LblSpan666 lspan666(fbody.kind == StatementKind::List ? nullptr : &fbody,
+                                    bs.syntax, "loop");
+                if (fbody.kind == StatementKind::List)
+                    for (auto st666 : fbody.as<StatementList>().list)
+                        if (st666->syntax == bs.syntax)
+                            lspan666.arm(st666);
                 if (fbody.kind == StatementKind::List) {
                     for (auto st : fbody.as<StatementList>().list) {
                         if (st->kind == StatementKind::VariableDeclaration)
@@ -3149,6 +3605,115 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     }
                     return ua;
                 }
+                // § labelNamesAtomicStmt666 (r11u666, R11U666_LABELSTMT_OFF;
+                // grid tools/probe/r11u666repro/cases/L, uhdm2rtlil
+                // yosys_issue_538_labeled_statements) — a LABEL in front of a
+                // statement that is not a block (`lbl: if (a) z = b; else
+                // ...`) makes no named_begin in Surelog: CompileStmt.cpp's
+                // slStringConst arm (Surelog CompileStmt.cpp:1009-1025)
+                // compiles the statement and, when the result is an
+                // atomic_stmt, writes the label as ITS vpiName and moves its
+                // START to the label (`populateCoreMembers(the_stmt,
+                // InvalidNodeId, stm)`: the end stays the statement's own).
+                // The references inside are named through the label as
+                // before (golden `work@dut.lbl.b`), except an if / case
+                // CONDITION, which is parented at the enclosing scope and
+                // named there (`work@dut.a`; l01, l06).  Golden on the grid:
+                // if, if-else, unique if, else-if chains, case / casez /
+                // case inside, while, do-while, repeat, forever, a delay and
+                // an event control, wait, return, break, `->` (the event's
+                // name is replaced by the label, l30), a procedural assign,
+                // blocking / non-blocking / operator assignments, nested
+                // labels, in a module process, a function, a task, a case
+                // arm, a generate-for and two instances.  A statement that
+                // is not an atomic_stmt (`lbl: i++;`, an operation, l25)
+                // keeps neither the label nor the label's prefix.  Abstains
+                // (the base's named_begin stays): attributes on the labelled
+                // statement, a disable, a pattern case, randcase and every
+                // statement kind the grid did not read.
+                {
+                    int lk666 = 0;  // 1 atomic, 2 label dropped
+                    switch (inner->kind) {
+                        case StatementKind::Conditional:
+                        case StatementKind::Case:
+                        case StatementKind::WhileLoop:
+                        case StatementKind::DoWhileLoop:
+                        case StatementKind::RepeatLoop:
+                        case StatementKind::ForeverLoop:
+                        case StatementKind::Timed:
+                        case StatementKind::Wait:
+                        case StatementKind::Return:
+                        case StatementKind::Break:
+                        case StatementKind::Continue:
+                        case StatementKind::EventTrigger:
+                        case StatementKind::ProceduralAssign:
+                            lk666 = 1;
+                            break;
+                        // § labelNamesDeassign666v (v11u666,
+                        // R11V666_LABELDEASSIGN_OFF; cells tools/probe/
+                        // v11u666repro/cases/L la03 la12 against la01) — a
+                        // labelled `release` / `deassign` is an atomic
+                        // statement too: golden names it (`release: (r1)`,
+                        // 5:5-5:18) where ours kept the named_begin.
+                        case StatementKind::ProceduralDeassign:
+                            if (fixOn(666, "R11V666_LABELDEASSIGN_OFF"))
+                                lk666 = 1;
+                            break;
+                        case StatementKind::ExpressionStatement: {
+                            auto& e666 = inner->as<ExpressionStatement>().expr;
+                            if (e666.kind == ExpressionKind::Assignment)
+                                lk666 = 1;
+                            else if (e666.kind == ExpressionKind::UnaryOp) {
+                                auto op666 = e666.as<UnaryExpression>().op;
+                                if (op666 == UnaryOperator::Postincrement ||
+                                    op666 == UnaryOperator::Postdecrement ||
+                                    op666 == UnaryOperator::Preincrement ||
+                                    op666 == UnaryOperator::Predecrement)
+                                    lk666 = 2;
+                            }
+                            break;
+                        }
+                        default:
+                            break;
+                    }
+                    const syntax::SyntaxNode* lsx666 = inner->syntax;
+                    if (lk666 && lsx666 && syntax::StatementSyntax::isKind(lsx666->kind) &&
+                        lsx666->as<syntax::StatementSyntax>().label &&
+                        lsx666->as<syntax::StatementSyntax>().attributes.empty() &&
+                        lsx666->as<syntax::StatementSyntax>().label->name.valueText() ==
+                            blkSym158->name &&
+                        lawOn(666, "R11U666_LABELSTMT_OFF")) {
+                        if (lk666 == 2) {
+                            lawTrace(666, "§ labelNamesAtomicStmt666",
+                                     "dropped " + std::string(blkSym158->name));
+                            return emitStmt(*inner, parent, prefix, netMap);
+                        }
+                        LblSpan666 lspan666(inner, lsx666, "atomic");
+                        std::string innerPfx666 = joinRef(prefix, blkSym158->name);
+                        if (inner->kind == StatementKind::Conditional ||
+                            inner->kind == StatementKind::Case) {
+                            lblCondStmt666() = inner;
+                            lblCondPfx666() = prefix;
+                        }
+                        auto* u666 = emitStmt(*inner, parent, innerPfx666, netMap);
+                        if (lblCondStmt666() == inner)
+                            lblCondStmt666() = nullptr;
+                        lspan666.restore();
+                        if (auto* as666 = u666 ? any_cast<UHDM::atomic_stmt*>(u666) : nullptr) {
+                            as666->VpiName(blkSym158->name);
+                            // the start moves to the label, the end stays
+                            const int el666 = as666->VpiEndLineNo();
+                            const int ec666 = as666->VpiEndColumnNo();
+                            setLoc(as666, SourceRange(blkSym158->location,
+                                                      blkSym158->location));
+                            as666->VpiEndLineNo(el666);
+                            as666->VpiEndColumnNo(ec666);
+                            lawTrace(666, "§ labelNamesAtomicStmt666",
+                                     "named " + std::string(blkSym158->name));
+                        }
+                        return u666;
+                    }
+                }
             }
             // § parBlockJoinTailAfterFirstItem131 — Surelog's par_block arm
             // (CompileStmt.cpp:380-508) NEVER looks at the join keyword until
@@ -3186,7 +3751,24 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // (r10v103repro/arms/v103_b2.sv:34) emits a span-less, syntax-less
             // fork_stmt through the class-method body path, and golden stamps
             // it vpiJoinType 1.
-            const bool joinTailSeen131 = !bss131 || !bss131->items.empty();
+            //
+            // § emptyForkJoinTail800 (r11u800, R11U800_EMPTYFORKJOIN_OFF) —
+            // Surelog v1.96 no longer has the 131 quirk: its par_block loop
+            // (CompileStmt.cpp:445-475, "An empty `fork ... join : label`
+            // starts at its join keyword") skips compiling a join keyword and
+            // stays on it, so an EMPTY fork types its join keyword
+            // (vpiJoinType 1 or 2) and a named one records its end label like
+            // any other fork.  MEASURED (tests/probe/r11u800repro/cases/F,
+            // both views): golden's empty `fork : n join_any : n` carries
+            // vpiJoinType 2 and vpiEndLabel n, `fork : n join_none` 1 and no
+            // label, unnamed `fork join_none` 1, `fork : n join` neither
+            // (join is 0).  The law takes over every cell law 131's gate held.
+            static const bool on800 =
+                lawOn(800, "R11U800_EMPTYFORKJOIN_OFF");
+            const bool joinTailSeen131 =
+                !bss131 || !bss131->items.empty() || on800;
+            if (isFork && bss131 && bss131->items.empty() && on800)
+                lawTrace(800, "§ emptyForkJoinTail800", "empty fork");
             UHDM::scope* b = nullptr;
             std::string innerPrefix = prefix;
             if (blkSym158 && !blkSym158->name.empty()) {
@@ -3302,7 +3884,27 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 ub->VpiFullName(prefix);
                 // stmt.sourceRange covers only the body; the syntax node
                 // covers the full begin..end region that Surelog reports.
-                if (stmt.syntax)
+                //
+                // § blockAttrSkipsToBegin519 (r11u519, R11U519_BLKATTR_OFF) —
+                // the syntax node also covers the attribute instances in
+                // front of `begin` (`always_comb (* a *) (* b *) begin`);
+                // Surelog skips them (#4175, the statement is compiled from
+                // the node after the Attribute_instance siblings) and the
+                // begin starts at its keyword: golden uhdm2rtlil
+                // always_comb_attribute_instance 13:51, grid
+                // tools/probe/r11u519repro/cases/AB.
+                if (stmt.syntax &&
+                    (stmt.syntax->kind == syntax::SyntaxKind::SequentialBlockStatement ||
+                     stmt.syntax->kind == syntax::SyntaxKind::ParallelBlockStatement) &&
+                    !stmt.syntax->as<syntax::BlockStatementSyntax>().attributes.empty() &&
+                    !stmt.syntax->as<syntax::BlockStatementSyntax>().label &&
+                    lawOn(519, "R11U519_BLKATTR_OFF")) {
+                    auto& bss = stmt.syntax->as<syntax::BlockStatementSyntax>();
+                    setLoc(ub, slang::SourceRange(bss.begin.location(),
+                                                  stmt.syntax->sourceRange().end()));
+                    lawTrace(519, "§ blockAttrSkipsToBegin519", "begin");
+                }
+                else if (stmt.syntax)
                     setLoc(ub, stmt.syntax->sourceRange());
                 // § invalidBlockLocFromSyntax244 — the child of a bad block
                 else if (!stmt.sourceRange.start().valid() &&
@@ -3337,7 +3939,51 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         continue;
                     // § blockDeclAutomaticIsWrittenKw80 — computed ONCE per
                     // declaration and read at all FOUR factories below.
-                    const bool auto80 = writtenAutomaticKw80(bm);
+                    bool auto80 = writtenAutomaticKw80(bm);
+                    bool tdArrFlag597 = false;
+                    // § subroutineLifetimeLocal494, SITE 1 of 2 — the BLOCK
+                    // local: with no lifetime written it takes the enclosing
+                    // subroutine's, through the chain Surelog sees (law and
+                    // citations at lifetimeChainAutomatic494, EmitHelpers.h).
+                    // Read at the same four factories as the written flag.
+                    if (!auto80 && !writtenStaticKw494(bm) &&
+                        lifetimeChainAutomatic494(b) &&
+                        lawOn(494, "R11U494_SUBLIFE_OFF")) {
+                        auto80 = true;
+                        lawTrace(494, "subroutineLifetimeLocal494",
+                                 "block " + std::string(bm.name));
+                    }
+                    // § ctrlParentedEarlyLifetime597 — the same walk, also
+                    // through an if / if-else / while / do-while / forever /
+                    // repeat that v1.94 parents before its body (law and
+                    // citations at lifetimeChainAutomatic597, EmitHelpers.h).
+                    // Takes over § subroutineLifetimeLocal494's static cell
+                    // there (fa20, fb02, va01, va19).
+                    else if (!auto80 && !writtenStaticKw494(bm) &&
+                             lawOn(494, "R11U494_SUBLIFE_OFF") &&
+                             lifetimeChainAutomatic597(b) &&
+                             lawOn(597, "R11U597_CTRLCHAIN_OFF")) {
+                        auto80 = true;
+                        lawTrace(597, "§ ctrlParentedEarlyLifetime597",
+                                 "block " + std::string(bm.name));
+                        // § ctrlParentedEarlyLifetime597 (v11u597 VERIFIER
+                        // FIX, switch R11V597_TDARRFLAG_OFF; pair
+                        // tests/probe/v11u597repro/cases/P/i597_anon_q against
+                        // tools/probe/v11u597repro/residue/P/i597_q) — golden
+                        // writes the flag on compileVariable's result
+                        // (CompileStmt.cpp:1331): for a queue / dynamic /
+                        // associative local whose shape comes from a typedef
+                        // (no dimension on the declarator: `q_t t;`) that
+                        // result is the array_var, not an element.  Only for
+                        // the flag this law sets; a written `automatic` and
+                        // § subroutineLifetimeLocal494 keep the element
+                        // (residue P/w494_q, P/b494_q).
+                        if (const syntax::SyntaxNode* ds597 = bm.getSyntax();
+                            ds597 && ds597->kind == syntax::SyntaxKind::Declarator &&
+                            ds597->as<syntax::DeclaratorSyntax>().dimensions.empty() &&
+                            lawFixOn(597, "R11V597_TDARRFLAG_OFF"))
+                            tdArrFlag597 = true;
+                    }
                     // Package/class scopes keep `::` all the way down: a body
                     // local of svunit_testsuite::report is
                     // svunit_pkg::svunit_testsuite::report::match, matching
@@ -3354,6 +4000,16 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // alike.  The law, its Surelog citations and its four
                     // measured grid arms live next to the predicate in
                     // `src/EmitHelpers.h`.
+                    // § stmtScopeArrTdLocalRefVar753, the BLOCK-ITEM local
+                    // (law at src/TaskFuncEmit.cpp).
+                    if (auto* rv753 = makeStmtScopeArrTdRefVar753(
+                            bm, bfull, b, pkgScopeInst)) {
+                        if (auto80)
+                            rv753->VpiAutomatic(true);
+                        vars->push_back(rv753);
+                        blockMap[&bm] = rv753;
+                        continue;
+                    }
                     if (auto* rv166 = makeNameBasedArrayTdRefVar166(
                             bm, bfull, b, pkgScopeInst)) {
                         // § blockDeclAutomaticIsWrittenKw80 — the flag is
@@ -3364,6 +4020,89 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         vars->push_back(rv166);
                         blockMap[&bm] = rv166;
                         continue;
+                    }
+                    // § oobLocalClassArrTdIsRefVar747 (r11u747,
+                    // R11U747_OOBLOCALREFVAR_OFF; cases
+                    // tests/probe/r11u747repro/cases/O) — the body of an
+                    // OUT-OF-BODY class method is compiled in the package,
+                    // where the class's typedef is not a data type of the
+                    // scope: a local declared by the BARE name of a class
+                    // typedef whose target is an unpacked array (queue,
+                    // dynamic, associative keyed by a type or a class,
+                    // fixed; ANY base, a keyword one included) is
+                    // compileVariable's last arm, a ref_var named and
+                    // spanned at the declarator, bound to the typedef's own
+                    // array_typespec, which carries no vpiInstance.  The
+                    // in-body twin keeps the array_var (§ 166's base split);
+                    // a scalar typedef is already equal; `Owner::td` (a
+                    // class_var, § 11's arm) and a formal abstain.  Ours
+                    // wrote the array_var / element pair and stamped the
+                    // listing with the package (the UVM `uvm_phase::edges_t`
+                    // head of BuildUVMPkg).
+                    // § scopedClassArrTdLocalIsClassVar747 (r11u747,
+                    // R11U747_SCOPEDLOCALCLSVAR_OFF; cases
+                    // tests/probe/r11u747repro/cases/O) — the same local
+                    // written `Owner::td` over a class typedef of an
+                    // unpacked array that keeps its own listing (a keyword
+                    // base, § clsTdUnpackedNoDimLocalFlat747 takes the
+                    // others), in an out-of-body method or in a class that
+                    // is neither the owner nor derived from it, is
+                    // compileVariable's class-scope arm: a CLASS_VAR named
+                    // and spanned at the declarator, bound to the
+                    // typedef's own array_typespec without vpiInstance
+                    // (UVM `uvm_phase::edges_t edges;` in
+                    // uvm_phase_hopper::sync_phase).
+                    // § scopedLocalInBodyOrder747v (v11u747,
+                    // R11V747_SCOPEDORDER_OFF; pairs tools/probe/v11u747repro
+                    // L l22 / l27) — IN BODY the class_var holds only while
+                    // the owner is not yet compiled when the declaring class
+                    // is (law 10's ORDER: the user class sorts before the
+                    // owner): `ph::q_t loc;` in class `o` is golden's
+                    // class_var, the same in class `q` golden's array_var.
+                    const bool scoped747 =
+                        scopedClassArrTd747(bm, curSubOob9) &&
+                        classScopedTdUnsupName11(bm).empty() &&
+                        lawOn(747, "R11U747_SCOPEDLOCALCLSVAR_OFF") &&
+                        (curSubOob9 || !fixOn(747, "R11V747_SCOPEDORDER_OFF") ||
+                         classTdLocalVarKind10(bm) == TdLocalVarKind10::ClassVar);
+                    if (scoped747 || (curSubOob9 && oobLocalClassArrTd747(bm) &&
+                        lawOn(747, "R11U747_OOBLOCALREFVAR_OFF"))) {
+                        bool savedTf747 = tfContext;
+                        tfContext = true;
+                        UHDM::typespec* ts747 = makeTypespec(bm);
+                        tfContext = savedTf747;
+                        // § clsArrTdLocalCloneUnsupported772 — the block-item
+                        // local (law at TaskFuncEmit.cpp,
+                        // clsArrTdLocalCloneUnsup772).
+                        UHDM::typespec* uts772 =
+                            ts747 ? clsArrTdLocalCloneUnsup772(bm, bfull) : nullptr;
+                        if (uts772)
+                            ts747 = uts772;
+                        if (ts747) {
+                            UHDM::variables* rv747 =
+                                scoped747 ? (UHDM::variables*)s.MakeClass_var()
+                                          : (UHDM::variables*)s.MakeRef_var();
+                            rv747->VpiName(bm.name);
+                            rv747->VpiFullName(bfull);
+                            rv747->VpiParent(b);
+                            setLoc(rv747, nameSpan(bm.location, bm.name));
+                            auto* rt747 = s.MakeRef_typespec();
+                            rt747->VpiFullName(bfull);
+                            rt747->VpiParent(rv747);
+                            rt747->Actual_typespec(ts747);
+                            if (uts772)
+                                uts772->VpiParent(rt747);
+                            rv747->Typespec(rt747);
+                            if (auto80)
+                                rv747->VpiAutomatic(true);
+                            vars->push_back(rv747);
+                            blockMap[&bm] = rv747;
+                            lawTrace(747, scoped747
+                                              ? "§ scopedClassArrTdLocalIsClassVar747"
+                                              : "§ oobLocalClassArrTdIsRefVar747",
+                                     bfull);
+                            continue;
+                        }
                     }
                     // A QUEUE / DYNAMIC-array block local is a PAIR: the
                     // element var (listed FIRST, parented at the array) and
@@ -3381,13 +4120,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 // is why — the flag is written on
                                 // compileVariable's result, BEFORE the
                                 // unpacked-dimension wrapper is minted).
-                                if (auto80)
+                                if (auto80 && !tdArrFlag597)
                                     qr->VpiAutomatic(true);
                                 vars->push_back(qr);
                                 // § cloneBlockArrElemOwnCopy244 (queue / dynamic)
                                 recordBlkElemCopy244(pkgImportCloneEmit, vars, b,
                                                      bm.getSyntax(), bfull);
                             }
+                        if (tdArrFlag597)  // § ctrlParentedEarlyLifetime597 fix
+                            qav->VpiAutomatic(true);
                         vars->push_back(qav);
                         blockMap[&bm] = qav;
                         continue;
@@ -3403,13 +4144,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             for (auto* ar : *aregs) {
                                 // § blockDeclAutomaticIsWrittenKw80, SITE 2 of
                                 // 4 (arm c2 f_asc).
-                                if (auto80)
+                                if (auto80 && !tdArrFlag597)
                                     ar->VpiAutomatic(true);
                                 vars->push_back(ar);
                                 // § cloneBlockArrElemOwnCopy244 (associative)
                                 recordBlkElemCopy244(pkgImportCloneEmit, vars, b,
                                                      bm.getSyntax(), bfull);
                             }
+                        if (tdArrFlag597)  // § ctrlParentedEarlyLifetime597 fix
+                            aav->VpiAutomatic(true);
                         vars->push_back(aav);
                         blockMap[&bm] = aav;
                         continue;
@@ -3469,6 +4212,70 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (!vlogHiddenTy &&
                         bm.getDeclaredType()->getType().getCanonicalType().kind ==
                             SymbolKind::FixedSizeUnpackedArrayType) {
+                        // § tdArrLocalBareVar529, the BLOCK-ITEM site (law at
+                        // the subroutine-body site, TaskFuncEmit.cpp; grid TA
+                        // t08): `nib_t n;` in a begin block is compileVariable's
+                        // bare array_var over the typedef's array_typespec
+                        // (CompileType.cpp:226-250); the flag of
+                        // § blockDeclAutomaticIsWrittenKw80 is written on it.
+                        if (bm.getDeclaredType()->getType().kind == SymbolKind::TypeAlias &&
+                            ts && ts->UhdmType() == UHDM::uhdmarray_typespec &&
+                            !pkgImportCloneEmit &&
+                            lawOn(529, "R11U529_TDARRBARE_OFF")) {
+                            auto* dsyn529 = bm.getSyntax();
+                            if (!dsyn529 || dsyn529->kind != syntax::SyntaxKind::Declarator ||
+                                dsyn529->as<syntax::DeclaratorSyntax>().dimensions.empty()) {
+                                // A named-typedef element: a ref_var over the
+                                // listing object (the subroutine-body site).
+                                // § tdArrLocalBareVar529, verifier fix (v11u529,
+                                // R11V529_TDALIAS_OFF; cases tools/probe/v11u529repro/cases/TB/tb09, tb16):
+                                // a typedef OF a typedef (`typedef a_t b_t;`) resolves to the shared
+                                // listing object too, and the local is the same ref_var (golden
+                                // `ref_var x` bound to array_typespec b_t).
+                                const bool aliasOfAlias529 =
+                                    bm.getDeclaredType()->getType().as<TypeAliasType>().targetType.getType().kind ==
+                                        SymbolKind::TypeAlias &&
+                                    fixOn(529, "R11V529_TDALIAS_OFF");
+                                if (aliasOfAlias529 || !unpackedArrayTypedefCopies(
+                                        bm.getDeclaredType()->getType().as<TypeAliasType>())) {
+                                    auto* rv529 = s.MakeRef_var();
+                                    rv529->VpiName(bm.name);
+                                    rv529->VpiFullName(bfull);
+                                    rv529->VpiParent(b);
+                                    setLoc(rv529, nameSpan(bm.location, bm.name));
+                                    auto* rr529 = s.MakeRef_typespec();
+                                    rr529->VpiFullName(bfull);
+                                    rr529->VpiParent(rv529);
+                                    rr529->Actual_typespec(ts);
+                                    rv529->Typespec(rr529);
+                                    if (auto80)
+                                        rv529->VpiAutomatic(true);
+                                    lawTrace(529, "tdArrLocalBareVar529 ref_var", bfull);
+                                    vars->push_back(rv529);
+                                    blockMap[&bm] = rv529;
+                                    continue;
+                                }
+                                auto* av529 = s.MakeArray_var();
+                                av529->VpiName(bm.name);
+                                av529->VpiFullName(bfull);
+                                av529->VpiParent(b);
+                                setLoc(av529, nameSpan(bm.location, bm.name));
+                                auto* rt529 = s.MakeRef_typespec();
+                                rt529->VpiFullName(bfull);
+                                rt529->VpiParent(av529);
+                                UHDM::typespec* cp529 = tdArrUseCopy529(bm, ts);
+                                rt529->Actual_typespec(cp529 ? cp529 : ts);
+                                av529->Typespec(rt529);
+                                if (auto80)
+                                    av529->VpiAutomatic(true);
+                                tdArrBareLocals529().insert(av529);
+                                lawTrace(529, "tdArrLocalBareVar529", bfull);
+                                arrayVarArrayTs[&bm] = cp529 ? cp529 : ts;
+                                vars->push_back(av529);
+                                blockMap[&bm] = av529;
+                                continue;
+                            }
+                        }
                         const Type* leaf0 =
                             &bm.getDeclaredType()->getType().getCanonicalType();
                         while (leaf0->getCanonicalType().kind ==
@@ -3523,7 +4330,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                             setLoc(ats0, SourceRange(bm.location, aEnd0));
                         }
-                        if (auto* arng0 = buildUnpackedRanges(bm, ats0))
+                        // § procLocalUnpackedBoundKept602 (R11U602_PROCDIMBOUND_OFF)
+                        // — the block-item face of the TaskFuncEmit site: a
+                        // statement block's fixed-size local keeps a
+                        // non-literal unpacked bound written (golden `initial
+                        // begin reg [3:0] la [1:-1]; ...` -> operation).
+                        bool pd602 = procLocalUnpackedDim602();
+                        procLocalUnpackedDim602() =
+                            lawOn(602, "R11U602_PROCDIMBOUND_OFF");
+                        auto* arng0 = buildUnpackedRanges(bm, ats0);
+                        procLocalUnpackedDim602() = pd602;
+                        if (arng0)
                             ats0->Ranges(arng0);
                         // § classScopedTdDeclTsUnsupported11, SITE 5 of 5 —
                         // the FIXED-SIZE declarator array, BLOCK-item form.
@@ -3568,8 +4385,38 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         // § declArrayElemKindIsDeclKind12, SITE 4 of 4 — the
                         // FIXED-SIZE declarator array, BLOCK-item form.
                         // grid12 `h1` `a_fx` / `k_fx` in a `begin` body.
-                        auto* reg0 = makeDeclArrayElemVar12(s, bm, *leaf0,
+                        UHDM::variables* reg0 = makeDeclArrayElemVar12(s, bm, *leaf0,
                                                 stmtScopeTdDegrades155(bm));
+                        // § unpkElemPkdArrayVar687v (v11u687,
+                        // R11V687_UNPKELEM_OFF) — the element of a block
+                        // local's unpacked array written `t [d] v [n]` over a
+                        // bare typedef name of a packed struct or an enum is
+                        // the same packed_array_var § structElemLocalVar687
+                        // writes for `t [d] v` (its range and an element of
+                        // the element typespec's kind), where ours left the
+                        // packed_array_var bare: golden
+                        // tests/probe/v11u687repro/cases/et e12 (struct) and
+                        // e17 (enum) against e16 (no unpacked dimension).  Not
+                        // in a generate scope's process (the abstention of
+                        // the law's own site).
+                        if (reg0->UhdmType() == UHDM::uhdmpacked_array_var && ets0 == ts &&
+                            leaf0->kind == SymbolKind::PackedArrayType &&
+                            leaf0->as<PackedArrayType>().elementType.kind ==
+                                SymbolKind::TypeAlias &&
+                            !(inGenScopeProc || inGenScopeChain115(b)))
+                            if (auto* tsy687 = bm.getDeclaredType()->getTypeSyntax();
+                                tsy687 && tsy687->kind == syntax::SyntaxKind::NamedType &&
+                                tsy687->as<syntax::NamedTypeSyntax>().name->kind ==
+                                    syntax::SyntaxKind::IdentifierSelectName &&
+                                tsy687->as<syntax::NamedTypeSyntax>()
+                                        .name->as<syntax::IdentifierSelectNameSyntax>()
+                                        .selectors.size() == 1 &&
+                                lawFixOn(687, "R11V687_UNPKELEM_OFF"))
+                                if (auto* pav687 =
+                                        makeEnumArrayVar(ets0, bfull, av0, leaf0, tsy687)) {
+                                    reg0 = pav687;
+                                    lawTrace(687, "§ unpkElemPkdArrayVar687v", bfull);
+                                }
                         reg0->VpiParent(av0);
                         setLoc(reg0, nameSpan(bm.location, bm.name));
                         auto* rrt0 = s.MakeRef_typespec();
@@ -3647,6 +4494,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     else if (stmtScopeTdDegrades155(bm)) {
                         v = s.MakeRef_var();
                     }
+                    // § blockTdThroughPortRefVar754v (above)
+                    else if (blockTdThroughPort754v(bm)) {
+                        v = s.MakeRef_var();
+                        lawTrace(754, "§ blockTdThroughPortRefVar754v", bfull);
+                    }
                     // § vifTdLocalIsRefVar479 (R11U479_VIFLOCALREFVAR_OFF;
                     // cases tests/probe/r11u479repro/cases/PV pv18, pv20) — a
                     // block-item local declared through a TYPEDEF of a
@@ -3667,7 +4519,23 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         lawTrace(479, "vifTdLocalIsRefVar479", bfull);
                     }
                     else {
-                        v = makeEnumArrayVar(ts, bfull, b);
+                        // § structElemLocalVar687: the written type
+                        // decides a struct element too -- not in a generate
+                        // scope's process (abstention: golden's definition
+                        // listing writes that local as a ref_var over an
+                        // unsupported_typespec, which this emitter does not;
+                        // the instance's struct element alone would add a
+                        // range the base already writes there: el/b07 b20
+                        // b22 against b01 and the module under a generate,
+                        // b21)
+                        const bool gen687 = inGenScopeProc || inGenScopeChain115(b);
+                        v = makeEnumArrayVar(ts, bfull, b,
+                                             bm.getDeclaredType() && !gen687
+                                                 ? &bm.getDeclaredType()->getType()
+                                                 : nullptr,
+                                             bm.getDeclaredType() && !gen687
+                                                 ? bm.getDeclaredType()->getTypeSyntax()
+                                                 : nullptr);
                         // § classTdLocalVarKindFollowsCompileOrder10,
                         // SITE 2 of 2 — the BLOCK-ITEM local (`begin`/`fork`
                         // body, an `initial` body).  Same law, same order,
@@ -3824,9 +4692,28 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             importCopyTsCollect->push_back(uts202);
                         rt->Actual_typespec(uts202);
                     }
-                    else
+                    else {
                         rt->Actual_typespec(ts);
+                        // § anonEnumPackedDimTs653 — the wrapper is parented
+                        // at the declaring block (`pats->VpiParent(pstmt)`;
+                        // golden EP ep19).
+                        if (anonEnumPats653().count(ts) && !ts->VpiParent())
+                            ts->VpiParent(b);
+                    }
                     v->Typespec(rt);
+                    // § varImplicitTypeLocal666, SITE 1 of 2 — the BLOCK local.
+                    {
+                        SourceRange sp666;
+                        bool sg666 = false;
+                        if (v->UhdmType() == UHDM::uhdmlogic_var &&
+                            varImplicitTs666(bm.as<ValueSymbol>(), sp666, sg666) &&
+                            lawOn(666, "R11U666_VARIMPLICIT_OFF")) {
+                            setLoc(rt, sp666);
+                            if (sg666)
+                                v->VpiSigned(true);
+                            lawTrace(666, "§ varImplicitTypeLocal666", "block " + bfull);
+                        }
+                    }
                     // § blockDeclAutomaticIsWrittenKw80, SITE 4 of 4 — the
                     // SCALAR / vector / string / class-handle / enum / struct
                     // declaration, which is the whole corpus population (arm c1
@@ -4443,6 +5330,42 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
         // at all (sv-tests generic/member/class_member_test_27.sv).  The
         // exporter rejected it.  Grid cases/VD.
         case StatementKind::VariableDeclaration: {
+            // § tfItemLocalInitPrepends502 — a TF-ITEM body whose ONLY item is
+            // an initialised local: prependTfLocalInits finds no statement and
+            // builds the begin at the assignment's start, line and column only
+            // (CompileStmt.cpp:1870-1874; grid TI ti03).
+            if (tfBodyStmt9 == (const void*)&stmt && tfBodyTfItems9 &&
+                !tfBodyCtor27) {
+                auto& vs502 = stmt.as<VariableDeclStatement>().symbol;
+                if (auto* in502 = vs502.getDeclaredType()->getInitializer();
+                    in502 && !declInitWrittenNewNoStmt66(vs502) &&
+                    lawOn(502, "R11U502_TFINIT_OFF")) {
+                    auto* ub502 = s.MakeBegin();
+                    ub502->VpiFullName(prefix);
+                    ub502->VpiParent(parent);
+                    auto* as = s.MakeAssignment();
+                    as->VpiParent(ub502);
+                    as->VpiOpType(vpiAssignmentOp);
+                    as->VpiBlocking(true);
+                    if (auto syn = vs502.getSyntax())
+                        setLoc(as, syn->sourceRange());
+                    if (auto it = netMap.find(&vs502); it != netMap.end()) {
+                        as->Lhs((UHDM::expr*)it->second);
+                        // § tfItemInitLhsImportCopy507 — the lone face.
+                        tfItemInitLhsCopy507(pkgImportCloneEmit, as, (UHDM::variables*)it->second);
+                    }
+                    if (auto* r = emitExpr(*in502, as, prefix, netMap))
+                        as->Rhs((UHDM::expr*)r);
+                    ub502->VpiFile(as->VpiFile());
+                    ub502->VpiLineNo(as->VpiLineNo());
+                    ub502->VpiColumnNo(as->VpiColumnNo());
+                    auto* st502 = s.MakeAnyVec();
+                    st502->push_back(as);
+                    ub502->Stmts(st502);
+                    lawTrace(502, "tfItemLocalInitPrepends502", "lone " + std::string(vs502.name));
+                    return ub502;
+                }
+            }
             if (!lawOn(401, "R11U401_VARDECLSTMT_OFF")) {
                 noteUnsupportedAt("statement kind: " + std::string(toString(stmt.kind)),
                                   stmt.syntax ? stmt.syntax->sourceRange().start()
@@ -4512,12 +5435,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             suppressConstParent = true;
             {   // § genScopeProcLoopCtrlNoFold76 — the repeat COUNT
                 LoopCtrl76 lc76(procLoopCtrlDepth76);
+                LoopCondWindow594 lcw594(condBindDepth5, classMethodNoBind,  // § loopCondIsWindow594
+                                         condMethodWindowDepth164, "repeat");
                 if (auto* c = emitExpr(rl.count, r, prefix, netMap))
                     r->VpiCondition((UHDM::expr*)c);
             }
             suppressConstParent = false;
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "repeat");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(rl.body, r, prefix, netMap))
                     r->VpiStmt(b);
             }
@@ -4531,11 +5456,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             setLoc(w, SourceRange(stmt.sourceRange.start(), stmt.sourceRange.start() + 5));
             {   // § genScopeProcLoopCtrlNoFold76 — the while CONDITION
                 LoopCtrl76 lc76(procLoopCtrlDepth76);
+                LoopCondWindow594 lcw594(condBindDepth5, classMethodNoBind,  // § loopCondIsWindow594
+                                         condMethodWindowDepth164, "while");
                 if (auto* c = emitExpr(wl.cond, w, prefix, netMap))
                     w->VpiCondition((UHDM::expr*)c);
             }
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "while");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(wl.body, w, prefix, netMap))
                     w->VpiStmt(b);
             }
@@ -4627,11 +5554,13 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             }
             {   // § genScopeProcLoopCtrlNoFold76 — the do-while CONDITION
                 LoopCtrl76 lc76(procLoopCtrlDepth76);
+                LoopCondWindow594 lcw594(condBindDepth5, classMethodNoBind,  // § loopCondIsWindow594
+                                         condMethodWindowDepth164, "do-while");
                 if (auto* c = emitExpr(dw.cond, w, prefix, netMap))
                     w->VpiCondition((UHDM::expr*)c);
             }
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "do-while");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(dw.body, w, prefix, netMap))
                     w->VpiStmt(b);
             }
@@ -4643,7 +5572,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             f->VpiParent(parent);
             setLoc(f, SourceRange(stmt.sourceRange.start(), stmt.sourceRange.start() + 7));
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "forever");  // § ctrlStmtParentedEarly594
                 if (auto* b = emitStmt(fl.body, f, prefix, netMap))
                     f->VpiStmt(b);
             }
@@ -4895,6 +5824,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // The BARE spelling needs no rule — slang's own name resolution
             // already binds it to the shadowing declaration.
             bool shadowFormal22 = false;
+            bool drill751 = false;  // § shadowFormalClsElemMemberDrill751 fired
             if (arrThis21 && arrSym && currentSubSym)
                 if (auto* sh22 = currentSubSym->find(arrSym->name))
                     if (sh22 != arrSym &&
@@ -4902,6 +5832,40 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                          sh22->kind == SymbolKind::Variable)) {
                         arrSym = sh22;
                         shadowFormal22 = true;
+                        // § shadowFormalClsElemMemberDrill751 — the formal's
+                        // route is decodeHierPath's: on reaching a CLASS
+                        // element typespec it looks the same name up inside
+                        // that class, and a property of that name wins
+                        // (§ formalClsElemMemberDrill449 measured it for the
+                        // wildcard-import clone; this is the home view).
+                        // Golden pairs cases/F (tests/probe and tools/probe
+                        // r11u751repro): f01 (element class is the own
+                        // class, uvm_reg_block::get_blocks: int_var by the
+                        // property's index, ours class_var by the formal's
+                        // element), f07 (a string index), f05 (another class
+                        // with that property); f06 (an element class without
+                        // it, t33d's shape) keeps the formal.
+                        // Switch R11U751_SHADOWDRILL_OFF.
+                        if (sh22->kind == SymbolKind::FormalArgument &&
+                            lawOn(751, "R11U751_SHADOWDRILL_OFF")) {
+                            const auto& ft751 = sh22->as<FormalArgumentSymbol>()
+                                                    .getType()
+                                                    .getCanonicalType();
+                            const Type* et751 = ft751.isUnpackedArray()
+                                                    ? ft751.getArrayElementType()
+                                                    : nullptr;
+                            if (et751 && et751->getCanonicalType().isClass())
+                                if (auto* m751 = et751->getCanonicalType()
+                                                     .as<ClassType>()
+                                                     .find(sh22->name);
+                                    m751 && m751->kind == SymbolKind::ClassProperty) {
+                                    lawTrace(751, "§ shadowFormalClsElemMemberDrill751",
+                                             std::string(sh22->name));
+                                    arrSym = m751;
+                                    shadowFormal22 = false;
+                                    drill751 = true;
+                                }
+                        }
                     }
             // A foreach over a MEMBER of a local (`foreach (path.slices[j])`)
             // lists the whole dotted reference as a hier_path, not a ref_var
@@ -5195,9 +6159,162 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         lawTrace(437, "foreachCgArrLoopVarRef437",
                                  std::string(arrSym->name));
                 }
+            // § stmtScopeArrTdLocalForeachUnres753v (v11u753,
+            // R11V753_FEBLKTDLOCAL_OFF; cases tests/probe/v11u753repro/cases/W)
+            // — a foreach over a local that § stmtScopeArrTdLocalRefVar753
+            // made a ref_var over the placeholder of its statement-scope
+            // typedef iterates an UNRESOLVED array: golden's reference binds
+            // an unsupported_typespec named for the array at the reference
+            // and every loop variable is a ref_var over a placeholder named
+            // for it (wf01 a module `initial`, wf02 a module function, wf07
+            // the loop in a nested `begin`), the shape this flag already
+            // gives a class method's body.  Without it the reference took a
+            // fresh unparented, unlocated array_typespec from the drain
+            // (the declaration is no array_var any more), an object neither
+            // golden nor the base writes.
+            bool blkTdLocal753v = false;
+            if (arrSym && !arrDotted21)
+                if (auto nm753v = netMap.find(arrSym);
+                    nm753v != netMap.end() && nm753v->second &&
+                    nm753v->second->UhdmType() == UHDM::uhdmref_var)
+                    if (auto* rt753v = ((UHDM::ref_var*)nm753v->second)->Typespec();
+                        rt753v && rt753v->Actual_typespec() &&
+                        rt753v->Actual_typespec()->UhdmType() ==
+                            UHDM::uhdmunsupported_typespec)
+                        if (auto* dt753v = arrSym->getDeclaredType();
+                            dt753v && dt753v->getTypeSyntax() &&
+                            dt753v->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                            dt753v->getType().kind == SymbolKind::TypeAlias &&
+                            dt753v->getType().getCanonicalType().isUnpackedArray() &&
+                            dt753v->getType().getParentScope() &&
+                            (dt753v->getType().getParentScope()->asSymbol().kind ==
+                                 SymbolKind::StatementBlock ||
+                             dt753v->getType().getParentScope()->asSymbol().kind ==
+                                 SymbolKind::Subroutine) &&
+                            lawOn(753, "R11U753_BLKARRTDLOCAL_OFF") &&
+                            fixOn(753, "R11V753_FEBLKTDLOCAL_OFF")) {
+                            blkTdLocal753v = true;
+                            lawTrace(753, "§ stmtScopeArrTdLocalForeachUnres753v",
+                                     std::string(arrSym->name));
+                        }
+            // § oobClsTdArrLocalForeach758 (r11u758, R11U758_FELOCALTD_OFF;
+            // cases tests/probe/r11u758repro/cases/A) — a foreach over a
+            // LOCAL declared with the bare name of a typedef of the class
+            // (its own or a base class's) whose target is a one-dimensional
+            // unpacked array, in the class listing of an OUT-OF-BODY
+            // definition: golden's array reference binds a placeholder named
+            // for the local at the reference, stamped with the package (the
+            // body is compiled outside the class, so the name is no array
+            // there), while the loop variable is an array_var bound to the
+            // typedef's own listing (getSimpleVarFromTypespec of the local's
+            // declaration, which the class listing binds to the typedef).
+            // Golden a01 (class key), a03 (string), a04 (int), a05 (queue),
+            // a06 (dynamic), a07 (fixed), a08 (initialized local), a09 (two
+            // loops), a15 (task), a17 (a base class's typedef), a19
+            // (parameterized class); the formal of the same definition
+            // binds the io_decl's typespec (a21, the base's).
+            // UVM: uvm_phase::get_adjacent_predecessor_nodes'
+            // `foreach (predecessors[p])` over `edges_t predecessors`.
+            //
+            // The same late binding (lateTypedefBinding over the reference's
+            // block ancestors) explains the two halves: a declaration that is
+            // a ref_var is skipped, so the placeholder stays; a CLASS-SCOPED
+            // spelling (`o::edges_t e;`, `ph::edges_t x;`), whose local
+            // Surelog writes as a class_var bound to the typedef's listing,
+            // is found, so the reference binds that listing (golden a18, D
+            // d01 a class key and a select assignment, d02 the own class
+            // scoped, d06 a queue, d07 a fixed array; UVM:
+            // uvm_phase_hopper::sync_phase's `foreach (edges[p])` over
+            // `uvm_phase::edges_t edges`).  The loop variable is the same
+            // array_var.  An in-body method resolves already (d04); a
+            // package or module function's local is no class_var in ours
+            // (d03, d05: not taken).
+            const Symbol* oobTd758 = nullptr;
+            UHDM::typespec* oobScopedTs758 = nullptr;
+            if (arrSym && !arrDotted21 && arrSym->kind == SymbolKind::Variable &&
+                !classMethodNoBind && !pkgDefViewBody9 && !pkgImportCloneEmit)
+                if (auto nm758 = netMap.find(arrSym);
+                    nm758 != netMap.end() && nm758->second &&
+                    (nm758->second->UhdmType() == UHDM::uhdmref_var ||
+                     nm758->second->UhdmType() == UHDM::uhdmclass_var))
+                    if (auto* dt758 = arrSym->getDeclaredType();
+                        dt758 && dt758->getTypeSyntax() &&
+                        dt758->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                        ((nm758->second->UhdmType() == UHDM::uhdmref_var &&
+                          dt758->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name->kind ==
+                              syntax::SyntaxKind::IdentifierName) ||
+                         (nm758->second->UhdmType() == UHDM::uhdmclass_var &&
+                          dt758->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name->kind ==
+                              syntax::SyntaxKind::ScopedName)) &&
+                        dt758->getType().kind == SymbolKind::TypeAlias &&
+                        dt758->getType().getParentScope() &&
+                        dt758->getType().getParentScope()->asSymbol().kind ==
+                            SymbolKind::ClassType) {
+                        const Type& ac758 = dt758->getType().getCanonicalType();
+                        const Type* ae758 = ac758.isUnpackedArray()
+                                                ? ac758.getArrayElementType()
+                                                : nullptr;
+                        const Symbol* sub758 = nullptr;
+                        for (const Scope* sc758 = arrSym->getParentScope(); sc758;
+                             sc758 = sc758->asSymbol().getParentScope())
+                            if (sc758->asSymbol().kind == SymbolKind::Subroutine) {
+                                sub758 = &sc758->asSymbol();
+                                break;
+                            }
+                        bool oob758 = false;
+                        // § ctorLocalAbstain758v (v11u758, R11V758_CTORLOCAL_OFF;
+                        // cases tools/probe/v11u758repro/cases/K k24 against
+                        // k25, k05 against k06) — a CONSTRUCTOR's local is
+                        // hoisted by Surelog into the package as a logic_var
+                        // (golden k24: `logic_var x` under `package pk`), so the
+                        // foreach over it is neither shape of this law: golden
+                        // gives one copy an int_var and the other a ref_var
+                        // placeholder loop variable, one reference with no
+                        // typespec.  The law made an array_var neither golden
+                        // nor the base has; it abstains (the base's bytes;
+                        // residues k21-k24, k26).
+                        if (sub758 &&
+                            (sub758->as<SubroutineSymbol>().flags &
+                             MethodFlags::Constructor) != MethodFlags::None &&
+                            fixOn(758, "R11V758_CTORLOCAL_OFF")) {
+                            lawTrace(758, "§ ctorLocalAbstain758v",
+                                     std::string(arrSym->name));
+                            sub758 = nullptr;
+                        }
+                        if (sub758)
+                            if (auto* ss758 = sub758->getSyntax();
+                                ss758 &&
+                                (ss758->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                 ss758->kind == syntax::SyntaxKind::TaskDeclaration)) {
+                                auto& fd758 = ss758->as<syntax::FunctionDeclarationSyntax>();
+                                oob758 = fd758.prototype && fd758.prototype->name &&
+                                         fd758.prototype->name->kind ==
+                                             syntax::SyntaxKind::ScopedName;
+                            }
+                        if (oob758 && ae758 && !ae758->getCanonicalType().isUnpackedArray() &&
+                            lawOn(758, "R11U758_FELOCALTD_OFF")) {
+                            if (nm758->second->UhdmType() == UHDM::uhdmref_var) {
+                                oobTd758 = &dt758->getType();
+                                lawTrace(758, "§ oobClsTdArrLocalForeach758",
+                                         std::string(arrSym->name));
+                            }
+                            else if (auto* crt758 =
+                                         ((UHDM::class_var*)nm758->second)->Typespec();
+                                     crt758 && crt758->Actual_typespec() &&
+                                     crt758->Actual_typespec()->UhdmType() ==
+                                         UHDM::uhdmarray_typespec &&
+                                     lawOn(758, "R11U758_FESCOPEDTD_OFF")) {
+                                oobTd758 = &dt758->getType();
+                                oobScopedTs758 = crt758->Actual_typespec();
+                                lawTrace(758, "§ oobClsTdArrLocalForeach758",
+                                         "scoped " + std::string(arrSym->name));
+                            }
+                        }
+                    }
             bool foreachUnres9 = classMethodNoBind || pkgDefViewBody9 ||
                                  classPropArr9 || uninstIfaceArrUnres220 ||
-                                 (pkgImportCloneEmit && !arrIsParam183);
+                                 (pkgImportCloneEmit && !arrIsParam183) ||
+                                 blkTdLocal753v || (oobTd758 && !oobScopedTs758);
             // § classPropUnitImport21 — the class property's array REFERENCE
             // stays unresolved (classPropArr9 above), but its LOOP VARIABLE is
             // answered by a different Surelog pass and usually DOES resolve.
@@ -5293,6 +6410,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         lawTrace(403, "dottedPropRootUnitImport403",
                                  std::string(arrSym->name));
                 }
+                // § shadowFormalClsElemMemberDrill751 — the drill starts at
+                // the FORMAL, which resolves in any pass, so a $unit import
+                // of the home package does not withhold it (cases/F f08,
+                // f09: golden binds the property's index typespec with the
+                // import; f11, the unshadowed `this.` spelling, keeps the
+                // int_var fallback).
+                if (drill751)
+                    classPropRes21 = true;
             }
             // § foreachLocalArrayVar20 — is the iterated array a SUBROUTINE
             // LOCAL declaration?  Surelog's loop variable is
@@ -5373,7 +6498,14 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 arrSym && !arrMember9 && !arrThis21 && curSubPkgHome17 &&
                 !pkgDefViewBody9 && !pkgImportCloneEmit && !importCloneEmit &&
                 importCopyTsInst == nullptr && !pkgLevelVar19 &&
-                foreachSelfSelAssign19(arrSym);
+                foreachSelfSelAssign19(
+                    arrSym, [&] {
+                        // § refVarDeclSkippedSelAssign758 (at the helper)
+                        auto nm758 = netMap.find(arrSym);
+                        return nm758 != netMap.end() && nm758->second &&
+                               nm758->second->UhdmType() == UHDM::uhdmref_var &&
+                               lawOn(758, "R11U758_REFVARDECL_OFF");
+                    }());
             // § foreachScopedArrayWrittenClassVar33 — the array reference as
             // WRITTEN with a `::` scope (see the law above the helper).  Read
             // from the SYNTAX, never from `arrSym`: slang resolves
@@ -5585,6 +6717,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // same place, for the same reason: the edge must not
                     // exist, so nothing may be minted or deferred for it.
                 }
+                else if (oobScopedTs758) {
+                    // § oobClsTdArrLocalForeach758, the class-scoped spelling:
+                    // the class_var declaration's own listing.
+                    art->Actual_typespec(oobScopedTs758);
+                }
                 else if (foreachUnres9) {
                     auto* uts = s.MakeUnsupported_typespec();
                     uts->VpiName(arrSym->name);
@@ -5741,6 +6878,84 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                                 break;
                             }
+                    // § foreachElabDeclTs587 (r11u587, R11U587_FEELABDECL_OFF)
+                    // — THE ITERATED REFERENCE OF A FOREACH IN A MODULE'S
+                    // ALWAYS / INITIAL PROCESS OVER A MEMBER OF THAT MODULE
+                    // (a variable, a net, a port) BINDS THE TYPESPEC OF THE
+                    // ELABORATED INSTANCE'S DECLARATION OF THE NAME.  Surelog
+                    // compiles the name to a ref_var over an
+                    // unsupported_typespec (CompileStmt.cpp paFOREACH ->
+                    // CompileType.cpp compileVariable -> the
+                    // compileDatastructureTypespec tail) and its late typedef
+                    // binding (UhdmWriter.cpp lateTypedefBinding, the
+                    // module_inst arm) looks the name up in the instance's
+                    // Variables (found even without a typespec), then a net
+                    // or port with a typespec, and binds what it finds (golden
+                    // binds the elaborated NET's T for `input T [3:0] d`, not
+                    // the port's whole declaration: the drain reads Nets
+                    // before Ports); the definition's own statement takes the
+                    // FIRST elaborated instance's declaration.  Golden grid
+                    // tools/probe/r11u587repro/cases/FG (home x declared
+                    // type): a variable or a port `T [3:0] d` binds T's
+                    // typespec, `logic [3:0][3:0]` the whole logic_typespec, a
+                    // packed array of a struct or enum typedef nothing (the
+                    // elaborated packed_array_var has no typespec); ours
+                    // minted a bare array_typespec for every port and bound
+                    // the definition's declaration (§ foreachPackedRefDeclTs443)
+                    // for a variable.  Cases FI: two instances, the definition
+                    // binds the first.  Abstains in a subroutine, a generate
+                    // block, an interface or program, for a module net that is
+                    // no port, and for a name declared outside the module's
+                    // own body (the residues of the README).
+                    auto feElabDecl587 = [&](const Symbol* sy587) -> bool {
+                        if (!sy587 || !inProcessEmit || inGenScopeProc ||
+                            currentTf || !implicitNetModule ||
+                            implicitNetModule->UhdmType() !=
+                                UHDM::uhdmmodule_inst ||
+                            (sy587->kind != SymbolKind::Variable &&
+                             sy587->kind != SymbolKind::Net))
+                            return false;
+                        const Scope* hs587 = sy587->getParentScope();
+                        if (!hs587 ||
+                            hs587->asSymbol().kind != SymbolKind::InstanceBody ||
+                            hs587->asSymbol()
+                                    .as<slang::ast::InstanceBodySymbol>()
+                                    .getDefinition()
+                                    .definitionKind !=
+                                slang::ast::DefinitionKind::Module)
+                            return false;
+                        // A NET that is no port abstains: our elaborated
+                        // listing writes it as a variable (golden a net), so
+                        // the lookup would read the wrong declaration (the
+                        // residues FG/net_* of the README).
+                        if (sy587->kind == SymbolKind::Net) {
+                            bool port587 = false;
+                            for (auto* pp587 : hs587->asSymbol()
+                                                   .as<slang::ast::InstanceBodySymbol>()
+                                                   .getPortList())
+                                if (pp587 && pp587->kind == SymbolKind::Port &&
+                                    pp587->as<slang::ast::PortSymbol>().internalSymbol ==
+                                        sy587)
+                                    port587 = true;
+                            if (!port587)
+                                return false;
+                        }
+                        // § foreachElabDeclTs587, the verifier's clause
+                        // (v11u587, R11V587_HIERREF_OFF): a HIERARCHICAL
+                        // name (`foreach (u.x[i])`, a child instance's
+                        // member) abstains.  Golden writes it as a
+                        // hier_path with no typespec (Surelog's late binder
+                        // looks the whole dotted name up and finds nothing);
+                        // the drain's lookup by the bare name read the
+                        // ENCLOSING instance's own `x` and bound its
+                        // declaration, an object golden lacks there (cases
+                        // v11u587repro VF/f09_hier_child_same against
+                        // VF/f10_hier_child_only).
+                        if (arrRef134->kind == ExpressionKind::HierarchicalValue &&
+                            fixOn(587, "R11V587_HIERREF_OFF"))
+                            return false;
+                        return lawOn(587, "R11U587_FEELABDECL_OFF");
+                    };
                     // § foreachPackedRefDeclTs443: the declaration's own
                     // typespec reference for a non-array iterated name.
                     auto foreachPackedDeclRt443 =
@@ -5772,6 +6987,93 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             a443 && a443->UhdmType() == UHDM::uhdmarray_typespec)
                             return nullptr;
                         return rt443;
+                    };
+                    // § foreachRegNetArrDefTs665 (r11u665,
+                    // R11U665_FEREGNET_OFF; cases
+                    // tests/probe/r11u665repro/cases/FN) — THE ITERATED
+                    // REFERENCE OF A FOREACH OVER A MODULE'S UNPACKED ARRAY
+                    // DECLARED WITH `reg` OR AS A NET (`wire`) BINDS THE
+                    // TYPESPEC OF THE DEFINITION'S NET OF THAT NAME.  Surelog
+                    // models such a declaration as a net (logic_net, vpiNetType
+                    // reg / wire; elaborated as an array_net), so
+                    // compileVariable finds no variable and its late typedef
+                    // binding (UhdmWriter.cpp:2847-2907, the module_inst arm:
+                    // Variables, Parameters, Ports, then Nets) reaches the
+                    // definition's logic_net through the statement's parent
+                    // chain and binds that net's typespec (the declaration's
+                    // logic_typespec spanning to the first unpacked
+                    // dimension).  A `logic`, `bit`, `int` or `var` array is a
+                    // variable and keeps the array_typespec (golden FN fn04
+                    // `reg` against fn05 `logic`, fn09 `wire`; fn07 a scalar
+                    // `reg` element, fn10 always_comb, fn11 two instances,
+                    // fn13 a module function, fn15 a parameter dimension).
+                    // Ours minted a bare array_typespec in the deferred drain.
+                    // Abstains in a generate block (fn12, fn16: golden binds
+                    // an unsupported_typespec there), for a packed array (the
+                    // § foreachPackedRefDeclTs443 cell, fn18), a hierarchical
+                    // name, and a declaration outside a module's own body.
+                    auto foreachRegNetDefTs665 = [&]() -> UHDM::ref_typespec* {
+                        if (!arrSym || inGenScopeProc ||
+                            arrRef134->kind == ExpressionKind::HierarchicalValue)
+                            return nullptr;
+                        bool regNet665 = arrSym->kind == SymbolKind::Net;
+                        if (arrSym->kind == SymbolKind::Variable)
+                            if (auto* dt665 = arrSym->getDeclaredType())
+                                if (auto* ts665 = dt665->getTypeSyntax())
+                                    regNet665 = ts665->kind == syntax::SyntaxKind::RegType;
+                        if (!regNet665)
+                            return nullptr;
+                        // § foreachRegNetVarKw665v (v11u665,
+                        // R11V665_FEVARREG_OFF; cases
+                        // tests/probe/v11u665repro/cases/FN) — a `var reg`
+                        // declaration is a VARIABLE: golden keeps its
+                        // array_typespec (v11u665 FN f03_reg_only against
+                        // f02_varreg_only); and a foreach in a generate
+                        // block's DEFINITION-view process binds golden's
+                        // unsupported_typespec, the module's array as well
+                        // as the block's (f10): neither is this law's.
+                        if ((hasVarKeywordDecl(*arrSym) || defGenProcessEmit) &&
+                            fixOn(665, "R11V665_FEVARREG_OFF"))
+                            return nullptr;
+                        auto* dt665 = arrSym->getDeclaredType();
+                        if (!dt665 || dt665->getType().getCanonicalType().kind !=
+                                          SymbolKind::FixedSizeUnpackedArrayType)
+                            return nullptr;
+                        const Scope* hs665 = arrSym->getParentScope();
+                        if (!hs665 ||
+                            hs665->asSymbol().kind != SymbolKind::InstanceBody)
+                            return nullptr;
+                        auto& def665 = hs665->asSymbol()
+                                           .as<slang::ast::InstanceBodySymbol>()
+                                           .getDefinition();
+                        if (def665.definitionKind != slang::ast::DefinitionKind::Module)
+                            return nullptr;
+                        // the definition's net: the one of this symbol, else
+                        // the same-named signal of another body of the same
+                        // definition (a second instance)
+                        UHDM::any* dn665 = nullptr;
+                        if (auto d665 = defSigNet.find(arrSym); d665 != defSigNet.end())
+                            dn665 = d665->second;
+                        else
+                            for (auto& [ds665, dv665] : defSigNet) {
+                                if (ds665->name != arrSym->name)
+                                    continue;
+                                auto* dp665 = ds665->getParentScope();
+                                if (dp665 &&
+                                    dp665->asSymbol().kind == SymbolKind::InstanceBody &&
+                                    &dp665->asSymbol()
+                                            .as<slang::ast::InstanceBodySymbol>()
+                                            .getDefinition() == &def665) {
+                                    dn665 = dv665;
+                                    break;
+                                }
+                            }
+                        auto* n665 = dn665 ? any_cast<UHDM::net*>(dn665) : nullptr;
+                        if (!n665 || !n665->Typespec())
+                            return nullptr;
+                        if (!lawOn(665, "R11U665_FEREGNET_OFF"))
+                            return nullptr;
+                        return n665->Typespec();
                     };
                     UHDM::typespec* flat238 = nullptr;
                     if (!ioRt9 && tfLocalArr20 && !pkgWins238 &&
@@ -5843,7 +7145,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         else
                             pendingLoopVarTs9.push_back({art, cgrt437});
                     }
-                    else if (auto* pk443 = foreachPackedDeclRt443(arrSym, netMap)) {
+                    else if (auto* rn665 = foreachRegNetDefTs665()) {
+                        lawTrace(665, "§ foreachRegNetArrDefTs665",
+                                 std::string(arrSym->name));
+                        if (rn665->Actual_typespec())
+                            art->Actual_typespec(rn665->Actual_typespec());
+                        else
+                            pendingLoopVarTs9.push_back({art, rn665});
+                    }
+                    else if (auto* pk443 = !feElabDecl587(arrSym)
+                                               ? foreachPackedDeclRt443(arrSym, netMap)
+                                               : nullptr) {
                         // § foreachPackedRefDeclTs443 (r11u443) — THE
                         // ITERATED REFERENCE OF A FOREACH OVER A PACKED OR
                         // STRING VARIABLE, NET OR PORT BINDS THAT
@@ -5870,9 +7182,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         else
                             pendingLoopVarTs9.push_back({art, pk443});
                     }
-                    else
+                    else {
+                        // § foreachElabDeclTs587: the reference takes the
+                        // drain's elaborated-declaration lookup (UhdmExporter).
+                        if (feElabDecl587(arrSym))
+                            foreachElabDeclRefs587()[art] =
+                                foreachPackedDeclRt443(arrSym, netMap);
                         pendingForeachArrayTs.push_back(
                             {art, arrSym, implicitNetModule});
+                    }
                 }
                 // § classPropIterThisRefVar21 — an EXPLICIT `this.` prefix
                 // leaves the reference typespec-LESS.  Golden's `this.p_q` is
@@ -5891,6 +7209,9 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // implicit declaration from the array, not from the index use); a
             // vpiNullOp operation stands in for each SKIPPED dimension.
             std::vector<std::string> declaredHere;
+            // § nestedForeachShadowFreshVar762: the enclosing loop's variables
+            // a nested loop of the same name shadows, restored at its end.
+            std::vector<std::pair<std::string, UHDM::variables*>> shadowed762;
             auto* lvars = s.MakeAnyVec();
             // The scope the loop-variable names are resolved AGAINST: the one
             // enclosing the foreach, skipping the implicit blocks slang wraps
@@ -6093,9 +7414,27 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                 // A NESTED foreach re-lists the enclosing loop's variable
                 // OBJECT rather than declaring a second one.
+                // § nestedForeachShadowFreshVar762 (r11u762,
+                // R11U762_FOREACHSHADOW_OFF; cases
+                // tests/probe/r11u762repro/cases/F, pair side f02 in
+                // tools/probe/r11u762repro/cases/F) — ...except in a class
+                // method compiled in the class body, where the nested loop's
+                // variable is unresolved like any other: golden mints a fresh
+                // ref_var over its own placeholder at the inner name, whatever
+                // the inner array (F/f01 the UVM shape `foreach
+                // (setting.used[i])` inside `foreach (settings[i])`, f03 an
+                // int key, f04 a queue, f05 another local array, f06 the same
+                // two-dimensional array `foreach (m[i][j])`, f07 a handle's
+                // member, f08 `this.`) against f02 (another name: the base's
+                // fresh variable already).  BuildUVMPkg:
+                // uvm_cmdline_set_verbosity::check.
                 if (auto oit = openForeachVars.find(lvn); oit != openForeachVars.end()) {
-                    lvars->push_back(oit->second);
-                    return nullptr;
+                    if (!(classMethodNoBind && lawOn(762, "R11U762_FOREACHSHADOW_OFF"))) {
+                        lvars->push_back(oit->second);
+                        return nullptr;
+                    }
+                    shadowed762.push_back({lvn, oit->second});
+                    lawTrace(762, "§ nestedForeachShadowFreshVar762", lvn);
                 }
                 // Class-method foreach: the loop variable is unresolved the
                 // same way the array reference is — a ref_var over a
@@ -6115,8 +7454,12 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 // `lateTypedefBinding`, so `paFOREACH`'s mint is final.  This
                 // arm carries NO parameter fence — arm a1's `PAR220` resolves
                 // its ARRAY reference and still lists `i5` as the placeholder.
+                // § stmtScopeArrTdLocalForeachUnres753v: the loop variable of
+                // the unresolved local too (golden wf01 wf02: ref_var `i` over
+                // the placeholder `i`).
                 if (classMethodNoBind || pkgDefViewBody9 ||
-                    pkgImportCloneEmit || uninstIfaceSubBody218 || cgElem437) {
+                    pkgImportCloneEmit || uninstIfaceSubBody218 || cgElem437 ||
+                    blkTdLocal753v) {
                     auto* lv0 = s.MakeRef_var();
                     lv0->VpiName(name);
                     lv0->VpiFullName(joinRef(prefix, lvn));
@@ -6960,6 +8303,124 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         intFallback137 = true;
                     }
                 }
+                // § selfRootLoopVarSharesRoot767 (r11u767,
+                // R11U767_SELFROOT_OFF; cases tests/probe/r11u767repro/cases/A)
+                // — `foreach (R.M[i])` in a method body compiled outside its
+                // class, R a property of that class whose type is the class
+                // itself (a handle of its own class, read through the
+                // implicit `this`): the loop variable is a class_var bound to
+                // R's own class typespec, whatever M is.  Golden A/a07 (M keyed
+                // by the class), a08 (keyed by another class), a09 (a typedef
+                // keyed by another class), a10 (keyed by int), a11 (a queue
+                // typedef) against a02 (R a handle of ANOTHER class: M's index
+                // typespec), a03 (the root a formal of the own class: the
+                // array_var of M's typedef) and a04 (in-body: the base's).
+                // BuildUVMPkg: uvm_phase::add's `foreach
+                // (m_end_node.m_successors[succ])` (37529:13, `protected
+                // uvm_phase m_end_node`).  Bound in exportDesign's drain once
+                // every class is listed.
+                const Symbol* selfRootSym767 = nullptr;
+                // A $unit import of the home package withholds the root
+                // (§ dottedPropRootUnitImport403: the int_var fallback; golden
+                // A/a12, the sv-tests UVM rows with user code).
+                if (!lv && arrMember9 && arrRef134 && !(dotPropRoot403 && !classPropRes21) &&
+                    arrRef134->kind == ExpressionKind::MemberAccess && lvScope9 &&
+                    lvScope9->asSymbol().kind == SymbolKind::Subroutine &&
+                    lawOn(767, "R11U767_SELFROOT_OFF")) {
+                    const Expression& r767 =
+                        stripImplicitConv(arrRef134->as<MemberAccessExpression>().value());
+                    const Symbol* rs767 =
+                        r767.kind == ExpressionKind::NamedValue
+                            ? &r767.as<NamedValueExpression>().symbol
+                            : nullptr;
+                    const Scope* rc767 = rs767 ? rs767->getParentScope() : nullptr;
+                    bool oob767 = false;
+                    if (auto* ss767 = lvScope9->asSymbol().getSyntax();
+                        ss767 && (ss767->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                  ss767->kind == syntax::SyntaxKind::TaskDeclaration)) {
+                        auto& fd767 = ss767->as<syntax::FunctionDeclarationSyntax>();
+                        oob767 = fd767.prototype && fd767.prototype->name &&
+                                 fd767.prototype->name->kind == syntax::SyntaxKind::ScopedName;
+                    }
+                    if (oob767 && rs767 && rs767->kind == SymbolKind::ClassProperty && rc767 &&
+                        rc767->asSymbol().kind == SymbolKind::ClassType &&
+                        lvScope9->asSymbol().getParentScope() == rc767) {
+                        const Type& rt767 =
+                            rs767->as<ClassPropertySymbol>().getType().getCanonicalType();
+                        if (&rt767 == (const Type*)&rc767->asSymbol()) {
+                            lv = s.MakeClass_var();
+                            lts = nullptr;
+                            selfRootSym767 = rs767;
+                            lawTrace(767, "§ selfRootLoopVarSharesRoot767", std::string(name));
+                        }
+                    }
+                }
+                // § selfRootPathLoopVar767v (v11u767, R11V767_SELFROOTPATH_OFF;
+                // cases tests/probe/v11u767repro/cases/E) — the same rule
+                // over the whole written path: in a method compiled outside
+                // its class C, `foreach (P1. ... .Pk.M[i])` whose path
+                // elements are all class properties (after an optional
+                // `this.`) binds the loop variable, a class_var, to the
+                // declaration typespec of the FIRST Pj whose type is C.
+                // Golden E/e01 (`this.R.M`), e02 (`R.R.M`), e03 (`R.Q.M`,
+                // Q another class: R), e04 (`Q.B.M`, B in class q typed C:
+                // B's 4:5), e07 (the root inherited from the base class)
+                // against e08 (the root typed by the BASE class in the
+                // derived class's method: the member's array_var), e06 (a
+                // local root), e16 (in-body); a $unit import of the home
+                // package keeps the int_var fallback (F/f05-f08, as a12).
+                if (!lv && !selfRootSym767 && arrRef134 &&
+                    arrRef134->kind == ExpressionKind::MemberAccess && lvScope9 &&
+                    lvScope9->asSymbol().kind == SymbolKind::Subroutine &&
+                    (arrMember9 || arrThis21) && !(dotPropRoot403 && !classPropRes21) &&
+                    !(arrThis21 && classPropArr9 && !classPropRes21) &&
+                    lawFixOn(767, "R11V767_SELFROOTPATH_OFF")) {
+                    bool oob767v = false;
+                    if (auto* ss767v = lvScope9->asSymbol().getSyntax();
+                        ss767v && (ss767v->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                   ss767v->kind == syntax::SyntaxKind::TaskDeclaration)) {
+                        auto& fd767v = ss767v->as<syntax::FunctionDeclarationSyntax>();
+                        oob767v = fd767v.prototype && fd767v.prototype->name &&
+                                  fd767v.prototype->name->kind == syntax::SyntaxKind::ScopedName;
+                    }
+                    const Scope* own767v = lvScope9->asSymbol().getParentScope();
+                    if (oob767v && own767v && own767v->asSymbol().kind == SymbolKind::ClassType) {
+                        std::vector<const Symbol*> path767v;
+                        bool ok767v = true;
+                        const Expression* e767v =
+                            &stripImplicitConv(arrRef134->as<MemberAccessExpression>().value());
+                        while (e767v->kind == ExpressionKind::MemberAccess) {
+                            auto& ma767v = e767v->as<MemberAccessExpression>();
+                            path767v.push_back(&ma767v.member);
+                            e767v = &stripImplicitConv(ma767v.value());
+                        }
+                        if (e767v->kind == ExpressionKind::NamedValue) {
+                            auto& rs767v = e767v->as<NamedValueExpression>().symbol;
+                            if (rs767v.kind == SymbolKind::ClassProperty)
+                                path767v.push_back(&rs767v);
+                            else if (!(rs767v.kind == SymbolKind::Variable &&
+                                       rs767v.name == "this" && !path767v.empty()))
+                                ok767v = false;
+                        }
+                        else
+                            ok767v = false;
+                        std::reverse(path767v.begin(), path767v.end());
+                        for (auto* ps767v : path767v)
+                            if (ps767v->kind != SymbolKind::ClassProperty)
+                                ok767v = false;
+                        if (ok767v)
+                            for (auto* ps767v : path767v)
+                                if (&ps767v->as<ClassPropertySymbol>().getType().getCanonicalType() ==
+                                    (const Type*)&own767v->asSymbol()) {
+                                    lv = s.MakeClass_var();
+                                    lts = nullptr;
+                                    selfRootSym767 = ps767v;
+                                    lawTrace(767, "§ selfRootPathLoopVar767v",
+                                             std::string(name) + " " + std::string(ps767v->name));
+                                    break;
+                                }
+                    }
+                }
                 // § foreachScopedArrayLoopVarIntFallback34 — a `::`-WRITTEN
                 // array reference gives the loop variable Surelog's BARE
                 // int_var fallback, whatever the array's real type is.
@@ -6999,6 +8460,43 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 if (scopedArr33) {
                     lv = s.MakeInt_var();
                     lts = s.MakeInt_typespec();
+                }
+                // § dottedLoopVarRootArrVarInt758 (r11u758,
+                // R11U758_DOTLVROOT_OFF; cases tests/probe/r11u758repro/cases/B)
+                // — a dotted array reference rooted at an ENCLOSING loop
+                // variable that is an array_var (Surelog typed it with the
+                // whole array: § oobClsTdArrLocalForeach758 and pass 753's
+                // property law) or the int_var fallback this law
+                // itself gives (b11, three levels) has no class to look the
+                // member up in:
+                // decodeHierPath fails and the loop variable is the int_var
+                // fallback.  Golden b01 (the local's loop), b02 (the
+                // property's loop), b08 (a typedef'd string-keyed member),
+                // b09 (a queue member written on the declarator); a root
+                // that is a class_var resolves (b04 a written `bit x[ph]`,
+                // b07 an in-body method), and so does a class handle (b06).
+                // In the elaborated view Surelog reports the reference
+                // unresolved ([ERR:UH0725]) and writes the same.  UVM:
+                // uvm_phase::get_adjacent_predecessor_nodes'
+                // `foreach (p.m_predecessors[next_p])` inside
+                // `foreach (predecessors[p])`.
+                if (!lv && arrRef134 && arrRef134->kind == ExpressionKind::MemberAccess) {
+                    const Expression* r758 =
+                        &stripImplicitConv(arrRef134->as<MemberAccessExpression>().value());
+                    while (r758->kind == ExpressionKind::MemberAccess)
+                        r758 = &stripImplicitConv(r758->as<MemberAccessExpression>().value());
+                    if (r758->kind == ExpressionKind::NamedValue &&
+                        r758->as<NamedValueExpression>().symbol.kind == SymbolKind::Iterator)
+                        if (auto o758 = openForeachVars.find(
+                                std::string(r758->as<NamedValueExpression>().symbol.name));
+                            o758 != openForeachVars.end() && o758->second &&
+                            (o758->second->UhdmType() == UHDM::uhdmarray_var ||
+                             o758->second->UhdmType() == UHDM::uhdmint_var) &&
+                            lawOn(758, "R11U758_DOTLVROOT_OFF")) {
+                            lv = s.MakeInt_var();
+                            lts = s.MakeInt_typespec();
+                            lawTrace(758, "§ dottedLoopVarRootArrVarInt758", lvn);
+                        }
                 }
                 // § foreachArrayNamesClass417 — the same fallback when the
                 // listed variable is the class_var of a class-named array.
@@ -7065,6 +8563,185 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 // subroutine-local arm above does, which is why golden prints
                 // `array_var array_typespec''` for a property whose own
                 // reference is still an unsupported_typespec.
+                //
+                // § oobClsTdArrPropLoopVarShares753 (r11u753,
+                // R11U753_FEPROPTD_OFF; cases tests/probe/r11u753repro/cases/V)
+                // — a foreach over a CLASS PROPERTY declared with the bare name
+                // of a typedef of its class whose target is a one-dimensional
+                // unpacked array, in a subroutine whose body is compiled
+                // outside every class (an out-of-body method's definition, a
+                // package or module subroutine): swapForSpecifiedVar's
+                // decodeHierPath returns the property's copy of the typedef's
+                // array_typespec, which carries no Index_typespec, and
+                // getSimpleVarFromTypespec makes an array_var SHARING it.
+                // Golden v05 v07 v08 v10 v11 v13 v14: the out-of-body method
+                // over its own property and over another object's, an `[int]`
+                // key, a queue, another class's out-of-body method, a package
+                // and a module function; ours drilled to the index (class_var,
+                // int_var) or minted an empty array_typespec (the arm below).
+                // In-body methods of any class resolve the index (v01 v02 v04
+                // v12), and so does a property with its dimension written on
+                // the declarator (v09).  UVM: the out-of-body uvm_phase::add's
+                // `foreach (with_phase.m_predecessors[pred])` over
+                // `edges_t m_predecessors` (`typedef bit edges_t[uvm_phase]`).
+                // A dotted reference rooted at a CLASS PROPERTY read through
+                // the implicit `this` (`m_end_node.m_successors[succ]`)
+                // resolves the index in golden (v15; uvm_phase::add's second
+                // loop): the law abstains there.
+                bool propRoot753 = false;
+                if (arrRef134 && arrRef134->kind == ExpressionKind::MemberAccess) {
+                    const Expression* r753 =
+                        &stripImplicitConv(arrRef134->as<MemberAccessExpression>().value());
+                    while (r753->kind == ExpressionKind::MemberAccess)
+                        r753 = &stripImplicitConv(r753->as<MemberAccessExpression>().value());
+                    while (r753->kind == ExpressionKind::ElementSelect)
+                        r753 = &stripImplicitConv(r753->as<ElementSelectExpression>().value());
+                    propRoot753 = r753->kind == ExpressionKind::NamedValue &&
+                                  r753->as<NamedValueExpression>().symbol.kind ==
+                                      SymbolKind::ClassProperty;
+                }
+                bool feProp753 = false;
+                // The FORMAL of an out-of-body definition written with the
+                // bare typedef name (v16; uvm_phase::get_predecessors_for_
+                // successors' `foreach (predecessors[p])` over `ref edges_t
+                // predecessors`) is the same rule over the formal's own
+                // object, the typedef's listing (§ tdArrFormalUseCopy753
+                // abstains there).
+                const bool formal753 = arrSym && arrSym->kind == SymbolKind::FormalArgument;
+                if (!lv && arrSym &&
+                    ((classPropRes21 && !propRoot753 &&
+                      arrSym->kind == SymbolKind::ClassProperty) ||
+                     formal753) &&
+                    lvScope9 && lvScope9->asSymbol().kind == SymbolKind::Subroutine)
+                    if (auto* pdt753 = arrSym->getDeclaredType();
+                        pdt753 && pdt753->getTypeSyntax() &&
+                        pdt753->getTypeSyntax()->kind == syntax::SyntaxKind::NamedType &&
+                        pdt753->getTypeSyntax()->as<syntax::NamedTypeSyntax>().name->kind ==
+                            syntax::SyntaxKind::IdentifierName &&
+                        pdt753->getType().kind == SymbolKind::TypeAlias) {
+                        const Symbol& al753 = pdt753->getType();
+                        const Scope* ah753 = al753.getParentScope();
+                        const Type& ac753 = pdt753->getType().getCanonicalType();
+                        const Type* ae753 = nullptr;
+                        switch (ac753.kind) {
+                            case SymbolKind::QueueType:
+                                ae753 = &ac753.as<QueueType>().elementType;
+                                break;
+                            case SymbolKind::DynamicArrayType:
+                                ae753 = &ac753.as<DynamicArrayType>().elementType;
+                                break;
+                            case SymbolKind::AssociativeArrayType:
+                                ae753 = &ac753.as<AssociativeArrayType>().elementType;
+                                break;
+                            case SymbolKind::FixedSizeUnpackedArrayType:
+                                ae753 = &ac753.as<FixedSizeUnpackedArrayType>().elementType;
+                                break;
+                            default:
+                                break;
+                        }
+                        bool outside753 = true;
+                        const Symbol& sub753 = lvScope9->asSymbol();
+                        for (const Scope* sc753 = sub753.getParentScope(); sc753;
+                             sc753 = sc753->asSymbol().getParentScope())
+                            if (sc753->asSymbol().kind == SymbolKind::ClassType ||
+                                sc753->asSymbol().kind == SymbolKind::GenericClassDef) {
+                                outside753 = false;
+                                break;
+                            }
+                        if (!outside753)
+                            if (auto* ss753 = sub753.getSyntax();
+                                ss753 &&
+                                (ss753->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                                 ss753->kind == syntax::SyntaxKind::TaskDeclaration)) {
+                                auto& fd753 = ss753->as<syntax::FunctionDeclarationSyntax>();
+                                if (fd753.prototype && fd753.prototype->name &&
+                                    fd753.prototype->name->kind == syntax::SyntaxKind::ScopedName)
+                                    outside753 = true;
+                            }
+                        if (ah753 && ah753->asSymbol().kind == SymbolKind::ClassType &&
+                            ae753 && !ae753->getCanonicalType().isUnpackedArray() &&
+                            outside753 && formal753 &&
+                            lawOn(753, "R11U753_FEPROPTD_OFF")) {
+                            if (auto t753 = typedefTs.find(&al753);
+                                t753 != typedefTs.end() && t753->second &&
+                                t753->second->UhdmType() == UHDM::uhdmarray_typespec) {
+                                lv = s.MakeArray_var();
+                                lts = t753->second;
+                                lawTrace(753, "§ oobClsTdArrPropLoopVarShares753",
+                                         "formal " + std::string(name));
+                            }
+                        }
+                        else if (ah753 && ah753->asSymbol().kind == SymbolKind::ClassType &&
+                            ae753 && !ae753->getCanonicalType().isUnpackedArray() &&
+                            outside753 && arrSym->getParentScope() &&
+                            arrSym->getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+                            lawOn(753, "R11U753_FEPROPTD_OFF")) {
+                            // the PROPERTY's own copy of the typedef's object
+                            // (golden v07: the array_typespec parented at the
+                            // property's array_var), bound in exportDesign's
+                            // drain once every class is listed: the body of
+                            // an out-of-body method is listed before its
+                            // class's variables.
+                            lv = s.MakeArray_var();
+                            lts = nullptr;
+                            feProp753 = true;
+                            lawTrace(753, "§ oobClsTdArrPropLoopVarShares753",
+                                     std::string(name));
+                        }
+                    }
+                // § assocTypeParamKeyLoopVarArr763 (r11u763,
+                // R11U763_TPKEYPROP_OFF; cases tests/probe/r11u763repro/cases/F)
+                // — a class property that is an associative array keyed by a
+                // TYPE PARAMETER of its class (`node_type m_hash[KEY_T]`) is
+                // listed with an array_typespec that has no Index_typespec
+                // (Surelog cannot compile the parameter's type at the class's
+                // definition): getSimpleVarFromTypespec of it is an array_var
+                // SHARING the property's object (the arm of pass 753's law).
+                // Golden F/f02 (`int m_hash[K]`) against F/f03 (`[int]`: the
+                // int_var on the index typespec).  UVM:
+                // uvm_lru_cache::keys' `foreach (m_hash[key])`.
+                if (!lv && arrSym && classPropRes21 && !propRoot753 &&
+                    arrSym->kind == SymbolKind::ClassProperty &&
+                    arrSym->getParentScope() &&
+                    arrSym->getParentScope()->asSymbol().kind == SymbolKind::ClassType &&
+                    lvScope9 && lvScope9->asSymbol().kind == SymbolKind::Subroutine &&
+                    lawOn(763, "R11U763_TPKEYPROP_OFF"))
+                    if (auto* vsyn763 = arrSym->getSyntax();
+                        vsyn763 && vsyn763->kind == syntax::SyntaxKind::Declarator) {
+                        auto& dcl763 = vsyn763->as<syntax::DeclaratorSyntax>();
+                        if (dcl763.dimensions.size() == 1)
+                            if (auto* dsp763 = dcl763.dimensions[0]->specifier;
+                                dsp763 && dsp763->kind == syntax::SyntaxKind::RangeDimensionSpecifier)
+                                if (const syntax::SelectorSyntax* sel763 =
+                                        dsp763->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+                                    sel763 && sel763->kind == syntax::SyntaxKind::BitSelect)
+                                    if (const syntax::ExpressionSyntax* ex763 =
+                                            sel763->as<syntax::BitSelectSyntax>().expr.get();
+                                        ex763 && ex763->kind == syntax::SyntaxKind::IdentifierName) {
+                                        auto id763 = ex763->as<syntax::IdentifierNameSyntax>()
+                                                         .identifier.valueText();
+                                        const Symbol* f763 =
+                                            arrSym->getParentScope()->find(id763);
+                                        if (f763 && f763->kind == SymbolKind::TypeParameter) {
+                                            lv = s.MakeArray_var();
+                                            lts = nullptr;
+                                            feProp753 = true;
+                                            lawTrace(763, "§ assocTypeParamKeyLoopVarArr763",
+                                                     std::string(name));
+                                        }
+                                    }
+                    }
+                // § oobClsTdArrLocalForeach758 (the law at oobTd758): the loop
+                // variable is an array_var bound to the typedef's listing.
+                if (!lv && oobTd758)
+                    if (auto t758 = typedefTs.find(oobTd758);
+                        t758 != typedefTs.end() && t758->second &&
+                        t758->second->UhdmType() == UHDM::uhdmarray_typespec) {
+                        lv = s.MakeArray_var();
+                        lts = t758->second;
+                        lawTrace(758, "§ oobClsTdArrLocalForeach758",
+                                 "loopvar " + std::string(name));
+                    }
                 UHDM::ref_typespec* deferTs238 = nullptr;
                 if (!lv && classPropRes21)
                     if (auto* pdt21 = arrSym->getDeclaredType()) {
@@ -7411,15 +9088,287 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         else if (k443 == SymbolKind::AssociativeArrayType)
                             progAssoc443 = true;
                     }
+                // § dotForeachMemberTsVar540 (r11u540) — a DOTTED loop list
+                // (`foreach (o.f[i])`, arrMember9) is fed to decodeHierPath as
+                // written (UhdmWriter::swapForSpecifiedVar,
+                // third_party/Surelog/src/DesignCompile/UhdmWriter.cpp:2515-2537),
+                // which answers the MEMBER's own typespec, and the loop variable
+                // is getSimpleVarFromTypespec of that object
+                // (third_party/Surelog/src/DesignCompile/CompileType.cpp:79-248)
+                // with no drill of its own beyond an array_typespec's
+                // Index_typespec.  Two member kinds differ from our element
+                // drill: (a) a packed array over a struct, union or enum typedef
+                // (`e_t [3:0] f`) compiles to a packed_array_typespec, which that
+                // switch does not map, so swapVar is null and the paFOREACH
+                // placeholder stays: a ref_var over an unsupported_typespec named
+                // for the loop variable at its token (golden FE a01, a04-a06,
+                // a08, a09, uhdm2rtlil foreach_struct_member_array,
+                // foreach_member_update_range; ours int_var); a vector typedef
+                // element (`v_t [3:0]`, a03) and `logic [3:0][1:0]` (a02) are
+                // logic_typespec and keep the logic_var; (b) an UNPACKED array
+                // member (`e_t f [4]` in an unpacked struct, a10) is an
+                // array_typespec with no index: array_var over a fresh unnamed
+                // array_typespec (CompileType.cpp:220-234; ours drilled to the
+                // struct_var).  Switch R11U540_DOTFEVAR_OFF.
+                // § dotForeachPathStructOnly540v (v11u540, R11V540_DOTFEPATH_OFF;
+                // refines § dotForeachMemberTsVar540) — decodeHierPath answers
+                // the member's typespec only when it walks from a plain name
+                // through STRUCT members: a union anywhere on the path
+                // (`o.f[i]` with o a packed union, `o.s.f[i]` through one), a
+                // package-scoped base (`p::gv.f[i]`) and an interface-port
+                // base (`b.v.f[i]`) leave golden's int_var (golden
+                // tools/probe/v11u540repro/cases F r12, r24, r17, r27; the
+                // law had them ref_var).
+                bool path540v = true;
+                if (fixOn(540, "R11V540_DOTFEPATH_OFF")) {
+                    const Expression* e540v = arrRef134;
+                    while (true) {
+                        if (e540v->kind == ExpressionKind::MemberAccess) {
+                            auto& v540v = e540v->as<MemberAccessExpression>().value();
+                            auto k540v = v540v.type->getCanonicalType().kind;
+                            if (k540v != SymbolKind::PackedStructType &&
+                                k540v != SymbolKind::UnpackedStructType) {
+                                path540v = false;
+                                break;
+                            }
+                            e540v = &v540v;
+                        }
+                        else if (e540v->kind == ExpressionKind::ElementSelect)
+                            e540v = &e540v->as<ElementSelectExpression>().value();
+                        else
+                            break;
+                    }
+                    if (path540v && (e540v->kind != ExpressionKind::NamedValue ||
+                                     dotBase137.find("::") != std::string::npos))
+                        path540v = false;
+                    // the written list `p::gv.f`: a `::` separator anywhere
+                    // in the name chain is a package-scoped base.
+                    for (const syntax::SyntaxNode* n540v = arrBase;
+                         path540v && n540v && n540v->kind == syntax::SyntaxKind::ScopedName;) {
+                        auto& sn540v = n540v->as<syntax::ScopedNameSyntax>();
+                        if (sn540v.separator.kind == parsing::TokenKind::DoubleColon)
+                            path540v = false;
+                        n540v = &*sn540v.left;
+                    }
+                    if (!path540v)
+                        lawTrace(540, "§ dotForeachPathStructOnly540v",
+                                 std::string(arrSym ? arrSym->name : ""));
+                }
+                if (!lv && arrMember9 && arrSym && arrSym->kind == SymbolKind::Field &&
+                    path540v && lawOn(540, "R11U540_DOTFEVAR_OFF")) {
+                    const Type& ft540 = arrSym->as<FieldSymbol>().getType();
+                    const Type& fc540 = ft540.getCanonicalType();
+                    if (fc540.kind == SymbolKind::PackedArrayType) {
+                        const Type* el540 = &fc540;
+                        while (el540->kind == SymbolKind::PackedArrayType)
+                            el540 = &el540->as<PackedArrayType>().elementType.getCanonicalType();
+                        if (el540->kind == SymbolKind::PackedStructType ||
+                            el540->kind == SymbolKind::PackedUnionType ||
+                            el540->kind == SymbolKind::EnumType) {
+                            auto* rv540 = s.MakeRef_var();
+                            auto* ut540 = s.MakeUnsupported_typespec();
+                            ut540->VpiName(name);
+                            setLoc(ut540, span);
+                            ut540->VpiParent(rv540);
+                            lv = rv540;
+                            lts = ut540;
+                            lawTrace(540, "§ dotForeachMemberTsVar540",
+                                     "unres " + std::string(arrSym->name));
+                        }
+                    }
+                    else if (fc540.kind == SymbolKind::FixedSizeUnpackedArrayType) {
+                        lv = s.MakeArray_var();
+                        lts = s.MakeArray_typespec();
+                        lawTrace(540, "§ dotForeachMemberTsVar540",
+                                 "array " + std::string(arrSym->name));
+                    }
+                }
+                // § foreachLoopVarDeclVecTs617 (r11u617, R11U617_FEDECLTS_OFF)
+                // — THE LOOP VARIABLE OVER A MODULE'S PACKED VECTOR TAKES THE
+                // DECLARATION'S OWN TYPESPEC, WRITTEN BOUNDS UNFOLDED IN THE
+                // DEFINITION.  Golden `foreach (s[i])` over `input logic
+                // [N-1:0] s` in `module dut #(parameter int N = 3)` lists the
+                // definition's logic_var `i` over a logic_typespec whose left
+                // bound is the operation `N-1` (Surelog's
+                // getSimpleVarFromTypespec is handed the declaration's
+                // typespec, UhdmWriter lateTypedefBinding), where ours minted
+                // a fresh one from the elaborated type (2, or 4 under an
+                // override).  The loop variable takes a COPY of the emitted
+                // declaration's typespec (declVecTsCopy617, src/TypeEmit.cpp):
+                // under `--elabuhdm` golden binds the copy's `N` to the
+                // parameter and leaves the declaration's unbound; in the
+                // elaborated listing the declaration's typespec is the folded
+                // one, the bytes the fresh copy had.  A port and a body variable or
+                // net alike, an always_ff and an always_comb, a child with
+                // an override, a task of the module, two instances with
+                // different overrides (grid tools/probe/r11u617repro/cases/FE).
+                // Clauses: a logic or bit vector written with packed ranges
+                // and no type name (a typedef'd vector, f08, and an implicit
+                // `wire [N-1:0]`, f15, abstain: golden differs there in
+                // another object); an unpacked array is drilled to its element
+                // elsewhere (equal at the base, f04).  Abstains (the base's
+                // fresh typespec stays) for a statement under a generate
+                // construct (f20), in an interface (f11), and in the drain for
+                // a scoped name in a bound (`pk::W`, golden substitutes its
+                // value, f23; the imported `W` is shared, f28).  The binding is
+                // taken in the drain (src/UhdmExporter.cpp): a port's typespec
+                // is bound to the port after the statements are emitted.
+                const UHDM::ref_typespec* decl617 = nullptr;
+                bool port617 = false, take617 = false;
+                if (!lv && arrSym && !foreachUnres9 &&
+                    (arrSym->kind == SymbolKind::Net ||
+                     arrSym->kind == SymbolKind::Variable) &&
+                    arrSym->getParentScope() &&
+                    arrSym->getParentScope()->asSymbol().kind == SymbolKind::InstanceBody &&
+                    lawOn(617, "R11U617_FEDECLTS_OFF")) {
+                    // The declaration's written type: a logic/bit vector
+                    // with packed dimensions, no typedef name.
+                    bool vec617 = false;
+                    // § foreachImplicitVecDecl617v (v11u617,
+                    // R11V617_IMPLICIT_OFF): an implicit-type declaration
+                    // with packed ranges (`input [W-1:0] a`, `wire [W-1:0]
+                    // w`) is the same in golden: its loop variable takes the
+                    // declaration's unreduced copy (verifier grid fe/a04,
+                    // a43, a44, a46 against the base's folded mint).
+                    const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dims617 = nullptr;
+                    if (auto* dt617 = arrSym->getDeclaredType())
+                        if (auto* ts617 = dt617->getTypeSyntax()) {
+                            if (syntax::IntegerTypeSyntax::isKind(ts617->kind))
+                                dims617 = &ts617->as<syntax::IntegerTypeSyntax>().dimensions;
+                            else if (ts617->kind == syntax::SyntaxKind::ImplicitType &&
+                                     fixOn(617, "R11V617_IMPLICIT_OFF"))
+                                dims617 = &ts617->as<syntax::ImplicitTypeSyntax>().dimensions;
+                        }
+                    if (dims617 && !dims617->empty()) {
+                            const Type& ct617 = arrSym->as<ValueSymbol>().getType().getCanonicalType();
+                            const Type* lf617 = &ct617;
+                            while (lf617->kind == SymbolKind::PackedArrayType)
+                                lf617 = &lf617->as<PackedArrayType>().elementType.getCanonicalType();
+                            if (ct617.kind == SymbolKind::PackedArrayType &&
+                                lf617->kind == SymbolKind::ScalarType)
+                                vec617 = true;
+                            // § copyAbstainsTypeArg617v (v11u617): a type
+                            // keyword in a bound (`$bits(int)`): abstain.
+                            if (vec617 && fixOn(617, "R11V617_TYPEARG_OFF")) {
+                                bool ty617 = false;
+                                for (auto* dm617 : *dims617)
+                                    if (dimsTypeArg617(dm617, nullptr))
+                                        ty617 = true;
+                                if (ty617) {
+                                    vec617 = false;
+                                    lawTrace(617, "§ copyAbstainsTypeArg617v",
+                                             "foreach " + std::string(arrSym->name));
+                                }
+                            }
+                        }
+                    // The declaration's own ref_typespec: the variable's or
+                    // net's; a PORT's net carries none in the definition
+                    // listing (the port does), so the port of that name on
+                    // the enclosing module or interface is read instead.
+                    UHDM::ref_typespec* own617 = nullptr;
+                    if (vec617)
+                        if (auto n617 = netMap.find(arrSym); n617 != netMap.end())
+                            own617 = lvActualTs9(n617->second);
+                    if (vec617 && !own617 && implicitNetModule)
+                        for (auto* ps617 : arrSym->getParentScope()
+                                               ->asSymbol()
+                                               .as<InstanceBodySymbol>()
+                                               .getPortList())
+                            if (ps617 && ps617->kind == SymbolKind::Port &&
+                                ps617->as<PortSymbol>().internalSymbol == arrSym) {
+                                port617 = true;
+                                break;
+                            }
+                    // Abstentions: a statement under a generate construct
+                    // (golden binds the catch-all there, grid FE/f20) and
+                    // an interface's declaration (re-pointed after the
+                    // drain, FE/f11): the base's minted typespec stays.
+                    bool gen617 = false;
+                    for (const UHDM::any* g617 = parent; g617; g617 = g617->VpiParent()) {
+                        auto t617 = g617->UhdmType();
+                        if (t617 == UHDM::uhdmmodule_inst || t617 == UHDM::uhdminterface_inst)
+                            break;
+                        if (t617 == UHDM::uhdmgen_if || t617 == UHDM::uhdmgen_if_else ||
+                            t617 == UHDM::uhdmgen_case || t617 == UHDM::uhdmgen_for ||
+                            t617 == UHDM::uhdmgen_region || t617 == UHDM::uhdmgen_scope ||
+                            t617 == UHDM::uhdmgen_scope_array) {
+                            gen617 = true;
+                            break;
+                        }
+                    }
+                    if (vec617 && (gen617 || !implicitNetModule ||
+                                   implicitNetModule->UhdmType() != UHDM::uhdmmodule_inst)) {
+                        lawTrace(617, "§ foreachLoopVarDeclVecTs617",
+                                 "abstain gen/interface " + std::string(arrSym->name));
+                        own617 = nullptr;
+                        port617 = false;
+                    }
+                    if (vec617 && (own617 || port617)) {
+                        decl617 = own617;
+                        take617 = true;
+                        lawTrace(617, "§ foreachLoopVarDeclVecTs617",
+                                 std::string(own617 ? "decl " : "port ") +
+                                     std::string(arrSym->name));
+                    }
+                }
                 if (!lv)
                     lts = (arrSym && !foreachUnres9) ? makeTypespec(*arrSym)
                                                      : nullptr;
+                // § tpDimVecWraps510 (v11u510 fix, R11V510_FELOOPVAR_OFF) — the
+                // loop variable over an array written `T [d] arr` (T a type
+                // parameter with a vector default) takes the array's typespec,
+                // which v1.88 compiles as the wrapper (Elem -> the default,
+                // the written ranges unreduced), where ours kept the bare
+                // logic_typespec at the written type; it is filled in place
+                // (a logic default only) (uhdm2rtlil
+                // foreach_index_signed_shift, foreach_typeparam_packed_array_elems;
+                // golden tests/probe/v11u510repro/cases v48, v49).
+                if (!lv && lts && arrSym && lts->UhdmType() == UHDM::uhdmlogic_typespec &&
+                    !((UHDM::logic_typespec*)lts)->Elem_typespec() &&
+                    !((UHDM::logic_typespec*)lts)->Ranges() &&
+                    fixOn(510, "R11V510_FELOOPVAR_OFF"))
+                    if (auto* dt510 = arrSym->getDeclaredType()) {
+                        const Type* lf510 = &dt510->getType();
+                        while (lf510->kind == SymbolKind::PackedArrayType)
+                            lf510 = &lf510->as<PackedArrayType>().elementType;
+                        const Scope* sc510 = arrSym->getParentScope();
+                        if (lf510->kind == SymbolKind::TypeAlias && sc510 &&
+                            sc510->asSymbol().kind == SymbolKind::InstanceBody)
+                            if (auto* tp510 = typeParamOfAlias(lf510->as<TypeAliasType>()))
+                                if (auto d510 = typeParamDefaultTs.find(
+                                        {(const void*)&sc510->asSymbol()
+                                             .as<InstanceBodySymbol>().getDefinition(),
+                                         std::string(tp510->name)});
+                                    d510 != typeParamDefaultTs.end())
+                                    if (d510->second &&
+                                        d510->second->UhdmType() == UHDM::uhdmlogic_typespec)
+                                        tpDimVecWrap510(*arrSym, d510->second, false,
+                                                        "R11U510_TPDIMWRAP_OFF", lts);
+                    }
                 // The loop variable takes the array's ELEMENT type, so an
                 // array typespec is drilled through (Surelog's
                 // getSimpleVarFromTypespec recurses the same way).
                 while (!lv && lts && lts->UhdmType() == UHDM::uhdmarray_typespec) {
                     auto* ert = ((UHDM::array_typespec*)lts)->Elem_typespec();
                     if (!ert || !ert->Actual_typespec())
+                        break;
+                    // § clsDynElemNoLoopVar698v (v11u698,
+                    // R11V698_ELEMLOOPVAR_OFF) — the element reference
+                    // § clsDynTdElemRef698 gives a CLASS-scope queue, dynamic
+                    // or associative typedef is not drilled for a loop
+                    // variable: golden types `foreach (m[k])` over such an
+                    // out-of-class method's formal as an unresolved ref_var
+                    // (UVM uvm_phase::get_predecessors_for_successors: an
+                    // array_var), the base an int_var, the drill a bit_var
+                    // of the element, which is no nearer.  The base's
+                    // reading stays.  Pair tests/probe/v11u698repro/cases/SP
+                    // e28 (a class member: golden int_var, unchanged)
+                    // against tools/probe/v11u698repro/cases/SP e26 (a
+                    // formal of an extern method: golden ref_var).
+                    if (lts->VpiParent() &&
+                        lts->VpiParent()->UhdmType() == UHDM::uhdmclass_defn &&
+                        ((UHDM::array_typespec*)lts)->VpiArrayType() != vpiStaticArray &&
+                        fixOn(698, "R11V698_ELEMLOOPVAR_OFF"))
                         break;
                     lts = ert->Actual_typespec();
                 }
@@ -7554,10 +9503,32 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 lrt->VpiFullName(joinRef(prefix, lvn));
                 lrt->VpiParent(lv);
                 lrt->Actual_typespec(lts);
+                // § drillDeclTsLate751v (verifier of pass 751,
+                // R11V751_DRILLDECLTS_OFF) — the drilled property may belong to
+                // a class listed AFTER this body (class names sort `b` before
+                // `e`), so the declaration's typespec is not there yet and the
+                // arms above minted a fresh unlocated one; golden binds the
+                // declaration's own object (the index typespec of an
+                // associative property, the property's typespec of a scalar
+                // one).  Bound in exportDesign's drain.
+                if (drill751 && lts && arrSym &&
+                    lawOn(751, "R11V751_DRILLDECLTS_OFF"))
+                    drillDeclTs751v().push_back({lrt, (const void*)arrSym});
+                // § oobClsTdArrPropLoopVarShares753 (law above): bound in
+                // exportDesign's drain.
+                if (feProp753)
+                    oobPropLoopVarTs753().push_back({lrt, (const void*)arrSym});
+                // § selfRootLoopVarSharesRoot767 (law above)
+                if (selfRootSym767)
+                    selfRootLoopVarTs767().push_back({lrt, (const void*)selfRootSym767});
                 if (deferTs238 && !lts) {
                     pendingLoopVarTs9.push_back({lrt, deferTs238});
                     deferredStrTs238().push_back(lrt);
                 }
+                if (take617 && lts)
+                    foreachPortLv617().push_back({lrt, std::string(arrSym->name),
+                                                  implicitNetModule, decl617,
+                                                  (int)lts->UhdmType()});
                 lv->Typespec(lrt);
                 lvars->push_back(lv);
                 openForeachVars[lvn] = lv;
@@ -7674,6 +9645,8 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // the unresolved and nested-relist arms deliberately return null.
             std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>>
                 lvSaved9;
+            std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>>
+                lvSaved588;
             for (auto* sel : foldedIdx) {
                 auto& esy = sel->as<syntax::ElementSelectSyntax>();
                 const syntax::ExpressionSyntax* ie =
@@ -7782,9 +9755,21 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     dimIdx++;
                     continue;
                 }
-                if (auto* lvo9 = declLoopVar(
-                        ld.loopVar->name,
-                        nameSpan(ld.loopVar->location, ld.loopVar->name))) {
+                const size_t nLv588 = lvars->size();
+                auto* lvo9 = declLoopVar(
+                    ld.loopVar->name,
+                    nameSpan(ld.loopVar->location, ld.loopVar->name));
+                // § foreachLoopVarReadBindsListed588 — remember the object
+                // this foreach LISTS for the loop variable, whichever arm of
+                // declLoopVar wrote it (ExprEmit binds the reads to it).
+                if (lvars->size() == nLv588 + 1) {
+                    auto& reg588 = foreachListedLoopVar588();
+                    auto pit588 = reg588.find(ld.loopVar);
+                    lvSaved588.push_back(
+                        {ld.loopVar, pit588 == reg588.end() ? nullptr : pit588->second});
+                    reg588[ld.loopVar] = lvars->back();
+                }
+                if (lvo9) {
                     auto pit9 = foreachLoopVarObjs9.find(ld.loopVar);
                     lvSaved9.push_back(
                         {ld.loopVar, pit9 == foreachLoopVarObjs9.end()
@@ -7822,16 +9807,31 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 openForeachVars.erase(n);
                 foreachElemDrilledLV137.erase(n);
             }
+            for (auto& [n762, v762] : shadowed762)
+                openForeachVars[n762] = v762;
             for (auto& [sy9, prev9] : lvSaved9) {
                 if (prev9)
                     foreachLoopVarObjs9[sy9] = prev9;
                 else
                     foreachLoopVarObjs9.erase(sy9);
             }
+            for (auto& [sy588, prev588] : lvSaved588) {
+                if (prev588)
+                    foreachListedLoopVar588()[sy588] = prev588;
+                else
+                    foreachListedLoopVar588().erase(sy588);
+            }
             return fs;
         }
         case StatementKind::Conditional: {
             auto& cs = stmt.as<ConditionalStatement>();
+            // § labelNamesAtomicStmt666 — a labelled if's condition is named
+            // under the enclosing scope (parented there, outside the label).
+            std::string condPfx666 = prefix;
+            if (lblCondStmt666() == &stmt) {
+                condPfx666 = lblCondPfx666();
+                lblCondStmt666() = nullptr;
+            }
             // § matchesOpPattern403 (r11u403, R11U403_MATCHOP_OFF) — `if (e
             // matches p)` is an if whose condition is the vpiMatchOp
             // operation [e, p] spanning e through the pattern, parented at
@@ -7839,13 +9839,22 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // after the pattern is not written (golden pm06).  The pattern
             // operand is EmitHelpers.h matchPattern403.  sv-tests
             // chapter-12/12.6.2--if_pattern.sv; grid cases/PM.
+            // § condPredCompAnd511 (r11u511, R11U511_COMPAND_OFF) — Surelog
+            // v1.88 writes every `&&&` term of the condition: a
+            // left-associative chain of vpiCompAndOp [previous, term]
+            // (EmitHelpers.h buildCondPred511; CompileExpression.cpp:2409-2435;
+            // grid cases/CA), where § matchesOpPattern403 dropped the guard and
+            // a pattern-free `if (a &&& b)` was rejected.
+            const bool compAnd511 = cs.conditions.size() > 1 &&
+                                    condPredShape511(cs.conditions) &&
+                                    lawOn(511, "R11U511_COMPAND_OFF");
             const bool match403 =
                 cs.conditions.size() >= 1 && cs.conditions[0].pattern &&
                 (cs.conditions.size() == 1 ||
-                 (cs.conditions.size() == 2 && !cs.conditions[1].pattern)) &&
+                 (cs.conditions.size() == 2 && !cs.conditions[1].pattern) || compAnd511) &&
                 patternShape403(*cs.conditions[0].pattern, -1) &&
                 lawOn(403, "R11U403_MATCHOP_OFF");
-            if (!match403 &&
+            if (!match403 && !(compAnd511 && !cs.conditions[0].pattern) &&
                 (cs.conditions.size() != 1 || cs.conditions[0].pattern)) {
                 noteUnsupported("complex if condition");
                 return nullptr;
@@ -7864,13 +9873,26 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 return st;
             };
             auto cond403 = [&](UHDM::BaseClass* cpar) -> UHDM::any* {
+                if (compAnd511 && (match403 || !cs.conditions[0].pattern)) {
+                    lawTrace(511, "condPredCompAnd511",
+                             "if " + std::to_string(cs.conditions.size()));
+                    return buildCondPred511(
+                        s, cs.conditions, (UHDM::any*)cpar, false,
+                        [&](const Expression& e511, UHDM::any* p511) -> UHDM::any* {
+                            return emitExpr(e511, p511, condPfx666, netMap);
+                        },
+                        [&](UHDM::BaseClass* o511, SourceRange r511) { setLoc(o511, r511); },
+                        [&](SourceLocation l511) {
+                            return std::string(sm->getSourceLine(l511));
+                        });
+                }
                 if (!match403)
-                    return emitExpr(*cs.conditions[0].expr, cpar, prefix, netMap);
+                    return emitExpr(*cs.conditions[0].expr, cpar, condPfx666, netMap);
                 lawTrace(403, "matchesOpPattern403", "if");
                 return buildMatchOp403(
                     s, *cs.conditions[0].expr, *cs.conditions[0].pattern, (UHDM::any*)cpar,
                     [&](const Expression& e403, UHDM::any* p403) -> UHDM::any* {
-                        return emitExpr(e403, p403, prefix, netMap);
+                        return emitExpr(e403, p403, condPfx666, netMap);
                     },
                     [&](UHDM::BaseClass* o403, SourceRange r403) { setLoc(o403, r403); },
                     [&](SourceLocation l403) { return std::string(sm->getSourceLine(l403)); });
@@ -7922,7 +9944,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     else
                         lawTrace(288, "RZPARENT", "off");
                 }
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                // § qualFoldConsumerParent768v — the same consumer parents a
+                // `pkg::NAME` constant folded outside a module (ExprEmit).
+                if (c && !c->VpiParent() && qualFoldNoParent768v().count(c) &&
+                    fixOn(768, "R11V768_FOLDPARENT_OFF")) {
+                    c->VpiParent(ie);
+                    lawTrace(768, "§ qualFoldConsumerParent768v", "if-else");
+                }
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "if");  // § ctrlStmtParentedEarly594
+                CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* t = emitStmt(*unwrap403(&cs.ifTrue), ie, prefix, netMap))
                     ie->VpiStmt(t);
                 if (auto* f = emitStmt(*unwrap403(cs.ifFalse), ie, prefix, netMap))
@@ -7960,8 +9990,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 else
                     lawTrace(288, "RZPARENT", "off");
             }
+            // § qualFoldConsumerParent768v — the if site (ExprEmit holds the law).
+            if (c8 && !c8->VpiParent() && qualFoldNoParent768v().count(c8) &&
+                fixOn(768, "R11V768_FOLDPARENT_OFF")) {
+                c8->VpiParent(is);
+                lawTrace(768, "§ qualFoldConsumerParent768v", "if");
+            }
             {
-                CtrlBody28 cb28(ctrlBodyDepth28);
+                CtrlBodyEarly594 cb28(ctrlBodyDepth28, "if");  // § ctrlStmtParentedEarly594
+                CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* t = emitStmt(*unwrap403(&cs.ifTrue), is, prefix, netMap))
                     is->VpiStmt(t);
             }
@@ -8098,6 +10135,53 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                             }
                             setLoc(init, SourceRange(start, end));
+                        }
+                    }
+                    // § forInitDeclListSpan519 (r11u519, R11U519_FORDECLLIST_OFF)
+                    // — `for (int i = 0, j = 7; ...)`: a declarator with no
+                    // type of its own continues the previous one's
+                    // declaration, and Surelog compiles the run as ONE
+                    // For_variable_declaration (third_party/Surelog/src/
+                    // DesignCompile/CompileStmt.cpp:3037-3066: one Data_type,
+                    // then a `Var = Expression` pair per variable, each
+                    // assignment located by populateCoreMembers on the whole
+                    // declaration node, each variable compiled from the
+                    // shared Data_type): every assignment of the run spans the whole
+                    // list, type keyword through the last initializer, and
+                    // the continuing variables' typespec is located at the
+                    // shared type (golden uhdm2rtlil lrm_for_multi_init_step
+                    // 6:10-6:26 twice, the second `int` at 6:10-6:13; grid
+                    // tools/probe/r11u519repro/cases/FD).  A list whose every
+                    // declarator is typed keeps one span each.
+                    if (auto* lsyn = lv->getSyntax();
+                        lsyn && lsyn->parent &&
+                        lsyn->parent->kind == syntax::SyntaxKind::ForVariableDeclaration &&
+                        lsyn->parent->parent &&
+                        lsyn->parent->parent->kind == syntax::SyntaxKind::ForLoopStatement &&
+                        lawOn(519, "R11U519_FORDECLLIST_OFF")) {
+                        const syntax::SyntaxNode* fvd = lsyn->parent.get();
+                        auto& fls = lsyn->parent->parent->as<syntax::ForLoopStatementSyntax>();
+                        std::vector<const syntax::ForVariableDeclarationSyntax*> list;
+                        for (auto* n : fls.initializers)
+                            list.push_back(n->kind == syntax::SyntaxKind::ForVariableDeclaration
+                                               ? &n->as<syntax::ForVariableDeclarationSyntax>()
+                                               : nullptr);
+                        size_t k = 0;
+                        while (k < list.size() && (const syntax::SyntaxNode*)list[k] != fvd)
+                            ++k;
+                        if (k < list.size()) {
+                            size_t a = k, b = k;
+                            while (a > 0 && list[a] && !list[a]->type && list[a - 1])
+                                --a;
+                            while (b + 1 < list.size() && list[b + 1] && !list[b + 1]->type)
+                                ++b;
+                            if (a != b && list[a] && list[a]->type) {
+                                setLoc(init, SourceRange(list[a]->sourceRange().start(),
+                                                         list[b]->sourceRange().end()));
+                                if (!list[k]->type)
+                                    setLoc(ts, list[a]->type->sourceRange());
+                                lawTrace(519, "§ forInitDeclListSpan519", std::string(lv->name));
+                            }
                         }
                     }
                     init->Lhs((UHDM::expr*)(UHDM::any*)v);
@@ -8424,11 +10508,143 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     ((UHDM::constant*)c403)->VpiParent(uc403);
                 uc403->VpiCondition((UHDM::expr*)c403);
             }
-            uc403->Case_items(s.MakeCase_itemVec());
+            // § patternCaseItems511 (r11u511, R11U511_PATCASEITEMS_OFF) —
+            // Surelog v1.88 compiles the case_pattern_items
+            // (CompileStmt.cpp:1503-1506, :1540-1574): each item is a
+            // case_item over the written item (pattern through the
+            // statement's end), its one vpiExpr the § matchesOpPattern403
+            // pattern parented at the item, or, with a `&&& guard`, the
+            // vpiCompAndOp [pattern, guard] spanning the pattern through the
+            // written guard (parentheses included; the guard object spans
+            // the inner expression), and its statement the written one
+            // (slang's implicit pattern-variable block unwrapped).  `default`
+            // is an item with the statement only, where it is written
+            // (grid cases/PC; golden TaggedUnionMatches 37:5-41:12).  A
+            // pattern § matchesOpPattern403 does not know keeps the empty
+            // item list of § patternCaseNoItems403.
+            bool items511 = lawOn(511, "R11U511_PATCASEITEMS_OFF");
+            // A bare constant pattern (`4'd1 :`) is the constant itself,
+            // parented at the item by the item's setParentNoOverride
+            // (CompileStmt.cpp:1576; grid pc08).
+            for (auto& g511 : pcs.items)
+                if (g511.pattern->kind != PatternKind::Constant &&
+                    !patternShape403(*g511.pattern, -1))
+                    items511 = false;
+            if (!items511) {
+                uc403->Case_items(s.MakeCase_itemVec());
+                return uc403;
+            }
+            lawTrace(511, "patternCaseItems511", std::to_string(pcs.items.size()));
+            auto* items511v = s.MakeCase_itemVec();
+            auto itemSyn511 = [&](const Statement& st) -> const syntax::SyntaxNode* {
+                for (const syntax::SyntaxNode* n = st.syntax; n; n = n->parent)
+                    if (n->kind == syntax::SyntaxKind::PatternCaseItem ||
+                        n->kind == syntax::SyntaxKind::DefaultCaseItem)
+                        return n;
+                return nullptr;
+            };
+            auto body511 = [&](const Statement& st) -> const Statement& {
+                // slang always wraps a pattern item's statement in an implicit
+                // block holding the pattern variables (PatternCaseStatement::
+                // fromSyntax); it carries the written statement's syntax, so a
+                // written begin-end is the body whose syntax is the same node.
+                if (st.kind == StatementKind::Block && st.as<BlockStatement>().blockSymbol) {
+                    auto& b511 = st.as<BlockStatement>();
+                    if (!st.syntax || b511.body.syntax == st.syntax ||
+                        (st.syntax->kind != syntax::SyntaxKind::SequentialBlockStatement &&
+                         st.syntax->kind != syntax::SyntaxKind::ParallelBlockStatement))
+                        return b511.body;
+                }
+                return st;
+            };
+            auto emitE511 = [&](const Expression& e511, UHDM::any* p511) -> UHDM::any* {
+                return emitExpr(e511, p511, prefix, netMap);
+            };
+            auto setLoc511 = [&](UHDM::BaseClass* o511, SourceRange r511) { setLoc(o511, r511); };
+            auto lineOf511 = [&](SourceLocation l511) {
+                return std::string(sm->getSourceLine(l511));
+            };
+            bool defDone511 = false;
+            auto emitDefault511 = [&]() {
+                if (defDone511 || !pcs.defaultCase)
+                    return;
+                defDone511 = true;
+                auto* it = s.MakeCase_item();
+                it->VpiParent(uc403);
+                if (auto* sy = itemSyn511(*pcs.defaultCase))
+                    setLoc(it, sy->sourceRange());
+                else
+                    setLoc(it, pcs.defaultCase->sourceRange);
+                CtrlBody28 cb28(ctrlBodyDepth28);
+                CondArm549 ca549;  // § fillCondArmUnreached549
+                if (auto* st = emitStmt(*pcs.defaultCase, it, prefix, netMap))
+                    it->Stmt(st);
+                items511v->push_back(it);
+            };
+            for (auto& g : pcs.items) {
+                const syntax::SyntaxNode* isy = itemSyn511(*g.stmt);
+                if (pcs.defaultCase && !defDone511 && isy) {
+                    auto* dsy = itemSyn511(*pcs.defaultCase);
+                    if (dsy && dsy->sourceRange().start() < isy->sourceRange().start())
+                        emitDefault511();
+                }
+                auto* it = s.MakeCase_item();
+                it->VpiParent(uc403);
+                setLoc(it, isy ? isy->sourceRange() : g.stmt->sourceRange);
+                auto* exprs = s.MakeAnyVec();
+                const bool const511 = g.pattern->kind == PatternKind::Constant;
+                UHDM::any* pat = matchPattern403(s, *g.pattern, (UHDM::any*)it,
+                                                 const511 ? 0 : -1, emitE511, setLoc511,
+                                                 lineOf511);
+                if (pat && !((UHDM::BaseClass*)pat)->VpiParent())
+                    ((UHDM::BaseClass*)pat)->VpiParent(it);
+                if (g.filter) {
+                    auto* andOp = s.MakeOperation();
+                    andOp->VpiOpType(vpiCompAndOp);
+                    andOp->VpiParent(it);
+                    SourceLocation ge511 = g.filter->sourceRange.end();
+                    if (isy && isy->kind == syntax::SyntaxKind::PatternCaseItem)
+                        if (auto* gx = isy->as<syntax::PatternCaseItemSyntax>().expr)
+                            ge511 = gx->sourceRange().end();
+                    setLoc(andOp, SourceRange(g.pattern->sourceRange.start(), ge511));
+                    auto* ops = s.MakeAnyVec();
+                    andOp->Operands(ops);
+                    if (pat) {
+                        ((UHDM::BaseClass*)pat)->VpiParent(andOp);
+                        ops->push_back(pat);
+                    }
+                    {   // the windows of a plain case item expression
+                        CondWindow5 cw5(condBindDepth5);
+                        MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
+                        if (auto* gu = emitExpr(*g.filter, andOp, prefix, netMap))
+                            ops->push_back(gu);
+                    }
+                    pat = andOp;
+                }
+                if (pat)
+                    exprs->push_back(pat);
+                it->VpiExprs(exprs);
+                {
+                    CtrlBody28 cb28(ctrlBodyDepth28);
+                    CondArm549 ca549;  // § fillCondArmUnreached549
+                    if (auto* st = emitStmt(body511(*g.stmt), it, prefix, netMap))
+                        it->Stmt(st);
+                }
+                items511v->push_back(it);
+            }
+            emitDefault511();
+            uc403->Case_items(items511v);
             return uc403;
         }
         case StatementKind::Case: {
             auto& cs = stmt.as<CaseStatement>();
+            // § labelNamesAtomicStmt666 — a labelled case's condition is
+            // named under the enclosing scope, like an if's.
+            std::string condPfx666 = prefix;
+            if (lblCondStmt666() == &stmt) {
+                condPfx666 = lblCondPfx666();
+                lblCondStmt666() = nullptr;
+            }
             auto* uc = s.MakeCase_stmt();
             uc->VpiParent(parent);
             setLoc(uc, stmt.sourceRange);
@@ -8489,7 +10705,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 // comment carries the reasoning).
                 MethodWindow161 mw164(classMethodNoBind,
                                       condMethodWindowDepth164);
-                c7 = emitExpr(cs.expr, parent, prefix, netMap);
+                c7 = emitExpr(cs.expr, parent, condPfx666, netMap);
             }
             if (c7) {
                 if (c7->UhdmType() == UHDM::uhdmconstant)
@@ -8603,6 +10819,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 it->VpiParent(uc);
                 itemLoc(*cs.defaultCase, it, nullptr, true);
                 CtrlBody28 cb28(ctrlBodyDepth28);
+                CondArm549 ca549;  // § fillCondArmUnreached549
                 if (auto* st = emitStmt(*cs.defaultCase, it, prefix, netMap))
                     it->Stmt(st);
                 items->push_back(it);
@@ -8706,6 +10923,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         if (ue->UhdmType() == UHDM::uhdmconstant)
                             if (auto* pp114 = caseItemPkgParam114(*e, q114)) {
                                 if (!q114 && caseItemImpRef114On() &&
+                                    !pkgPackedConcatFolds496(*pp114) &&
                                     pp114->getInitializer() &&
                                     concatBearing114(*pp114->getInitializer()) &&
                                     impCopyRhsNonConst114(parent, pp114->name) == 1) {
@@ -8715,7 +10933,11 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                     setLoc(r114, e->sourceRange);
                                     ue = r114;
                                 }
-                                else if (q114 && caseItemQualRef114On()) {
+                                else if (q114 && caseItemQualRef114On() &&
+                                         // § pkgPackedConcatFolds496: v1.88
+                                         // folds this package Rhs, so the
+                                         // case item reads the constant
+                                         !pkgPackedConcatFolds496(*pp114)) {
                                     auto& pk114 = pp114->getParentScope()->asSymbol();
                                     const UHDM::parameter* pd114 = nullptr;
                                     bool nc114 = false;
@@ -8797,12 +11019,20 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             ue->UhdmType() == UHDM::uhdmsys_func_call ||
                             ue->UhdmType() == UHDM::uhdmfunc_call)
                             ((UHDM::expr*)ue)->VpiParent(parent);
+                        // § typeOpOperation673 — a type operator case item is
+                        // compileTypeOperator's operation, parented at its
+                        // pexpr, the enclosing scope (golden T t10, t11).
+                        else if (ue->UhdmType() == UHDM::uhdmoperation &&
+                                 ((UHDM::operation*)ue)->VpiOpType() == vpiTypeOp &&
+                                 lawOn(673, "R11U673_TYPEOP_OFF"))
+                            ((UHDM::expr*)ue)->VpiParent(parent);
                         exprs->push_back(ue);
                     }
                 }
                 it->VpiExprs(exprs);
                 {
                     CtrlBody28 cb28(ctrlBodyDepth28);
+                    CondArm549 ca549;  // § fillCondArmUnreached549
                     if (auto* st = emitStmt(*g.stmt, it, prefix, netMap))
                         it->Stmt(st);
                 }
@@ -8853,6 +11083,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (auto* c = [&] {
                             CondWindow5 cw5(condBindDepth5);
                             NoFoldCtx58 nf58ia(procNoFoldCtx58);
+                            NoFoldCtx58 nf722(immAssertCond722());  // § genProcAssertParamRef722
                             MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
                             return emitExpr(ia.cond, a, prefix, netMap);
                         }()) {
@@ -8870,6 +11101,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 lawTrace(288, "RZPARENT", "off");
                         }
                     }
+                    ImmAct722v act722v;  // § genProcAssertActionParamRef722v
                     if (ia.ifTrue) {
                         if (auto* t = emitStmt(*ia.ifTrue, a, prefix, netMap))
                             a->Stmt(t);
@@ -8898,6 +11130,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (auto* c = [&] {
                             CondWindow5 cw5(condBindDepth5);
                             NoFoldCtx58 nf58ia(procNoFoldCtx58);
+                            NoFoldCtx58 nf722(immAssertCond722());  // § genProcAssertParamRef722
                             MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
                             return emitExpr(ia.cond, a, prefix, netMap);
                         }()) {
@@ -8915,6 +11148,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 lawTrace(288, "RZPARENT", "off");
                         }
                     }
+                    ImmAct722v act722v;  // § genProcAssertActionParamRef722v
                     if (ia.ifTrue) {
                         if (auto* t = emitStmt(*ia.ifTrue, a, prefix, netMap))
                             a->Stmt(t);
@@ -8943,6 +11177,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (auto* c = [&] {
                             CondWindow5 cw5(condBindDepth5);
                             NoFoldCtx58 nf58ia(procNoFoldCtx58);
+                            NoFoldCtx58 nf722(immAssertCond722());  // § genProcAssertParamRef722
                             MethodWindow161 mw161(classMethodNoBind, methodWindowDepth161v);
                             return emitExpr(ia.cond, a, prefix, netMap);
                         }()) {
@@ -8960,6 +11195,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 lawTrace(288, "RZPARENT", "off");
                         }
                     }
+                    ImmAct722v act722v;  // § genProcAssertActionParamRef722v
                     if (ia.ifTrue) {
                         if (auto* t = emitStmt(*ia.ifTrue, a, prefix, netMap))
                             a->Stmt(t);
@@ -9998,6 +12234,231 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 };
                             walk407((UHDM::operation*)e);
                         }
+                    // § oobClsRetEnumOperandFold762 (r11u762,
+                    // R11U762_OOBRETENUM_OFF; cases tests/probe/r11u762repro/
+                    // cases/E; BuildUVMPkg uvm_component::get_recording_enabled
+                    // `return (uvm_verbosity'(recording_detail) != UVM_NONE);`).
+                    // The class_defn's copy of an OUT-OF-BODY class method is
+                    // compiled with the package's Reduce::Yes (the window of
+                    // pkgRetOobClassAndImportCloneTs127), so a direct `return`
+                    // of an operation replaces every enum-constant operand
+                    // (nested operations and casts included) by a constant of
+                    // the enum_const's value, size and decompile (UINT/INT
+                    // digits, no typespec, at the reference's span), in both
+                    // views: `!=`, `==`, `<`, `+`, the constant on either side,
+                    // a cast operand, a bit or signed base (E e01-e06, e09,
+                    // e10, e12, e14, e20).  The constant is the name the home
+                    // package resolves (its own or an imported package's, e21)
+                    // to an enum TYPEDEF of a package: an enum typedef of the
+                    // class (e18), an anonymous enum of a class member (e11)
+                    // or of a package variable (e22) keeps the reference.  An
+                    // in-body method (e15), an assignment (e07), a return
+                    // inside an `if` (e08) and the package's own `C::m` listing
+                    // keep the reference.  An operation of constants only folds
+                    // whole in golden (e13) and the law abstains there.
+                    // § impCloneRetEnumOperandFold774 (r11u774,
+                    // R11U774_IMPCLONEENUM_OFF; cases tests/probe/r11u774repro/
+                    // cases/P; sv-tests UVM rows: the importing packages' copies
+                    // of `uvm_component::get_recording_enabled`
+                    // `return (uvm_verbosity'(recording_detail) != UVM_NONE);`,
+                    // golden `constant` 0 at uvm_component.svh 3426:48 where
+                    // ours kept `ref_obj UVM_NONE`).  An importing package's
+                    // clone of the home package's subroutines
+                    // (CompileHelper::importPackage) is compiled in the same
+                    // Reduce::Yes window as the elaborated home listing
+                    // (§ pkgRetOobClassAndImportCloneTs127), so the fold
+                    // above reaches it: in both of the importer's listings, a
+                    // direct `return` of an operation replaces each operand
+                    // that names an enum constant of a package enum typedef
+                    // (the name as the HOME package resolves it, its own or
+                    // an imported package's) by the constant, for an
+                    // out-of-body class method (P p01, p09 a cast, p10 `+`,
+                    // p05 two importers, p07 a third package's enum) and for
+                    // a package function (p08).  The boundaries are the fold
+                    // above's: a return inside an `if` (p02), an assignment
+                    // (p03) and a class-scoped enum (p04) keep the reference;
+                    // a module importer holds no clone (p06); the qualified
+                    // spelling is already equal (p11).  A package PARAMETER
+                    // operand folds in golden too, with a typespec copy (p12):
+                    // not reached here.
+                    const Symbol* hp774 = nullptr;
+                    if (retTop407 && pkgImportCloneEmit && !inClassBodyEmit && currentSubSym &&
+                        e->UhdmType() == UHDM::uhdmoperation &&
+                        lawOn(774, "R11U774_IMPCLONEENUM_OFF")) {
+                        const Scope* ps774 = currentSubSym->getParentScope();
+                        if (ps774 && ps774->asSymbol().kind == SymbolKind::ClassType)
+                            ps774 = ps774->asSymbol().getParentScope();
+                        if (ps774 && ps774->asSymbol().kind == SymbolKind::Package)
+                            hp774 = &ps774->asSymbol();
+                    }
+                    if (hp774 ||
+                        (retTop407 && inClassBodyEmit && classBodyHomePkg75 &&
+                         currentSubSym && e->UhdmType() == UHDM::uhdmoperation &&
+                         classBodyHomePkg75->kind == SymbolKind::Package &&
+                         lawOn(762, "R11U762_OOBRETENUM_OFF"))) {
+                        if (hp774)
+                            lawTrace(774, "§ impCloneRetEnumOperandFold774",
+                                     std::string(currentSubSym->name));
+                        auto& hp762 = (hp774 ? hp774 : classBodyHomePkg75)->as<PackageSymbol>();
+                        // An operand that is neither an enum-constant reference
+                        // nor a constant makes the operation non-constant.
+                        std::function<bool(const UHDM::any*)> live762 =
+                            [&](const UHDM::any* a762) -> bool {
+                            if (!a762)
+                                return false;
+                            if (a762->UhdmType() == UHDM::uhdmconstant)
+                                return false;
+                            if (a762->UhdmType() == UHDM::uhdmref_obj) {
+                                auto* ac762 = ((const UHDM::ref_obj*)a762)->Actual_group();
+                                // an import clone's reference is unbound: the
+                                // name as the home package resolves it
+                                if (!ac762 && hp774) {
+                                    std::string n774(((const UHDM::ref_obj*)a762)->VpiName());
+                                    auto* f774 = n774.empty() || n774.find(':') != std::string::npos
+                                                     ? nullptr
+                                                     : hp774->as<PackageSymbol>().lookupName(n774);
+                                    return !f774 || f774->kind != SymbolKind::EnumValue;
+                                }
+                                return !ac762 || ac762->UhdmType() != UHDM::uhdmenum_const;
+                            }
+                            if (a762->UhdmType() == UHDM::uhdmoperation) {
+                                if (auto* ov762 = ((const UHDM::operation*)a762)->Operands())
+                                    for (auto* o762 : *ov762)
+                                        if (live762(o762))
+                                            return true;
+                                return false;
+                            }
+                            return true;
+                        };
+                        std::function<void(UHDM::operation*)> walk762 =
+                            [&](UHDM::operation* op762) {
+                                auto* ov762 = op762->Operands();
+                                if (!ov762)
+                                    return;
+                                for (auto& o762 : *ov762) {
+                                    if (o762->UhdmType() == UHDM::uhdmoperation) {
+                                        walk762((UHDM::operation*)o762);
+                                        continue;
+                                    }
+                                    if (o762->UhdmType() != UHDM::uhdmref_obj)
+                                        continue;
+                                    auto* ro762 = (UHDM::ref_obj*)o762;
+                                    const UHDM::any* ac762 = ro762->Actual_group();
+                                    if (ac762 && ac762->UhdmType() != UHDM::uhdmenum_const)
+                                        continue;
+                                    if (!ac762 && !hp774)
+                                        continue;
+                                    std::string nm762(ro762->VpiName());
+                                    if (nm762.empty() || nm762.find(':') != std::string::npos)
+                                        continue;
+                                    // The name as the home package sees it
+                                    // (its own members and its imports), an
+                                    // enum of a TYPEDEF declared in a package.
+                                    auto* fs762 = hp762.lookupName(nm762);
+                                    if (!fs762 || fs762->kind != SymbolKind::EnumValue)
+                                        continue;
+                                    auto* et762 = fs762->getParentScope();
+                                    if (!et762 || et762->asSymbol().kind != SymbolKind::EnumType)
+                                        continue;
+                                    auto& es762 = et762->asSymbol();
+                                    auto* eh762 = es762.getParentScope();
+                                    auto* ey762 = es762.getSyntax();
+                                    if (!eh762 || eh762->asSymbol().kind != SymbolKind::Package ||
+                                        !ey762 || !ey762->parent ||
+                                        ey762->parent->kind != syntax::SyntaxKind::TypedefDeclaration)
+                                        continue;
+                                    // the import clone's unbound reference: the
+                                    // home's enum_const of the resolved name
+                                    if (!ac762) {
+                                        auto it774 = enumConstMap.find(fs762);
+                                        if (it774 == enumConstMap.end() || !it774->second ||
+                                            it774->second->UhdmType() != UHDM::uhdmenum_const)
+                                            continue;
+                                        ac762 = it774->second;
+                                    }
+                                    auto* ec762 = (const UHDM::enum_const*)ac762;
+                                    std::string v762(ec762->VpiValue());
+                                    auto p762 = v762.find(':');
+                                    if (p762 == std::string::npos)
+                                        continue;
+                                    std::string k762 = v762.substr(0, p762);
+                                    int32_t ct762 = 0;
+                                    if (k762 == "INT")
+                                        ct762 = vpiIntConst;
+                                    else if (k762 == "UINT")
+                                        ct762 = vpiUIntConst;
+                                    // § oobClsRetEnumBasedFold762v (v11u762,
+                                    // R11V762_ENUMBASED_OFF; cases
+                                    // tests/probe/v11u762repro/cases/G) — an
+                                    // enum constant written as a BASED literal
+                                    // (a `logic [7:0]` enum `8'h64`, G/g12; a
+                                    // `longint unsigned` enum `64'hFFFF_..._FFF0`,
+                                    // g13) folds the same way: golden's constant
+                                    // carries the enum_const's own value, size
+                                    // and decompile, typed by the value's radix.
+                                    else if ((k762 == "HEX" || k762 == "BIN" ||
+                                              k762 == "OCT") &&
+                                             !ec762->VpiDecompile().empty() &&
+                                             fixOn(762, "R11V762_ENUMBASED_OFF"))
+                                        ct762 = k762 == "HEX"   ? vpiHexConst
+                                                : k762 == "BIN" ? vpiBinaryConst
+                                                                : vpiOctConst;
+                                    else
+                                        continue;
+                                    auto* c762 = s.MakeConstant();
+                                    // § oobClsRetEnumInsideSetNoParent762v
+                                    // (v11u762, R11V762_INSIDESET_OFF; case
+                                    // tests/probe/v11u762repro/cases/G/g03_inside) —
+                                    // a folded member of an `inside` SET
+                                    // (`detail inside {LOW, NONE}`) has no
+                                    // parent in golden; the left operand and
+                                    // every other operation's constant keep
+                                    // it (E e01-e27, G g06 g14).
+                                    // § cloneInsideSetKeepsParent774v (v11u774,
+                                    // R11V774_CLONEINSIDEPAR_OFF; cases
+                                    // tests/probe/v11u774repro/cases/A) — the
+                                    // rule above is the CLASS listing's: in
+                                    // an importing package's copy (law
+                                    // impCloneRetEnumOperandFold774) golden's
+                                    // folded member of the `inside` set keeps
+                                    // its parent operation (A/a11 against
+                                    // A/a21, the same source without the
+                                    // importing package's import: no copy,
+                                    // the class listing's member has none).
+                                    const bool keep774v =
+                                        hp774 && op762->VpiOpType() == vpiInsideOp &&
+                                        &o762 != &ov762->front() &&
+                                        fixOn(774, "R11V774_CLONEINSIDEPAR_OFF");
+                                    if (keep774v)
+                                        lawTrace(774, "§ cloneInsideSetKeepsParent774v", nm762);
+                                    if (keep774v ||
+                                        !(op762->VpiOpType() == vpiInsideOp &&
+                                          &o762 != &ov762->front() &&
+                                          fixOn(762, "R11V762_INSIDESET_OFF")))
+                                        c762->VpiParent(op762);
+                                    else
+                                        lawTrace(762, "§ oobClsRetEnumInsideSetNoParent762v",
+                                                 nm762);
+                                    c762->VpiFile(ro762->VpiFile());
+                                    c762->VpiLineNo(ro762->VpiLineNo());
+                                    c762->VpiColumnNo(ro762->VpiColumnNo());
+                                    c762->VpiEndLineNo(ro762->VpiEndLineNo());
+                                    c762->VpiEndColumnNo(ro762->VpiEndColumnNo());
+                                    c762->VpiValue(v762);
+                                    c762->VpiSize(ec762->VpiSize());
+                                    c762->VpiDecompile(ct762 == vpiIntConst ||
+                                                               ct762 == vpiUIntConst
+                                                           ? v762.substr(p762 + 1)
+                                                           : std::string(ec762->VpiDecompile()));
+                                    c762->VpiConstType(ct762);
+                                    lawTrace(762, "§ oobClsRetEnumOperandFold762", nm762);
+                                    o762 = c762;
+                                    s.Erase(ro762);
+                                }
+                            };
+                        if (live762(e))
+                            walk762((UHDM::operation*)e);
+                    }
                     // § pkgRetCallFoldSharesCalleeRet300 (r11u300) — THE
                     // REGISTRY.  A direct `return` of a package function in an
                     // ELABORATED package listing records the object its
@@ -10072,7 +12533,30 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         logic_t b9 = rl9.as<UnbasedUnsizedIntegerLiteral>()
                                          .getLiteralValue();
                         int32_t w9 = (int32_t)rs.expr->type->getBitWidth();
-                        if (!b9.isUnknown() && w9 > 0) {
+                        // § evalFuncRetFillReached516 (r11u516,
+                        // R11U516_RETFILLRUN_OFF) — the fill above is
+                        // `ExprEval::setValueInInstance`'s (UHDM
+                        // templates/ExprEval.cpp:7849-7874, reached from
+                        // evalStmt's return arm :8263-8275 with the function
+                        // name as Lhs), so it lands only on a return that an
+                        // `evalFunc` run REACHES: golden grid
+                        // tools/probe/r11u516repro/cases/R — filled under a
+                        // continuous assignment's whole rhs (r02), a
+                        // parameter initializer (r06), a taken constant `if`
+                        // arm (r08), a run with a non-constant actual (r09);
+                        // raw `'0`/`'1` at size -1 in a function called only
+                        // from always_comb (r01) or initial (r04), never
+                        // called (r05), behind a non-constant `if` (r03), or
+                        // under `^` beside a port (r07).  The literal is
+                        // parked here and § evalFuncLocalLitTs497's replay
+                        // (TaskFuncEmit.cpp) fills the ones its run reaches.
+                        if (!b9.isUnknown() && w9 > 0 &&
+                            lawOn(516, "R11U516_RETFILLRUN_OFF")) {
+                            retFillDefer516()[(UHDM::constant*)e] =
+                                std::string((size_t)w9, b9.value ? '1' : '0');
+                            lawTrace(516, "§ evalFuncRetFillReached516", "parked");
+                        }
+                        else if (!b9.isUnknown() && w9 > 0) {
                             std::string dg9((size_t)w9, b9.value ? '1' : '0');
                             auto* c9 = (UHDM::constant*)e;
                             c9->VpiDecompile(dg9);
@@ -10254,6 +12738,124 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     hoistCount145v++;
             (void)initCount;
             size_t eff9 = hoistCount145v + real.size();
+            // § tfItemLocalInitPrepends502 (r11u502, Surelog v1.88 b38da4281d
+            // "a non-ANSI function's local INITIALIZERS were dropped", #4212) —
+            // the TF-ITEM production no longer drops an initialiser (the
+            // v1.87 rule § tfItemLocalInitHoistsNoStatement145 models):
+            // compileTfPortDecl hands each declaration assignment WITH an Rhs
+            // to its caller (third_party/Surelog/src/DesignCompile/
+            // CompileStmt.cpp:1794) and compileFunction / compileTask
+            // (:2752, :2334) call prependTfLocalInits (:1849-1882) after the
+            // body is compiled: the assignments, in declaration order, go to
+            // the FRONT of the body `begin`; a body that is one non-begin
+            // statement is wrapped in a new begin carrying that statement's
+            // span (:1859-1869), an empty body gets a begin at the first
+            // assignment's start (:1870-1874).  The variable keeps the
+            // subroutine as its parent (:1827, after the declaration set it
+            // to the assignment).  An initialiser compiled to no Rhs (§ 66's
+            // written `new`) is not collected.  Grid TA ta11, ta23 and TI.
+            // Switch R11U502_TFINIT_OFF.
+            std::vector<const VariableSymbol*> tfInit502;
+            if (bodyTfItems9 && lawOn(502, "R11U502_TFINIT_OFF"))
+                for (auto* vsym : declVars)
+                    if (vsym->getDeclaredType()->getInitializer() &&
+                        !hoists145v(vsym) && !declInitWrittenNewNoStmt66(*vsym))
+                        tfInit502.push_back(vsym);
+            auto mkInit502 = [&](const VariableSymbol* vsym,
+                                 UHDM::any* owner) -> UHDM::assignment* {
+                auto* as = s.MakeAssignment();
+                as->VpiParent(owner);
+                as->VpiOpType(vpiAssignmentOp);
+                as->VpiBlocking(true);
+                if (auto syn = vsym->getSyntax())
+                    setLoc(as, syn->sourceRange());
+                if (auto it = netMap.find(vsym); it != netMap.end()) {
+                    as->Lhs((UHDM::expr*)it->second);
+                    // § tfItemInitLhsImportCopy507 — in an importer clone the
+                    // prepended assignment's Lhs is its own copy (see the law
+                    // at tfItemInitLhsCopy507).
+                    tfItemInitLhsCopy507(pkgImportCloneEmit, as, (UHDM::variables*)it->second);
+                }
+                if (auto* r = emitExpr(*vsym->getDeclaredType()->getInitializer(),
+                                       as, prefix, netMap))
+                    as->Rhs((UHDM::expr*)r);
+                lawTrace(502, "tfItemLocalInitPrepends502", std::string(vsym->name));
+                return as;
+            };
+            if (!tfInit502.empty() &&
+                (eff9 == 0 || (eff9 <= 1 && !bodyBlockDecls9 && !bodyParams9))) {
+                // Surelog's tf->Stmt() before the prepend: none, or the one
+                // statement (no randsequence cut reaches a one-statement body).
+                const Statement* one502 = nullptr;
+                for (auto st : real)
+                    if (!thisSuperNewAssignNoStmt3(*st)) { one502 = st; break; }
+                if (one502 && one502->kind == StatementKind::Block) {
+                    auto* u502 = emitStmt(*one502, parent, prefix, netMap);
+                    if (u502 && u502->UhdmType() == UHDM::uhdmbegin) {
+                        auto* b502 = (UHDM::begin*)u502;
+                        auto* st502 = b502->Stmts() ? b502->Stmts() : s.MakeAnyVec();
+                        std::vector<UHDM::any*> pre502;
+                        for (auto* vsym : tfInit502)
+                            pre502.push_back(mkInit502(vsym, b502));
+                        st502->insert(st502->begin(), pre502.begin(), pre502.end());
+                        b502->Stmts(st502);
+                        return u502;
+                    }
+                    // § tfItemLocalInitPrepends502, VERIFIER FIX (v11u502,
+                    // R11V502_WRAPBLOCK_OFF) — a one-statement body that slang
+                    // holds as a Block but that is NOT an unnamed begin (a
+                    // labelled begin, a fork, a `for (int i ...)` or `foreach`
+                    // in its implicit block) is Surelog's one non-begin
+                    // statement: prependTfLocalInits wraps it in a new begin
+                    // carrying its span (CompileStmt.cpp:1859-1869, `UhdmType()
+                    // == uhdmbegin` only).  The pass abstained here and the
+                    // initialisers were dropped (grid v11u502repro VI vi10-vi13).
+                    if (!u502 || !fixOn(502, "R11V502_WRAPBLOCK_OFF")) {
+                        lawTrace(502, "tfItemLocalInitPrepends502", "abstain: block not a begin");
+                        return u502;
+                    }
+                    auto* wb502 = s.MakeBegin();
+                    wb502->VpiFullName(prefix);
+                    wb502->VpiParent(parent);
+                    auto* ws502 = s.MakeAnyVec();
+                    for (auto* vsym : tfInit502)
+                        ws502->push_back(mkInit502(vsym, wb502));
+                    wb502->VpiFile(u502->VpiFile());
+                    wb502->VpiLineNo(u502->VpiLineNo());
+                    wb502->VpiColumnNo(u502->VpiColumnNo());
+                    wb502->VpiEndLineNo(u502->VpiEndLineNo());
+                    wb502->VpiEndColumnNo(u502->VpiEndColumnNo());
+                    u502->VpiParent(wb502);
+                    ws502->push_back(u502);
+                    wb502->Stmts(ws502);
+                    lawTrace(502, "tfItemLocalInitPrepends502", "wrap block");
+                    return wb502;
+                }
+                auto* ub502 = s.MakeBegin();
+                ub502->VpiFullName(prefix);
+                ub502->VpiParent(parent);
+                auto* st502 = s.MakeAnyVec();
+                for (auto* vsym : tfInit502)
+                    st502->push_back(mkInit502(vsym, ub502));
+                if (one502) {
+                    if (auto* u502 = emitStmt(*one502, ub502, prefix, netMap)) {
+                        ub502->VpiFile(u502->VpiFile());
+                        ub502->VpiLineNo(u502->VpiLineNo());
+                        ub502->VpiColumnNo(u502->VpiColumnNo());
+                        ub502->VpiEndLineNo(u502->VpiEndLineNo());
+                        ub502->VpiEndColumnNo(u502->VpiEndColumnNo());
+                        st502->push_back(u502);
+                    }
+                }
+                else if (!st502->empty()) {
+                    auto* f502 = (*st502)[0];
+                    ub502->VpiFile(f502->VpiFile());
+                    ub502->VpiLineNo(f502->VpiLineNo());
+                    ub502->VpiColumnNo(f502->VpiColumnNo());
+                }
+                ub502->Stmts(st502);
+                return ub502;
+            }
             if (eff9 == 0 || (eff9 <= 1 && !bodyBlockDecls9 && !bodyParams9)) {
                 UHDM::any* result = nullptr;
                 for (auto st : real) {
@@ -10503,12 +13105,22 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     tfBodyTdListed157 = true;
                 }
             auto* stmts = s.MakeAnyVec();
+            // § tfItemLocalInitPrepends502 — the body already has its begin:
+            // the collected assignments go to its front, ahead of what the
+            // body walk listed (prependTfLocalInits, CompileStmt.cpp:1879-1880).
+            for (auto* vsym : tfInit502)
+                stmts->push_back(mkInit502(vsym, ub));
             // Task-scope param_assigns LEAD the block and re-parent to it
             // (they stay listed under the task as vpiParamAssign too).
             if (bodyParams9) {
+                // § ansiFnBodyParamIsStatement536: a function's stay out of
+                // the statements (listed on the function only).
+                bool fn536 = currentSubSym &&
+                             currentSubSym->subroutineKind == SubroutineKind::Function;
                 for (auto* pa9 : tfBodyPa9) {
                     pa9->VpiParent(ub);
-                    stmts->push_back(pa9);
+                    if (!fn536)
+                        stmts->push_back(pa9);
                 }
                 tfBodyPaUsed9 = true;
             }
@@ -10581,8 +13193,20 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     if (pkgImportCloneEmit && (lawOn(175, 178, "R11U175_MULT_OFF") && !splitAOff(175)))
                         cloneLocalLhs175.emplace_back(as, v);
                 }
-                if (auto* r = emitExpr(*init, as, prefix, netMap))
+                if (auto* r = emitExpr(*init, as, prefix, netMap)) {
                     as->Rhs((UHDM::expr*)r);
+                    // § localReadLeftoverStamp743 — a package subroutine
+                    // body's initialized local: its emitted right side and
+                    // variable, read by the leftover drain (the last
+                    // emission, the elaborated listing's, wins; the same
+                    // condition as bodyAsgRhsObj's, so both pick one copy).
+                    if (pkgScopeInst && currentTf &&
+                        lawOn(743, "R11U743_LOCALSTAMP_OFF")) {
+                        bodyInitObj743()[init] = r;
+                        if (as->Lhs())
+                            bodyLocalVar743()[vsym] = as->Lhs();
+                    }
+                }
                 // § randSequenceDropped401 — a list Surelog ended at a
                 // randsequence keeps NO statement, the declaration
                 // initializer's assignment included: golden 18.17.2 /
@@ -11243,6 +13867,10 @@ static bool droppedCallArgsOk14(
                 return false;
             if (ae->kind == syntax::SyntaxKind::IdentifierName)
                 continue;
+            // § droppedCallThisArg751 — a `this` actual (arm below).
+            if (ae->kind == syntax::SyntaxKind::ThisHandle &&
+                lawOn(751, "R11U751_DROPTHISARG_OFF"))
+                continue;
             if (ae->kind != syntax::SyntaxKind::ScopedName)
                 return false;
             auto& asn = ae->as<syntax::ScopedNameSyntax>();
@@ -11294,10 +13922,51 @@ UHDM::any* UhdmExporter::emitDroppedArg14(const syntax::ExpressionSyntax& ae,
         ar->VpiFullName(joinRef(argPfx, an));
         ar->VpiParent(parent);
         setLoc(ar, ae.sourceRange());
+        // § droppedArgBlockLocalBinds594 — a dropped call's argument that
+        // names a variable of an enclosing STATEMENT BLOCK binds it like any
+        // other call argument of the window (§ blockLocalSameCtrlDepthArgBinds57:
+        // an UNNAMED block open at the reading depth binds, a named block's
+        // local or a depth mismatch stays bare).  Surelog compiles the
+        // statement normally (it never learns slang rejected the call), so
+        // the argument's eager walk finds the begin's Variables() first.
+        // The lookup below only searched the subroutine scope and left a
+        // block local bare.  Grid tools/probe/r11u594repro cases/DA.
+        // Switch R11U594_DROPBLK_OFF.
+        if (bind && currentSubSym && lawOn(594, "R11U594_DROPBLK_OFF")) {
+            for (auto it = blkCtrlDepth57.rbegin(); it != blkCtrlDepth57.rend(); ++it) {
+                auto* blk = (const StatementBlockSymbol*)it->first;
+                if (auto* bsym = blk->find(an)) {
+                    if (blkLocalSameCtrlDepth57(*bsym))
+                        if (auto nit = netMap.find(bsym); nit != netMap.end()) {
+                            lawTrace(594, "§ droppedArgBlockLocalBinds594", an);
+                            ar->Actual_group(nit->second);
+                        }
+                    return ar;
+                }
+            }
+        }
         if (bind && currentSubSym)
             if (auto* sym = currentSubSym->find(an))
                 if (auto it = netMap.find(sym); it != netMap.end())
                     ar->Actual_group(it->second);
+        return ar;
+    }
+    // § droppedCallThisArg751 (r11u751, R11U751_DROPTHISARG_OFF; cases
+    // tests/probe/r11u751repro/cases/T) — a dropped call (§ droppedCall14,
+    // the receiver typed by an unspecialized type parameter) whose actual is
+    // `this`: golden keeps the call and lists the actual as an UNBOUND
+    // ref_obj named `this` at the keyword, its full name under the argument
+    // prefix, in statement and expression position alike.  The whole call
+    // was dropped to the bare receiver ref before.  UVM
+    // `m_context.process_guard_triggered(this);` (uvm_process_guard::
+    // do_trigger, T=int).
+    if (ae.kind == syntax::SyntaxKind::ThisHandle) {
+        auto* ar = s.MakeRef_obj();
+        ar->VpiName("this");
+        ar->VpiFullName(joinRef(argPfx, "this"));
+        ar->VpiParent(parent);
+        setLoc(ar, ae.sourceRange());
+        lawTrace(751, "§ droppedCallThisArg751", argPfx);
         return ar;
     }
     auto& asn = ae.as<syntax::ScopedNameSyntax>();

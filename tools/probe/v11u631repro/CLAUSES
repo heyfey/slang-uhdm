@@ -1,0 +1,13 @@
+# Clause table of the verifier fix of pass 631 (fix-one-test §5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains).
+caRealCondRounded631v | B | a parameter whose initializer IS a real literal reads the literal; any other initializer reads the reduce's six-decimal constant (1.0000001 kept, 1.0000001 + 0.0 folded) | tests/probe/v11u631repro/cases/V/G6_k_lit | tests/probe/v11u631repro/cases/V/G6_k_true_sum
+caRealCondRounded631v | B | the same for the operand of `!` (1.0000001 kept, 1.0000001 + 0.0 folded: the implementer's binary kept it, a pristine-right cell) | tests/probe/v11u631repro/cases/V/G6_k_not_lit | tests/probe/v11u631repro/cases/V/G6_k_not_sum
+caRealCondRounded631v | B | every operation rounds to six decimals (0.0000008 + 0.0 kept as REAL:0.000001; (0.0000004 + 0.0) + (0.0000004 + 0.0) is 0 + 0, folded) | tests/probe/v11u631repro/cases/V/G6_k_one_step | tools/probe/v11u631repro/cases/V/G6_k_nested
+caRealCondRounded631v | B | a reference to a parameter reads that parameter's six-decimal value (Q = 1.0000001 kept, Q = P with P = 1.0000001 folded) | tests/probe/v11u631repro/cases/V/G6_k_ref_lit | tools/probe/v11u631repro/cases/V/G6_k_ref
+caRealCondRounded631v | B | an override's initializer is read the same way (.Q(1.0000001) kept, .Q(1.0000001 + 0.0) folded) | tests/probe/v11u631repro/cases/V/G3_t_ov_lit | tools/probe/v11u631repro/cases/V/G3_t_ov_sum
+caRealCondRounded631v | B | the arm is chosen by the truth of Surelog's value (0.0000001 + 0.0 is 0: the false arm; 1.0000001 + 0.0 the true arm) | tests/probe/v11u631repro/cases/V/G6_k_false_sum | tests/probe/v11u631repro/cases/V/G6_k_true_sum
+caRealCondRounded631v | B | the literal is read as long double from its text, the sixth decimal rounded half up (0.0000005 + 0.0 is REAL:0.000001, kept; 0.0000004 + 0.0 is 0, folded) | tools/probe/v11u631repro/cases/V/G6_k_half_up | tests/probe/v11u631repro/cases/V/G6_k_half_dn
+caRealCondRounded631v | A | an initializer the model does not cover with a whole value (a system call: golden keeps `$itor(3) ?` with the parameter written UINT:3) | tools/probe/v11u631repro/cases/V/G3_t_f10
+caRealCondRounded631v | A | a model value that is not slang's (a defparam over a literal default; an integer division `1 / 4`) | tools/probe/v11u631repro/cases/V/G4_w_defparam | tools/probe/v11u631repro/cases/V/G5_m_intdiv
+caRealCondRounded631v | A | the base's value fold of `!Q` when the six-decimal value and slang's differ in truth (`!(0.0000001 + 0.0)`: golden 1, the base's fold 0) | tools/probe/v11u631repro/cases/V/G3_n_f15

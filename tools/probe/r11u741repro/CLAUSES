@@ -1,0 +1,8 @@
+unitClsTdAliasFirst741 | B | a later $unit typedef of a class that an earlier $unit typedef names takes the first one's span and aliases its listing | tests/probe/r11u741repro/cases/A/a4_single | tests/probe/r11u741repro/cases/A/a3_param_diff
+unitClsTdAliasFirst741 | B | the same class declaration (any specialization of it), not another class | tests/probe/r11u741repro/cases/A/a9_two_classes | tests/probe/r11u741repro/cases/A/a25_two_classes_same_y
+unitClsTdAliasFirst741 | B | the first is the first by NAME, not by source line | tests/probe/r11u741repro/cases/A/a3_param_diff | tests/probe/r11u741repro/cases/A/a20_name_order
+unitClsTdAliasFirst741 | B | a typedef written as the plain name of another typedef of the class comes after that one | tests/probe/r11u741repro/cases/A/a26_no_alias_reversed | tests/probe/r11u741repro/cases/A/a23_alias_reversed
+unitClsTdAliasFirst741 | B | the end moved by the later typedef's own declarators stays, the first one's moved end is not taken | tests/probe/r11u741repro/cases/A/a13_init_on_first | tests/probe/r11u741repro/cases/A/a12_init_on_second
+unitClsTdAliasFirst741 | A | a class with a TYPE parameter (golden's clone carries the first one's specialization arguments) | tools/probe/r11u741repro/cases/A/a16_type_param
+unitClsTdAliasFirst741 | A | a package typedef of a class a $unit typedef names (golden aliases the package one onto the $unit one) | tools/probe/r11u741repro/cases/A/a11_pkg_first
+ifaceClsTpNoLeak741 | B | an interface class's type parameter is not a module parameter, a type parameter of the module is | tests/probe/r11u741repro/cases/B/b6_iface_cls_no_method | tests/probe/r11u741repro/cases/B/b8_module_type_param

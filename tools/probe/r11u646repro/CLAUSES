@@ -1,0 +1,26 @@
+# Clause table of pass 646 (tools/probe/r11u646repro/README.md).
+# B: a boundary, first case on the side the law writes, second on the side it leaves; A: a named abstention.
+pkgEnumArrayTdAgg646 | B | the packed array's element is an ENUM typedef: golden lists a packed_array_typespec in the top package view with the alias twin and the Elem ref; a logic-vector typedef element stays the integral listing | tests/probe/r11u646repro/cases/EA/ea01_enum_unused | tools/probe/r11u646repro/cases/EA/ea05_logicvec_port
+pkgEnumArrayTdAgg646 | B | the element is written bare (`e_t`, declared in the package or imported); the same typedef written qualified (`p::e_t`) gives golden an unlocated listing with its own enum clone | tests/probe/r11u646repro/cases/EA/ea01_enum_unused | tools/probe/r11u646repro/cases/EA/ea18_self_qualified
+pkgEnumArrayTdAgg646 | A | a parameter typed by the typedef: golden's parameter typespec is a packed_array clone with its alias, ours keeps the base's logic clone | tools/probe/r11u646repro/cases/EA/ea03_enum_param
+pkgAggArrMemberListing646 | B | a packed struct member typed by a package typedef of a packed array of a named aggregate binds that typedef's top listing (enum element, struct element alike); a logic-vector element keeps the integral listing the law does not rebind | tests/probe/r11u646repro/cases/EA/ea20_member_enum | tools/probe/r11u646repro/cases/EA/ea23_member_logicvec
+pkgAggArrMemberListing646 | A | a multi-dimensional array typedef: the listing itself differs (golden's ranges) | tools/probe/r11u646repro/cases/EA/ea22_member_enum_2d
+typedParamRetLitSize646 | B | the parameter is typed: the returned body literal takes its width; an untyped parameter does not resize it | tests/probe/r11u646repro/cases/RL/rl01_int | tests/probe/r11u646repro/cases/RL/rl02_untyped
+typedParamRetLitSize646 | B | the literal reaches the return uncopied; `b += 0` (a copy) keeps 64 | tests/probe/r11u646repro/cases/RL/rl01_int | tests/probe/r11u646repro/cases/RL/rl06_copy_add
+typedParamRetLitSize646 | B | the return is the literal, not an operation over it (`b + 0`) | tests/probe/r11u646repro/cases/RL/rl01_int | tests/probe/r11u646repro/cases/RL/rl04_op
+typedParamRetLitSize646 | B | the fold is a parameter's; a continuous assignment's fold of the same call does not resize | tests/probe/r11u646repro/cases/RL/rl01_int | tests/probe/r11u646repro/cases/RL/rl15_ca
+typedParamRetLitSize646 | B | the function's return type is not a logic vector (evalFunc clones a logic return) | tests/probe/r11u646repro/cases/RL/rl01_int | tests/probe/r11u646repro/cases/RL/rl19_logic_ret
+typedParamRetLitSize646 | B | under a logic-vector parameter the uncopied literal keeps its stored-under typespec; a computed value keeps the parameter's | tests/probe/r11u646repro/cases/RL/rl03_logic8 | tests/probe/r11u519repro/cases/T/t04_logic_param_int_ret
+typedParamRetLitSize646 | B | two parameters of one scope: the last declared leaves its width (int then logic [7:0]: 8; swapped: 32) | tests/probe/r11u646repro/cases/RL/rl09_two_params | tests/probe/r11u646repro/cases/RL/rl21_two_params_swap
+typedParamRetLitSize646 | B | the local still holds the literal at the return; a select write after the store (`F = 0; F[2] = d[0];`) hands back the BIN the write left | tests/probe/r11u646repro/cases/RL/rl16_retvar | tests/probe/v11u575repro/cases/B/b07_int_ret
+typedParamRetLitSize646 | A | a package parameter: golden moves the literal under the param_assign | tools/probe/r11u646repro/cases/RL/rl11_pkg
+typedParamRetLitSize646 | A | a sized literal (`32'd2`) | tools/probe/r11u646repro/cases/RL/rl08_sized
+seqCompoundRetKind646 | B | the compound operator: `-=` `*=` `/=` hand back INT, `+=` UINT | tests/probe/r11u646repro/cases/SQ/sq_sub | tests/probe/r11u646repro/cases/SQ/sq_add
+seqCompoundRetKind646 | A | a compound store under a condition (not straight-line code) | tools/probe/r11u646repro/cases/SQ/sq_sub_if
+seqCompoundRetKind646 | A | the bitwise-or and modulo compound stores: Surelog stores the right operand itself, a value this law does not write | tools/probe/r11u646repro/cases/SQ/sq_or
+callIntParamRead646 | B | the parameter's call folds to INT; an UINT fold keeps the sum UINT | tests/probe/r11u646repro/cases/CI/ci01_sub_sum | tests/probe/r11u646repro/cases/CI/ci02_add_sum
+callIntParamRead646 | B | the reader is an `+`; a bitwise or mints UINT whatever it reads | tests/probe/r11u646repro/cases/CI/ci01_sub_sum | tests/probe/r11u646repro/cases/CI/ci07_sub_mul
+callIntParamRead646 | A | an overridden parameter (the override's value is read) | tests/probe/r11u646repro/cases/CI/ci10_override
+callIntParamRead646 | A | a package parameter | tools/probe/r11u646repro/cases/CI/ci09_pkg
+callIntParamRead646 | A | a negative value | tools/probe/r11u646repro/cases/CI/ci12_neg
+callIntParamRead646 | A | a range bound reading the parameter | tools/probe/r11u646repro/cases/CI/ci03_sub_bound

@@ -1,0 +1,28 @@
+# Clause table of pass 677 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+nullPortSlot677 | B | an empty slot of a module's non-ANSI port list is a nameless port at the token ending the slot, with the direction of the port before it | tests/probe/r11u677repro/cases/P/e01 | tests/probe/r11u677repro/cases/P/e06
+nullPortSlot677 | B | an empty FIRST slot carries inout | tests/probe/r11u677repro/cases/P/e03 | tests/probe/r11u677repro/cases/P/e01
+nullPortSlot677 | B | a child instance connected by position lists the slot, one connected by name does not | tests/probe/r11u677repro/cases/P/e08 | tests/probe/r11u677repro/cases/P/e09
+nullPortSlot677 | A | an interface lists no empty port; the interface cell differs from golden for another cause, as on the base | tools/probe/r11u677repro/cases/P/e12
+nullPortSlot677 | A | a `.*` instance: golden writes BAD_SYMBOL there, not reproduced | tools/probe/r11u677repro/cases/P/e19
+nullPortSlot677 | A | an explicit empty port `.x()` and an interface port before the slot: abstained, the base's output kept | tools/probe/r11u677repro/cases/P/e20 | tools/probe/r11u677repro/cases/P/e21
+repeatedPortSecond677 | B | a name listed twice gives one net at the first listing; the later port takes the direction carried from the port before it, not the net's | tests/probe/r11u677repro/cases/P/q03 | tests/probe/r11u677repro/cases/P/q11
+repeatedPortSecond677 | B | a child connected by position lists the later port with its connection; one connected by name lists the first port object again in its place | tests/probe/r11u677repro/cases/P/q05 | tests/probe/r11u677repro/cases/P/q14
+pkgRefUntypedBasedRange677 | B | w is the parameter's (the referent type's) width, not the literal's | tests/probe/r11u677repro/cases/T/t23 | tests/probe/r11u677repro/cases/T/t27
+pkgRefUntypedBasedRange677 | A | a sized DECIMAL literal: no range (a decimal base is no based image); the cell differs for another cause, as on the base | tools/probe/r11u677repro/cases/T/t25
+pkgRefUntypedBasedRange677 | A | a concatenation referent: golden ranges it too, abstained, its package constant differs for another cause | tools/probe/r11u677repro/cases/T/t24 | tools/probe/r11u677repro/cases/T/t28
+pkgRefUntypedElabInt677 | B | a 16-bit reader does not resize it | tests/probe/r11u677repro/cases/T/t30 | tests/probe/r11u677repro/cases/T/t14
+pkgRefUntypedElabInt677 | A | a sized decimal referent keeps its own size (3 with no reader, the reader's width with one): abstained | tools/probe/r11u677repro/cases/T/t25 | tools/probe/r11u677repro/cases/T/t31
+untypedMultiDimRanges677 | B | an untyped parameter with two packed dimensions carries one range per dimension and its int_typespec spans the first dimension; one dimension, one range | tests/probe/r11u677repro/cases/W/w09 | tests/probe/r11u677repro/cases/W/w11
+untypedMultiDimRanges677 | A | a based default read in the definition: golden types its constant with an unlocated logic_typespec, not reproduced | tools/probe/r11u677repro/cases/W/w33 | tools/probe/r11u677repro/cases/W/w01
+untypedMultiDimRanges677 | A | a `'0` default: golden's fill BIN:0 at the width, another cause | tools/probe/r11u677repro/cases/W/w28 | tools/probe/r11u677repro/cases/W/w31
+wildConcatOvImage677 | B | an override that is a concatenation carrying ? digits folds to its binary image zero-padded to the parameter's width; one with no unknown digit keeps its own literal | tests/probe/r11u677repro/cases/W/w12 | tests/probe/r11u677repro/cases/W/w20
+wildConcatOvImage677 | B | each digit as written: x, z and ? kept apart | tests/probe/r11u677repro/cases/W/w18 | tests/probe/r11u677repro/cases/W/w16
+wildConcatOvImage677 | B | an image wider than the parameter is not trimmed; its size is the parameter's width unless its significant digits are more | tests/probe/r11u677repro/cases/W/w24 | tests/probe/r11u677repro/cases/W/w26
+wildConcatOvImage677 | B | an untyped unranged parameter takes the concatenation's own width; a typed one its type's | tests/probe/r11u677repro/cases/W/w21 | tests/probe/r11u677repro/cases/W/w22
+wildConcatOvImage677 | A | a plain sized literal override (not a concatenation) keeps the base's image | tests/probe/r11u677repro/cases/W/w14
+# Verifier (v11u677repro): B lines whose two cases differed in more than the
+# named property were taken out (e10/e16, q13/q07, t32/t29, t33/t11, t27/t29,
+# t26/t09, t29/t27, t34/t19, w32/w34, w05/w06, w13/w15, w23/w19); their
+# minimal pairs are in tools/probe/v11u677repro/CLAUSES.

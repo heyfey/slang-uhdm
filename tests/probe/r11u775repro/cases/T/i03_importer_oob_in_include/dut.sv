@@ -1,0 +1,27 @@
+package a;
+  typedef enum {
+    D0,
+    D1,
+    D2
+  } door_e;
+  parameter door_e DEF = D1;
+  class base;
+    extern function void open(door_e d);
+  endclass
+  function void base::open(door_e d);
+  endfunction
+endpackage
+package b;
+  import a::*;
+  parameter door_e MY = D2;
+  class other;
+    extern function void open(door_e d);
+  endclass
+  `include "b_oob.svh"
+endpackage
+module top;
+  import a::*;
+  import b::*;
+  base h;
+  initial h = new;
+endmodule

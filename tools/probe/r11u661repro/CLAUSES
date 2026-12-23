@@ -1,0 +1,33 @@
+# Pass 661 clause table: <law> | B | clause | case | case   (a minimal golden pair)
+#                        <law> | A | clause | residue case
+genScopeAnonEnumVar661 | B | the variable's type is an anonymous enum written in the declaration (a typedef'd enum is the older law's: one shared typedef copy) | tests/probe/r11u661repro/cases/AE/e01_if | tests/probe/r11u661repro/cases/AE/e02_if_td
+genScopeAnonEnumVar661 | B | the declaration stands in a generate block; at module level golden writes the enum_typespec unparented with a bare base reference (another law's ground, residue) | tests/probe/r11u661repro/cases/AE/e01_if | tools/probe/r11u661repro/cases/AE/e20_mod
+genScopeAnonEnumVar661 | B | one enum_typespec per declaration per scope, shared by its declarators, parented at the last declarator and its base reference named by that variable | tests/probe/r11u661repro/cases/AE/e01_if | tests/probe/r11u661repro/cases/AE/e09_two_decl
+genScopeAnonEnumVar661 | B | every iteration scope of a generate-for holds its own copy | tests/probe/r11u661repro/cases/AE/e04_for1 | tests/probe/r11u661repro/cases/AE/e05_for2
+genScopeAnonEnumVar661 | B | an initializer: the enum_var spans the declarator with its initializer and the initial value is written | tests/probe/r11u661repro/cases/AE/e01_if | tests/probe/r11u661repro/cases/AE/e15_init
+genScopeAnonEnumVar661 | B | the base type: implicit (int) against an explicit 1-bit logic base | tests/probe/r11u661repro/cases/AE/e10_nobase | tests/probe/r11u661repro/cases/AE/e01_if
+genScopeAnonEnumVar661 | B | a named block against an unnamed one (genblk1) | tests/probe/r11u661repro/cases/AE/e01_if | tests/probe/r11u661repro/cases/AE/e19_unnamed
+genScopeAnonEnumVar661 | A | the base type names a parameter (`logic [W-1:0]`): golden's definition copy sizes the constants 1 and its elaborated copy folds the bound | tools/probe/r11u661repro/cases/AE/e21_param_base
+genScopeAnonEnumVar661 | A | an unpacked dimension on the declarator (`s [2]`): golden writes an array_var | tools/probe/r11u661repro/cases/AE/e23_udim
+genScopeAnonEnumVar661 | A | an anonymous struct instead of an enum | tools/probe/r11u661repro/cases/AE/e30_anon_struct
+defGenAnonEnumStmt661 | B | the declaration's type is an anonymous enum (a typedef'd enum keeps its older form) | tests/probe/r11u661repro/cases/AE/e01_if | tests/probe/r11u661repro/cases/AE/e02_if_td
+defGenAnonEnumStmt661 | B | in a generate block's definition listing; a module-level declaration is no statement | tests/probe/r11u661repro/cases/AE/e01_if | tools/probe/r11u661repro/cases/AE/e20_mod
+defGenAnonEnumStmt661 | B | one statement per declarator, each with its own unparented enum_typespec whose base reference is bare | tests/probe/r11u661repro/cases/AE/e01_if | tests/probe/r11u661repro/cases/AE/e09_two_decl
+defGenAnonEnumStmt661 | B | an initializer: the assignment spans the declarator and holds the value as its Rhs | tests/probe/r11u661repro/cases/AE/e01_if | tests/probe/r11u661repro/cases/AE/e15_init
+defGenAnonEnumStmt661 | B | the base type: a vector base against a 1-bit base | tests/probe/r11u661repro/cases/AE/e11_vecbase | tests/probe/r11u661repro/cases/AE/e01_if
+defGenAnonEnumStmt661 | A | the base type names a parameter | tools/probe/r11u661repro/cases/AE/e21_param_base
+defGenAnonEnumStmt661 | A | an unpacked dimension on the declarator | tools/probe/r11u661repro/cases/AE/e23_udim
+defGenAnonEnumStmt661 | A | an anonymous struct (golden: a logic_var statement whose struct_typespec spans the `struct` keyword) | tools/probe/r11u661repro/cases/AE/e30_anon_struct
+defGenBlkMemberTdCopy661 | B | the member's type names a struct typedef of the same generate block; a module typedef gives golden's unsupported_typespec (residue) | tests/probe/r11u661repro/cases/BP/b02_blk_pa | tools/probe/r11u661repro/cases/BP/b11_mod_pa
+defGenBlkMemberTdCopy661 | B | bare member: it binds the block copy itself, which takes the member as parent and names its fields `<T>.<member>.<S>.<field>`; under packed dims: a packed_array_typespec over the copy | tests/probe/r11u661repro/cases/BP/b01_blk_st | tests/probe/r11u661repro/cases/BP/b02_blk_pa
+defGenBlkMemberTdCopy661 | B | the last bare binding of the block wins the copy's parent and names (second member) | tests/probe/r11u661repro/cases/BP/b01_blk_st | tests/probe/r11u661repro/cases/BP/b22_blk_st_two_mem
+defGenBlkMemberTdCopy661 | B | the last bare binding of the block wins (second typedef) | tests/probe/r11u661repro/cases/BP/b01_blk_st | tests/probe/r11u661repro/cases/BP/b23_blk_st_two_td
+defGenBlkMemberTdCopy661 | B | a binding under packed dims leaves the copy's parent and names | tests/probe/r11u661repro/cases/BP/b23_blk_st_two_td | tests/probe/r11u661repro/cases/BP/b24_blk_st_and_pa
+defGenBlkMemberTdCopy661 | B | the copy is the one a `S v;` statement of the block binds (one copy per block typedef) | tests/probe/r11u661repro/cases/BP/b01_blk_st | tests/probe/r11u661repro/cases/BP/b19_blk_st_and_s
+defGenBlkMemberTdCopy661 | B | one range per written packed dimension | tests/probe/r11u661repro/cases/BP/b02_blk_pa | tests/probe/r11u661repro/cases/BP/b05_blk_pa_2dim
+defGenBlkMemberTdCopy661 | B | one definition listing per module: a for-generate of three iterations writes it once | tests/probe/r11u661repro/cases/BP/b02_blk_pa | tests/probe/r11u661repro/cases/BP/b06_blk_pa_for3
+defGenBlkMemberTdCopy661 | B | one definition listing per module: two instances write it once | tests/probe/r11u661repro/cases/BP/b02_blk_pa | tests/probe/r11u661repro/cases/BP/b07_blk_pa_two_inst
+defGenBlkMemberTdCopy661 | A | the block typedef holds a member of a named type itself | tools/probe/r11u661repro/cases/BP/b12_blk_nested
+defGenBlkMemberTdCopy661 | A | the block typedef is a vector, not a struct | tools/probe/r11u661repro/cases/BP/b13_blk_vec_pa
+defGenBlkMemberTdCopy661 | A | the block typedef is an enum | tools/probe/r11u661repro/cases/BP/b17_blk_en_pa
+defGenBlkMemberTdCopy661 | A | the typedef is declared in an enclosing generate block, not the member's own | tools/probe/r11u661repro/cases/BP/b21_nested_blk

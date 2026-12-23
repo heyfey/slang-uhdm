@@ -1,0 +1,8 @@
+package cfgpkg;
+  typedef struct packed { int width; int depth; } geom_t;
+  localparam geom_t BASE = '{width: -12, depth: 9};
+  localparam geom_t DER = '{width: BASE.width, depth: 4};
+endpackage
+module top(output logic [31:0] o);
+  assign o = cfgpkg::DER.depth;
+endmodule

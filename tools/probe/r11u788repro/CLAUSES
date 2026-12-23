@@ -1,0 +1,11 @@
+# pass 788: one line per clause (law, B boundary or A abstention, clause, cases)
+hierBaseKeepsOwnFormal788 | B | in a copy reached through a provider, a dotted read whose base is a formal binds the copy's own formal, not the provider's | tests/probe/r11u788repro/cases/P/p02_return_len | tests/probe/r11u788repro/cases/P/p09_direct_import_too
+hierBaseKeepsOwnFormal788 | B | no provider (one import level), nothing moves | tests/probe/r11u788repro/cases/P/p02_return_len | tests/probe/r11u788repro/cases/P/p03_one_level
+hierBaseKeepsOwnFormal788 | B | the base only: a plain read of the formal is not a path and is unchanged | tests/probe/r11u788repro/cases/P/p02_return_len | tests/probe/r11u788repro/cases/P/p04_plain_ref
+hierBaseKeepsOwnFormal788 | B | a later member resolved to a formal of its name keeps the provider's | tests/probe/r11u788repro/cases/P/p11_member_after_formal | tests/probe/r11u788repro/cases/P/p10_indexed_base
+hierBaseKeepsOwnFormal788 | B | a base bound to a body local still moves to the provider's local | tests/probe/r11u788repro/cases/P/p08_class_member | tests/probe/r11u788repro/cases/P/p17_local_base_parenless
+hierBaseKeepsOwnFormal788 | B | a function, a task and three import levels alike | tests/probe/r11u788repro/cases/P/p06_task_len | tests/probe/r11u788repro/cases/P/p07_three_levels
+hierBaseKeepsOwnFormal788 | B | a foreach over a formal array is pass 476's foreach half and is unchanged | tests/probe/r11u788repro/cases/P/p01_for_cond_len | tests/probe/r11u788repro/cases/P/p05_foreach_formal
+hierBaseKeepsOwnFormal788 | A | an import inside a generate block: the walk is equal past stage one, stage one fails on the block import's typedef listing (pass 787) | tools/probe/r11u788repro/cases/P/p19_generate_block_import | tests/probe/r11u788repro/cases/P/p18_local_base
+hierCallArgProviderDef788 | B | a call argument that golden binds to the path base's formal binds the provider copy's formal of that name | tests/probe/r11u788repro/cases/P/p12_arg_bound_to_base | tests/probe/r11u788repro/cases/P/p16_arg_own_formal
+hierCallArgProviderDef788 | B | a formal or a local as the argument alike; an operand inside an argument expression stays the copy's own | tests/probe/r11u788repro/cases/P/p13_arg_same_name_formal | tests/probe/r11u788repro/cases/P/p14_arg_local

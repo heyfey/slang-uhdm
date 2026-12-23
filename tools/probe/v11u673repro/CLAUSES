@@ -1,0 +1,26 @@
+# Clause table of the verifier of pass 673 (fix-one-test, section 5): the verifier's fixes,
+# and pairs the held-out grid adds to the implementer's laws (their table is
+# tools/probe/r11u673repro/CLAUSES).
+# <law> | B | clause | case | case   (a minimal pair)    <law> | A | clause | residue case [| case]
+typeOpFoldSized673v | B | kind and signing match on a typespec golden gives no width (string): no fold, the operation of the two type operators; kinds differ: the fold | tests/probe/v11u673repro/cases/F/f01 | tests/probe/v11u673repro/cases/F/f25
+typeOpFoldSized673v | B | the same for a chandle typedef (and an event typedef, f04) | tests/probe/v11u673repro/cases/F/f03 | tests/probe/v11u673repro/cases/F/f26
+typeOpFoldSized673v | A | kind and signing match on an unpacked array, struct or union: golden folds by a width that is not slang's (int[3] == int[4] 0, int[2] == longint[1] 0, int[2][3] == int[6] 0); the law abstains, the base's objects | tools/probe/v11u673repro/cases/F/f06 | tools/probe/v11u673repro/cases/F/g12
+typeOpFoldSized673v | A | (continued: unpacked struct against packed struct, golden 1; two unpacked structs of different widths, golden 0) | tools/probe/v11u673repro/cases/F/g15 | tools/probe/v11u673repro/cases/F/f08
+typeOpNamedTypedef673v | B | a typedef declared over a NAME (another typedef) gives no operand; the typedef it names gives the operand | tests/probe/v11u673repro/cases/O/o04 | tests/probe/v11u673repro/cases/O/o21
+typeOpNamedTypedef673v | B | a class typedef, a package typedef renamed, and an equality with such a typedef is not folded | tests/probe/v11u673repro/cases/O/o01 | tests/probe/v11u673repro/cases/F/f05
+typeOpNamedTypedef673v | A | a typedef of a typedef with packed dimensions: no operand as golden, the named typedef's own listing differs (first divergence outside the law) | tools/probe/v11u673repro/cases/O/o03 | tools/probe/v11u673repro/cases/F/f16
+typeOpGenModTypedef673v | B | a module typedef named in a generate block's definition copy gives no operand; the same process at module level gives the operand | tests/probe/v11u673repro/cases/H/h03 | tests/probe/v11u673repro/cases/H/h05
+typeOpGenModTypedef673v | B | a package typedef reached unqualified through the MODULE's import gives none; package-qualified it gives the operand | tests/probe/v11u673repro/cases/H/h06 | tests/probe/v11u673repro/cases/H/h09
+typeOpGenModTypedef673v | B | the module header's import as the body's; a $unit import keeps the operand (h14, a residue for parent differences of its elaborated typedef copies) | tests/probe/v11u673repro/cases/H/h16 | tools/probe/v11u673repro/cases/H/h14
+typeOpGenModTypedef673v | A | an import inside the generate block, a typedef of the generate block itself: abstains (golden gives the operand for the block's typedef) | tools/probe/v11u673repro/cases/H/h17 | tools/probe/v11u673repro/cases/H/h07
+typeOpGenModTypedef673v | A | (continued: nested generate block typedef; the elaborated copies of an equality fold) | tools/probe/v11u673repro/cases/H/h12 | tools/probe/v11u673repro/cases/P/p12
+typeOpVectorLit673v | B | a based literal gives an int_typespec at the type(...) span, signed for a decimal base, unsigned for a hex one | tests/probe/v11u673repro/cases/L/l01 | tests/probe/v11u673repro/cases/L/l03
+typeOpVectorLit673v | B | in an equality the literal's operand is 32 bits whatever its width: 4'd3 against 1 differs in signing (0), 4'd3 against 4'sd3 matches (1) | tests/probe/v11u673repro/cases/L/l06 | tests/probe/v11u673repro/cases/L/l14
+typeOpVectorLit673v | A | an unbased unsized literal ('1): golden an unsigned int_typespec, the law abstains | tools/probe/v11u673repro/cases/L/l04
+unitCallUnderDelayBare673v | B | a statement call in the body of a delay control stays bare; under an event control it binds | tests/probe/v11u673repro/cases/N/b15 | tests/probe/v11u673repro/cases/N/b21
+unitCallUnderDelayBare673v | B | at any depth of the delay body (a begin block); the same block under an event control binds | tests/probe/v11u673repro/cases/N/b24 | tests/probe/v11u673repro/cases/N/b30
+unitCallUnderDelayBare673v | B | a wait statement's body stays bare | tests/probe/v11u673repro/cases/N/b22 | tests/probe/v11u673repro/cases/N/b21
+unitStmtCallArgBinds673 | B | (verifier's held-out pair) a statement call in a task binds as in a function; a call after a delayed statement binds | tests/probe/v11u673repro/cases/N/b01 | tests/probe/v11u673repro/cases/N/b27
+rootArgBare673 | B | (verifier's held-out pair) $printtimescale($root), in a generate block and two instances | tests/probe/v11u673repro/cases/R/r01 | tests/probe/v11u673repro/cases/R/r04
+formalPkdElemTopTwin673 | B | (verifier's held-out pair) an interface task, a static class method | tests/probe/v11u673repro/cases/W/w04 | tests/probe/v11u673repro/cases/W/w06
+formalPkdElemTopTwin673 | A | a typedef of a packed array of the typedef (S2), a return type and an input formal of a module function: first divergences outside the law (the twin's location, an unlocated packed_array_var) | tools/probe/v11u673repro/cases/W/w05 | tools/probe/v11u673repro/cases/W/w07

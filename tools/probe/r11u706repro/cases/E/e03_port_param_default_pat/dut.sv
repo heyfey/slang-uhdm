@@ -1,0 +1,7 @@
+package p;
+  typedef enum logic [1:0] {A, B, C} e_t;
+  typedef e_t [0:2] arr_t;
+endpackage
+module dut #(parameter p::arr_t P = '{default: p::B}) (output logic [1:0] y);
+  assign y = P[0];
+endmodule

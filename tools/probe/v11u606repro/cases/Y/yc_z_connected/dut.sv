@@ -1,0 +1,15 @@
+interface chan #(parameter int W = 16);
+  logic [W-1:0] q;
+endinterface
+module sink (chan c, output logic [c.W*2-1:0] z);
+  assign z = 0;
+endmodule
+module mid (chan c);
+  logic [31:0] zz;
+  sink u(.c(c), .z(zz));
+endmodule
+module dut (output logic [7:0] y);
+  chan #(.W(8)) ch();
+  mid m(.c(ch));
+  assign y = 0;
+endmodule

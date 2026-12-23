@@ -1,0 +1,2 @@
+# Pass 695, verifier: clauses of the verifier's fix (law | B pair or A abstention | clause | cases)
+aggCloneAliasOfAlias695v | A | the parameter is typed by an ALIAS of the struct's typedef (`typedef ctrl_t c2_t; localparam c2_t D`): golden clones the aggregate named by the struct's own typedef (`ctrl_t`) and binds an unsupported_typespec `c2_t`; the law (which wrote a `c2_t` clone, a name golden does not write) abstains and keeps the base's bytes | tools/probe/v11u695repro/cases/sp/v02_alias_of_alias

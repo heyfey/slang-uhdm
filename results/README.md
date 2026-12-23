@@ -1,0 +1,74 @@
+# Results: slang v12.2, Surelog v1.96, UHDM v1.96, uhdm2rtlil v0.71.4
+
+This directory holds what the gate measured with the tool versions named in
+the title, the ones pinned as submodules under `third_party/` on this
+branch (sv-tests at commit `579f6484`). Everything on this page is bound to
+these versions. A commit that moves a version measures the baselines again
+and updates this page. How the gate works is in
+[tests/README.md](../tests/README.md).
+
+## The baselines
+
+| File | Rows |
+|---|---|
+| `golden_surelog.csv` | 1946: the 973 tests of the Surelog suite in two modes |
+| `golden_uhdm2rtlil.csv` | 3398: the 1699 tests of uhdm2rtlil in two modes |
+| `golden_svtests.csv` | 2346: one per sv-tests test |
+| `golden_probe.csv` | one per probe case (the count is in the root README) |
+| `downstream_uhdm2rtlil.csv` | 1699: one downstream verdict per uhdm2rtlil test |
+
+The sv-tests baseline reads EQUAL 1952, DIFFERENT 7, SURELOG_ONLY 48,
+BOTH_REJECT 330, SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
+compile the UVM that Surelog bundles, 1800.2-2020.3.1. The per-mode counts
+of the two suites are the generated table of GOLDEN_EQUIVALENCE.md, section
+3.3. The other csv files of this directory are scoreboards of earlier
+passes and earlier versions. They are history and no input of the gate.
+
+## Tests that are not equal
+
+25 tests that both tools compile are not EQUAL, in both modes: 7 of the
+Surelog suite (S), 11 of uhdm2rtlil (U), 7 of sv-tests (V). They fail, and
+the counts of the root README count them as failing.
+
+For each of them the cause is known and lies in slang or in Surelog, not
+in the exporter, so no pass takes them as a target, and the baselines keep
+their measured status. "Blocked by" names the tool: Surelog where its
+database contradicts IEEE 1800-2017 (the exporter does not copy a wrong
+value), slang where it gives the exporter nothing to export, both where
+the two evaluate differently and the standard decides for neither.
+
+| Blocked by | Cause | Tests |
+|---|---|---|
+| Surelog | An element select of a multi-dimensional packed parameter folds to one bit of its value (7.4.5) | S `MultiDimParamFuncCall`; U `packed_param_ascending_inner_select`, `param_genscope_localparam_elem_override`, `param_packed_3d_elem_override`; V `generated/rggen/rggen.sv` |
+| Surelog | An unpacked array concatenation parameter is evaluated as a packed vector, and a generate branch is chosen on that value (10.10) | S `BlackParrotComplex` |
+| Surelog | An unsized fill assigned to a struct with a type-parameter member is sized by the parameter's default type in an instance that overrides it (6.20.3) | S `TypeParamMemberAccess` |
+| Surelog | A parameter in an instance array's range, in a generate-if without begin/end, becomes an implicit net (6.10) | U `instance_array_port_slice` |
+| Surelog | A `'{default: v}` actual of an unpacked array port is folded to one constant (10.9.1) | U `port_default_pattern_unpacked_array` |
+| Surelog | `T [d] v` drops `[d]` when `T` is a typedef of a named type with a packed dimension (7.4.1) | U `typedef_chain_dims` |
+| Surelog | Compilation-unit scope (3.12.1): a `$unit` struct member typed through a `$unit` import stays unresolved; `$bits` of a `$unit` typedef in another file binds an implicit net; a `$unit` variable takes a module's typedef of the same name | U `unit_struct_member_pkg_type`, `unit_typedef_bits_port_width`, `unit_typedef_var_shadow` |
+| Surelog | A read of an unpacked struct variable's member is folded to the member's default value (7.2.2) | U `unpacked_struct_member_default` |
+| Surelog | The class-scoped return type of an out-of-block method binds a `$unit` typedef of the same name (8.24) | V `hdlconvertor_std2012_p154_1`, `hdlconvertor_std2017_p190` |
+| Surelog | An assertion in a module binds a clocking block's property of the same name | V `hdlconvertor_std2017_p482` |
+| Surelog | A defparam written in a second top-level module is not applied (23.10.1) | V `hdlconvertor_std2017_p733` |
+| slang | A module whose value or type parameter has no default gets no top instance (Surelog elaborates one) | S `TopParam`; U `valueless_param_ref_not_a_signal`; V `hdlconvertor_std2017_p737` |
+| slang | A nested interface port gets no scope, so two modules of the design and the three instantiated under them cannot be listed | S `Tnoc`; V `generated/tnoc/tnoc.sv` |
+| slang and Surelog | A macro name built by a `` paste beside another expansion: the two preprocessors paste in different orders and 22.5.1 orders neither | S `MacroPasteName` |
+| slang and Surelog | A signed 64-bit parameter compared with an unsized decimal literal above 2^63: slang widens the literal (the comparison is false), Surelog compares 64 bits (true); 5.7.1 gives an unsized literal "at least 32 bits"; a generate branch is chosen on the result | S `UnsignedParam` |
+
+One sv-tests row is not compared at all:
+`generated/uvm-examples/uvm_tb_build_ss_tb.sv` (`TIMEOUT`). Surelog runs
+into the harness's time limit, so no golden exists, and slang rejects the
+sources.
+
+## Records of version moves
+
+A commit that moves a version records the rows the move opened or changed:
+`moved_by_slang-v12.2.txt` (slang v12.2 with Surelog fixed),
+`moved_by_surelog-v1.92.txt`, `moved_by_surelog-v1.94.txt` (with
+uhdm2rtlil v0.71.2), `moved_by_surelog-v1.95.txt` (with uhdm2rtlil
+v0.71.3) and `moved_by_surelog-v1.96.txt` (with uhdm2rtlil v0.71.4).
+UHDM's schema changed in the moves to v1.94 and to v1.95, so uhdm2rtlil
+moved with Surelog. It did not change in the move to v1.96, and uhdm2rtlil
+v0.71.4 pins Surelog v1.96 itself. The rows the strict comparator's
+reference-target field opened (with Surelog v1.94) are named in
+`opened_by_reference_target.txt`.

@@ -1,0 +1,13 @@
+module top();
+typedef logic [71:0] f_t;
+typedef struct packed { logic E; f_t M; } s_t;
+localparam bit A = 1'b0;
+localparam bit B = 1'b1;
+localparam bit [2:0] V = 3'b101;
+localparam logic PX = 1'bx;
+localparam logic [63:0] W64 = 64'h1000_0000_0000_0000;
+localparam logic [64:0] W65 = 65'h1_0000_0000_0000_0000;
+localparam logic [63:0] Q64 = 64'h1000_0000_0000_0000;
+localparam logic [64:0] Q65 = 65'h0_1000_0000_0000_0000;
+localparam s_t P = '{ E: 1'b1, M: {A && B, B || A, 64'hDEAD_BEEF_0123_4567, 6'b101010} };
+endmodule

@@ -1,0 +1,6 @@
+module top(input logic [1:0] s, output logic [1:0] o);
+  typedef enum logic [1:0] {A, B, C} e_t;
+  typedef e_t [0:1] arr_t;
+  localparam arr_t V = {B, C};
+  assign o = V[s[0]];
+endmodule

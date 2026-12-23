@@ -1,0 +1,11 @@
+// phantomKeepsImportUnderNamedParent643: grid PS p02_child_expr
+package p;
+  localparam int unsigned Words = 1024;
+  localparam int unsigned W = $clog2(Words);
+endpackage
+module mid import p::*; #(parameter int unsigned W = 9) (output logic [31:0] y);
+  assign y = W;
+endmodule
+module dut (output logic [31:0] y);
+  mid u_mid (.y(y));
+endmodule

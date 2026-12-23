@@ -1,0 +1,7 @@
+package p_pkg;
+  typedef struct packed { logic [15:0] data; logic valid; } kd_t;
+endpackage
+module top (input p_pkg::kd_t [1:0] d, output logic [1:0][15:0] o);
+  assign o[0] = d[0].data;
+  assign o[1] = d[1].data;
+endmodule

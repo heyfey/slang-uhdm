@@ -1,0 +1,11 @@
+module child(output int a);
+   parameter  logic [7:0] Depth = 99;
+   localparam int Aw = $clog2(Depth);
+   assign a = Aw;
+endmodule
+module top(output int o);
+   typedef struct packed { int x; } info_t;
+   parameter info_t Info = info_t'(10);
+   localparam int N = Info.x;
+   child #(.Depth(N)) u (.a(o));
+endmodule

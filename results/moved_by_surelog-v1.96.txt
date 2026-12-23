@@ -1,0 +1,165 @@
+REGRESSION r10rgg3repro/a4_mp_pos_recvp EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r10rgg3repro/b2_pl_named_recvp EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r10rgg3repro/c2_arr_whole_recvp EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10rgg3repro/d2_elem_named_recvp EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r10rgg3repro/e3_namedovr_arr_recvp EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10rgg3repro/g1_arr_recv_awbw EQUAL -> STRICT_NOTEQUAL differ:line(6)
+REGRESSION r10rgg3repro/k1_rggen_apb_shape EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r10rgg3repro/m1_port_passthrough EQUAL -> STRICT_NOTEQUAL differ:line(2)
+REGRESSION r10rgg3repro/n1_transitive_vw EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10rgg3repro/n5_gen_scope_recv EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10rgg3repro/p1_multiparam_arr_recvp EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10rgg3repro/p4_textmulti_arr_recvp EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10rgg3repro/p5_gen_iface_arr_recvp EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/q2_virtual_iface EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/v13_recv_clog2 EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/v1_recv_aw_zero EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/v3_recv_aw_huge EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/v5_iface_gen_depends_on_aw EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/v7_iface_assert_range EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/v9_recv_aw_intmax EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/x1_mixed_override_arr EQUAL -> STRICT_NOTEQUAL differ:line(6)
+REGRESSION r10vrgg3repro/x2_named_only_override_single EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r10vrgg3repro/x3_plain_positional_single EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r10vrgg3repro/x5_iface_in_generate EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/x7_two_recvs_diff_aw EQUAL -> STRICT_NOTEQUAL differ:line(6)
+REGRESSION r10vrgg3repro/x9_nested_iface_port EQUAL -> STRICT_NOTEQUAL differ:line(6)
+REGRESSION r10vrgg3repro/xg_iface_untyped_param EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/xk_iface_no_default_param EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/xl_deep_transitive EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/y1_elem_index_recvp EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r10vrgg3repro/y2_modport_used EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/y3_recv_bw_only EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r10vrgg3repro/z2_recv_module_array EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION r11u115repro/grid/i/e02_elem_mp_named_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/e04_elem_mp_named_gen_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/e07_elem_mp_pos_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/e09_elem_pl_named_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/e13_elem_mp_named_recvB EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/e14_elem_mp_named_recvAB_gen EQUAL -> STRICT_NOTEQUAL differ:line(2)
+REGRESSION r11u115repro/grid/i/n04_one_pl_pos_recvB EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/o01_nmp_gen_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/o03_nmp_passport_gen_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/o06_nmp_genfor_recvA EQUAL -> STRICT_NOTEQUAL differ:line(2)
+REGRESSION r11u115repro/grid/i/o07_nmp_outer_gen EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/o08_nmp_mpexpr_gen EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s02_recv_bit4 EQUAL -> STRICT_NOTEQUAL differ:type(1)
+REGRESSION r11u115repro/grid/i/s03_recv_C EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s04_recv_A_D EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s07_recv_negA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s09_untypedif_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s11_arr_mp_recvA_D EQUAL -> STRICT_NOTEQUAL differ:line(2)
+REGRESSION r11u115repro/grid/i/s12_one_pl_pos_recvA_noov EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s13_recv_A_eqdef EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s14_recv_A_expr EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s15_recv_A_long EQUAL -> STRICT_NOTEQUAL differ:type(1)
+REGRESSION r11u115repro/grid/i/s17_recv_B_opref EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s18_recv_B_paren EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s19_iflp_op_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/s21_recv_B_nonarr_pos EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u115repro/grid/i/w02_arr_mp_named_recvB EQUAL -> STRICT_NOTEQUAL differ:line(2)
+REGRESSION r11u115repro/grid/i/w03_arr_mp_named_recvA EQUAL -> STRICT_NOTEQUAL differ:line(2)
+REGRESSION r11u164repro/cases/PV/a19_recv_param_subst EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u287repro/cases/PR/r20_header_ctl EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u287repro/cases/PR/r21_clog2_ctl EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION r11u402repro/cases/TA/ta02_attr_val EQUAL -> NOT_EQUAL
+REGRESSION r11u402repro/cases/TA/ta03_child_attr EQUAL -> NOT_EQUAL
+REGRESSION v11u115repro/grid/f2/p04_lp_bare_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION v11u115repro/grid/f2/p08_single_pl_named_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION v11u115repro/grid/f2/p13_two_elems_two_recv EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION v11u115repro/grid/f2/p20_recv_expr EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION v11u115repro/grid/f2b/q06_oos_recvA EQUAL -> STRICT_NOTEQUAL differ:line(1)
+REGRESSION v11u402repro/cases/VA/va02_params EQUAL -> NOT_EQUAL
+CHANGE r10rgg3repro/f1_noovr_arr_recvp STRICT_NOTEQUAL differ:file(3) -> differ:file(6) [file +3]
+REGRESSION ONLY-FRESH (not equal) AnsiPortAttributes default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) AnsiPortAttributes testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) BitsIfacePortMember default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) BitsIfacePortMember testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) BitsIfaceTypeParamMember default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) BitsIfaceTypeParamMember testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) InterfaceParamEnclosingShadow default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) InterfaceParamEnclosingShadow testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) StructPatternCompare default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) StructPatternCompare testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) TypeParamNestedStructBits default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) TypeParamNestedStructBits testflags CMP_NOTEQUAL
+REGRESSION iface_array_slice_actual default CMP_EQUAL -> STRICT_NOTEQUAL differ:line(3)
+REGRESSION iface_array_slice_actual testflags CMP_EQUAL -> STRICT_NOTEQUAL differ:line(3)
+ONLY-FRESH bits_iface_member_inner_same_type default CMP_EQUAL equal
+ONLY-FRESH bits_iface_member_inner_same_type testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) bits_iface_typeparam_member default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) bits_iface_typeparam_member testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) blackbox_param_cell_type default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) blackbox_param_cell_type testflags CMP_NOTEQUAL
+ONLY-FRESH ff_dyn_elem_field_write_keeps_const default CMP_EQUAL equal
+ONLY-FRESH ff_dyn_elem_field_write_keeps_const testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) func_const_eval_packed_param_bit default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) func_const_eval_packed_param_bit testflags CMP_NOTEQUAL
+ONLY-FRESH func_packed_typedef_array_result default CMP_EQUAL equal
+ONLY-FRESH func_packed_typedef_array_result testflags CMP_EQUAL equal
+ONLY-FRESH genscope_iface_inst_own_ports default CMP_EQUAL equal
+ONLY-FRESH genscope_iface_inst_own_ports testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) iface_actual_child_port_name_outer_genscope default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) iface_actual_child_port_name_outer_genscope testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) iface_actual_named_like_child_port default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) iface_actual_named_like_child_port testflags CMP_NOTEQUAL
+ONLY-FRESH iface_array_elem_actual_genscope_width default CMP_EQUAL equal
+ONLY-FRESH iface_array_elem_actual_genscope_width testflags CMP_EQUAL equal
+ONLY-FRESH iface_array_elem_actual_in_genscope_child default CMP_EQUAL equal
+ONLY-FRESH iface_array_elem_actual_in_genscope_child testflags CMP_EQUAL equal
+ONLY-FRESH iface_array_elem_method_call default CMP_EQUAL equal
+ONLY-FRESH iface_array_elem_method_call testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) iface_param_enclosing_shadow default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) iface_param_enclosing_shadow testflags CMP_NOTEQUAL
+ONLY-FRESH iface_port_array_elem_actual default CMP_EQUAL equal
+ONLY-FRESH iface_port_array_elem_actual testflags CMP_EQUAL equal
+ONLY-FRESH iface_port_array_elem_method default CMP_EQUAL equal
+ONLY-FRESH iface_port_array_elem_method testflags CMP_EQUAL equal
+ONLY-FRESH iface_port_lowconn_no_stray_wire default CMP_EQUAL equal
+ONLY-FRESH iface_port_lowconn_no_stray_wire testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) iface_typeparam_struct_var_member default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) iface_typeparam_struct_var_member testflags CMP_NOTEQUAL
+ONLY-FRESH initial_meminit_param_guard default CMP_EQUAL equal
+ONLY-FRESH initial_meminit_param_guard testflags CMP_EQUAL equal
+ONLY-FRESH loopvar_bitsel_shadows_genvar default CMP_EQUAL equal
+ONLY-FRESH loopvar_bitsel_shadows_genvar testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) loopvar_param_struct_elem_guard default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) loopvar_param_struct_elem_guard testflags CMP_NOTEQUAL
+ONLY-FRESH port_decl_attributes default CMP_EQUAL equal
+ONLY-FRESH port_decl_attributes testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) port_default_pattern_unpacked_array default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) port_default_pattern_unpacked_array testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) struct_array_elem_field_partsel_write default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) struct_array_elem_field_partsel_write testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) struct_array_elem_pattern_assign default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) struct_array_elem_pattern_assign testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) struct_param_compare_genif default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) struct_param_compare_genif testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) undefined_paramod_blackbox default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) undefined_paramod_blackbox testflags SLANG_REJECT
+DOWNSTREAM bits_iface_member_inner_same_type (new) -> IDENTICAL
+DOWNSTREAM bits_iface_typeparam_member (new) -> EQUIVALENT
+DOWNSTREAM blackbox_param_cell_type (new) -> EQUIVALENT
+DOWNSTREAM ff_dyn_elem_field_write_keeps_const (new) -> IDENTICAL
+DOWNSTREAM func_const_eval_packed_param_bit (new) -> IDENTICAL
+DOWNSTREAM func_packed_typedef_array_result (new) -> IDENTICAL
+DOWNSTREAM genscope_iface_inst_own_ports (new) -> IDENTICAL
+DOWNSTREAM iface_actual_child_port_name_outer_genscope (new) -> IDENTICAL
+DOWNSTREAM iface_actual_named_like_child_port (new) -> IDENTICAL
+DOWNSTREAM iface_array_elem_actual_genscope_width (new) -> IDENTICAL
+DOWNSTREAM iface_array_elem_actual_in_genscope_child (new) -> IDENTICAL
+DOWNSTREAM iface_array_elem_method_call (new) -> IDENTICAL
+DOWNSTREAM iface_param_enclosing_shadow (new) -> EQUIVALENT
+DOWNSTREAM iface_port_array_elem_actual (new) -> IDENTICAL
+DOWNSTREAM iface_port_array_elem_method (new) -> IDENTICAL
+DOWNSTREAM iface_port_lowconn_no_stray_wire (new) -> IDENTICAL
+DOWNSTREAM iface_typeparam_struct_var_member (new) -> IDENTICAL
+DOWNSTREAM initial_meminit_param_guard (new) -> IDENTICAL
+DOWNSTREAM loopvar_bitsel_shadows_genvar (new) -> IDENTICAL
+DOWNSTREAM loopvar_param_struct_elem_guard (new) -> STATUS_DIFF
+DOWNSTREAM port_decl_attributes (new) -> IDENTICAL
+DOWNSTREAM port_default_pattern_unpacked_array (new) -> IDENTICAL
+DOWNSTREAM struct_array_elem_field_partsel_write (new) -> IDENTICAL
+DOWNSTREAM struct_array_elem_pattern_assign (new) -> IDENTICAL
+DOWNSTREAM struct_param_compare_genif (new) -> IDENTICAL
+DOWNSTREAM undefined_paramod_blackbox (new) -> SLANG_REJECT

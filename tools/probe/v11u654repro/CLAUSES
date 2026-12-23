@@ -1,0 +1,22 @@
+# Clause table of the verifier of pass 654 (verify-pass section 2).
+# <law> | B | clause | case | case (golden does the thing on the first case and not on the second)
+# <law> | A | clause | residue case (golden does the same just outside; the law abstains)
+# The implementer's lines (tools/probe/r11u654repro/CLAUSES) stand, with the generate-scope and
+# interface abstentions narrowed to struct variables there.  The lines below are the verifier's
+# fix and the clauses its held-out grid measured on the implementer's laws.
+varInitPatEnumElemWidth654v | B | an enum constant folded as an outermost positional element of an unpacked array takes the element width whatever its own size (8 over a 4-bit enum), an index-key element keeps its own size (4) | tests/probe/v11u654repro/cases/ew/l8_arr_l4enum | tests/probe/v11u654repro/cases/ew/l8_arr_l4enum_idx
+varInitPatEnumElemWidth654v | B | the same against a `default:` element, which keeps its own size | tests/probe/v11u654repro/cases/ew/l8_arr_l4enum | tests/probe/v11u654repro/cases/ew/l8_arr_l4enum_default
+varInitPatEnumElemWidth654v | B | a folded enum constant (enumFoldSize654 holds it), not a sized literal: `'{4'd2, 4'd1}` keeps 4 | tests/probe/v11u654repro/cases/ew/l8_arr_l4enum | tests/probe/v11u654repro/cases/ew/l8_arr_sized_lit
+varInitPatEnumElemWidth654v | B | an unpacked-array target (isUnpackedArray), not an unpacked struct, whose element keeps its own size beside a string member (ModuleEmit's adjust sizes it) | tests/probe/v11u654repro/cases/ew/l8_arr_l4enum | tests/probe/v11u654repro/cases/ew/struct_l8_str_l4enum
+varInitPatEnumElemWidth654v | A | an overridden type parameter in the element type's alias chain or the enum's base type: golden sizes at the default's width, the fix abstains (the enum's own size stands, as on the implementer's binary) | tools/probe/v11u654repro/cases/tp/elem_T_override | tools/probe/v11u654repro/cases/in/typeparam2
+varInitPatEnumFold654 | B | the container: a module variable folds, a `$unit` variable keeps the ref_obj | tests/probe/v11u654repro/cases/pl/mod_arr | tests/probe/v11u654repro/cases/pl/unit_arr
+varInitPatEnumFold654 | B | the container: a variable of an instantiated program folds, of a program never instantiated keeps the ref_obj | tests/probe/v11u654repro/cases/pl/program_inst | tests/probe/v11u654repro/cases/pl/program_arr
+varInitPatEnumFold654 | A | a port's default value (`input k_t pv[2] = '{A2, A1}`): golden folds, unparented; the law reads variables only | tools/probe/v11u654repro/cases/bd/port_default
+varInitPatEnumFold654 | A | an enum constant inside a cast, a concatenation or a conditional of the pattern: golden folds the whole operation (the implementer's `OFF + 1` abstention, three more operators) | tools/probe/v11u654repro/cases/ef/castel | tools/probe/v11u654repro/cases/bc/concat_el
+varInitPatEnumFold654 | A | the same for a conditional operator | tools/probe/v11u654repro/cases/bc/ternary_el
+varInitPatEnumFold654 | A | an anonymous enum type of the variable: golden folds; ours emits no enum_const (the element is a bit_var on the base), so the fold has no size and abstains | tools/probe/v11u654repro/cases/ef/anon
+varInitPatEnumFold654 | A | a parameterized enum width (`enum logic [W-1:0]`) under a string member: golden's own size is its one enum_const's, elaborated at the parameter's default (4 for W=8); ours's enum_const is the instance's (8) | tools/probe/v11u654repro/cases/ws/one_8 | tools/probe/v11u654repro/cases/ws/s_8_12
+varInitPatEnumFold654 | A | a type-keyed pattern (`'{k_t: A1, int: 3}`): the fold's value and size are golden's, its parent is the operation where golden's is none under a tagged_pattern (ours writes no tagged_pattern for a type key; the literal beside it is parented the same on the base) | tools/probe/v11u654repro/cases/pf/typekey
+varInitPatEnumFold654 | A | a package unpacked-array variable: ours writes no initializer elements there (base) | tools/probe/v11u654repro/cases/ew/pkg_l8_arr_l4enum
+keyValuePatKeepsSize654 | A | a positional pattern inside a replicated outer pattern (`'{2{'{1, 2}, '{3, 4}}}`): golden keeps 64, ours 32; its parent is the replication's concatenation, not a pattern operation, so the law is not reached | tools/probe/v11u654repro/cases/ks/repl_outer
+keyValuePatKeepsSize654 | A | a package variable and a queue element: ours writes no initializer pattern there (base), golden's elements are 64 | tools/probe/v11u654repro/cases/ks/pkg_var | tools/probe/v11u654repro/cases/ks/queue_el

@@ -1,0 +1,14 @@
+# <law> | B | clause | case | case     (a minimal pair: golden shares the executed return's literal on the first, not on the second)
+# <law> | A | clause | residue case     (golden does the same just outside; the law abstains)
+condArmExecutedRet795 | B | every actual of the call is a literal (allLitActuals795) | tests/probe/r11u795repro/cases/F/f42_if_lit_actual | tests/probe/r11u795repro/cases/F/f17_ret_if_var
+condArmExecutedRet795 | A | an operation actual (`f(1 + 1)`) abstains although golden shares there too | tools/probe/r11u795repro/cases/F/f43_if_op_actual
+condArmExecutedRet795 | B | the if condition reads nothing but the formals and literals (a parameter in the condition: golden computes a fresh constant) | tests/probe/r11u795repro/cases/F/f37_if_lit_bound | tests/probe/r11u795repro/cases/F/f38_if_param_bound
+condArmExecutedRet795 | A | a condition that calls a function abstains although golden shares there | tools/probe/r11u795repro/cases/F/f48_if_call_cond
+condArmExecutedRet795 | A | a case item that reads a parameter abstains although golden shares there | tools/probe/r11u795repro/cases/F/f40_case_param_item
+condArmExecutedRet795 | A | a negative condition or item value abstains (Surelog reads the formal as the actual's own unsigned constant) | tools/probe/r11u795repro/cases/F/f32_if_negative_lit
+condArmExecutedRet795 | A | a pattern (`matches`) condition abstains | tools/probe/r11u795repro/cases/F/f46_if_matches
+condArmExecutedRet795 | A | a casez, casex or inside case abstains | tools/probe/r11u795repro/cases/F/f47_casez
+condArmExecutedRet795 | A | a case that matches no item while it has a default abstains (Surelog never runs the default) | tools/probe/r11u795repro/cases/F/f22_case_default_hit
+condArmExecutedRet795 | B | a HEX literal the replay ends on keeps the base's poison (golden keeps the call) | tests/probe/r11u795repro/cases/F/f45_if_dec8 | tools/probe/r11u795repro/cases/F/f28_if_hex
+condArmExecutedRet795 | B | a fold that is not a literal (a parameter returned from the arm) keeps the base's poison (golden's fresh constant typed by the return type) | tests/probe/r11u795repro/cases/F/f37_if_lit_bound | tests/probe/r11u795repro/cases/F/f51_if_ret_param
+condArmExecutedRet795 | B | a write in the arm that the replay does not model (a select of a local) leaves its target unknown (golden computes the value) | tests/probe/r11u795repro/cases/F/f53_if_plain_write | tests/probe/r11u795repro/cases/F/f52_if_sel_write

@@ -1,0 +1,9 @@
+package pk; typedef struct packed { logic [1:0] x; logic y; } s_t; typedef logic [3:0] d_t; endpackage
+
+module prg #(parameter type T = logic) (input T i);
+  T r;
+  initial r = i;
+endmodule
+module dut (input logic [3:0] i);
+  prg #(.T(pk::s_t)) p (.i(i));
+endmodule

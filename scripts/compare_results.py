@@ -17,7 +17,8 @@ STRICT_NOTEQUAL to a status the judge does not read equal. A CONVERSION is a
 row that enters CMP_EQUAL. A CHANGE is any other status change, or a
 STRICT_NOTEQUAL row whose strict verdict changed (printed old -> new with the
 count delta when the first field is the same). A row only in the fresh csv
-must be CMP_EQUAL / EQUAL, else it is a regression. A baseline row the fresh
+must be judge-equal (CMP_EQUAL / EQUAL, or STRICT_NOTEQUAL with its strict
+verdict printed), else it is a regression. A baseline row the fresh
 csv lacks is a regression too (a test or case that was not run, or that the
 harness lost to an exception), unless --filter (the REGEX the run was given,
 matched as the harness matches it: re.search on the test name or the case
@@ -100,7 +101,7 @@ def main():
             change.append((k, bst, f'{st} {sv}' if st == STRICT_NE else st))
     only_fresh = sorted(set(fresh) - set(base))
     only_base = sorted(set(base) - set(fresh))
-    fresh_bad = [k for k in only_fresh if fresh[k][0] not in EQUAL]
+    fresh_bad = [k for k in only_fresh if fresh[k][0] not in EQUAL and fresh[k][0] != STRICT_NE]
     hist = Counter((m, st) for (_n, m), (st, _sv) in fresh.items())
     for mode in (['probe'] if probe else sorted(modes)):
         cells = ' '.join(f'{s}={c}' for (m, s), c in sorted(hist.items()) if m == mode)
@@ -113,7 +114,7 @@ def main():
             print(f'{lab} {label(k)} {b} -> {r}')
     for k in only_fresh:
         st, sv = fresh[k]
-        tag = 'ONLY-FRESH' if st in EQUAL else 'REGRESSION ONLY-FRESH (not equal)'
+        tag = 'ONLY-FRESH' if st in EQUAL or st == STRICT_NE else 'REGRESSION ONLY-FRESH (not equal)'
         print(f'{tag} {label(k)} {st} {sv}'.rstrip())
     for k in only_base[:20]:   # not run, or lost to a harness exception
         print(f'REGRESSION ONLY-COMMITTED (not run) {label(k)} {base[k][0]}')

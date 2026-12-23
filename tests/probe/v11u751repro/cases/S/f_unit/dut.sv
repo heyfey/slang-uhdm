@@ -1,0 +1,8 @@
+class g #(type T=int);
+  T m;
+  extern function void sf(g::T c);
+endclass
+function void g::sf(g::T c);
+  m = c;
+endfunction
+module top; endmodule

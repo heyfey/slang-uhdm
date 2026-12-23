@@ -1,0 +1,16 @@
+package p;
+  class a;
+    bit m_map[int];
+  endclass
+  class ph;
+    protected a m_a;
+    extern function int add();
+  endclass
+  function int ph::add();
+    foreach (m_a.m_map[x]) add++;
+  endfunction
+endpackage
+module top;
+  p::ph h;
+  initial h = new;
+endmodule

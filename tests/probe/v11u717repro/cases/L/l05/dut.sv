@@ -1,0 +1,12 @@
+package pt;
+  parameter int LW = 64;
+  typedef logic [LW-1:0] cnt_t;
+  function automatic cnt_t ones(input int a);
+    automatic cnt_t c;
+    c = a;
+    return c;
+  endfunction
+endpackage
+module top import pt::*; (input int a, output cnt_t n0);
+  assign n0 = ones(a);
+endmodule

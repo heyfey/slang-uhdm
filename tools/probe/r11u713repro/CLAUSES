@@ -1,0 +1,25 @@
+# Clause table of pass 713 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+unitNamedDimsSpanElab713 | B | an unpacked array of the typedef is a use that starts the span (an unpacked array of another type is not) | tests/probe/r11u713repro/cases/U/c34 | tools/probe/r11u713repro/cases/U/c33
+unitNamedDimsSpanElab713 | B | the top's own ports and signals come before its child instances (a child's use starts the span only when the top has none) | tests/probe/r11u713repro/cases/U/c22 | tests/probe/r11u713repro/cases/U/c32
+unitNamedDimsSpanElab713 | B | child instances follow depth-first in instance order, not by definition name or source order | tests/probe/r11u713repro/cases/U/c13 | tests/probe/r11u713repro/cases/U/c14
+unitNamedDimsSpanElab713 | B | the end moves to a module-level declarator with unpacked dimensions (a dimension-less one keeps the type token's end) | tests/probe/r11u713repro/cases/U/c08 | tests/probe/r11u713repro/cases/U/c06
+unitNamedDimsSpanElab713 | B | the last such declarator wins, definitions read in name order | tests/probe/r11u713repro/cases/U/c19 | tests/probe/r11u713repro/cases/U/c29
+unitNamedDimsSpanElab713 | B | an ANSI port with unpacked dimensions does not move the end (a body variable does) | tools/probe/r11u713repro/cases/U/c43 | tests/probe/r11u713repro/cases/U/c44
+unitNamedDimsSpanElab713 | B | a declarator without unpacked dimensions does not move the end, an initialized one included | tools/probe/r11u713repro/cases/U/c24 | tests/probe/r11u713repro/cases/U/c10
+unitNamedDimsSpanElab713 | A | a use declared in a generate block (the block's use starts the span before an earlier module signal; no end move) | tools/probe/r11u713repro/cases/U/c31 | tools/probe/r11u713repro/cases/U/c30
+unitNamedDimsSpanElab713 | A | a use in a subroutine or a procedural block (a function formal starts the span) | tools/probe/r11u713repro/cases/H/h05 | tools/probe/r11u713repro/cases/H/h03
+unitNamedDimsSpanElab713 | A | an initialized declarator with unpacked dimensions (golden moves the end to its first dimension) | tools/probe/r11u713repro/cases/U/c47
+unitNamedDimsSpanElab713 | A | more than one top module | tools/probe/r11u713repro/cases/U/c48
+unitNamedDimsSpanElab713 | A | a module with a non-ANSI port header (golden moves no end there; the base's span stays and is golden's) | tests/probe/r11u713repro/cases/U/c46
+unitNamedDimsElemBindsListing713 | B | the element typedef is a `$unit` typedef of a named typedef with packed dimensions (a `$unit` vector typedef takes the named clone) | tests/probe/r11u713repro/cases/N/n01 | tests/probe/r11u713repro/cases/N/n02
+unitNamedDimsElemBindsListing713 | B | the typedef is a `$unit` one (a package typedef of the same shape binds its own copy) | tests/probe/r11u713repro/cases/N/n01 | tools/probe/r11u713repro/cases/N/n03
+unitNamedDimsElemBindsListing713 | A | a net declaration (`wire sh_t a [2]`) | tools/probe/r11u713repro/cases/N/n05
+unitNamedDimsElemBindsListing713 | A | a port's internal variable | tools/probe/r11u713repro/cases/N/n10 | tools/probe/r11u713repro/cases/U/c20
+unitNamedDimsElemBindsListing713 | A | a declaration in a generate block | tools/probe/r11u713repro/cases/N/n07 | tools/probe/r11u713repro/cases/N/n11
+unitNamedDimsUnpackedNoNetType713 | B | the written alias is a `$unit` typedef of a named typedef with packed dimensions (a `$unit` vector typedef prints 36) | tests/probe/r11u713repro/cases/N/n01 | tests/probe/r11u713repro/cases/N/n02
+unitNamedDimsUnpackedNoNetType713 | A | a net declaration (golden prints the keyword's 1) | tools/probe/r11u713repro/cases/N/n05
+unitNamedDimsUnpackedNoNetType713 | A | a port | tools/probe/r11u713repro/cases/N/n10
+unitNamedDimsUnpackedNoNetType713 | A | an interface's variable (the interface definition road; golden prints none there too) | tools/probe/r11u713repro/cases/H/h02
+unitNamedDimsUnpackedNoNetType713 | A | a module-local typedef of the same shape | tools/probe/r11u713repro/cases/N/n04

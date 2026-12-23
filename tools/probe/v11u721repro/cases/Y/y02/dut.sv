@@ -1,0 +1,33 @@
+module forms (input logic [1:0] sel, output logic [7:0] o [12]);
+  typedef struct packed { logic [3:0] x; logic [3:0] y; } pair_t;
+  typedef union packed { logic [7:0] w; logic [1:0][3:0] n; } u_t;
+  typedef enum logic [1:0] { EA, EB, EC } e_t;
+  typedef struct packed { pair_t p; e_t e; logic [1:0] z; } nest_t;
+  localparam pair_t [0:1] ASC = '{'{x: 4'd1, y: 4'd2}, '{x: 4'd3, y: 4'd4}};
+  localparam pair_t [2:1] OFS = '{'{x: 4'd5, y: 4'd6}, '{x: 4'd7, y: 4'd8}};
+  localparam pair_t [1:0][1:0] TWO = '{'{'{x: 4'd1, y: 4'd1}, '{x: 4'd2, y: 4'd2}}, '{'{x: 4'd3, y: 4'd3}, '{x: 4'd4, y: 4'd4}}};
+  localparam pair_t [1:0] POS = '{'{4'd9, 4'd10}, '{4'd11, 4'd12}};
+  localparam pair_t [1:0] DFL = '{default: 4'd6};
+  localparam pair_t [2:0] MIX = '{2: '{x: 4'd1, y: 4'd2}, 1: '{x: 4'd0, y: 4'd15}, 0: '{x: 4'd3, y: 4'd3}};
+  localparam pair_t [1:0] CAT = {8'hA1, 8'hB2};
+  localparam pair_t UP3 [3] = '{'{x: 4'd1, y: 4'd2}, '{x: 4'd3, y: 4'd4}, '{x: 4'd5, y: 4'd6}};
+  localparam pair_t UPDF [0:1] = '{default: 4'd8};
+  localparam u_t [1:0] UNI = '{8'h12, 8'h34};
+  localparam e_t [2:0] ENU = '{EC, EB, EA};
+  localparam nest_t [1:0] NST = '{'{p: '{x: 4'd1, y: 4'd2}, e: EB, z: 2'd3}, '{p: '{x: 4'd4, y: 4'd5}, e: EC, z: 2'd0}};
+  assign o[0] = ASC[sel[0]];
+  assign o[1] = OFS[sel[0] + 1];
+  assign o[2] = TWO[sel[1]][sel[0]];
+  assign o[3] = POS[sel[0]];
+  assign o[4] = DFL[sel[0]];
+  assign o[5] = MIX[sel];
+  assign o[6] = CAT[sel[0]];
+  assign o[7] = UP3[sel];
+  assign o[8] = UPDF[sel[0]];
+  assign o[9] = UNI[sel[0]].w;
+  assign o[10] = {6'b0, ENU[sel]};
+  assign o[11] = NST[sel[0]][11:4];
+endmodule
+module top (input logic [1:0] sel, output logic [7:0] o [12]);
+  forms f (.sel(sel), .o(o));
+endmodule

@@ -1,0 +1,55 @@
+# Pass 665 verifier clause table (v11u665repro): the implementer's clauses
+# (tools/probe/r11u665repro/CLAUSES, kept there, the enum type pair corrected)
+# are verified; these are the clauses of the verifier's fixes and the clauses
+# of enumConstModParamRef665 the held-out grid measured (golden's rule: the
+# member is Surelog's reduction of its initializer with every parameter read
+# as its written default; the law reproduces the slice below).
+# <law> | B | clause | case | case   (a minimal golden pair)
+# <law> | A | clause | residue case [| residue case]
+enumModParamAnyType665v | B | an `integer` parameter reads as an untyped one (golden UINT:2 at 64) | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_integer
+enumModParamAnyType665v | B | a `bit` parameter: the written default, not the truncated value 0 (golden UINT:2, D = 3) | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_bit
+enumModParamAnyType665v | B | a `logic` parameter (the same as `bit`) | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_logic
+enumModParamAnyType665v | B | a `logic [7:0]` parameter | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_logic__7_0_
+enumModParamAnyType665v | B | a `logic signed [31:0]` parameter | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_logic_signed__31_0_
+enumModParamAnyType665v | B | a `byte` parameter | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_byte
+enumModParamAnyType665v | B | a `shortint` parameter | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_shortint
+enumModParamAnyType665v | B | a `longint` parameter | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_longint
+enumModParamAnyType665v | B | an `int unsigned` parameter | tests/probe/v11u665repro/cases/EP/v00_base | tests/probe/v11u665repro/cases/EP/v01_type_int_unsigned
+enumConstModParamRef665 | B | the enum stands in a module body against a function body (golden INT:0 with no size there: not this rule) | tests/probe/v11u665repro/cases/EP/v00_base | tools/probe/v11u665repro/cases/EP/v04_func
+enumConstModParamRef665 | A | a class body (golden UINT:2 at 64 from the default; ours writes no class enum there, older) | tools/probe/v11u665repro/cases/EP/v04_class
+enumConstModParamRef665 | A | a program body (golden UINT:2 at 64; the law abstains, the base lists the member twice) | tools/probe/v11u665repro/cases/EP/v04_program
+enumConstModParamRef665 | A | a package enum (golden UINT:2 at 64 in the package listing, an elaborated UINT:2 at 32 beside it) | tools/probe/v11u665repro/cases/EP/v04_package
+enumConstModParamRef665 | B | the default is an unsized decimal (UINT:2 at 64) against a sized decimal `32'd2` (golden INT:2 at 32, the default's own constant; the law abstains) | tests/probe/v11u665repro/cases/EP/v02_dflt_2 | tools/probe/v11u665repro/cases/EP/v02_dflt_32qd2
+enumConstModParamRef665 | A | an unsized based default `'d2` (golden INT:2 at size -1) | tools/probe/v11u665repro/cases/EP/v02_dflt_qd2
+enumConstModParamRef665 | A | a sized binary default `2'b10` (golden BIN:10 at 2) | tools/probe/v11u665repro/cases/EP/v02_dflt_2qb10
+enumConstModParamRef665 | A | a sized signed default `3'sd2` (golden INT:2 at 3) | tools/probe/v11u665repro/cases/EP/v02_dflt_3qsd2
+enumConstModParamRef665 | A | an expression default `1 + 1` (golden reduces it: UINT:2 at 64) | tools/probe/v11u665repro/cases/EP/v02_dflt_1_p_1
+enumConstModParamRef665 | A | a default that is another parameter (golden UINT:2 at 64 through it) | tools/probe/v11u665repro/cases/EP/v02_dflt_otherparam
+enumConstModParamRef665 | B | a `/` tree is INT (golden INT:2 at 64) against the bare reference (UINT:4) | tests/probe/v11u665repro/cases/EP/v03_expr_S | tests/probe/v11u665repro/cases/EP/v03_expr_S_x_2
+enumConstModParamRef665 | B | a `-` tree with a non-negative result is INT | tests/probe/v11u665repro/cases/EP/v03_expr_S | tests/probe/v11u665repro/cases/EP/v03_expr_S_d_3
+enumConstModParamRef665 | B | a literal on the left of `+` (`1 + S`, UINT) | tests/probe/v11u665repro/cases/EP/v03_expr_S | tests/probe/v11u665repro/cases/EP/v03_expr_1_p_S
+enumConstModParamRef665 | B | parentheses round the reference are not printed (`(S)`: decompile `S`) | tests/probe/v11u665repro/cases/EP/v03_expr_S | tests/probe/v11u665repro/cases/EP/v03_expr_RSR
+enumConstModParamRef665 | B | a reference times itself (`S * S`, INT) | tests/probe/v11u665repro/cases/EP/v03_expr_S | tests/probe/v11u665repro/cases/EP/v03_expr_S_t_S
+enumConstModParamRef665 | B | a `+` then `-` and a `-` then `+` (INT: any `-` in the tree) | tests/probe/v11u665repro/cases/EP/v03_expr_S_p_1_d_1 | tests/probe/v11u665repro/cases/EP/v03_expr_S_d_1_p_1
+enumConstModParamRef665 | A | a negative result `S - 5` (golden INT:-1 at 64; the law abstains) | tools/probe/v11u665repro/cases/EP/v07_negative_result
+enumConstModParamRef665 | A | a unary minus `-S` (golden INT:-4 at 64) | tools/probe/v11u665repro/cases/EP/v03_expr_dS
+enumConstModParamRef665 | A | a `%` (golden INT:0 at 64) | tools/probe/v11u665repro/cases/EP/v03_expr_S_c_3
+enumConstModParamRef665 | A | a `&` (golden UINT:0 at 64) | tools/probe/v11u665repro/cases/EP/v03_expr_S_R_3
+enumConstModParamRef665 | A | a `<<` (golden UINT:8 at 64) | tools/probe/v11u665repro/cases/EP/v03_expr_S_rr_1
+enumConstModParamRef665 | A | a ternary (golden UINT:2 at 64, Surelog's own reduction) | tools/probe/v11u665repro/cases/EP/v03_expr_S_a_1_L_2
+enumConstModParamRef665 | A | a sized literal operand `S + 1'b1` (golden UINT:5 at 64) | tools/probe/v11u665repro/cases/EP/v03_expr_S_p_1qb1
+enumConstModParamRef665 | A | an unsized based literal operand `S + 'd1` (golden INT:5 at 64) | tools/probe/v11u665repro/cases/EP/v03_expr_S_p_qd1
+enumConstModParamRef665 | A | a package-qualified parameter operand `S + p::W` (golden UINT:5, decompile `S + 2`) | tools/probe/v11u665repro/cases/EP/v06_import_qualified
+enumConstModParamRef665 | A | an interface instantiated in a generate-for of three: equal elaborated, the default listing differs at older interface objects | tools/probe/v11u665repro/cases/EP/v07_iface_twice_genfor3
+boundCallSharedTakesCallSpan665v | B | the shared constant has no location (`a [4]`): it takes the first call's span 3:12-3:20, in a's range too, against an explicit range `a [0:3]` whose located constant keeps its own | tests/probe/v11u665repro/cases/SC/b02_left_both_sides | tests/probe/v11u665repro/cases/SC/b02b_left_both_sides_range
+boundCallReadsRange665 | A | `$high` of a `[N]` array reads an operation bound: golden reduces it to a fresh constant at the call's span, builds the `-` over it and relocates and reparents `$low`'s 0 there; the law abstains (the base's bytes) | tools/probe/v11u665repro/cases/SC/b09_twice_and_in_generate | tools/probe/v11u665repro/cases/SC/b01_high_bare
+boundCallReadsRange665 | A | an unsized based literal operand (`$high(a) + 'd1`) and a sized hex one (`4'h1`) | tools/probe/v11u665repro/cases/SC/b11_unsized_based_literal
+boundCallReadsRange665 | A | a two-dimensional operand (the first range) | tools/probe/v11u665repro/cases/SC/b04_twodim_first_range
+boundCallReadsRange665 | A | a call with a dimension argument `$high(a, 2)` (two arguments: not this law) | tools/probe/v11u665repro/cases/SC/b05_dim_argument
+foreachRegNetVarKw665v | B | a `var reg` declaration is a variable: golden keeps the array_typespec (the law bound the net typespec) | tests/probe/v11u665repro/cases/FN/f03_reg_only | tools/probe/v11u665repro/cases/FN/f02_varreg_only
+foreachRegNetVarKw665v | A | a foreach in a generate-for block's definition-view process over the module's `reg` array: golden binds an unsupported_typespec (the base minted an array_typespec, the law bound the net's) | tools/probe/v11u665repro/cases/FN/f10_foreach_in_genfor3_module_array
+foreachRegNetArrDefTs665 | A | a `reg` array local to a function (the subroutine is not the module body: the law abstains; older difference) | tools/probe/v11u665repro/cases/FN/f07_func_local_reg
+streamSliceRefGc665v | B | under -elabuhdm a value-parameter slice's reference copies the elaborator and the adjuster leave unreached leave the serializer; a typedef slice writes no reference and leaves nothing | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss02_typedef
+streamSliceRefGc665v | B | an enum-constant slice: the adjuster's parentless constant of the member's value leaves too, against a localparam slice that leaves none | tests/probe/v11u665repro/cases/SS/s11_enum_const_only | tests/probe/v11u665repro/cases/SS/s12_unsized_lp_only
+streamSliceRefGc665v | B | a genvar slice in a generate-for of three (the adjuster's copies of the block's cell) against a localparam of the block | tests/probe/v11u665repro/cases/SS/s06_genfor3 | tests/probe/v11u665repro/cases/SS/s10_genblock_lp
+streamSliceValueRef665 | A | a simple type keyword, a literal and an expression slice (`byte`, `8`, `W*2`): no reference written | tools/probe/v11u665repro/cases/SS/s03_byte_and_literal_and_expr

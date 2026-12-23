@@ -1,0 +1,11 @@
+package p;
+  class sh; int v; endclass
+  class ty;
+    typedef sh s_t;
+  endclass
+  class po;
+    typedef sh a_t;
+    a_t m;
+  endclass
+endpackage
+module top; import p::*; po h; endmodule

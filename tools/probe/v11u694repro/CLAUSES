@@ -1,0 +1,3 @@
+# Clause table of the verifier v11u694 (tools/probe/v11u694repro/README.md); the implementer's lines stand in tools/probe/r11u694repro/CLAUSES, all kept.
+topPatValueParent694 | A | the copy is the declaration default the base emits for an OVERRIDDEN parameter (golden writes the actual's tree there, the base the default's): the law abstains (§ ovDefaultTreeAbstain694v) | tools/probe/v11u694repro/cases/Q/q11 | tools/probe/v11u694repro/cases/Q/q09
+ovDefaultTreeAbstain694v | B | the parameter is overridden and the generic tail emits its declaration default (golden: none of the default's values in that copy) against the same instance keeping the default (golden: the values at the tagged_pattern) | tools/probe/v11u694repro/cases/Q/q11 | tools/probe/v11u694repro/cases/Q/q13

@@ -1,0 +1,8 @@
+# Clause table of pass 599 (tools/probe/r11u599repro/README.md, "Clauses").
+# Cases under tests/probe/r11u599repro read STRICT_EQUAL on the pass binary.
+ctorLeadStmtKept599 | B | the leading body element of a port-less constructor is a statement or super.new (el[0].k is EK_FSN or EK_SUPER), not a block-item declaration: golden keeps a leading statement and eats a leading declaration | tests/probe/r11u599repro/cases/G/g04_stmt_stmt | tests/probe/r11u599repro/cases/G/g29_lead_decl
+ctorLeadStmtKept599 | B | the same kind clause with super.new second: a leading declaration is still eaten and the super.new after it kept as before (control, unmoved) against a leading super.new kept by the law | tests/probe/r11u599repro/cases/G/g03_sup_stmt | tests/probe/r11u599repro/cases/G/g06_decl_sup_stmt
+# Verifier v11u599repro (tools/probe/v11u599repro/README.md, "Clauses"): held-out pairs and the abstention.
+ctorLeadStmtKept599 | B | the leading element is a statement or super.new, not a declaration (held-out: a leading super.new() against a leading int k;) | tests/probe/v11u599repro/cases/L/u_paren_2 | tests/probe/v11u599repro/cases/L/d_int_2
+ctorLeadStmtKept599 | B | the leading element is a statement or super.new, not a declaration (held-out: a leading case against a leading int k = 3;) | tests/probe/v11u599repro/cases/L/s_case_2 | tests/probe/v11u599repro/cases/L/d_init_2
+ctorLeadStmtKept599 | A | el[0] is a statement or super.new: golden also walks from el[0] when a declaration slang does not list (typedef) leads and el[0] is a variable declaration; the law abstains | tools/probe/v11u599repro/residue/td_decl_stmt

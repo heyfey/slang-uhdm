@@ -1,0 +1,13 @@
+package pk;
+  typedef struct packed { int unsigned a; int unsigned b; } cfg_t;
+  localparam cfg_t C = '{a: 1, b: 2};
+endpackage
+localparam pk::cfg_t D1 = '{a: 3, b: 4};
+module child #(parameter pk::cfg_t K = D1) (output logic [31:0] o);
+  typedef logic [K.b-1:0] t;
+  localparam int N = $bits(t);
+  assign o = N;
+endmodule
+module top (output logic [31:0] o);
+  child u (.o);
+endmodule

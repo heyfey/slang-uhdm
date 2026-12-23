@@ -1,0 +1,12 @@
+module mid #(parameter type pl_t = logic [3:0]) (input logic [7:0] p, output logic [7:0] c);
+  typedef struct packed { pl_t a; logic [3:0] b; } comp_t;
+  comp_t k;
+  always_comb begin
+    k.a = p[3:0];
+    k.b = p[7:4];
+  end
+  assign c = k;
+endmodule
+module top (input logic [7:0] p, output logic [7:0] c);
+  mid u (.p(p), .c(c));
+endmodule

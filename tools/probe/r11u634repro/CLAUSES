@@ -1,0 +1,42 @@
+# Clause table of pass 634 (fix-one-test, section 5).  <law> | B | clause | case | case
+# (a minimal pair, golden doing the thing on one side only) or
+# <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
+loopGenProcLocalBinds634 | B | in a process of a for-generate scope a read of a statement-block local is bound to the block's variable; the same read under an if-generate was already bound | tests/probe/r11u634repro/cases/L/l01_for_lbl | tests/probe/r11u634repro/cases/L/l03_if_named
+loopGenProcLocalBinds634 | B | a named begin in a for-generate binds the same way; under a case-generate the read was already bound | tests/probe/r11u634repro/cases/L/l05_named_begin | tests/probe/r11u634repro/cases/L/l04_case
+loopGenProcLocalBinds634 | B | a variable of the generate scope itself (not a block local) keeps its binding | tests/probe/r11u634repro/cases/L/l13_local_in_procfor | tests/probe/r11u634repro/cases/L/l12_gen_var_not_local
+loopGenProcLocalBinds634 | B | an array net of the generate scope is not a block local (the bind arm skips it), an array variable is bound as before (verifier: the implementer's l31/l25 varied the assignments too; the minimal pair is v11u634 a27/a28, `wire` against `logic`, golden unbound against bound, and without the clause a27 reads CMP_FAIL) | tests/probe/v11u634repro/cases/L/a27_whole_arrnet | tests/probe/v11u634repro/cases/L/a28_whole_arrvar
+loopGenProcLocalBinds634 | A | a struct-typed local: golden binds it too, ours keeps a separate def-view ref_var difference | tools/probe/r11u634repro/cases/L/l17_struct_local
+loopGenProcLocalBinds634 | A | a local read in the condition window of an if: a separate def-view bind of the generate variable | tools/probe/r11u634repro/cases/L/l20_cond_window
+loopGenProcLocalBinds634 | A | an interface's for-generate: a def-view named_begin difference first | tools/probe/r11u634repro/cases/L/l16_iface
+loopGenProcLocalBinds634 | A | a cast over an operation of a local: unbound on both binaries, golden the same shape | tools/probe/r11u634repro/cases/L/l23_cast_for
+genProcCastInForBare634 | B | a size cast inside a procedural for statement (header or body) is bare in golden; outside a for it is bound | tests/probe/r11u634repro/cases/C/c03_cmp_infor | tests/probe/r11u634repro/cases/C/c02_cmp_nofor
+genProcCastInForBare634 | B | the same for a cast that is the whole right-hand side | tests/probe/r11u634repro/cases/C/c04_direct_infor | tests/probe/r11u634repro/cases/C/c01_direct
+genProcCastInForBare634 | B | the for's init, condition and increment count as inside; a repeat loop does not | tests/probe/r11u634repro/cases/C/c13_for_init | tests/probe/r11u634repro/cases/C/c07_repeat
+genProcCastInForBare634 | B | a for-generate process obeys the same rule | tests/probe/r11u634repro/cases/C/c12_genfor_infor | tests/probe/r11u634repro/cases/C/c11_genfor_direct
+genProcCastInForBare634 | A | a while loop: golden bare too, ours keeps a separate statement-block initializer difference | tools/probe/r11u634repro/cases/C/c06_while
+genProcCastInForBare634 | A | a foreach loop: not modelled, the law abstains | tools/probe/r11u634repro/cases/C/c08_foreach
+defGenPackedNamedScalarStmt634 | B | a generate-scope variable packed over a module-scope scalar typedef gets golden's def-view statement, one in the compilation unit does not (golden a packed_array_var there) | tests/probe/r11u634repro/cases/D/d01_modtd_pdim | tools/probe/r11u634repro/cases/D/d03_unittd_pdim
+defGenPackedNamedScalarStmt634 | B | two packed dimensions, a parameter range, a for-generate and a case-generate alike | tests/probe/r11u634repro/cases/D/d08_modtd_twodim | tests/probe/r11u634repro/cases/D/d12_case_modtd_pdim
+defGenPackedNamedScalarStmt634 | A | a packed struct typedef: the existing struct arm, a separate difference under --single-unit | tools/probe/r11u634repro/cases/D/d11_structtd_pdim
+defGenPackedNamedScalarStmt634 | A | the typedef in the generate block itself: the law abstains | tools/probe/r11u634repro/cases/D/d04_blktd_pdim
+defGenPackedNamedScalarStmt634 | A | a package typedef (qualified name) or an imported one: the law abstains | tools/probe/r11u634repro/cases/D/d10_import_pdim
+defGenPackedNamedScalarStmt634 | A | an unpacked dimension beside the packed one: the law abstains | tools/probe/r11u634repro/cases/D/d06_modtd_pdim_udim
+vecTdCloneOpBoundBare634 | B | an operation bound of the per-variable typedef clone is golden's unlocated, unparented constant; a literal bound is not touched | tests/probe/r11u634repro/cases/V/v01_gen_expr | tests/probe/r11u634repro/cases/V/v04_gen_lit
+vecTdCloneOpBoundBare634 | B | a module typedef's literal operation is bare as well | tests/probe/r11u634repro/cases/V/v13_mod_lit_pkarr | tests/probe/r11u634repro/cases/V/v04_gen_lit
+vecTdCloneOpBoundBare634 | B | a typedef of the compilation unit is bare only when the bound reads a package-qualified name; a literal operation keeps its location and parent | tests/probe/r11u634repro/cases/V/v15_unit_pkgparam_pkarr | tools/probe/r11u634repro/cases/V/v11_unit_lit_pkarr
+vecTdCloneOpBoundBare634 | A | a compilation-unit parameter or a macro bound in a compilation-unit typedef: golden keeps the location (abstains); other differences remain | tools/probe/r11u634repro/cases/V/v12_unit_param_pkarr
+vecTdCloneOpBoundBare634 | A | a package's typedef: the law abstains (other differences, not measured) | tools/probe/r11u634repro/cases/V/v17_pkg_param_pkarr
+vecTdCloneOpBoundBare634 | A | a bare parameter bound shares the param_assign's object in golden: the law abstains | tools/probe/r11u634repro/cases/V/v03_gen_param
+vecTdCloneOpBoundBare634 | A | at module scope a value difference comes first | tools/probe/r11u634repro/cases/V/v02_mod_expr
+lvBaseSelRangeTailSplit634 | B | a written `a[i].m[l:r]` splits into the base path, a ref_obj for the member and an unnamed part_select; a read does not split | tests/probe/r11u634repro/cases/H/h02_mod_lhs_psel | tests/probe/r11u634repro/cases/H/h05_mod_rhs_psel
+lvBaseSelRangeTailSplit634 | B | the same written by a continuous assignment, against its read | tests/probe/r11u634repro/cases/H/h14_ca_lhs | tests/probe/r11u634repro/cases/H/h07_mod_ca_rhs_psel
+lvBaseSelRangeTailSplit634 | B | the base must be an element select; a plain member base does not split | tests/probe/r11u634repro/cases/H/h02_mod_lhs_psel | tests/probe/r11u634repro/cases/H/h06_mod_nonarr_psel
+lvBaseSelRangeTailSplit634 | B | the tail must be a range; a bit-select tail does not split | tests/probe/r11u634repro/cases/H/h02_mod_lhs_psel | tests/probe/r11u634repro/cases/H/h04_mod_lhs_bsel
+lvBaseSelRangeTailSplit634 | B | an indexed part-select with a literal base splits, up and down | tests/probe/r11u634repro/cases/H/h08_mod_lhs_ips | tests/probe/r11u634repro/cases/H/h19_ips_desc
+lvBaseSelRangeTailSplit634 | A | an indexed part-select with a variable base: the law abstains | tools/probe/r11u634repro/cases/H/h16_ips_varbase
+lvBaseSelRangeTailSplit634 | A | a two-dimensional base: the law abstains | tools/probe/r11u634repro/cases/H/h10_base_2d
+lvBaseSelRangeTailSplit634 | A | a select in the middle of the path only: a separate full-name difference | tools/probe/r11u634repro/cases/H/h09_mid_sel
+dottedMacroBoundPretty634 | B | a range bound written through a macro on an interface-array member is named with golden's decompile of the bound; written without a macro it keeps its text | tests/probe/r11u634repro/cases/N/n01_iface_macro_clog2 | tests/probe/r11u634repro/cases/N/n02_iface_nomacro
+dottedMacroBoundPretty634 | B | a module parameter leaf is kept by its name | tests/probe/r11u634repro/cases/N/n04_iface_macro_param | tests/probe/r11u634repro/cases/N/n02_iface_nomacro
+dottedMacroBoundPretty634 | A | a user call renders empty and the name then matches golden; the call's span and its argument's typespec still differ (the cause of genscope_member_partsel_func_bound) | tools/probe/r11u634repro/cases/N/n07_iface_macro_userfn
+dottedMacroBoundPretty634 | A | a package parameter leaf is substituted by golden; the law abstains | tools/probe/r11u634repro/cases/N/n08_iface_macro_pkgparam

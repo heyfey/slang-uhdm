@@ -1,0 +1,12 @@
+interface chan_if #(parameter int WIDTH = 6, parameter int DEPTH = 3);
+  localparam int AW = WIDTH + 1;
+  logic [31:0] data;
+endinterface
+interface rxi (chan_if lk, output logic [31:0] y);
+  logic [17:0] v;
+  assign y = v;
+endinterface
+module top (output logic [31:0] y2);
+  chan_if u_ch ();
+  rxi u_ri (.lk(u_ch), .y(y2));
+endmodule

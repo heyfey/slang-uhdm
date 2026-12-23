@@ -1,0 +1,30 @@
+# Clause table of pass 623 (tools/probe/r11u623repro/README.md).
+patCaGenIpsBaseReduce623 | B | an ELABORATED generate-scope continuous assignment (inGenScopeCa67): the module body keeps the operation | tests/probe/r11u623repro/cases/M/m01_gen_lit | tests/probe/r11u623repro/cases/M/m02_mod_lit
+patCaGenIpsBaseReduce623 | B | inside an assignment-pattern value (patValDepth112 > 0): a concatenation keeps the operation | tests/probe/r11u623repro/cases/M/m04_gen_pat | tests/probe/r11u623repro/cases/M/m03_gen_cat
+patCaGenIpsBaseReduce623 | B | not inside a USER subroutine call's argument (callArgDepth - sysCallArgDepth22 == 0): a system call's argument folds | tests/probe/r11u623repro/cases/M/m06_syscall | tools/probe/r11u623repro/cases/M/m05_usercall
+patCaGenIpsBaseReduce623 | B | the encoding (red623): a product is INT at 64, a sum of unsigned operands UINT | tests/probe/r11u623repro/cases/B/b02_mul | tests/probe/r11u623repro/cases/B/b33_add_uint
+patCaGenIpsBaseReduce623 | B | the encoding (red623): a left shift is UINT at 64 | tests/probe/r11u623repro/cases/B/b11_shift | tests/probe/r11u623repro/cases/B/b02_mul
+patCaGenIpsBaseReduce623 | B | the span (redSpan623): the first operand, parentheses around the whole base read through | tests/probe/r11u623repro/cases/B/b04_paren | tests/probe/r11u623repro/cases/B/b02_mul
+patCaGenIpsBaseReduce623 | B | a genvar or a binary operation: a literal base keeps its own constant | tests/probe/r11u623repro/cases/B/b02_mul | tests/probe/r11u623repro/cases/B/b09_lit_base
+patCaGenIpsBaseReduce623 | B | the folded base stays parentless in the struct pattern flatten (flattenPatternCaRhs exemption); the literal base there is the pre-existing control | tools/probe/r11u623repro/cases/B/b32_struct_pat | tools/probe/r11u623repro/cases/B/b51_struct_lit
+patCaGenIpsBaseReduce623 | A | a pattern in an always_comb: golden folds too, the law reads continuous assignments only | tools/probe/r11u623repro/cases/M/m09_ca_alwayscomb | tools/probe/r11u623repro/cases/B/b22_alwayscomb
+patCaGenIpsBaseReduce623 | A | a bare non-genvar parameter base: golden writes the parameter's own value object (parented, typed) | tools/probe/r11u623repro/cases/B/b06_bare_param | tools/probe/r11u623repro/cases/B/b07_gen_localparam
+patCaGenIpsBaseReduce623 | A | a conditional base: golden writes the chosen arm's literal | tools/probe/r11u623repro/cases/B/b12_tern
+patCaGenIpsBaseReduce623 | A | an operation with a signal operand: golden keeps it and substitutes the genvar operand only | tools/probe/r11u623repro/cases/B/b26_sig_base | tools/probe/r11u623repro/cases/P/p14_pat_ips_sig_base
+patCaGenIpsBaseReduce623 | A | a dotted path's select (emitMixedHierPath, another builder): golden folds too | tools/probe/r11u623repro/cases/B/b31_dotted
+patCaGenIpsBaseReduce623 | A | the pattern element itself (`'{g*4, b}`): golden folds too (another site; operand 0's size adjustment not decoded) | tools/probe/r11u623repro/cases/X/x05_el_mul | tools/probe/r11u623repro/cases/P/p16_pat_genvar_elem
+connIpsBaseReduceEnc623 | B | a sum of unsigned operands is UINT where a product stays INT (genvarConnFold arm) | tests/probe/r11u623repro/cases/B/b46_conn_add | tests/probe/r11u623repro/cases/B/b48_conn_mul
+connIpsBaseReduceEnc623 | B | a left shift is UINT | tests/probe/r11u623repro/cases/B/b47_conn_shift | tests/probe/r11u623repro/cases/B/b48_conn_mul
+connIpsBaseReduceEnc623 | B | a bitwise OR is UINT, a product over a bitwise AND stays INT | tests/probe/r11u623repro/cases/B/b50_conn_or | tests/probe/r11u623repro/cases/B/b49_conn_and
+connIpsBaseReduceEnc623 | B | a bare genvar is UINT | tests/probe/r11u623repro/cases/B/b25_conn_bare | tests/probe/r11u623repro/cases/B/b48_conn_mul
+patCaGenBitSelIdxReduce623 | B | a bit-select index inside an assignment-pattern value folds; in a concatenation it stays an operation | tests/probe/r11u623repro/cases/M/m08_bs_pat | tests/probe/r11u623repro/cases/M/m07_bs_cat
+patCaGenBitSelIdxReduce623 | B | the encoding (red623): a sum of unsigned operands UINT, a product INT | tests/probe/r11u623repro/cases/X/x02_bs_add | tests/probe/r11u623repro/cases/X/x01_bs_mul
+paramLeafInitEnc623v | B | a non-genvar parameter leaf takes its initializer's kind: a plain decimal literal UINT, a decimal-based literal INT | tests/probe/v11u623repro/cases/L/l_dec | tests/probe/v11u623repro/cases/L/l_d1
+paramLeafInitEnc623v | B | a based literal initializer: a decimal base INT, a hex base UINT | tests/probe/v11u623repro/cases/L/l_sd | tests/probe/v11u623repro/cases/L/l_sh
+paramLeafInitEnc623v | B | `$clog2` / `$bits` initializers UINT where the same value as a decimal-based literal is INT | tests/probe/v11u623repro/cases/L/l_clog | tests/probe/v11u623repro/cases/L/l_d2
+paramLeafInitEnc623v | B | `$bits` initializer UINT where the same value as a decimal-based literal is INT | tests/probe/v11u623repro/cases/L/l_bits | tests/probe/v11u623repro/cases/L/l_d4
+paramLeafInitEnc623v | B | an operation initializer takes red623's kind: a product INT, a sum UINT | tests/probe/v11u623repro/cases/F/f02_KM | tests/probe/v11u623repro/cases/F/f03_KA
+paramLeafInitEnc623v | B | an overridden parameter's initializer is the override expression: `.K(2*2)` INT, `.K(4)` UINT | tests/probe/v11u623repro/cases/O/o2_mul | tests/probe/v11u623repro/cases/O/o1_lit
+paramLeafInitEnc623v | A | a cast, a parenthesised literal or a unary minus initializer: golden UINT / UINT / INT, the leaf has no known kind and `+` abstains | tools/probe/v11u623repro/cases/L/l_cast | tools/probe/v11u623repro/cases/L/l_paren
+paramLeafInitEnc623v | A | a negative parameter value under `+`: abstains | tools/probe/v11u623repro/cases/L/l_neg | tools/probe/v11u623repro/cases/E/e46_KNEG
+patCaGenIpsBaseReduce623 | B | the generate scope itself, not a genvar operand nor a non-top instance: a generate-if with no genvar folds, the same statement in the module body (top or child, P/p02, P/p03) keeps | tests/probe/v11u623repro/cases/P/p01_top_body | tools/probe/v11u623repro/cases/P/p04_genif

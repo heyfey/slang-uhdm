@@ -1,0 +1,11 @@
+module dut(input logic [7:0] a, input logic [3:0] b, output logic o);
+  logic [7:0] p;
+  function automatic logic f(input logic [3:0] x);
+    logic r;
+    r = 1'b0;
+    p[3:0] = x;
+    if (p != 8'b0) r = 1'b1;
+    return r;
+  endfunction
+  assign o = f(b);
+endmodule

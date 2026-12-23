@@ -1,0 +1,5 @@
+module top (output logic [3:0] o);
+  typedef logic [5:0] v_t;
+  localparam v_t EA = 6'b010011;
+  assign o = EA[3:0];
+endmodule

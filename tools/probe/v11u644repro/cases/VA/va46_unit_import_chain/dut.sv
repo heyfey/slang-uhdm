@@ -1,0 +1,14 @@
+package p;
+  typedef logic [3:0] t_t;
+endpackage
+package q;
+  import p::t_t;
+  export p::t_t;
+endpackage
+import q::*;
+module top (input logic s, output logic [3:0] o);
+  function automatic t_t f(input logic a);
+    f = {4{a}};
+  endfunction
+  assign o = f(s);
+endmodule

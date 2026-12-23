@@ -1,0 +1,84 @@
+# pass 747: one line per clause (law, B boundary or A abstention, clause, cases)
+argLedPasteRun747 | B | a token paste whose left operand is a macro actual lays its run at the call's columns where the same paste led by body text was already right | tests/probe/r11u747repro/cases/P/p01_argleft_ident | tests/probe/r11u747repro/cases/P/p19_bodyleft_ident
+argLedPasteRun747 | B | the run carries a member and a select and its name reads as written where the same name written out was already right | tests/probe/r11u747repro/cases/P/p03_argleft_dot_sel | tests/probe/r11u747repro/cases/P/p20_written
+argLedPasteRun747 | B | the same run in a class method condition against the same macro without the paste | tests/probe/r11u747repro/cases/P/m01_macro_cat_cond | tests/probe/r11u747repro/cases/P/m03_macro_plain_cond
+argLedPasteRun747 | B | the run ends at the first blank of the body | tests/probe/r11u747repro/cases/P/p08_run_blank_idx | tests/probe/r11u747repro/cases/P/p03_argleft_dot_sel
+argLedPasteRun747 | B | an actual of several tokens leads the run alike | tests/probe/r11u747repro/cases/P/p09_multitok_actual | tests/probe/r11u747repro/cases/P/p03_argleft_dot_sel
+argLedPasteRun747 | B | two instances and three instances of the module alike | tests/probe/r11u747repro/cases/P/p12_two_inst | tests/probe/r11u747repro/cases/P/p18_three_inst
+argLedPasteRun747 | B | a generate loop and a generate if alike | tests/probe/r11u747repro/cases/P/p11_genfor3 | tests/probe/r11u747repro/cases/P/p16_genif
+argLedPasteRun747 | B | a body continued over two lines and a nested macro call alike | tests/probe/r11u747repro/cases/P/p13_multiline_body | tests/probe/r11u747repro/cases/P/p14_nested_call
+argLedPasteRun747 | A | an actual written with blanks inside the run | tools/probe/r11u747repro/cases/P/p10_spaced_actual_in_run
+argLedPasteRun747 | A | a comment adjacent to the run in the body | tools/probe/r11u747repro/cases/P/p21_run_line_comment
+argLedPasteRun747 | A | a macro use inside the run | tools/probe/r11u747repro/cases/P/p22_run_macro_use
+argLedPasteRun747 | A | a run inside a stringified body | tools/probe/r11u747repro/cases/P/p23_run_stringify
+clsTdUnpackedNoClaim747 | B | a class typedef of a class with an unpacked declarator dimension leaves the Owner::td spelling unresolved where the same typedef without the dimension resolves | tests/probe/r11u747repro/cases/C/c02_queue_none | tests/probe/r11u747repro/cases/C/c01_handle_none
+clsTdUnpackedNoClaim747 | B | such a typedef never claims its target's slot so a later typedef of the same target resolves where a handle typedef claims first | tests/probe/r11u747repro/cases/C/c03_qfirst_z | tests/probe/r11u747repro/cases/C/c07_hfirst_z
+clsTdUnpackedNoClaim747 | B | a fixed dimension alike | tests/probe/r11u747repro/cases/C/c08_fixed2_fixed | tests/probe/r11u747repro/cases/C/c04_queue_fixed
+clsTdUnpackedNoClaim747 | B | a specialization target alike | tests/probe/r11u747repro/cases/C/c06_spec_queue | tests/probe/r11u747repro/cases/C/c04_queue_fixed
+clsTdUnpackedNoClaim747 | A | an owner class sorting before the declaring class resolves through compileVariable's own lookup | tools/probe/r11u747repro/cases/C/c14_early_owner_assoc
+clsTdUnpackedNoClaim747 | A | a builtin target owns its own slot and resolves | tools/probe/r11u747repro/cases/C/c20_intq_none | tools/probe/r11u747repro/cases/C/c12_intq_assoc
+clsTdUnpackedNoClaim747 | A | a target that is itself a class typedef | tools/probe/r11u747repro/cases/C/c05_chain_queue
+clsTdUnpackedElemAssocVar747 | B | an associative local over the unresolved typedef is an array_var with a class_var element where the queue declarator was already one | tests/probe/r11u747repro/cases/C/c09_queue_assoc | tests/probe/r11u747repro/cases/C/c17_queue_queue
+clsTdUnpackedElemAssocVar747 | B | a string index and a wildcard index alike | tests/probe/r11u747repro/cases/C/c10_queue_assoc_str | tests/probe/r11u747repro/cases/C/c18_queue_assoc_star
+clsTdUnpackedElemAssocVar747 | B | a dynamic and a fixed typedef dimension alike | tests/probe/r11u747repro/cases/C/c11_dyn_assoc | tests/probe/r11u747repro/cases/C/c13_fixed_assoc
+clsTdUnpackedElemAssocVar747 | B | a block local and a task local alike | tests/probe/r11u747repro/cases/C/c22_block_local | tests/probe/r11u747repro/cases/C/c23_task_local
+clsTdUnpackedElemAssocVar747 | B | the uvm_resource_pool sort_by_precedence shape | tests/probe/r11u747repro/cases/C/c24_uvm_shape | tests/probe/r11u747repro/cases/C/c09_queue_assoc
+clsTdUnpackedElemAssocVar747 | A | two associative dimensions | tools/probe/r11u747repro/cases/C/c21_assoc_2dim
+clsTdUnpackedElemAssocVar747 | A | a resolved class handle typedef as the element binds the typedef's own typespec | tools/probe/r11u747repro/cases/C/c15_handle_assoc | tools/probe/r11u747repro/cases/C/c19_qfirst_z_assoc
+clsTdUnpackedNoDimLocalFlat747 | B | a local with no declarator dimension over the unresolved queue typedef is a flat class_var where a dynamic declarator stays an array_var | tests/probe/r11u747repro/cases/C/c02_queue_none | tests/probe/r11u747repro/cases/C/c16_queue_dyn
+clsTdUnpackedNoDimLocalFlat747 | B | a dynamic typedef alike | tests/probe/r11u747repro/cases/C/c28_dyn_none | tests/probe/r11u747repro/cases/C/c16_queue_dyn
+clsTdUnpackedNoDimLocalFlat747 | B | a block local and the uvm_resource_pool svq shape alike | tests/probe/r11u747repro/cases/C/c25_block_none | tests/probe/r11u747repro/cases/C/c26_uvm_svq
+clsTdUnpackedNoDimLocalFlat747 | A | a class data member | tools/probe/r11u747repro/cases/C/c27_member_none
+clsTdUnpackedNoDimLocalFlat747 | A | a builtin target resolves and stays an array_var in ours where golden writes a class_var | tools/probe/r11u747repro/cases/C/c20_intq_none
+pkgParamDefaultIsRef747 | B | a class method formal default naming a parameter of the enclosing package by its simple name is a reference where the scoped name was already one | tests/probe/r11u747repro/cases/D/h01_int_pure | tests/probe/r11u747repro/cases/D/h23_scoped
+pkgParamDefaultIsRef747 | B | a typedef formal without a direction keeps the default as one with a direction does | tests/probe/r11u747repro/cases/D/h02_td_nodir | tests/probe/r11u747repro/cases/D/h03_td_input
+pkgParamDefaultIsRef747 | B | a localparam an enum parameter and a vector parameter alike | tests/probe/r11u747repro/cases/D/h04_localparam | tests/probe/r11u747repro/cases/D/h05_enum_param
+pkgParamDefaultIsRef747 | B | a vector parameter and a string parameter that was already equal | tests/probe/r11u747repro/cases/D/h06_vec_param | tests/probe/r11u747repro/cases/D/h07_string_param
+pkgParamDefaultIsRef747 | B | a virtual method with a body and a static method alike | tests/probe/r11u747repro/cases/D/h09_body | tests/probe/r11u747repro/cases/D/h10_static
+pkgParamDefaultIsRef747 | B | a constructor and a task alike | tests/probe/r11u747repro/cases/D/h11_ctor | tests/probe/r11u747repro/cases/D/h12_task
+pkgParamDefaultIsRef747 | B | an extern prototype is bare and its out-of-body definition binds the parameter's value | tests/probe/r11u747repro/cases/D/h13_extern_both | tests/probe/r11u747repro/cases/D/h14_extern_proto
+pkgParamDefaultIsRef747 | B | a parameterized class and the copy of an importing module alike | tests/probe/r11u747repro/cases/D/h15_param_class | tests/probe/r11u747repro/cases/D/h28_importer
+pkgParamDefaultIsRef747 | B | a package function binds the reference where the class method leaves it bare | tests/probe/r11u747repro/cases/D/h17_pkg_func | tests/probe/r11u747repro/cases/D/h09_body
+pkgParamDefaultIsRef747 | B | inside a sum and an or alike | tests/probe/r11u747repro/cases/D/h18_plus | tests/probe/r11u747repro/cases/D/h19_or
+pkgParamDefaultIsRef747 | B | inside a concatenation and a conditional alike | tests/probe/r11u747repro/cases/D/h21_concat | tests/probe/r11u747repro/cases/D/h22_cond
+pkgParamDefaultIsRef747 | B | two formals alike | tests/probe/r11u747repro/cases/D/h30_two_formals | tests/probe/r11u747repro/cases/D/h01_int_pure
+pkgParamDefaultIsRef747 | B | an enum member and a class parameter as the default were already equal | tests/probe/r11u747repro/cases/D/h25_enum_member | tests/probe/r11u747repro/cases/D/h26_class_param
+pkgParamDefaultIsRef747 | B | a class constant and a null default were already equal | tests/probe/r11u747repro/cases/D/h27_class_const | tests/probe/r11u747repro/cases/D/h29_null
+pkgParamDefaultIsRef747 | B | a class declared in a module was already equal | tests/probe/r11u747repro/cases/D/h31_module_class | tests/probe/r11u747repro/cases/D/h01_int_pure
+pkgParamDefaultIsRef747 | A | a cast of the parameter folds through another path | tools/probe/r11u747repro/cases/D/h20_cast
+pkgParamDefaultIsRef747 | A | a parameter of an imported package | tools/probe/r11u747repro/cases/D/h24_imported
+pkgParamDefaultIsRef747 | A | a real parameter whose assignment decompiles differently before this pass | tools/probe/r11u747repro/cases/D/h08_real_param
+oobRetPlaceholderHomePkg747 | B | the placeholder of an out-of-body definition's Owner::td return takes the home package where a scalar typedef return was already equal | tests/probe/r11u747repro/cases/R/k01_oob_inherited_q | tests/probe/r11u747repro/cases/R/k04_oob_own_scalar
+oobRetPlaceholderHomePkg747 | B | an inherited typedef of a class without parameters alike | tests/probe/r11u747repro/cases/R/k05_oob_inherited_noparam | tests/probe/r11u747repro/cases/R/k01_oob_inherited_q
+retNameCopyKeepsPlaceholder747 | B | a reference to the return name binds a class_var copy over a fresh placeholder where a body without the reference had none | tests/probe/r11u747repro/cases/R/k07_oob_inh_retname | tests/probe/r11u747repro/cases/R/k01_oob_inherited_q
+retNameCopyKeepsPlaceholder747 | B | a method call on the return name and a base class without parameters alike | tests/probe/r11u747repro/cases/R/k08_oob_inh_retname_push | tests/probe/r11u747repro/cases/R/k09_oob_inh_noparam_retname
+retNameCopyKeepsPlaceholder747 | A | a resolved return whose copy golden clones with its listing | tools/probe/r11u747repro/cases/R/k06_oob_own_q_noloc | tools/probe/r11u747repro/cases/R/k03_oob_own_q
+externProtoBareTdRet747 | B | an extern prototype returning an inherited queue typedef by its bare name is a ref_var on the typedef's listing where a pure virtual one of the base is the same | tests/probe/r11u747repro/cases/R/k09_oob_inh_noparam_retname | tests/probe/r11u747repro/cases/R/k02_inbody_inherited_q
+externProtoBareTdRet747 | B | the class's own typedef over a class base and a pure virtual prototype alike | tests/probe/r11u747repro/cases/R/k11_oob_own_named_q | tests/probe/r11u747repro/cases/R/k15_pure_own_named
+externProtoBareTdRet747 | B | an inherited associative typedef alike | tests/probe/r11u747repro/cases/R/k13_oob_inh_assoc | tests/probe/r11u747repro/cases/R/k09_oob_inh_noparam_retname
+externProtoBareTdRet747 | A | the class's own typedef over a keyword base is an array_var over a clone of the listing | tools/probe/r11u747repro/cases/R/k14_pure_own_kw | tools/probe/r11u747repro/cases/R/k12_oob_own_fixed
+externProtoBareTdRet747 | A | an inherited scalar typedef return of a parameterized base spans the definition | tools/probe/r11u747repro/cases/R/k10_oob_inh_scalar_retname
+oobLocalClassArrTdIsRefVar747 | B | a local of an out-of-body method by the bare name of a class queue typedef is a ref_var on the listing where a scalar typedef was already equal | tests/probe/r11u747repro/cases/O/n01_oob_intq | tests/probe/r11u747repro/cases/O/n06_oob_scalar
+oobLocalClassArrTdIsRefVar747 | B | a dynamic and a fixed typedef alike | tests/probe/r11u747repro/cases/O/n03_oob_dyn | tests/probe/r11u747repro/cases/O/n04_oob_fixed
+oobLocalClassArrTdIsRefVar747 | B | an associative typedef keyed by a type and a vector base alike | tests/probe/r11u747repro/cases/O/n05_oob_assoc_int | tests/probe/r11u747repro/cases/O/n08_oob_logicvec
+oobLocalClassArrTdIsRefVar747 | B | an associative typedef keyed by the class alike | tests/probe/r11u747repro/cases/O/n09_oob_assoc_cls | tests/probe/r11u747repro/cases/O/m02_oob_local
+oobLocalClassArrTdIsRefVar747 | B | a block local and an initialized local alike | tests/probe/r11u747repro/cases/O/o01_nested_block | tests/probe/r11u747repro/cases/O/o02_init
+oobLocalClassArrTdIsRefVar747 | B | an inherited typedef and the copy of an importing module alike | tests/probe/r11u747repro/cases/O/o04_inherited | tests/probe/r11u747repro/cases/O/o07_module_import
+oobLocalClassArrTdIsRefVar747 | B | a typedef over a type parameter was already equal | tests/probe/r11u747repro/cases/O/o05_param_class | tests/probe/r11u747repro/cases/O/m06_oob_q_local
+oobLocalClassArrTdIsRefVar747 | A | the in-body twin keeps the array_var with an element | tools/probe/r11u747repro/cases/O/n02_inbody_intq | tools/probe/r11u747repro/cases/O/n10_inbody_assoc_cls
+oobLocalClassArrTdIsRefVar747 | A | a dimension on the declarator | tools/probe/r11u747repro/cases/O/n07_oob_declarator_dims
+oobLocalClassArrTdIsRefVar747 | A | a formal | tools/probe/r11u747repro/cases/O/n12_oob_formal
+oobLocalClassArrTdIsRefVar747 | A | a foreach over the local whose loop variable golden types by a placeholder | tools/probe/r11u747repro/cases/O/o03_task
+oobLocalClassArrTdIsRefVar747 | A | a string element of an associative listing | tools/probe/r11u747repro/cases/O/o06_static
+scopedClassArrTdLocalIsClassVar747 | B | an Owner::td local over a class queue typedef in an out-of-body method is a class_var on the listing where a scalar typedef was already equal | tests/probe/r11u747repro/cases/O/n11_oob_scoped | tests/probe/r11u747repro/cases/O/s10_other_scalar
+scopedClassArrTdLocalIsClassVar747 | B | a fixed and an associative typedef alike | tests/probe/r11u747repro/cases/O/s02_oob_fixed | tests/probe/r11u747repro/cases/O/s03_oob_assoc
+scopedClassArrTdLocalIsClassVar747 | B | a queue and a dynamic vector typedef alike | tests/probe/r11u747repro/cases/O/s01_oob_q | tests/probe/r11u747repro/cases/O/s04_oob_dyn_vec
+scopedClassArrTdLocalIsClassVar747 | B | a static function of another class and a block in it alike | tests/probe/r11u747repro/cases/O/s05_other_q | tests/probe/r11u747repro/cases/O/s11_other_block
+scopedClassArrTdLocalIsClassVar747 | B | a fixed and a class-keyed typedef in another class alike | tests/probe/r11u747repro/cases/O/s06_other_fixed | tests/probe/r11u747repro/cases/O/s07_other_assoc_cls
+scopedClassArrTdLocalIsClassVar747 | A | an in-body method of the owner keeps the array_var | tools/probe/r11u747repro/cases/O/s08_own_inbody_q
+scopedClassArrTdLocalIsClassVar747 | A | a three-part name in a module function | tools/probe/r11u747repro/cases/O/s12_module_fn
+clsTdAssocNameKeyIsSize747 | B | a class typedef keyed by its own class lists a sized range over the name where a member declarator keyed the same was already equal | tests/probe/r11u747repro/cases/K/v01_cls_own_key | tests/probe/r11u747repro/cases/K/v04_cls_member_decl_key
+clsTdAssocNameKeyIsSize747 | B | another class and a typedef as the key alike | tests/probe/r11u747repro/cases/K/v02_cls_other_key | tests/probe/r11u747repro/cases/K/v05_cls_inttd_key
+clsTdAssocNameKeyIsSize747 | B | a type parameter and a scoped name as the key alike | tests/probe/r11u747repro/cases/K/v06_cls_param_key | tests/probe/r11u747repro/cases/K/v07_cls_scoped_key
+clsTdAssocNameKeyIsSize747 | B | a foreach over a member of the type in a method alike | tests/probe/r11u747repro/cases/K/m05_inbody_foreach_member | tests/probe/r11u747repro/cases/K/v01_cls_own_key
+clsTdAssocNameKeyIsSize747 | A | a package-homed typedef keyed by a class | tools/probe/r11u747repro/cases/K/v03_pkg_typedef_cls_key

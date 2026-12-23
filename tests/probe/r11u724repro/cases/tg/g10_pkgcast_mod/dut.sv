@@ -1,0 +1,9 @@
+package pk;
+  typedef struct packed { logic [3:0] a; logic [3:0] b; } s_t;
+endpackage
+module sub (input logic [31:0] a, output logic [7:0] y);
+  assign y = pk::s_t'(a);
+endmodule
+module dut(input logic [31:0] a, output logic [7:0] y0);
+  sub u0(.a(a), .y(y0));
+endmodule

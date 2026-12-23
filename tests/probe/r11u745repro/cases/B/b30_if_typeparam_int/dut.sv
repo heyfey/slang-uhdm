@@ -1,0 +1,9 @@
+module m #(parameter type T = int) (output logic [1:0] q);
+  if (1) begin : g
+    localparam T C = 3;
+  end
+  assign q = 2'b0;
+endmodule
+module top(output logic [1:0] q);
+  m u(.q(q));
+endmodule

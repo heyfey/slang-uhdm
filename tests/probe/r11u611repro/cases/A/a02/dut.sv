@@ -1,0 +1,7 @@
+module dut #(parameter int W = 4) (input logic [W:0] x, output logic [W:0] y);
+  typedef logic [W-1:0] d_t;
+  typedef struct packed { d_t a; logic b; } s_t;
+  s_t v;
+  assign v = x;
+  assign y = v;
+endmodule

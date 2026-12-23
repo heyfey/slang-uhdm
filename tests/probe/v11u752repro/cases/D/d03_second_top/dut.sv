@@ -1,0 +1,5 @@
+package pk; typedef logic [3:0] mubi_t; endpackage
+module sub import pk::*; (input mubi_t a, output logic [3:0] o);
+  assign o = a;
+endmodule
+module top(input logic [3:0] a, output logic [3:0] o); assign o = a; endmodule

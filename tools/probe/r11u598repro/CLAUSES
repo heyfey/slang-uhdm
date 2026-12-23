@@ -1,0 +1,40 @@
+# Clause table of pass 598 (tools/probe/r11u598repro/README.md).  Golden is
+# Surelog v1.94.  methRecvIdxBare598 pairs: first case golden-BOUND (or the
+# law's twin outside its predicate), second golden-BARE (the law's cell).
+# incDecBlkLocalInOpaqueBody598 pairs: first case golden-BOUND (the law's
+# cell), second golden-BARE.
+methRecvIdxBare598 | B | a reference in the index of a built-in method call's receiver step is bare in a condition window (a plain bit select's index binds) | tests/probe/r11u598repro/cases/MI/c_top_bsel | tests/probe/r11u598repro/cases/MI/c_top_bi
+methRecvIdxBare598 | B | the same in an else-if condition (the window § ctrlStmtParentedEarly594 opened) | tests/probe/r11u598repro/cases/MI/elif_bit2 | tests/probe/r11u598repro/cases/MI/elif_idx
+methRecvIdxBare598 | B | the same in an in-body class method's call-argument window | tests/probe/r11u598repro/cases/MI/a_top_plain | tests/probe/r11u598repro/cases/MI/a_top_bi
+methRecvIdxBare598 | B | the same in a $unit function's condition window (§ unitSubCondWindowBinds542) | tests/probe/r11u598repro/cases/MI/x_unit_bsel | tests/probe/r11u598repro/cases/MI/x_unit_c
+methRecvIdxBare598 | B | the same in an uninstantiated interface's window (§ uninstIfaceBodyBindsInMethodWindow218) | tests/probe/r11u598repro/cases/MI/x_ifcu_bsel | tests/probe/r11u598repro/cases/MI/x_ifcu_c
+methRecvIdxBare598 | B | eager-only windows only: a module function's receiver index binds (late binding) | tests/probe/r11u598repro/cases/MI/x_mod_idx | tests/probe/r11u598repro/cases/MI/x_cls_idx
+methRecvIdxBare598 | A | a receiver index that itself holds a select, a member path, a call or a method call (golden builds another element shape there; the references are bare on both sides) | tools/probe/r11u598repro/cases/MI/n_idx_bi | tools/probe/r11u598repro/cases/MI/n_idx_call
+methRecvIdxBare598 | A | an array-locator with-clause receiver (golden names and parents the select otherwise; the reference is bare on both sides) | tools/probe/r11u598repro/cases/MI/c_top_with
+incDecBlkLocalInOpaqueBody598 | B | a statement inc/dec in a for body binds a local of an unnamed block opened in that body (a formal stays bare) | tests/probe/r11u598repro/cases/ID/i_for_blk | tests/probe/r11u598repro/cases/ID/i_for_formal
+incDecBlkLocalInOpaqueBody598 | B | the block is unnamed (a named block's local stays bare) | tests/probe/r11u598repro/cases/ID/i_for_blk | tests/probe/r11u598repro/cases/ID/i_for_nmd
+incDecBlkLocalInOpaqueBody598 | B | the block is open at the inc/dec's control depth: one opened outside the for stays bare | tests/probe/r11u598repro/cases/ID/i_for_blk | tests/probe/r11u598repro/cases/ID/i_for_outer
+incDecBlkLocalInOpaqueBody598 | B | the same depth: a while inside the block keeps it, a for inside it does not | tests/probe/r11u598repro/cases/ID/i_for_blk_w | tests/probe/r11u598repro/cases/ID/i_for_mis
+incDecBlkLocalInOpaqueBody598 | B | statement position only: an inc/dec on an assignment's right side stays bare | tests/probe/r11u598repro/cases/ID/i_for_blk | tests/probe/r11u598repro/cases/ID/i_for_rhs
+incDecBlkLocalInOpaqueBody598 | B | a case item body is opaque the same way | tests/probe/r11u598repro/cases/ID/i_case_blk | tests/probe/r11u598repro/cases/ID/i_case_formal
+incDecBlkLocalInOpaqueBody598 | B | a select's index binds, its base does not | tests/probe/r11u598repro/cases/ID/i_for_idx | tests/probe/r11u598repro/cases/ID/i_for_base
+# Verifier (tools/probe/v11u598repro/README.md): held-out pairs.  Same order as
+# above (methRecvIdxBare598: golden-BOUND twin first; incDecBlkLocalInOpaqueBody598:
+# golden-BOUND cell first).
+methRecvIdxBare598 | B | the same in a constructor's condition window | tests/probe/v11u598repro/cases/MI/new_bsel | tests/probe/v11u598repro/cases/MI/new_c
+methRecvIdxBare598 | B | the same in a case item expression | tests/probe/v11u598repro/cases/MI/casei_bsel | tests/probe/v11u598repro/cases/MI/casei_c
+methRecvIdxBare598 | B | the same in a do-while condition | tests/probe/v11u598repro/cases/MI/dowhile_bsel | tests/probe/v11u598repro/cases/MI/dowhile_c
+methRecvIdxBare598 | B | the same in a class declared inside a module | tests/probe/v11u598repro/cases/MI/modcls_bsel | tests/probe/v11u598repro/cases/MI/modcls_c
+methRecvIdxBare598 | B | the same in a program function (an eager-only window, unlike a module function) | tests/probe/v11u598repro/cases/MI/prog_bsel | tests/probe/v11u598repro/cases/MI/prog_c
+methRecvIdxBare598 | B | the index is any reference: a ref formal | tests/probe/v11u598repro/cases/MI/ref_bsel | tests/probe/v11u598repro/cases/MI/ref_c
+methRecvIdxBare598 | B | every index of the receiver step: both of a two-dimension step | tests/probe/v11u598repro/cases/MI/d2_bsel | tests/probe/v11u598repro/cases/MI/d2_c
+methRecvIdxBare598 | B | any built-in method of the element: a string method | tests/probe/v11u598repro/cases/MI/str_sel | tests/probe/v11u598repro/cases/MI/str_len
+methRecvIdxBare598 | B | any built-in method of the element: an enum method | tests/probe/v11u598repro/cases/MI/ename_sel | tests/probe/v11u598repro/cases/MI/ename_c
+incDecBlkLocalInOpaqueBody598 | B | the same depth: an if inside the block keeps it, a for inside it does not | tests/probe/v11u598repro/cases/ID/if_in | tests/probe/v11u598repro/cases/ID/for_in
+incDecBlkLocalInOpaqueBody598 | B | a block opened outside a case item body stays bare (default item) | tests/probe/v11u598repro/cases/ID/case_dflt | tests/probe/v11u598repro/cases/ID/case_dflt_out
+incDecBlkLocalInOpaqueBody598 | B | a block opened outside a foreach body stays bare | tests/probe/v11u598repro/cases/ID/fe_in | tests/probe/v11u598repro/cases/ID/fe_out
+incDecBlkLocalInOpaqueBody598 | B | a fork in the for body: a block inside the fork binds, a block outside the for does not | tests/probe/v11u598repro/cases/ID/fork_blk | tests/probe/v11u598repro/cases/ID/fork_out
+incDecBlkLocalInOpaqueBody598 | B | the block is unnamed: under an if inside the for body | tests/probe/v11u598repro/cases/ID/if_between | tests/probe/v11u598repro/cases/ID/if_between_nmd
+incDecBlkLocalInOpaqueBody598 | B | a subroutine-scope local stays bare (constructor) | tests/probe/v11u598repro/cases/ID/new_for | tests/probe/v11u598repro/cases/ID/new_forsub
+incDecBlkLocalInOpaqueBody598 | B | the same in a program function | tests/probe/v11u598repro/cases/ID/prog_for | tests/probe/v11u598repro/cases/ID/prog_forsub
+incDecBlkLocalInOpaqueBody598 | A | a local of an unnamed block nested in a named block: golden binds (nb::cur) at any depth; § incDecBindSym21 rejects any named ancestor, so the law leaves it bare | tools/probe/v11u598repro/cases/ID/unn_in_nmd | tools/probe/v11u598repro/cases/ID/top_unn_in_nmd

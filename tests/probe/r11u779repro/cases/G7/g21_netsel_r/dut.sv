@@ -1,0 +1,6 @@
+module sub #(parameter R = 4'b0)(input [1:0] a, output o);
+  assign o = a[1] ^ R[0];
+endmodule
+module top(input [1:0] a, output o);
+  sub uP(.a(a), .o(o));
+endmodule

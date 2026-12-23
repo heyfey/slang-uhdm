@@ -1,0 +1,11 @@
+# <law> | B | clause | case | case     (a minimal pair: golden writes the field on the first, not on the second)
+# <law> | A | clause | residue case     (golden does the same just outside; the law abstains)
+emptyForkJoinTail800 | B | an empty fork types its join keyword: join_any gives vpiJoinType 2, join gives 0 (nothing written) | tests/probe/r11u800repro/cases/F/f01_any_lbl | tests/probe/r11u800repro/cases/F/f03_join_lbl
+emptyForkJoinTail800 | B | an empty named fork records its end label exactly when `join : label` writes one | tests/probe/r11u800repro/cases/F/f01_any_lbl | tests/probe/r11u800repro/cases/F/f02_any_nolbl
+emptyForkJoinTail800 | B | the unnamed arm (fork_stmt) types the join keyword the same way: join_none 1, join 0 | tests/probe/r11u800repro/cases/F/f05_unnamed_none | tests/probe/r11u800repro/cases/F/f06_unnamed_join
+sharedRetBinUnsignsIntTs800 | B | the shared return constant is a BINARY literal (vpiBinaryConst), not a hex one | tests/probe/r11u800repro/cases/H/h01_fold_lit | tests/probe/r11u800repro/cases/H/h08_fold_hex
+sharedRetBinUnsignsIntTs800 | B | the left side's typespec is not signed (signedLhs false) | tests/probe/r11u800repro/cases/H/h01_fold_lit | tests/probe/r11u800repro/cases/H/h07_signed_lhs
+sharedRetBinUnsignsIntTs800 | B | the constant's typespec is an int_typespec (an integer return keeps its signed integer_typespec) | tests/probe/r11u800repro/cases/H/h01_fold_lit | tests/probe/r11u800repro/cases/H/h09_integer_ret
+sharedRetBinUnsignsIntTs800 | B | the binary value holds no x or z digit | tests/probe/r11u800repro/cases/H/h01_fold_lit | tools/probe/r11u800repro/cases/H/h17_bin_x
+sharedRetBinUnsignsIntTs800 | B | the left side is typed (a plain name bound to a signal; a select left side has no typespec and adjustSize is not called) | tests/probe/r11u800repro/cases/H/h01_fold_lit | tools/probe/r11u800repro/cases/H/h18_select_lhs
+sharedRetBinUnsignsIntTs800 | A | the fold is one that § fnRetLitRhsSharesDefConst273 shares; a package function's return (not shared by ours) is unsigned in golden too and keeps vpiSigned in ours | tools/probe/r11u800repro/cases/H/h14_pkg_fn
