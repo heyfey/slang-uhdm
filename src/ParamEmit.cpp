@@ -16982,6 +16982,73 @@ static void collectImportedParams(
     // parameter already listed under the current import item filled (the
     // assign-only repeats § pkgExportItemReImports471 adds).
     std::vector<size_t> expDup471v;
+    // § pkgShadowedCloneNotCopied810 (r11u810, R11U810_PKGSHADOW_OFF; grid
+    // tests/probe/r11u810repro/cases/W, CLAUSES) — A WILDCARD IMPORTER OF A
+    // PACKAGE COPIES THE PACKAGE'S SHADOWED LISTING.  Surelog v2.3's
+    // CompileHelper::importPackage (v2.3 CompileHelper.cpp:210-290) copies
+    // the imported package's getParameterMap() / getParamAssignVec(), and
+    // those vectors are the package's own listing AFTER
+    // DesignComponent::dropImportedParameter / dropImportedParamAssign ran
+    // for the package's explicit items (§ explicitImportShadowsWildcard806
+    // reproduces that listing in the package itself).  So of the parameters
+    // one package level contributes here, every clone of a name an explicit
+    // item of THAT package (an `import p::N;` member or an `export p::N;`
+    // item) names is dropped but the last explicit one: `package pc; import
+    // pa::*; export pa::K; endpackage module dut import pc::*;` lists K once
+    // in dut (golden W w02), where v1.96 and the base listed the wildcard's
+    // clone and the export item's.  A wildcard export item (`export pa::*`,
+    // w06) and `export *::*` (w04) are no explicit items and drop nothing.
+    // `xIdx` holds the indices of `v` an explicit item of the package pushed,
+    // from `base` on; `dup`, when given, the indices § exportDupKeepsDiamond-
+    // Paths471v recorded, remapped.
+    static const bool on810 = lawOn(810, "R11U810_PKGSHADOW_OFF");
+    // § repeatImportAbstains810v (v11u810, R11V810_REPEATIMP_OFF; grid
+    // tools/probe/v11u810repro/cases/R, CLAUSES) — set while the import item
+    // being walked names a package the scope's own declaration names in TWO
+    // OR MORE wildcard items (header and body, two body declarations, two
+    // items of one declaration).  Golden copies the package's shadowed
+    // listing once per such item (R r01x/r02x/r03x: K twice, M twice); ours
+    // copies it once (the base's residue, r01n/r02n/r03n without any export
+    // item), so the law abstains there and the base's bytes stand.  A
+    // wildcard and an explicit item of the package (r04x, r08x) and a
+    // compilation-unit import beside a body import (r06x) are no repeat:
+    // golden's counts are the law's there.
+    bool skip810v = false;
+    auto shadow810 = [&](const Symbol* pkg, std::vector<const ParameterSymbol*>& v,
+                         size_t base, const std::vector<size_t>& xIdx,
+                         std::vector<size_t>* dup) {
+        if (xIdx.empty() || !on810 || skip810v)
+            return;
+        std::map<std::string_view, size_t> last;
+        for (size_t i : xIdx)
+            last[v[i]->name] = i;
+        std::vector<const ParameterSymbol*> out(v.begin(), v.begin() + (long)base);
+        std::vector<size_t> remap(v.size(), (size_t)-1);
+        for (size_t i = 0; i < base; i++)
+            remap[i] = i;
+        for (size_t i = base; i < v.size(); i++) {
+            auto it = last.find(v[i]->name);
+            if (it != last.end() && it->second != i) {
+                lawTrace(810, "pkgShadowedCloneNotCopied810",
+                         std::string(pkg->name) + " drops " +
+                             std::string(v[i]->getParentScope()->asSymbol().name) +
+                             "::" + std::string(v[i]->name));
+                continue;
+            }
+            remap[i] = out.size();
+            out.push_back(v[i]);
+        }
+        if (out.size() == v.size())
+            return;
+        if (dup) {
+            std::vector<size_t> d;
+            for (size_t ix : *dup)
+                if (ix < remap.size() && remap[ix] != (size_t)-1)
+                    d.push_back(remap[ix]);
+            *dup = d;
+        }
+        v = out;
+    };
     std::function<void(const Symbol*, std::set<const Symbol*>&,
                        std::vector<const ParameterSymbol*>&)>
         collectPkgParams = [&](const Symbol* pkgSym,
@@ -16998,6 +17065,8 @@ static void collectImportedParams(
             const auto items471 = pkgItems471(psc);  // § pkgExportItemReImports471
             const bool two453 =
                 pkgImpParamsAheadOfOwn453(psc) || pkgExportAfterParam471(items471);
+            const size_t base810 = acc.size();  // § pkgShadowedCloneNotCopied810
+            std::vector<size_t> xIdx810;
             for (int ph453 = two453 ? 0 : 2; ph453 < (two453 ? 2 : 3); ph453++)
                 for (auto& it471 : items471) {
                     if (!it471.mem) {
@@ -17008,6 +17077,7 @@ static void collectImportedParams(
                         else if (it471.xp) {
                             if (std::find(acc.begin(), acc.end(), it471.xp) != acc.end())
                                 expDup471v.push_back(acc.size());  // § exportDupKeepsDiamondPaths471v
+                            xIdx810.push_back(acc.size());
                             acc.push_back(it471.xp);
                         }
                         continue;
@@ -17022,9 +17092,12 @@ static void collectImportedParams(
                     else if (pm.kind == SymbolKind::WildcardImport)
                         collectPkgParams(pm.as<WildcardImportSymbol>().getPackage(),
                                          vis, acc);
-                    else if (auto* xp453 = pkgExplicitImpParam453(pm))
+                    else if (auto* xp453 = pkgExplicitImpParam453(pm)) {
+                        xIdx810.push_back(acc.size());
                         acc.push_back(xp453);  // § pkgExplicitImpParamReExport453
+                    }
                 }
+            shadow810(pkgSym, acc, base810, xIdx810, &expDup471v);
         };
     std::vector<ImpOcc9> occ;
     size_t item9 = 0;
@@ -17093,6 +17166,26 @@ static void collectImportedParams(
     // this call on `!funcScope`, and the compilation-unit walk here fires only
     // for an `InstanceBodySymbol`, so no package can reach it.
     std::vector<PkgItem471> items9;
+    // § repeatImportAbstains810v: the packages the scope's own declaration
+    // names in two or more wildcard import items.
+    std::map<std::string_view, int> wild810v;
+    if (body.asSymbol().kind == SymbolKind::InstanceBody &&
+        fixOn(810, "R11V810_REPEATIMP_OFF"))
+        if (auto* sx810v =
+                body.asSymbol().as<InstanceBodySymbol>().getDefinition().getSyntax()) {
+            auto& md810v = sx810v->as<syntax::ModuleDeclarationSyntax>();
+            auto add810v = [&](const syntax::PackageImportDeclarationSyntax& pd) {
+                for (auto* it : pd.items)
+                    if (it && it->item.kind == parsing::TokenKind::Star)
+                        wild810v[it->package.valueText()]++;
+            };
+            if (md810v.header)
+                for (auto* pd : md810v.header->imports)
+                    add810v(*pd);
+            for (auto* mem : md810v.members)
+                if (mem->kind == syntax::SyntaxKind::PackageImportDeclaration)
+                    add810v(mem->as<syntax::PackageImportDeclarationSyntax>());
+        }
     if (body.asSymbol().kind == SymbolKind::InstanceBody) {
         auto& ib9 = body.asSymbol().as<InstanceBodySymbol>();
         const SourceLocation modLoc9 = ib9.getDefinition().location;
@@ -17134,6 +17227,15 @@ static void collectImportedParams(
             if (auto* p = it9.mem ? m.as<WildcardImportSymbol>().getPackage()
                                   : (const PackageSymbol*)it9.wpkg) {
                 wildcardPkgs.insert(p);
+                // § repeatImportAbstains810v
+                {
+                    auto r810v = wild810v.find(p->name);
+                    skip810v = r810v != wild810v.end() && r810v->second > 1;
+                    if (skip810v)
+                        lawTrace(810, "repeatImportAbstains810v",
+                                 std::string(body.asSymbol().name) + " " +
+                                     std::string(p->name));
+                }
                 std::set<const Symbol*> vis; // PER-ITEM: a diamond re-export
                 std::vector<const ParameterSymbol*> acc; // lists once per item
                 repeat451 = false;
@@ -17169,6 +17271,8 @@ static void collectImportedParams(
                             const auto items471 = pkgItems471(pk453);  // § pkgExportItemReImports471
                             const bool two453 = pkgImpParamsAheadOfOwn453(pk453) ||
                                                 pkgExportAfterParam471(items471);
+                            const size_t base810 = full451.size();  // § pkgShadowedCloneNotCopied810
+                            std::vector<size_t> xIdx810;
                             for (int ph453 = two453 ? 0 : 2; ph453 < (two453 ? 2 : 3);
                                  ph453++)
                                 for (auto& it471 : items471) {
@@ -17177,8 +17281,10 @@ static void collectImportedParams(
                                             continue;
                                         if (it471.wpkg)
                                             walk451(it471.wpkg);
-                                        else if (it471.xp)
+                                        else if (it471.xp) {
+                                            xIdx810.push_back(full451.size());
                                             full451.push_back(it471.xp);
+                                        }
                                         continue;
                                     }
                                     auto& pm = *it471.mem;
@@ -17191,9 +17297,12 @@ static void collectImportedParams(
                                     else if (pm.kind == SymbolKind::WildcardImport)
                                         walk451(pm.as<WildcardImportSymbol>()
                                                     .getPackage());
-                                    else if (auto* xp453 = pkgExplicitImpParam453(pm))
+                                    else if (auto* xp453 = pkgExplicitImpParam453(pm)) {
+                                        xIdx810.push_back(full451.size());
                                         full451.push_back(xp453);  // § pkgExplicitImpParamReExport453
+                                    }
                                 }
+                            shadow810(ps451, full451, base810, xIdx810, nullptr);
                             path451.erase(ps451);
                         };
                     walk451(p);
@@ -17268,6 +17377,25 @@ static void collectImportedParams(
                     xItem806.insert(item9);
                     occ.push_back({&imp->as<ParameterSymbol>(), item9,
                                    (size_t)0, {}});
+                    // § explicitItemImportedFromItsPkg810 (r11u810,
+                    // R11U810_XIMPSRC_OFF; grid tests/probe/r11u810repro/
+                    // cases/W, CLAUSES) — an explicit `import pc::N;` of a
+                    // parameter pc RE-EXPORTS (its home a deeper package pb)
+                    // is pc's clone, like a wildcard item's (ImpOcc9::src):
+                    // golden's copy carries vpiImported pc (W w15 in a
+                    // module, w16 in a package; v11u806 X z05), ours the
+                    // home pb.  An item naming the home package itself
+                    // (w21) keeps the home name.
+                    auto& xi810 = m.as<ExplicitImportSymbol>();
+                    if (imp->getParentScope() &&
+                        imp->getParentScope()->asSymbol().name != xi810.packageName &&
+                        lawOn(810, "R11U810_XIMPSRC_OFF")) {
+                        occ.back().src = std::string(xi810.packageName);
+                        lawTrace(810, "explicitItemImportedFromItsPkg810",
+                                 std::string(body.asSymbol().name) + " " +
+                                     std::string(xi810.packageName) + "::" +
+                                     std::string(imp->name));
+                    }
                 }
                 item9++;
             }
@@ -68166,6 +68294,7 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
     // listings share it) plus an import_typespec per import item (after the
     // sorted typedefs).
     std::vector<UHDM::typespec*> importTss;
+    std::vector<SourceLocation> importLoc810;  // § exportItemImportTypespec810
     // § pkgTransImpAggTd465 — the clones its transitive walk listed.
     std::set<const UHDM::typespec*> trans465;
     // Wildcard-import subroutine clones take over subMap for the rest of this
@@ -68954,6 +69083,9 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 its2->Item(c);
             }
             importTss.push_back(its2);
+            importLoc810.push_back(mem.getSyntax()  // § exportItemImportTypespec810
+                                       ? mem.getSyntax()->sourceRange().start()
+                                       : SourceLocation());
             // An EXPLICITLY imported SUBROUTINE (import pkg::f) re-emits in
             // this package's scope (prefix-renamed) sharing the HOME
             // function's Return var; calls keep binding the home object.
@@ -69135,6 +69267,72 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                 }
             }
         }
+        // § exportItemImportTypespec810 (r11u810, R11U810_EXPORTITS_OFF; grid
+        // tests/probe/r11u810repro/cases/W, CLAUSES) — AN EXPORT ITEM WRITES
+        // AN import_typespec TOO.  The grammar writes `export p::N;` and
+        // `export p::*;` as package_import_item nodes (§ pkgExport-
+        // ItemReImports471), and UhdmWriter::writeImportedSymbols makes one
+        // import_typespec per such item, keeping the FIRST of a package name
+        // (the dedupe below).  An export item written BEFORE every import
+        // item of its package therefore gives the package's import_typespec
+        // its own span and item constant: `export pa::K; import pa::*;` lists
+        // `import_typespec pa` at the export's `pa::K` with the item `K`
+        // (golden W w10; Surelog v1.96 the same), where ours took the import
+        // item's.  An export item after an import item of its package
+        // changes nothing (w02, the first wins); `export *::*` holds no item
+        // (w04).  The items are merged by source position into the import
+        // members' list, and only an item that wins its package name makes an
+        // object.
+        if (lawOn(810, "R11U810_EXPORTITS_OFF"))
+            if (auto* syn810 = pkg.getSyntax();
+                syn810 && syn810->kind == syntax::SyntaxKind::PackageDeclaration) {
+                for (auto* m810 : syn810->as<syntax::ModuleDeclarationSyntax>().members) {
+                    if (m810->kind != syntax::SyntaxKind::PackageExportDeclaration)
+                        continue;
+                    for (auto* it810 :
+                         m810->as<syntax::PackageExportDeclarationSyntax>().items) {
+                        if (!it810 || it810->package.kind == parsing::TokenKind::Star)
+                            continue;
+                        auto* hp810 = comp.getPackage(it810->package.valueText());
+                        if (!hp810 || hp810 == &pkg)
+                            continue;
+                        const SourceLocation at810 = it810->sourceRange().start();
+                        size_t pos810 = 0;
+                        while (pos810 < importLoc810.size() && !(at810 < importLoc810[pos810]))
+                            pos810++;
+                        // only an item that wins its name makes an object
+                        bool earlier810 = false;
+                        for (size_t i810 = 0; i810 < pos810; i810++)
+                            if (importTss[i810]->VpiName() == it810->package.valueText())
+                                earlier810 = true;
+                        if (earlier810)
+                            continue;
+                        auto* its810 = s.MakeImport_typespec();
+                        its810->VpiName(std::string(it810->package.valueText()));
+                        its810->Instance((UHDM::instance*)up);
+                        setLoc(its810, it810->sourceRange());
+                        std::string itemName810 = "*";
+                        auto* c810 = s.MakeConstant();
+                        if (it810->item.kind != parsing::TokenKind::Star) {
+                            itemName810 = std::string(it810->item.valueText());
+                            setLoc(c810, SourceRange(it810->item.location(),
+                                                     it810->item.location() +
+                                                         itemName810.size()));
+                        }
+                        c810->VpiDecompile(itemName810);
+                        c810->VpiSize((int32_t)itemName810.size() * 8);
+                        c810->VpiValue("STRING:" + itemName810);
+                        c810->VpiConstType(8);
+                        its810->Item(c810);
+                        lawTrace(810, "exportItemImportTypespec810",
+                                 std::string(pkg.name) + " export " +
+                                     std::string(it810->package.valueText()) + "::" +
+                                     itemName810 + " at " + std::to_string(pos810));
+                        importTss.insert(importTss.begin() + (long)pos810, its810);
+                        importLoc810.insert(importLoc810.begin() + (long)pos810, at810);
+                    }
+                }
+            }
         // Every clone exists now: the importing package's OWN bodies (and the
         // param-init rebind below) see them (probe r10evfn 2: p2::g calls
         // p2::f), while each clone's own body kept the home binding.

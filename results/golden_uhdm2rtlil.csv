@@ -1877,8 +1877,8 @@ lrm_operators_signed,default,CMP_EQUAL,,,equal
 lrm_operators_signed,testflags,CMP_EQUAL,,,equal
 lrm_operators_unsigned,default,CMP_EQUAL,,,equal
 lrm_operators_unsigned,testflags,CMP_EQUAL,,,equal
-lrm_package_export,default,CMP_NOTEQUAL,decompile:,,
-lrm_package_export,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_package_export,default,CMP_EQUAL,,,equal
+lrm_package_export,testflags,CMP_EQUAL,,,equal
 lrm_param_override_positional,default,CMP_EQUAL,,,equal
 lrm_param_override_positional,testflags,CMP_EQUAL,,,equal
 lrm_parameter_signed,default,CMP_EQUAL,,,equal

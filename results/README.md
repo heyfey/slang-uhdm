@@ -26,15 +26,15 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-31 tests that both tools compile are not EQUAL, in both modes: 9 of the
-Surelog suite (S), 15 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
+30 tests that both tools compile are not EQUAL, in both modes: 9 of the
+Surelog suite (S), 14 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-6 of them are open rows, targets for the exporter. The move to slang
+5 of them are open rows, targets for the exporter. The move to slang
 v12.3 and Surelog v2.3 opened them:
 
 - S: `FuncStructVal` and `OverriddenTableSelect` left EQUAL.
-- U: `lrm_package_export` and `yosys_issue_6406_sv_casts` left EQUAL.
+- U: `yosys_issue_6406_sv_casts` left EQUAL.
   `param_unpacked_struct_array_default` and `shift_selfdet_concat` are
   new tests.
 
