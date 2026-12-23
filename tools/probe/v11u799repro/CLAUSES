@@ -19,7 +19,7 @@ unitParamReadTsClone799 | B | the read parameter is declared in the compilation 
 unitParamReadTsClone799 | B | the initializer is the bare name, not an expression over it | tests/probe/r11u799repro/cases/U/u01_unit_typed | tests/probe/r11u799repro/cases/U/u06_expr_reader
 unitParamReadTsClone799 | B | the initializer is the bare name, not a select of it | tests/probe/r11u799repro/cases/U/u01_unit_typed | tests/probe/r11u799repro/cases/U/u07_select_reader
 unitParamReadTsClone799 | B | the reader is not overridden at its instance (an override by the same name takes no clone) | tests/probe/r11u799repro/cases/U/u16_child_default | tests/probe/r11u799repro/cases/U/u17_child_override
-unitParamReadTsClone799 | A | a package parameter read by its qualified name (golden clones the package typespec under an unparented constant of size 32) | tools/probe/r11u799repro/cases/U/x01_pkg_typed | tools/probe/r11u799repro/cases/U/x02_pkg_untyped
+unitParamReadTsClone799 | A | a package parameter read by its qualified name (golden clones the package typespec under an unparented constant of size 32) | tools/probe/r11u799repro/cases/U/x01_pkg_typed | tests/probe/r11u799repro/cases/U/x02_pkg_untyped
 unitParamReadTsClone799 | A | a reader in a generate block (golden clones per iteration; ours does not reach the emission there) | tools/probe/r11u799repro/cases/U/x03_gen_for | tools/probe/r11u799repro/cases/U/x04_gen_if
 unitParamReadTsClone799 | A | a unit parameter typed by a typedef (golden writes more typedef copies) | tools/probe/r11u799repro/cases/U/x05_typedef
 unitParamReadTsClone799 | A | a unit parameter without a typespec of ours (an unsized based initializer) | tools/probe/r11u799repro/cases/U/x07_unsized_value
@@ -29,7 +29,7 @@ unitBoundNameFold799 | B | a referent without a typespec leaves the reference un
 unitBoundNameFold799 | A | a bound that is an operation or a call over the name (golden folds to an untyped constant) | tools/probe/r11u799repro/cases/R/y01_minus | tools/probe/r11u799repro/cases/R/y02_plus | tools/probe/r11u799repro/cases/R/y03_clog2
 unitBoundNameFold799 | A | a package-qualified name (golden keeps the reference and misreads the width) | tools/probe/r11u799repro/cases/R/y04_pkg_qualified
 unitBoundNameFold799 | A | a declaration in a package (golden folds the same way; not reached) | tools/probe/r11u799repro/cases/R/y06_pkg_scope
-unitBoundNameFold799 | A | a typedef at compilation-unit scope (golden leaves an orphan clone of the referent's typespec) | tools/probe/r11u799repro/cases/R/y07_unit_typedef
+unitBoundNameFold799 | A | a typedef at compilation-unit scope (golden leaves an orphan clone of the referent's typespec) | tests/probe/r11u799repro/cases/R/y07_unit_typedef
 unitReadCloneOverStamp799v | B | under --single-unit the reader's constant stays bound to the clone after unitParamRefRhsTs552 stamps it; it shows where the clone differs from the own typespec (a range bound that names a unit parameter, not a literal) | tests/probe/r11u799repro/cases/U/u14_with_bound | tests/probe/r11u799repro/cases/U/u01_unit_typed
 unitReadCastAbstains799v | B | a parenthesised name takes the clone, an explicit cast of the name does not | tests/probe/v11u799repro/cases/C/c05_paren | tests/probe/v11u799repro/cases/C/c06_cast
 unitExprBoundAbstains799v | B | a range bound that is a literal or the name of a plain earlier unit parameter folds, one that is an expression over a name does not | tests/probe/v11u799repro/cases/F/f20_name_bound | tools/probe/v11u799repro/cases/F/f19_expr_bound

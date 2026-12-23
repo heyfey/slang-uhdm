@@ -3,7 +3,7 @@
 # tools/probe/r11u725repro/CLAUSES, one pair partner replaced there: b06 against a04).
 caWholeLhsNullsDefault725v | B | a continuous assignment whose whole left side names a net, variable or port of the module typed by T: the default loses its parent (golden writes it parentless, the definition's other users keep binding it) | tests/probe/v11u725repro/cases/TC/v1_net_T | tests/probe/v11u725repro/cases/TC/v0_none
 caWholeLhsNullsDefault725v | B | a net typed by T with a declaration assignment (`wire T w = i;`) is the same writer | tools/probe/v11u725repro/residue/TC/v3_wire_T | tests/probe/v11u725repro/cases/TC/v0_none
-caWholeLhsNullsDefault725v | B | a part-select or concatenation on the left side does not: the default keeps its parent | tools/probe/v11u725repro/residue/TE/v13_psel_lhs | tests/probe/v11u725repro/cases/TC/v1_net_T
+caWholeLhsNullsDefault725v | B | a part-select or concatenation on the left side does not: the default keeps its parent | tests/probe/v11u725repro/residue/TE/v13_psel_lhs | tests/probe/v11u725repro/cases/TC/v1_net_T
 instValueOwnCopy725v | B | in an instance view an assignment-pattern value binds its own copy of the default parented at its reference; a constant value keeps the definition's default | tools/probe/v11u725repro/residue/TF/o1_pat | tests/probe/v11u725repro/cases/TF/o2_const
 leafFitsLhs725v | B | a folded leaf whose digits need more bits than the left side is not folded (golden writes the digits with the left side's size, against LRM 11.6.1) | tools/probe/v11u725repro/residue/FA/hexA5_w4 | tests/probe/v11u725repro/cases/FA/hex8_w4
 leafFitsLhs725v | A | a one-bit left side under any based leaf wider than one bit abstains | tools/probe/v11u725repro/residue/FA/hex8_w1 | tools/probe/v11u725repro/residue/FA/ubin_w1

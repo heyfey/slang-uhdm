@@ -13,11 +13,11 @@ unionCastCloneKeepsInst665 | B | the cast in a module function (equal on the bas
 unionCastCloneKeepsInst665 | B | a signed and an unsigned union | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc17_mod_signed
 unionCastCloneKeepsInst665 | B | two casts to one union: one clone each | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc18_mod_twocasts
 unionCastCloneKeepsInst665 | B | an unsized literal operand | tests/probe/r11u665repro/cases/UC/uc01_mod_vec | tests/probe/r11u665repro/cases/UC/uc19_mod_unsized
-unionCastCloneKeepsInst665 | A | two instances of the module: golden's second instance shares the first clone (another difference, cmp) | tools/probe/r11u665repro/cases/UC/uc09_mod_twoinst
+unionCastCloneKeepsInst665 | A | two instances of the module: golden's second instance shares the first clone (another difference, cmp) | tests/probe/r11u665repro/cases/UC/uc09_mod_twoinst
 unionCastCloneKeepsInst665 | A | a generate-for of three iterations: equal in the elaborated mode, the default mode differs at the loop's nets (older difference) | tools/probe/r11u665repro/cases/UC/uc10_mod_genfor3
 unionCastCloneKeepsInst665 | A | a union typedef declared in the generate block (the clone is untouched, the block's typedef differs on the base) | tools/probe/r11u665repro/cases/UC/uc12_genblk_union
 unionCastCloneKeepsInst665 | A | an interface body | tools/probe/r11u665repro/cases/UC/uc13_iface
-unionCastCloneKeepsInst665 | A | a module instantiated inside a generate block | tools/probe/r11u665repro/cases/UC/uc16_mod_inst_in_gen
+unionCastCloneKeepsInst665 | A | a module instantiated inside a generate block | tests/probe/r11u665repro/cases/UC/uc16_mod_inst_in_gen
 streamSliceValueRef665 | B | the slice size names a value parameter against a typedef (golden keeps compileBits' minted constant for a type) | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss02_typedef
 streamSliceValueRef665 | B | a module port parameter against a local one | tests/probe/r11u665repro/cases/SS/ss01_localparam | tests/probe/r11u665repro/cases/SS/ss03_param
 streamSliceValueRef665 | B | a type parameter is a parameter, not a typedef | tests/probe/r11u665repro/cases/SS/ss02_typedef | tests/probe/r11u665repro/cases/SS/ss04_typeparam

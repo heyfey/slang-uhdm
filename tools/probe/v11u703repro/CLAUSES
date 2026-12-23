@@ -27,5 +27,5 @@ tpPkgAggCopyEvery703 | A | an override relayed through a middle module's type pa
 ifcTpNetOwnCopy703 | A | an unpacked array signal `T arr [D]`: CMP_FAIL for another cause, the law does not reach it (base == patched) | tools/probe/v11u703repro/cases/I/i02_arr
 ifcTpNetOwnCopy703 | A | a typedef alias of the struct: the law abstains, STRICT_NOTEQUAL fullname unchanged | tools/probe/v11u703repro/cases/I/i12_alias
 tpAggDfltDimDefPort703 | A | an anonymous union or enum default: the law does not fire (base == patched, CMP_FAIL for another cause) | tools/probe/v11u703repro/cases/D/d06_union | tools/probe/v11u703repro/cases/D/d07_enum
-tpAggDfltDimDefPort703 | A | T overridden with a package struct beside N: STRICT_NOTEQUAL fullname on base and patched (nearer) | tools/probe/v11u703repro/cases/D/d08_tovr
+tpAggDfltDimDefPort703 | A | T overridden with a package struct beside N: STRICT_NOTEQUAL fullname on base and patched (nearer) | tests/probe/v11u703repro/cases/D/d08_tovr
 tpAggDfltDimDefPort703 | A | a bound `2*N-1`: STRICT_NOTEQUAL endcol for another cause, the law does not fire | tools/probe/v11u703repro/cases/D/d13_nexpr

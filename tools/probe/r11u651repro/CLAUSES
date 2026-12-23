@@ -7,6 +7,6 @@ caCopyCallValueTs651 | B | the copy is a clone (UINT value); a negative INT valu
 caCopyCallValueTs651 | B | the read is the whole right side; a call under an operator keeps the operation in golden (no copy) | tests/probe/r11u651repro/cases/F/b13_pkg_retexpr | tools/probe/r11u651repro/cases/F/c10_callop_retexpr
 caCopyCallValueTs651 | A | a typedef'd return type abstains (golden clones the bare-named typedef; our Rhs names the package listing) | tools/probe/r11u651repro/cases/F/b10_pkg_tdret
 caCopyCallValueTs651 | A | an enum return type abstains (golden shares the INT Rhs; ours writes a UINT copy on the base) | tools/probe/r11u651repro/cases/F/c03_enumret
-caCopyCallValueTs651 | A | a packed-array typed parameter keeps the drain's bare-vector arm (golden equal on the base at the copy) | tools/probe/r11u651repro/cases/F/b12_pkg_vecparam
+caCopyCallValueTs651 | A | a packed-array typed parameter keeps the drain's bare-vector arm (golden equal on the base at the copy) | tests/probe/r11u651repro/cases/F/b12_pkg_vecparam
 caCopyCallValueTs651 | A | an assignment in a generate block abstains (golden clones the return type there too) | tools/probe/r11u651repro/cases/F/c02_genblk
 caCopyCallValueTs651 | A | an assignment in an interface abstains (the elaborated assignment is not written on the base) | tools/probe/r11u651repro/cases/F/c01_iface

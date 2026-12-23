@@ -9,7 +9,7 @@ pkgAggArrBoundReduce658 | A | a bare parameter bound (`[N:0]`): golden writes it
 pkgAggArrBoundReduce658 | A | an unsized based decimal operand of `+` (`N+'d1`): golden INT at size 32, the shared table abstains | tools/probe/r11u658repro/cases/A/a21_enum_add_unszd
 pkgAggArrBoundReduce658 | A | a parameter initialised by an enum constant under `+` (`N = C; [N+1:0]`): golden INT, the shared table answers UINT (the span is written, the kind stays the base's) | tools/probe/r11u658repro/cases/A/a32_enum_add_pecon
 pkgAggArrBoundReduce658 | A | an inline struct body (`typedef struct packed {..} [N-1:0] t`): the bounds are read off a named element spelling only | tools/probe/r11u658repro/cases/A/a56_struct_inline_sub
-pkgAggArrBoundReduce658 | A | a multi-dimensional array typedef: the listing itself differs (pkgEnumArrayTdAgg646's abstention) | tools/probe/r11u658repro/cases/A/a50_enum_sub_2d
+pkgAggArrBoundReduce658 | A | a multi-dimensional array typedef: the listing itself differs (pkgEnumArrayTdAgg646's abstention) | tests/probe/r11u658repro/cases/A/a50_enum_sub_2d
 ovActEnumConstInt658 | B | an operand of the override actual's `+` is an enum constant (INT); a parameter of the same value stays UINT | tests/probe/r11u658repro/cases/O/o01_enum_add | tests/probe/r11u658repro/cases/O/o02_lp_add
 ovActEnumConstInt658 | B | the enum constant's value is implicit; an explicit plain decimal value (`N = 3`) reduces UINT | tests/probe/r11u658repro/cases/O/o01_enum_add | tests/probe/r11u658repro/cases/O/o49_enum_explicit_dec
 ovActEnumConstInt658 | A | an explicit value written as a sized decimal (`N = 4'd3`): golden INT, the law abstains | tools/probe/r11u658repro/cases/O/o52_enum_explicit_szd

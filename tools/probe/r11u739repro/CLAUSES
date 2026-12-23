@@ -6,7 +6,7 @@ lawSCopyOwnsRange739 | A | a bound that holds a call or a bound reference keeps 
 lawSCopyPerDecl739 | B | every further declaration of the typedef gets its own bare copy with its own alias reference | tests/probe/r11u739repro/cases/td/local2 | tests/probe/r11u739repro/cases/td/local
 lawSCopyPerDecl739 | B | two names in one declaration statement are two declarations | tests/probe/r11u739repro/cases/td/local2one | tests/probe/r11u739repro/cases/td/local
 lawSCopyPerDecl739 | B | two formals of one routine are two declarations | tests/probe/r11u739repro/cases/td/arg2 | tests/probe/r11u739repro/cases/td/arg
-lawSCopyPerDecl739 | A | a declaration inside a generate scope keeps the base binding | tools/probe/r11u739repro/cases/td/genfor
+lawSCopyPerDecl739 | A | a declaration inside a generate scope keeps the base binding | tests/probe/r11u739repro/cases/td/genfor
 lawSCopyPerDecl739 | A | a foreach loop variable keeps the base binding | tests/probe/r11u739repro/cases/td/foreach
 retNameRefChain739 | B | the return-variable clone at a reference of an out-of-body method of a typedef return type gets its own copy and an alias chain named by the variable | tests/probe/r11u739repro/cases/rv/oob | tests/probe/r11u739repro/cases/rv/oobplain
 retNameRefChain739 | B | every reference gets its own chain | tests/probe/r11u739repro/cases/rv/oob2 | tests/probe/r11u739repro/cases/rv/oob

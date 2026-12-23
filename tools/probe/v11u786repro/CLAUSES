@@ -18,7 +18,7 @@ compoundCopiesRhsLoc786 | A | a compound on an element (golden stores the right 
 compoundCopiesRhsLoc786 | A | a nested call: golden locates at the outer call's actual, not claimed | tools/probe/v11u786repro/cases/B/s_nested_call | tools/probe/v11u786repro/cases/B/s_nested_call_local
 compoundCopiesRhsLoc786 | A | the call as a constant conditional's taken arm is not the whole right side: pass 785's encoding stays | tools/probe/v11u786repro/cases/B/s_tern_arm_785_add | tools/probe/v11u786repro/cases/B/s_tern_arm_785
 compoundCopiesRhsLoc786 | A | a port parameter or a localparam on the right side: golden writes INT unlocated, not claimed | tools/probe/v11u786repro/cases/B/s_port_param_act | tools/probe/v11u786repro/cases/B2/b_sub_lparam_int
-compoundCopiesRhsLoc786 | A | a generate-for's three folds: located and INT as golden; golden's size 64 and parent are the base's residue | tools/probe/v11u786repro/cases/B/s_gen_for
+compoundCopiesRhsLoc786 | A | a generate-for's three folds: located and INT as golden; golden's size 64 and parent are the base's residue | tests/probe/v11u786repro/cases/B/s_gen_for
 compoundCopiesRhsLoc786 | A | `+=` past the variable's width: golden does not wrap (300 in a `bit [7:0]`, a Surelog bug), the copy keeps our wrapped value | tools/probe/v11u786repro/cases/B3/o_add_ovf_b8
 compoundCopiesRhsLoc786 | A | a fold golden does not write: the elaborated assignment golden drops (law 573's ground) holds the base's folded constant, which the law locates | tests/probe/r11u573repro/cases/PO/po05_formal_logand
 compoundLogicRetUint786v | B | a logic return hands the `-=` copy back UINT, a bit return INT | tests/probe/v11u786repro/cases/B/t_sub_lit_l32 | tests/probe/v11u786repro/cases/B/t_sub_lit_b32

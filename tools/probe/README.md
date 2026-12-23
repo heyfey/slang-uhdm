@@ -9,7 +9,8 @@ model; none occurs in either corpus).
 The cases that judge EQUAL were moved to `tests/probe/<same path>` on
 2026-09-23, and every case that judged EQUAL or STRICT_NOTEQUAL on
 2026-11-04 (27856 of 40722; the NOT_EQUAL, SLANG_FAIL and SURELOG_FAIL
-cases and the duplicates stay) followed them; they run as the first stage
+cases and the duplicates stay) followed them, and so did the 7346 that
+judged EQUAL on 2026-12-23 against Surelog v2.3; they run as the first stage
 of `tests/sweep.sh`. A test exists in one place: a README or script here, or
 a comment in the exporter source, that names `<pass>repro/<grid>` names the
 grid's home (its README, measurements and residue cases stay here), and a

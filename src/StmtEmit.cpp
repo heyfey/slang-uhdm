@@ -111,7 +111,7 @@ static void tr183SE(const char* law) {
 // `id` as objects distinct from the function's; the home p1 listing lists the
 // same five as the function's own objects.  So in an importer clone
 // (`pkgImportCloneEmit`) those two lists take copies made the way Surelog makes
-// them (UHDM's clone_tree).  Grid tools/probe/r11u175uvm/cases/f2.  Switch
+// them (UHDM's clone_tree).  Grid tests/probe/r11u175uvm/cases/f2.  Switch
 // R11U175_MULT_OFF.
 // § pkgRetCallSharesConstRet457 (ExprEmit.cpp)
 const slang::ast::Expression* constRetShare457(const slang::ast::SubroutineSymbol& sub);
@@ -161,7 +161,7 @@ static std::vector<CloneLocalWrap175> cloneLocalWraps175;
 // (cloneLocalLhs175).  Static and automatic locals alike (both are collected);
 // a module import shares the home subroutine (no clone), and a task without a
 // body port takes the block-item path § 175 already copies.  Grid
-// tools/probe/r11u507repro/cases/SL.  Switch R11U507_TFINITLHS_OFF.
+// tests/probe/r11u507repro/cases/SL.  Switch R11U507_TFINITLHS_OFF.
 static void tfItemInitLhsCopy507(bool clone, UHDM::assignment* as, UHDM::variables* v);
 // the v11u178 verifier switches (ExprEmit.cpp)
 // The r11u181 switches and census trace (ExprEmit.cpp).

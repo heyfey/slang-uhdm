@@ -7,8 +7,8 @@ bitRangeOvPatReorder663 | A | a member value is an operator expression (golden l
 bitRangeOvPatReorder663 | A | a member value reads a parameter | tools/probe/r11u663repro/cases/O/o44_param_member
 bitRangeOvPatReorder663 | A | a setter keyed by a type or an index (Surelog rejects the type key: no golden) | tools/probe/r11u663repro/cases/O/o50_typekey
 bitRangeOvPatReorder663 | A | the instance is an interface | tools/probe/r11u663repro/cases/O/o55_interface
-genCaParamBitSelFold663 | B | the assignment stands in a generate block (a module-level `R[0]` keeps the select: law 520's ground) | tests/probe/r11u663repro/cases/B/b11_genif | tools/probe/r11u663repro/cases/B/b02_mod_lit
-genCaParamBitSelFold663 | B | the bit-select is the WHOLE right side (as an operand of `&` it keeps the select) | tests/probe/r11u663repro/cases/B/b01_gen3_bit | tools/probe/r11u663repro/cases/B/b06_gen3_operand
+genCaParamBitSelFold663 | B | the assignment stands in a generate block (a module-level `R[0]` keeps the select: law 520's ground) | tests/probe/r11u663repro/cases/B/b11_genif | tests/probe/r11u663repro/cases/B/b02_mod_lit
+genCaParamBitSelFold663 | B | the bit-select is the WHOLE right side (as an operand of `&` it keeps the select) | tests/probe/r11u663repro/cases/B/b01_gen3_bit | tests/probe/r11u663repro/cases/B/b06_gen3_operand
 genCaParamBitSelFold663 | B | located at the default value's first column for a literal value; unlocated for an override by a struct pattern parameter | tests/probe/v11u663repro/cases/G/g_dsz_osz | tests/probe/v11u663repro/cases/G/g_dsz_opat
 genCaParamBitSelFold663 | A | an `int` parameter (golden folds; ours shares the fold with the param_assign value downstream) | tools/probe/r11u663repro/cases/B/b12_int
 genCaParamBitSelFold663 | A | a package parameter read qualified | tools/probe/r11u663repro/cases/B/b14_pkg_qual

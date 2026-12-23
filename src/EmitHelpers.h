@@ -1988,7 +1988,7 @@ inline bool laterNetDeclarator525v(const Symbol& sym) {
     return true;
 }
 
-// § genPkgStructWire525 (r11u525; cases tools/probe/r11u525repro/cases/G) —
+// § genPkgStructWire525 (r11u525; cases tests/probe/r11u525repro/cases/G) —
 // the same Signal tag on a GENERATE-block local written `pkg::T`: the
 // generate scope's signals are bound by the same bindPortType_
 // (DesignElaboration.cpp:2884) and elaborated by the same elabSignal, so a
@@ -19096,7 +19096,7 @@ inline bool pkgQualCallQualSpan131On() {
 /// ` 6:22:6:25`, ours `dut.sv 6:22:6:25`).  Definition view only, as the
 /// pass-119 law: an elaborated twin keeps its file.  The mint sites note the
 /// net; ParamEmit's end-of-export pass clears the file (after every setLoc).
-/// Grid tools/probe/r11u131repro/inet.  Switch: R11U131_INETFILE_OFF.
+/// Grid tests/probe/r11u131repro/inet.  Switch: R11U131_INETFILE_OFF.
 inline std::vector<UHDM::BaseClass*>& implicitNetMints131() {
     static std::vector<UHDM::BaseClass*> v;
     return v;
@@ -19160,7 +19160,7 @@ inline bool sysArgUnaryWholeSpan140On() {
 /// PROCESS LVALUE: the index of a path's trailing select (`s.sat[i] = v`,
 /// `w.f.sat[i] = v`, `s.sat[i + 1] = v`) is named by its parent chain
 /// (golden `work@dut.s.sat[i].i`, `work@dut.s.sat[i + 1].sat.i`).  Grid
-/// tools/probe/r11u140repro/plv.  Switch: R11U140_LVIDX_OFF.
+/// tests/probe/r11u140repro/plv.  Switch: R11U140_LVIDX_OFF.
 inline bool procLvTrailIdxNamesByPath140On() {
     static const bool on = lawOn(140, "R11U140_LVIDX_OFF");
     return on;
@@ -19170,7 +19170,7 @@ inline bool procLvTrailIdxNamesByPath140On() {
 /// selected (`tbl[r].sat[i] = v`): the trailing select's bit_select spans the
 /// INDEX and stores the path's name (`tbl[r].sat[i]`), as a cont-assign
 /// lvalue's does; a plain base keeps the member+index span.  Grid
-/// tools/probe/r11u140repro/plv.  Switch: R11U140_LVTRAIL_OFF.
+/// tests/probe/r11u140repro/plv.  Switch: R11U140_LVTRAIL_OFF.
 inline bool procLvBaseSelTrailAtIdx140On() {
     static const bool on = lawOn(140, "R11U140_LVTRAIL_OFF");
     return on;
@@ -20481,7 +20481,7 @@ inline std::vector<CloneLvFormalTd449>& cloneLvFormalTd449() {
 
 // § subroutineLifetimeLocal494 (r11u494, Surelog v1.88's 785ff68e66 "Give a
 // function local the lifetime of its subroutine"; switch R11U494_SUBLIFE_OFF;
-// grid tools/probe/r11u494repro/cases/FA, FB).  Surelog's statement-level
+// grid tests/probe/r11u494repro/cases/FA, FB).  Surelog's statement-level
 // `CompileHelper::compileDataDeclaration` (third_party/Surelog
 // src/DesignCompile/CompileStmt.cpp:1140-1150) now opens with the lifetime of
 // the enclosing subroutine instead of `false`: it walks `pstmt`'s VpiParent
@@ -20580,7 +20580,7 @@ inline bool lifetimeChainAutomatic597(const UHDM::any* p) {
 // under any unpacked dimension (fixed, dynamic, associative, queue), or the
 // type itself when the law is off.  Golden tf_formal_array_elem_select
 // `opnd_t` 10:43 (the second function's `input opnd_t arr [2]`), where ours
-// kept the declaration's 6:9.  Grid tools/probe/r11u548repro/cases/UA.
+// kept the declaration's 6:9.  Grid tests/probe/r11u548repro/cases/UA.
 // v11u548 fix TASKFORMAL: the formal of a TASK does not — golden v11u548
 // UF/u01 (`output o_t arr [2]`) and u14 (`input o_t arr [2]`) keep `o_t` at
 // its declaration 1:9 — so the dimension strip applies to function formals

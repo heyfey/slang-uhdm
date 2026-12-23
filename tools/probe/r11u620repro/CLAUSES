@@ -15,7 +15,7 @@ tpSigPkgOvrIsNet620 | B | a struct whose member scan makes a variable (an enum m
 tpSigPkgOvrIsNet620 | B | the signal is declared in the module body: a generate block's signal is not bound by golden | tests/probe/r11u620repro/cases/S/s01_body | tests/probe/r11u620repro/cases/S/s12_gen_body
 tpSigPkgOvrIsNet620 | A | an interface's own port: abstains (the interface port path) | tools/probe/r11u620repro/cases/X/x12_iface_child_struct_port
 tpSigPkgOvrIsNet620 | A | `wire T r`: golden's net type differs from ours with or without an override (another cause) | tools/probe/r11u620repro/cases/S/s20_wire_kw | tools/probe/r11u620repro/cases/S/s24_wire_kw_default
-tpSigPkgOvrIsNet620 | A | packed dimensions on the signal `T [1:0] r` | tools/probe/r11u620repro/cases/S/s05_packed_dims
+tpSigPkgOvrIsNet620 | A | packed dimensions on the signal `T [1:0] r` | tests/probe/r11u620repro/cases/S/s05_packed_dims
 tpNetBindsPkgClone620 | B | a struct net of an ALIAS typedef `typedef b_t a_t` takes the bare clone `a_t`; a struct variable (enum member) keeps `p::a_t` | tests/probe/r11u620repro/cases/S/s22_alias_struct_net | tools/probe/r11u620repro/cases/S/s21_alias_struct_var
 tpNetBindsPkgClone620 | B | only a struct/union typespec is replaced: an enum signal keeps its object | tests/probe/r11u620repro/cases/S/s01_body | tests/probe/r11u620repro/cases/S/s16_enum
 tpNetBindsPkgClone620 | A | a struct written with its body whose member is a package typedef: golden clones the struct and names the member's type bare; ours keeps the listing | tests/probe/v11u305repro/cases/VT/vt21_tp_ovr_pkgstruct

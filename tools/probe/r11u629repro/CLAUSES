@@ -29,5 +29,5 @@ caCastLeafFold629 | A | a negative operand of a parameter-width cast (golden kee
 caCastLeafFold629 | A | a `signed'` cast (golden INT:-2 for `signed'(8'd3) - 8'd5`; `8'(signed'(4'hf)) - 8'd1` golden INT:-8, not decoded) | tools/probe/r11u629repro/cases/CF/signedcast_o7 | tools/probe/r11u629repro/cases/CF/sub_signed_o7
 caCastLeafFold629 | A | a cast of a cast (golden INT:3 for `8'(4'(20)) - 8'd1`) | tools/probe/r11u629repro/cases/CF/castcast_o7
 caCastLeafFold629 | A | a type cast `byte'(3)` (golden keeps the whole operation; ours folds it as the base does) | tools/probe/r11u629repro/cases/CF/bytecast_o7
-caCastLeafFold629 | A | the same expression in a generate scope (golden folds it; another install) | tools/probe/r11u629repro/cases/CF/gen_sub | tools/probe/r11u629repro/cases/CF/gen_minus
+caCastLeafFold629 | A | the same expression in a generate scope (golden folds it; another install) | tests/probe/r11u629repro/cases/CF/gen_sub | tools/probe/r11u629repro/cases/CF/gen_minus
 caCastLeafFold629 | A | an operand with x / z digits (not a constant of the int64 machine; golden and base agree) | tests/probe/r11u629repro/cases/CF/sub_x_o7

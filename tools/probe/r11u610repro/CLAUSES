@@ -5,7 +5,7 @@
 # clause's property.  Direction: golden = Surelog.
 arrStructConnElem610 | B | the array_net's element is a struct_net (a packed struct; against a logic vector: golden binds the array_net) | tests/probe/r11u610repro/cases/B/h_whole_struct | tests/probe/r11u610repro/cases/B/h_whole_logic
 arrStructConnElem610 | B | the array_net's element is a struct_net (an anonymous packed struct) | tests/probe/r11u610repro/cases/B/k_anon_struct | tests/probe/r11u610repro/cases/B/h_whole_logic
-arrStructConnElem610 | B | the array_net's element is a struct_net (a type parameter set to a struct; against one set to a logic vector) | tools/probe/r11u610repro/cases/B/k_tparam_struct | tools/probe/r11u610repro/cases/B/k_tparam_logic
+arrStructConnElem610 | B | the array_net's element is a struct_net (a type parameter set to a struct; against one set to a logic vector) | tests/probe/r11u610repro/cases/B/k_tparam_struct | tools/probe/r11u610repro/cases/B/k_tparam_logic
 arrStructConnElem610 | B | the reference is the connection's bare name (a whole HighConn; against an element select of the same array) | tests/probe/r11u610repro/cases/B/h_whole_struct | tests/probe/r11u610repro/cases/B/h_elem_struct
 arrStructConnElem610 | B | the reference is the elaborated top's LowConn or a bare HighConn; a continuous-assign read of the same name keeps its target (golden: the definition's logic_net) | tests/probe/r11u610repro/cases/B/r_conn_read | tests/probe/r11u610repro/cases/B/r_assign_read
 arrStructConnElem610 | B | the connection is the bare name (`.p((a))` in parentheses: golden binds a logic_net) | tests/probe/r11u610repro/cases/B/h_whole_struct | tools/probe/v11u610repro/cases/VB/vb13_paren

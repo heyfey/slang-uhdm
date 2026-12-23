@@ -3,7 +3,7 @@
 # <law> | A | clause | residue case (golden does the same just outside, or the law abstains on a named residue).
 ifcOwnImpTdNameMerge720 | B | an interface's own typedefs and its wildcard-imported ones form one listing in bare-name order (an own name after the imported ones moves, one before them does not) | tests/probe/r11u720repro/cases/TO/t01_req_after_imports | tests/probe/r11u720repro/cases/TO/t02_a_before_imports
 ifcOwnImpTdNameMerge720 | B | the bare-name order is byte order (verifier pair: one own name's first letter capital sorts it before the imported lowercase names; t03 / t04 varied several properties) | tools/probe/v11u720repro/grid/A/a01_upper_own | tools/probe/v11u720repro/grid/A/a02_upper_ctl
-ifcOwnImpTdNameMerge720 | A | an explicit import of one typedef (the order is golden's, other differences of the base remain) | tools/probe/r11u720repro/residue/t05_explicit_import
+ifcOwnImpTdNameMerge720 | A | an explicit import of one typedef (the order is golden's, other differences of the base remain) | tests/probe/r11u720repro/residue/t05_explicit_import
 ifcStructArrTdEndMove720 | B | an own struct typedef used by an unpacked array declarator ends at its first unpacked dimension (no dimension keeps the end) | tests/probe/r11u720repro/cases/TE/e01_struct_array | tests/probe/r11u720repro/cases/TE/e02_struct_scalar
 ifcStructArrTdEndMove720 | B | the last such declarator wins (verifier pair: one array declarator added after the first; e03 / e01 also added a plain declaration) | tests/probe/v11u720repro/cases/K/k02_two_arrays | tests/probe/v11u720repro/cases/K/k01_one_array
 ifcStructArrTdEndMove720 | A | a package typedef is not the interface's own (no move) | tests/probe/r11u720repro/cases/TE/e04_pkg_struct_array

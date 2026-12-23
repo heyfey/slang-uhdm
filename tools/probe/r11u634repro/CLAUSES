@@ -23,8 +23,8 @@ defGenPackedNamedScalarStmt634 | A | a package typedef (qualified name) or an im
 defGenPackedNamedScalarStmt634 | A | an unpacked dimension beside the packed one: the law abstains | tools/probe/r11u634repro/cases/D/d06_modtd_pdim_udim
 vecTdCloneOpBoundBare634 | B | an operation bound of the per-variable typedef clone is golden's unlocated, unparented constant; a literal bound is not touched | tests/probe/r11u634repro/cases/V/v01_gen_expr | tests/probe/r11u634repro/cases/V/v04_gen_lit
 vecTdCloneOpBoundBare634 | B | a module typedef's literal operation is bare as well | tests/probe/r11u634repro/cases/V/v13_mod_lit_pkarr | tests/probe/r11u634repro/cases/V/v04_gen_lit
-vecTdCloneOpBoundBare634 | B | a typedef of the compilation unit is bare only when the bound reads a package-qualified name; a literal operation keeps its location and parent | tests/probe/r11u634repro/cases/V/v15_unit_pkgparam_pkarr | tools/probe/r11u634repro/cases/V/v11_unit_lit_pkarr
-vecTdCloneOpBoundBare634 | A | a compilation-unit parameter or a macro bound in a compilation-unit typedef: golden keeps the location (abstains); other differences remain | tools/probe/r11u634repro/cases/V/v12_unit_param_pkarr
+vecTdCloneOpBoundBare634 | B | a typedef of the compilation unit is bare only when the bound reads a package-qualified name; a literal operation keeps its location and parent | tests/probe/r11u634repro/cases/V/v15_unit_pkgparam_pkarr | tests/probe/r11u634repro/cases/V/v11_unit_lit_pkarr
+vecTdCloneOpBoundBare634 | A | a compilation-unit parameter or a macro bound in a compilation-unit typedef: golden keeps the location (abstains); other differences remain | tests/probe/r11u634repro/cases/V/v12_unit_param_pkarr
 vecTdCloneOpBoundBare634 | A | a package's typedef: the law abstains (other differences, not measured) | tools/probe/r11u634repro/cases/V/v17_pkg_param_pkarr
 vecTdCloneOpBoundBare634 | A | a bare parameter bound shares the param_assign's object in golden: the law abstains | tools/probe/r11u634repro/cases/V/v03_gen_param
 vecTdCloneOpBoundBare634 | A | at module scope a value difference comes first | tools/probe/r11u634repro/cases/V/v02_mod_expr
@@ -33,7 +33,7 @@ lvBaseSelRangeTailSplit634 | B | the same written by a continuous assignment, ag
 lvBaseSelRangeTailSplit634 | B | the base must be an element select; a plain member base does not split | tests/probe/r11u634repro/cases/H/h02_mod_lhs_psel | tests/probe/r11u634repro/cases/H/h06_mod_nonarr_psel
 lvBaseSelRangeTailSplit634 | B | the tail must be a range; a bit-select tail does not split | tests/probe/r11u634repro/cases/H/h02_mod_lhs_psel | tests/probe/r11u634repro/cases/H/h04_mod_lhs_bsel
 lvBaseSelRangeTailSplit634 | B | an indexed part-select with a literal base splits, up and down | tests/probe/r11u634repro/cases/H/h08_mod_lhs_ips | tests/probe/r11u634repro/cases/H/h19_ips_desc
-lvBaseSelRangeTailSplit634 | A | an indexed part-select with a variable base: the law abstains | tools/probe/r11u634repro/cases/H/h16_ips_varbase
+lvBaseSelRangeTailSplit634 | A | an indexed part-select with a variable base: the law abstains | tests/probe/r11u634repro/cases/H/h16_ips_varbase
 lvBaseSelRangeTailSplit634 | A | a two-dimensional base: the law abstains | tools/probe/r11u634repro/cases/H/h10_base_2d
 lvBaseSelRangeTailSplit634 | A | a select in the middle of the path only: a separate full-name difference | tools/probe/r11u634repro/cases/H/h09_mid_sel
 dottedMacroBoundPretty634 | B | a range bound written through a macro on an interface-array member is named with golden's decompile of the bound; written without a macro it keeps its text | tests/probe/r11u634repro/cases/N/n01_iface_macro_clog2 | tests/probe/r11u634repro/cases/N/n02_iface_nomacro

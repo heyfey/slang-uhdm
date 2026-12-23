@@ -17,7 +17,7 @@ defaultFillNestedIntArray729 | B | the element type is the int keyword (an integ
 defaultFillNestedIntArray729 | B | a concatenation of sized literals is one BIN constant of its bits (a literal keeps its own form) | tests/probe/r11u729repro/cases/D/d16 | tests/probe/r11u729repro/cases/D/d19
 defaultFillNestedIntArray729 | A | the default is a fill literal `'1` or a negated literal | tools/probe/r11u729repro/cases/D/d8 | tools/probe/r11u729repro/cases/D/d9
 defaultFillNestedIntArray729 | A | instances that override a parameter the range reads, or the array itself (golden writes the overridden param_assign and its typespec otherwise) | tools/probe/r11u729repro/cases/D/d17
-namedElemTypedefOneDimFolds729 | B | the parameter's typedef is one written dimension over a named element typedef (a keyword two-dimensional vector keeps the call) | tools/probe/r11u729repro/cases/E/e1 | tools/probe/r11u729repro/cases/E/e2
+namedElemTypedefOneDimFolds729 | B | the parameter's typedef is one written dimension over a named element typedef (a keyword two-dimensional vector keeps the call) | tests/probe/r11u729repro/cases/E/e1 | tools/probe/r11u729repro/cases/E/e2
 namedElemTypedefOneDimFolds729 | A | an enum element typedef | tools/probe/r11u729repro/cases/E/e7
 paramRootSelIndexReadsParams729 | B | the call is run from a parameter initializer (a continuous assignment's call stops at the parameter read) | tests/probe/r11u729repro/cases/G/g03 | tools/probe/r11u729repro/cases/G/g04
 paramRootSelIndexReadsParams729 | B | the select index reads a parameter (a loop-variable index already went on) | tests/probe/r11u729repro/cases/G/g01 | tests/probe/r11u729repro/cases/G/g02

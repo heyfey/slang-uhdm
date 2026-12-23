@@ -14,6 +14,6 @@ constCallValueKind621 | A | an unsized decimal literal is UINT; any other litera
 constCallValueKind621 | B | a read of a local variable is the kind its stores agree on | tests/probe/r11u621repro/cases/FV/v01_int_mul | tests/probe/r11u621repro/cases/FV/v02_int_add
 constCallValueKind621 | B | an element read of a local unpacked array is the kind its element stores agree on | tests/probe/r11u621repro/cases/FV/v03_arr_mul | tests/probe/r11u621repro/cases/FV/v04_arr_add
 constCallValueKind621 | A | stores that disagree make the variable Unknown (golden follows the executed order) | tools/probe/r11u621repro/cases/FK/k13_for_decl_mul
-constCallValueKind621 | A | a compound assignment or an increment makes the variable Unknown | tools/probe/r11u621repro/cases/FK/k12_for_decl | tools/probe/r11u621repro/cases/FK/k15_compound
+constCallValueKind621 | A | a compound assignment or an increment makes the variable Unknown | tools/probe/r11u621repro/cases/FK/k12_for_decl | tests/probe/r11u621repro/cases/FK/k15_compound
 constCallValueKind621 | A | a formal argument reads Unknown (golden: the call's argument's kind) | tools/probe/r11u621repro/cases/FR/a05
 constCallValueKind621 | B | LogicalAnd and LogicalOr fold UINT, not boolean BIN | tests/probe/r11u621repro/cases/FL/l07a | tests/probe/r11u621repro/cases/FL/l02a

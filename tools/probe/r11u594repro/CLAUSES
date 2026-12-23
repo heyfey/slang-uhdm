@@ -22,7 +22,7 @@ ctrlStmtParentedEarly594 | B | context: a method of a parameterized class in a p
 ctrlStmtParentedEarly594 | B | context: a $unit function | tests/probe/r11u594repro/cases/X/x_unit_if | tests/probe/r11u594repro/cases/X/x_unit_for
 ctrlStmtParentedEarly594 | B | context: a function of an uninstantiated interface | tests/probe/r11u594repro/cases/X/x_ifcu_if | tests/probe/r11u594repro/cases/X/x_ifcu_for
 ctrlStmtParentedEarly594 | A | an out-of-body class method (golden binds even its top-level if condition; ours does not) | tools/probe/r11u594repro/cases/X/x_oob_if
-ctrlStmtParentedEarly594 | A | a $unit function's statement-position call argument (golden binds at every depth but a for body; ours at none) | tools/probe/r11u594repro/cases/U/u_unit_callarg
+ctrlStmtParentedEarly594 | A | a $unit function's statement-position call argument (golden binds at every depth but a for body; ours at none) | tests/probe/r11u594repro/cases/U/u_unit_callarg
 loopCondIsWindow594 | B | a `while` condition is a binding window (a `for` condition is not) | tests/probe/r11u594repro/cases/LC/c_while | tests/probe/r11u594repro/cases/LC/c_for
 loopCondIsWindow594 | B | a `do-while` condition is a binding window | tests/probe/r11u594repro/cases/LC/c_dowhile | tests/probe/r11u594repro/cases/LC/c_for
 loopCondIsWindow594 | B | a `repeat` count is a binding window | tests/probe/r11u594repro/cases/LC/c_repeat | tests/probe/r11u594repro/cases/LC/c_for
@@ -30,7 +30,7 @@ loopCondIsWindow594 | B | the window keeps the depth half: a while condition ins
 loopCondIsWindow594 | B | context: a static class method | tests/probe/r11u594repro/cases/X/x_sfn_while | tests/probe/r11u594repro/cases/X/x_sfn_forc
 loopCondIsWindow594 | B | context: a $unit function | tests/probe/r11u594repro/cases/X/x_unit_while | tests/probe/r11u594repro/cases/X/x_unit_forc
 loopCondIsWindow594 | B | context: a function of an uninstantiated interface | tests/probe/r11u594repro/cases/X/x_ifcu_while | tests/probe/r11u594repro/cases/X/x_ifcu_forc
-loopCondIsWindow594 | A | an out-of-body class method | tools/probe/r11u594repro/cases/X/x_oob_while
+loopCondIsWindow594 | A | an out-of-body class method | tests/probe/r11u594repro/cases/X/x_oob_while
 droppedArgBlockLocalBinds594 | B | the argument names a local of an UNNAMED enclosing block (a named block's local stays bare) | tests/probe/r11u594repro/cases/DA/d_blk | tests/probe/r11u594repro/cases/DA/d_named
 droppedArgBlockLocalBinds594 | B | (verifier: this pair varies the name, not the depth) an unnamed block's local binds through a transparent if body, a named block's does not | tests/probe/r11u594repro/cases/DA/d_blk_if | tests/probe/r11u594repro/cases/DA/d_named_if
 droppedArgBlockLocalBinds594 | A | a block local read in a for body at the block's own depth (golden binds; § droppedCallArgTakesTheOrdinaryWindow165's depth gate keeps ours bare) | tools/probe/r11u594repro/cases/DA/d_blk_for

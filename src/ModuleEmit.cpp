@@ -13433,7 +13433,7 @@ UHDM::class_typespec* UhdmExporter::impCopySpec769(const Symbol& decl, bool net)
         return nullptr;
     }
     // § impCopyElabCycleAbstain769v (v11u769, R11V769_ELABCYCLE_OFF; residue
-    // tools/probe/v11u769repro/cases/D/d15_selfref_generic) — the same
+    // tests/probe/v11u769repro/cases/D/d15_selfref_generic) — the same
     // recursion without `$unit`: the generic class reaches itself through a
     // class-typed property or its base class (`q#(T,U) next;` in q).  UHDM's
     // elaborator follows class_typespec -> class_defn -> class_var ->
@@ -18801,7 +18801,7 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
         // from the bound definition's, which a config rebind alone causes;
         // the actual is the written module's def, or none when it has no
         // def view.  Surelog suite ConfigInDesignSource testflags; grid
-        // tools/probe/r11u566repro/cases/CF.
+        // tests/probe/r11u566repro/cases/CF.
         bool cfg566 = false;
         if (auto* hs566 = child.getSyntax();
             hs566 && hs566->kind == syntax::SyntaxKind::HierarchicalInstance &&
@@ -20207,7 +20207,7 @@ void UhdmExporter::buildClassRep25() {
 }
 
 // § clsImpRepTsClassKey452 (r11u452, R11U452_CLSREPKEY_OFF; cases
-// tools/probe/r11u452repro/cases/CK) — the key each entry of a package's
+// tests/probe/r11u452repro/cases/CK) — the key each entry of a package's
 // finished listing sits under, when § importPublishesPackageClasses24
 // placed it under a key that is not the tail of its own name (a CLASS key:
 // `agent_a_pkg::cb_type` under uvm_event_callback, `agent_a_pkg::type_id`
@@ -21793,7 +21793,7 @@ static UHDM::any* importParamCopy82(UHDM::Serializer& s, UHDM::any* src,
     // pointer made the walk meet the package's reference once and list
     // nothing under the class (map N0151, 2 objects per copy: MiniAmiq
     // `svaunit_pkg::svaunit_sequencer::UVM_ABSTRACT`).  The typespec itself
-    // stays shared (canonical).  Grid tools/probe/r11u183dec/cases/g k01.
+    // stays shared (canonical).  Grid tests/probe/r11u183dec/cases/g k01.
     if (auto* srt183 = sp->Typespec();
         srt183 && lawOn(183, "R11U183_UVMCOPY_OFF") &&
         lawOn(183, "R11U183_IMPCOPY_OFF")) {
@@ -25119,7 +25119,7 @@ void UhdmExporter::mintUnitEnumNets(const InstanceBodySymbol& body,
                 // block) belongs to the gen_scope and one inside a CLASS
                 // declared in the module to the class: golden leaves both
                 // ref_objs unbound and mints no net (probe
-                // tools/probe/v11u418repro/cases/VU vu04, vu07, vu13, vu18,
+                // tests/probe/v11u418repro/cases/VU vu04, vu07, vu13, vu18,
                 // STRICT_EQUAL on pristine and NOT_EQUAL under the law),
                 // and when the module also reads the name, golden's wire sits
                 // at the module's own reference (vu16, vu17).  Switch
@@ -29950,7 +29950,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // vpiReg none.  The def-view attribute objects are shared, as the
             // array_net arm above does.  Ours wrote none (uhdm2rtlil
             // mem_decl_attrs lost no_rw_check / ram_style).  Grid
-            // tools/probe/r11u534repro/cases/attr.
+            // tests/probe/r11u534repro/cases/attr.
             if (!av->Attributes() && lawOn(534, "R11U534_ARRVARATTR_OFF"))
                 if (auto* attrs534 = findAttrs(it.sym); attrs534 && !attrs534->empty()) {
                     auto* av534 = s.MakeAttributeVec();
@@ -30468,7 +30468,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 // enum_vars exactly as the imported spelling `e [d] x` does
                 // (Surelog's isNet walk stops at the packed_array_typespec,
                 // NetlistElaboration.cpp elab_signal_), in either direction.
-                // Pairs tools/probe/r11u648repro/cases/PV ou_s_s (scoped
+                // Pairs tests/probe/r11u648repro/cases/PV ou_s_s (scoped
                 // all-logic struct: a packed_array_net) / ou_e_s (scoped
                 // enum: a packed_array_var); ou_e_i / ou_e_s (the spelling
                 // alone: a var on both sides).  Ours fell to a logic_net
@@ -31665,7 +31665,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 ((UHDM::constant*)e)->VpiSize(w424);
                                 // § varInitUintMask414 (r11u414,
                                 // R11U414_VARINITMASK_OFF; cases
-                                // tools/probe/r11u414repro/cases/VM; sv-tests
+                                // tests/probe/r11u414repro/cases/VM; sv-tests
                                 // chapter-10/10.4.1--blocking-assignment.sv)
                                 // — CompileHelper::adjustSize's UINT branch also
                                 // MASKS the value to the variable's width and
@@ -35902,7 +35902,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // (InstArray `.datain(inp)`, YosysMarlann `.A(mulA)`).
                     // § arrayElemUdpFormConnWhole526 (r11u526,
                     // R11U526_ARRUDPWHOLE_OFF; cases
-                    // tools/probe/r11u526repro/cases/IA) — the UDP-shaped
+                    // tests/probe/r11u526repro/cases/IA) — the UDP-shaped
                     // ordered list (`sub s [7:0] (allbits, onebit, bitout)`,
                     // every connection ordered, no parameters) keeps the
                     // WHOLE actual too at Surelog v1.88: the bit-blast of an
@@ -36402,7 +36402,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // § ifacePortMemberHighConnParent257 re-parent) and a
                     // select on it is kept.  The hier_path we emit is the
                     // unreduced form already.  Grid
-                    // tools/probe/r11u518repro/cases/hca.  Switch:
+                    // tests/probe/r11u518repro/cases/hca.  Switch:
                     // R11U518_HCKEEPPATH_OFF.
                     static const bool keepPath518 =
                         lawOn(518, "R11U518_HCKEEPPATH_OFF");
@@ -36545,7 +36545,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // golden's chain names `work@X.gen_inst.u_c.ci.in_i`
                         // (genscope_module_ctx_reset).  The name only feeds
                         // the bound fold of an OPERATION bound, so it is read
-                        // only then.  Grid tools/probe/r11u155repro/cases/PS3.
+                        // only then.  Grid tests/probe/r11u155repro/cases/PS3.
                         // Switch: R11U155_PSELNAME_OFF.
                         const bool lazyA155 = lawOn(155, "R11U155_PSELNAME_OFF");
                         auto opBoundA155 = [&](const UHDM::any* b155) {
@@ -37240,7 +37240,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // ({w13[0], w13[1]}, w135, w141)`: inner concat 725:32-38,
                     // `w13[0]` 32-38, `w13[1]` 40-46, `w135`
                     // `...a142.A.w135` bound to the net.  Grid
-                    // tools/probe/r11u171repro/cases/Q.  Switch
+                    // tests/probe/r11u171repro/cases/Q.  Switch
                     // R11U171_UDPSWALLOW_OFF.
                     bool swallow171 = false;
                     // § udpSwallowGone632 (r11u632, R11U632_NOSWALLOW_OFF) —
@@ -42416,7 +42416,7 @@ static bool genTernOpsEvalable22(const Expression& e0) {
                     // `^` exactly like `&` beside it (`UINT:<v0 ^ v1>`,
                     // size 64), so `^` leaves this fence and joins `&` in
                     // the encoder and the int64 machine.  Golden grid
-                    // tools/probe/r11u780repro/cases/X: x02 `32'd6 ^ 32'd3`
+                    // tests/probe/r11u780repro/cases/X: x02 `32'd6 ^ 32'd3`
                     // in `if (1) begin : gb` -> locless `UINT:5` size 64,
                     // as x01 `&` -> `UINT:2` size 64; x06 nested under `+`
                     // -> `INT:6` size 64; x05 `~^` (op 31, no case) keeps
@@ -44930,7 +44930,7 @@ static bool ndaParamReadSize592v(const UHDM::any* rhs, const slang::ast::Express
 // g21 g22 g24 g25 g31 g33 g34).  Pair: RE/g21 (`= 1.25`, kept 64) vs RE/g35
 // (`= 125`, sized 8).  A parameter whose real value is whole abstains: golden
 // writes it as UINT at the net width (residue R-RE of pass 572, case
-// tools/probe/r11u585repro/cases/RE/g23_param_whole_netdecl).  True when the
+// tests/probe/r11u585repro/cases/RE/g23_param_whole_netdecl).  True when the
 // resize to the net width is to be skipped.
 static bool ndaRealConstKeepsSize585(const UHDM::any* rhs, const DeclaredType* dt,
                                      const std::string& where) {
@@ -47797,7 +47797,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     sn->VpiNetType(vpiWire);
                 genScopeNets[&gm] = sn;
                 // § genStructNetOwnRefUnbound525 (r11u525; cases
-                // tools/probe/r11u525repro/cases/G g01, g03, g06) — a generate
+                // tests/probe/r11u525repro/cases/G g01, g03, g06) — a generate
                 // block's struct_net is filed like its logic_net: in
                 // genScopeNets only.  Golden's elaborated refs get their
                 // actual from the netlist ref through ref_obj::DeepClone's
@@ -51985,7 +51985,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // hands the operand back unless it is a vpiUIntConst: golden's
             // generate-scope Rhs IS the instance's param_assign operand,
             // re-sized in place as § caStructParamModSharesPaOperand289
-            // models (grid tools/probe/r11u289repro/cases/MG; MS
+            // models (grid tests/probe/r11u289repro/cases/MG; MS
             // m23_modparam_gen: a module parameter with an inline default,
             // read in an if-generate onto the module's port).  Ours minted
             // a fresh member-width constant.
@@ -53618,7 +53618,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             if (rhs)
                 ca->Rhs((UHDM::expr*)rhs);
             // § keptSelIdxParent733v (v11u733, R11V733_IDXPARENT_OFF; pair
-            // tools/probe/v11u733repro/cases/Z z02 / z03) — a select kept by
+            // tests/probe/v11u733repro/cases/Z z02 / z03) — a select kept by
             // § unvaluedTableSelKeeps733 in a generate scope: a parameter read in
             // its index (`T[NR-1][i]`, `T[Z][i]`) is the clone of the
             // parameter's value Surelog's compileExpression hands back, and
@@ -56563,7 +56563,7 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
                             // typespec (its grid tq d3, NOT_EQUAL before and
                             // after): that is the judge-visible face, not
                             // this binding.  Grid
-                            // tools/probe/r11u160repro/cases/TV.  Switch
+                            // tests/probe/r11u160repro/cases/TV.  Switch
                             // R11U160_TPPACKEDVEC_OFF.
                             auto vecLeaf160 = [&](const Type& t0) {
                                 const Type* t1 = &t0;
@@ -56753,7 +56753,7 @@ void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
     // then lands on that shared object at the Signal's slot, the first
     // unpacked dimension or the initializer (`p::t v = 8'h5C;` moves the
     // package typedef's end to the literal, in every listing).  Grid
-    // tools/probe/r11u134repro/grid/bc.  Switch: R11U134_SCOPEDPKGTD_OFF.
+    // tests/probe/r11u134repro/grid/bc.  Switch: R11U134_SCOPEDPKGTD_OFF.
     if (auto dt134 = pn.sym->getDeclaredType();
         dt134 && pn.rt->VpiParent() &&
         pn.rt->VpiParent()->UhdmType() != UHDM::uhdmport &&
@@ -57921,7 +57921,7 @@ noShare648:;
     // source column: `logic [`SCR1_IMEM_DWIDTH/2-1:0] q_data [N];` (the macro
     // text `SCR1_IMEM_DWIDTH` 17 wide, its body `32` two) ends at 173:52 in
     // golden, 173:67 in ours.  The end goes through setLoc's end query (the
-    // start kept as written).  Grid tools/probe/r11u171repro/cases/K.  Switch
+    // start kept as written).  Grid tests/probe/r11u171repro/cases/K.  Switch
     // R11U171_NETENDCOL_OFF.
     static const bool netEnd171 = lawOn(171, "R11U171_NETENDCOL_OFF");
     // The model does not align a token PASTE (r11u166's listed limit: a
@@ -58077,7 +58077,7 @@ noShare648:;
         // alert_handler_class.sv 15:9-15:22, alert_handler_esc_timer.sv;
         // map 12's AWAY records), while `input wire [..][..]`,
         // `input logic [..][..]` and `input signed [..][..]` keep the
-        // law's shape.  Grid tools/probe/v11u202repro/cases/PP.
+        // law's shape.  Grid tests/probe/v11u202repro/cases/PP.
         else if (dt3->getType().isPackedArray() && ts->VpiName().empty() &&
                  (!(pn.rt->VpiParent() &&
                     pn.rt->VpiParent()->UhdmType() == UHDM::uhdmport) ||
@@ -65878,7 +65878,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // dropped that stamp too: r11u216repro/cases/NQ/n12 went from
                 // STRICT_EQUAL (elaborated view) and judge-equal (parse view)
                 // at 745f66ab to stage 1 once both landed; grid
-                // tools/probe/r11u221verify/cases/NP (20 shapes, both views).
+                // tests/probe/r11u221verify/cases/NP (20 shapes, both views).
                 // Switch R11V221_NDAPORTQRY_OFF.
                 if (qryDecl217 && sys212 && nm212 != "$size" &&
                     fixOn(221, "R11V221_NDAPORTQRY_OFF")) {
@@ -71122,7 +71122,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // the enum_const's: writeCont_assign reduces the Rhs and runs
                 // adjustSize against the Lhs (the same pass
                 // § initHierFillKept225 reads).  Golden grid
-                // tools/probe/r11u550repro/cases/E: `enum {a=10, b} g;
+                // tests/probe/r11u550repro/cases/E: `enum {a=10, b} g;
                 // assign o1 = b;` reads size 32 into logic [31:0], 16 into
                 // logic [15:0] and 64 into logic [63:0], typedef'd or
                 // anonymous, ranged members included (Surelog suite
@@ -71610,7 +71610,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
                 // § realParamReuseKeepsSize572 (r11u572,
                 // R11U572_REALREUSE_OFF; grid
-                // tools/probe/r11u572repro/cases/RE, corpus
+                // tests/probe/r11u572repro/cases/RE, corpus
                 // RealLiteralSeparators `assign a2 = R1;`) — a REAL value
                 // constant read whole by an integral Lhs keeps its own 64.
                 // adjustSize (CompileHelper.cpp:4528) asks
@@ -74476,7 +74476,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
             };
             // § caOpParamPsOpBoundElab652v (R11V652_PSOPBOUND_OFF; cases
-            // tools/probe/v11u652repro/cases/PB) — under --elabuhdm a
+            // tests/probe/v11u652repro/cases/PB) — under --elabuhdm a
             // selected parameter whose range bound is an operation
             // (`A[W-1:0]`, `A[L-1:0]`, `A[4-1:0]`) is written by our
             // elaborated copy with the folded bound AND the unfolded
@@ -76253,7 +76253,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // is writeCont_assign's adjustSize, which a program's
                 // assignment never reaches: golden keeps `'0` at -1 there
                 // (tests/probe/v11u593repro/cases/K/k01_fill_i against
-                // tools/probe/v11u593repro/cases/K/m_k01_fill_i).
+                // tests/probe/v11u593repro/cases/K/m_k01_fill_i).
                 const bool progFill593 =
                     progCaNoReduce593() && fixOn(593, "R11V593_FILL_OFF");
                 if (progFill593)
@@ -76919,7 +76919,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // implicit net) finds nothing in the instance and keeps the
         // definition's net too.  The DEFINITION listing's own right-hand side
         // is the discriminator (the def views are judge-equal).  Grid
-        // tools/probe/r11u139netbind/cases/ca.  Switch R11U139_CA_OFF.
+        // tests/probe/r11u139netbind/cases/ca.  Switch R11U139_CA_OFF.
         NetMap caLhsDef139;
         NetMap* lhsMapP139 = &lhsMap;
         if (caLhs139On() && topView && shareWithDef && defInfo &&
@@ -87563,7 +87563,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
     }
     else {
         // § genericIfacePosConnNoDouble412 (r11u412,
-        // R11U412_GENPOSNODBL_OFF; cases tools/probe/r11u412repro/cases/GI;
+        // R11U412_GENPOSNODBL_OFF; cases tests/probe/r11u412repro/cases/GI;
         // sv-tests hdlconvertor std2017/p761, p762) — the doubling is a
         // NAMED connection's: an interface handed POSITIONALLY to an unbound
         // generic port (`memMod mem(sb_intf);`) lists its variables once
@@ -88420,7 +88420,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                         // (vx8_strifport, v14_ndamodport: golden `w_plain` where
                         // ours read work@dut.u_s.p.mp.w_plain.w_plain under the
                         // io_decl).  The same cell predicate as LAW A.  Grid
-                        // tools/probe/r11u293repro/cases/PV.  A HEADER PORT
+                        // tests/probe/r11u293repro/cases/PV.  A HEADER PORT
                         // of a non-ANSI interface stands aside: its port
                         // declaration's signal comes first and carries no cell
                         // (pb19_modportview: golden's io_decl net is the port
@@ -88528,7 +88528,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         // the member is no longer reduced to the view's object and handed to
         // the child port (NetlistElaboration.cpp:1548-1584 recompiles it
         // unreduced), so the view's net / variable keeps its port-view name
-        // (golden `work@top.m.p.a`, grid tools/probe/r11u518repro/cases/hca).
+        // (golden `work@top.m.p.a`, grid tests/probe/r11u518repro/cases/hca).
         // R11U518_HCKEEPPATH_OFF restores it.
         if (portView && !connModport.empty() && !connModportFromConn &&
             iface->Modports() && lawOn(155, "R11U155_IFSIGCHILD_OFF") &&

@@ -23,7 +23,7 @@ classMethodConcatOperandBare744 | B | a class declared in a module | tests/probe
 classMethodConcatOperandBare744 | B | a parameterized class | tests/probe/v11u744repro/cases/K/kc03_paramcls_c | tests/probe/v11u744repro/cases/K/kc03_paramcls_p
 classMethodConcatOperandBare744 | B | a class an importing package extends | tests/probe/v11u744repro/cases/K/kc04_importer_c | tests/probe/v11u744repro/cases/K/kc04_importer_p
 classMethodConcatOperandBare744 | B | a class used by a module instantiated in a three-iteration generate | tests/probe/v11u744repro/cases/K/kc05_module_inst_c | tests/probe/v11u744repro/cases/K/kc05_module_inst_p
-classMethodConcatOperandBare744 | A | a compilation-unit class in the elaborated mode differs in a full name before and after, another cause | tools/probe/v11u744repro/cases/K/kc01_unit_c | tools/probe/v11u744repro/cases/K/kc01_unit_p
+classMethodConcatOperandBare744 | A | a compilation-unit class in the elaborated mode differs in a full name before and after, another cause | tests/probe/v11u744repro/cases/K/kc01_unit_c | tests/probe/v11u744repro/cases/K/kc01_unit_p
 fileImportTypeNoHoistNet744 | B | a file-scope explicit import of the name withholds the net; one of another name of the same package does not | tests/probe/v11u744repro/cases/H/hb01_exp_d | tests/probe/v11u744repro/cases/H/hb02_exp_othername
 fileImportTypeNoHoistNet744 | B | an import inside a package of the same file does not withhold the net | tests/probe/v11u744repro/cases/H/hb01_exp_d | tests/probe/v11u744repro/cases/H/hb14_pkg_imports
 fileImportTypeNoHoistNet744 | B | an import after the module withholds the net as one ahead of it does | tests/probe/v11u744repro/cases/H/hb03_exp_after | tests/probe/v11u744repro/cases/H/hb00_none

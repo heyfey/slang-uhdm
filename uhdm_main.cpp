@@ -706,7 +706,7 @@ static int realMain(int argc, char** argv) {
                 // with or without arguments, one line or continued, is
                 // dropped with the region's text, as slang drops it: the
                 // two agree and the line no longer splits (golden grid
-                // tools/probe/r11u702repro/cases/F f01 f02 f04 f06 f07 f08
+                // tests/probe/r11u702repro/cases/F f01 f02 f04 f06 f07 f08
                 // against f05, the define outside the region; Surelog
                 // FilterProtectedMacroDef, testflags).  `undef,
                 // `undefineall and `include are still executed by Surelog

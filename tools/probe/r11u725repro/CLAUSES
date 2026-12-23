@@ -28,7 +28,7 @@ tpValueTsIsDefault725 | B | a value constant the definition left untyped (an enu
 tpValueTsIsDefault725 | A | an anonymous struct or union default (law tpAnonStructLastParamUser167's ground) | tests/probe/r11u725repro/cases/TQ/a08_inlstruct
 tpValueTsIsDefault725 | A | an instance that overrides T or X (golden sizes the value against the default; not implemented) | tools/probe/r11u725repro/residue/tq_b01_ovr_vec
 tpValueTsIsDefault725 | A | a relay of T to a child (golden's relayed copy of T stays under its type parameter) | tools/probe/r11u725repro/residue/tq_c01_relay
-tpValueTsIsDefault725 | A | a read under a nested XOR (golden types the instance constant by an unlocated copy) | tools/probe/r11u725repro/residue/tq_v3_xor_nested_read
+tpValueTsIsDefault725 | A | a read under a nested XOR (golden types the instance constant by an unlocated copy) | tests/probe/r11u725repro/residue/tq_v3_xor_nested_read
 tpValueTsIsDefault725 | A | instances in a generate-for block (the base folds the gen-scope read golden keeps) | tools/probe/r11u725repro/residue/tq_b08_genfor_noovr
 impCopyNestedPatAtTag725 | B | an import copy of a package struct parameter whose member value is itself a pattern parents the nested operation at its tagged_pattern | tests/probe/r11u725repro/cases/IN/n01_nested_imp | tests/probe/r11u725repro/cases/IN/n02_flat_imp
 impCopyNestedPatAtTag725 | A | an unpacked array of nested-struct patterns (other base differences) | tools/probe/r11u725repro/residue/in_n03_nested_arr_imp

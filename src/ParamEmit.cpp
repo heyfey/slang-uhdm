@@ -34619,7 +34619,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // 12:73-82, ours the package's own 9:26-48); a
                     // differently named reader leaves the import copy alone
                     // (struct_param_repl_count `CVA6Cfg`).  Grid
-                    // tools/probe/r11u133repro/pqs.  Switch: R11U133_PATQUAL_OFF.
+                    // tests/probe/r11u133repro/pqs.  Switch: R11U133_PATQUAL_OFF.
                     if (topView && !inPackage && !structOvPat && isImported &&
                         lawOn(133, "R11U133_PATQUAL_OFF"))
                         for (auto& mb133 : body.members())
@@ -46527,7 +46527,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // variable `rt_i`, ours `work@dut.u.rt_t.DEPTH`.  Surelog elaborates
         // the definition's own typespec (the `compileParameterDeclaration`
         // object) and only re-resolves the element.  Grid
-        // tools/probe/r11u163repro/cases/nd.  Switch R11U163_TPDIMDEF_OFF.
+        // tests/probe/r11u163repro/cases/nd.  Switch R11U163_TPDIMDEF_OFF.
         std::string savedPfx163 = syntaxRefPrefix;
         bool tpDim163 = dimSyn31 && m && !m->VpiDefName().empty() &&
                         lawOn(163, "R11U163_TPDIMDEF_OFF");
@@ -47463,7 +47463,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // golden gen_scope_numports `parameter type data_t = logic
             // [DataWidth-1:0]` reads `work@tc_sram_wrapper.data_t.DataWidth`
             // under every elaborated `i_tc_sram_wrapper`, ours named the
-            // instance path.  Grid tools/probe/r11u163repro/cases/nd.
+            // instance path.  Grid tests/probe/r11u163repro/cases/nd.
             // Switch R11U163_TPDEFNAME_OFF.
             if (topView && dimSyn31 && m && !m->VpiDefName().empty() &&
                 lawOn(163, "R11U163_TPDEFNAME_OFF")) {
@@ -52064,7 +52064,7 @@ void UhdmExporter::drainPaNameCopySrc38() {
     }
     depParamTs485().clear();
     // § implicitNetDefaultType485 (r11u485, R11U485_NETTYPE_OFF; cases
-    // tools/probe/r11u485repro/cases/NT, v11u483 VI/vi14) -- the wire the
+    // tests/probe/r11u485repro/cases/NT, v11u483 VI/vi14) -- the wire the
     // late binder mints for an unresolved name (UhdmWriter::lateBinding,
     // UhdmWriter.cpp, the lookup-miss branch) is stamped
     // getVpiNetType(elem->m_defaultNetType): the `default_nettype in force
@@ -59023,7 +59023,7 @@ UHDM::enum_typespec* UhdmExporter::buildImportAliasEnumTs(
 // tree with no value and no typespec.
 // (BlackBePipeInt bp_common_pkg *_match_addr_gp x16.)
 // § unkBinCastWildcardImage526 (r11u526, R11U526_UNKCASTIMG_OFF; cases
-// tools/probe/r11u526repro/cases/WC) — Surelog v1.88's ExprEval keeps the
+// tests/probe/r11u526repro/cases/WC) — Surelog v1.88's ExprEval keeps the
 // BINARY IMAGE of a size cast over a binary literal with x / z / ? digits
 // instead of the strtoull prefix value: vpiCastOp arm
 // (UHDM templates/ExprEval.cpp:5617-5620 and :5800-5822,

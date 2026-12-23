@@ -4,7 +4,7 @@ defGenBareNamedTypeStmt590 | B | a file-scope import counts as the unit, an impo
 defGenBareNamedTypeStmt590 | B | a module typedef of the name does not shadow the unit typedef (struct) | tests/probe/v11u590repro/cases/N/sh_st_s | tests/probe/v11u590repro/cases/N/sh_st_m
 defGenBareNamedTypeStmt590 | B | a module typedef of the name does not shadow the unit typedef (enum, second kind) | tests/probe/v11u590repro/cases/N/sh_en_s | tests/probe/v11u590repro/cases/N/sh_en_m
 defGenBareNamedTypeStmt590 | B | a module type parameter of the name does not shadow the unit typedef | tools/probe/v11u590repro/cases/N/both_tp | tests/probe/v11u590repro/cases/N/tp_def
-defGenBareNamedTypeStmt590 | B | a typedef of the same block shadows the unit typedef (sameBlk590) | tools/probe/v11u590repro/cases/S/u_st_blk_vec | tests/probe/v11u590repro/cases/N/sh_st_u
+defGenBareNamedTypeStmt590 | B | a typedef of the same block shadows the unit typedef (sameBlk590) | tests/probe/v11u590repro/cases/S/u_st_blk_vec | tests/probe/v11u590repro/cases/N/sh_st_u
 defGenBareNamedTypeStmt590 | B | verifier fix R11V590_BLKTDONLY_OFF: a class of the same block does not shadow the unit (only a TypedefDeclaration sets sameBlk590) | tools/probe/v11u590repro/cases/S/u_st_blk_cls | tests/probe/v11u590repro/cases/S/none_blk_cls
 defGenBareNamedTypeStmt590 | B | verifier fix R11V590_BLKTDONLY_OFF: a localparam type of the same block does not shadow the unit | tools/probe/v11u590repro/cases/S/u_st_blk_lpt | tools/probe/v11u590repro/cases/N/lpt_blk
 defGenBareNamedTypeStmt590 | B | the name resolves in the unit to a class: class_var + fresh class_typespec | tests/probe/r11u590repro/cases/K/cu | tests/probe/r11u590repro/cases/K/cm
@@ -12,8 +12,8 @@ defGenBareNamedTypeStmt590 | B | a class of the generate block is not the unit's
 defGenBareNamedTypeStmt590 | B | a unit generic class wins over a module typedef of the name | tools/probe/v11u590repro/cases/N/both_pcls | tools/probe/v11u590repro/cases/N/both_pcls_none
 defGenBareNamedTypeStmt590 | B | a unit typedef of a class is a ref_var + unsupported_typespec | tests/probe/r11u590repro/cases/K/cutd | tests/probe/r11u590repro/cases/K/cu
 defGenBareNamedTypeStmt590 | B | a typedef of the same block: var class + the def-view copy of its typespec | tests/probe/r11u590repro/cases/O/g_st | tests/probe/r11u590repro/cases/O/go_st
-defGenBareNamedTypeStmt590 | B | same block, the typedef's target is a type name: ref_var + unsupported_typespec | tools/probe/r11u590repro/cases/O/g_al | tools/probe/r11u590repro/cases/O/g_vec
-defGenBareNamedTypeStmt590 | B | a vector / atom copy carries a Typedef_alias ref to a twin copy (a struct copy none) | tools/probe/r11u590repro/cases/O/g_vec | tests/probe/r11u590repro/cases/O/g_st
+defGenBareNamedTypeStmt590 | B | same block, the typedef's target is a type name: ref_var + unsupported_typespec | tools/probe/r11u590repro/cases/O/g_al | tests/probe/r11u590repro/cases/O/g_vec
+defGenBareNamedTypeStmt590 | B | a vector / atom copy carries a Typedef_alias ref to a twin copy (a struct copy none) | tests/probe/r11u590repro/cases/O/g_vec | tests/probe/r11u590repro/cases/O/g_st
 defGenBareNamedTypeStmt590 | B | unpacked dims add nothing to the Lhs | tests/probe/r11u590repro/cases/F/u_plain | tests/probe/r11u590repro/cases/F/u_udim
 defGenBareNamedTypeStmt590 | B | the var form is a statement alike | tests/probe/r11u590repro/cases/F/u_plain | tests/probe/r11u590repro/cases/F/u_var
 defGenBareNamedTypeStmt590 | B | const sets VpiConstantVariable | tools/probe/r11u590repro/cases/F/u_init | tools/probe/r11u590repro/cases/F/u_const

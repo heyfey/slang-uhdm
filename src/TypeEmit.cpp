@@ -6653,7 +6653,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     // `[7:0]`; with no dimension it spans the keyword
                     // (:1701-1707), which the line above already writes.
                     // Golden uhdm2rtlil function_signed_implicit_port 15:18-23
-                    // and 5:16-21; grid tools/probe/r11u519repro/cases/TS.
+                    // and 5:16-21; grid tests/probe/r11u519repro/cases/TS.
                     if (!its.dimensions.empty() &&
                         declSymbol.kind == SymbolKind::FormalArgument &&
                         declSymbol.getSyntax() && declSymbol.getSyntax()->parent &&
@@ -26275,7 +26275,7 @@ static bool tpDefaultNetDecl611(const Scope& sc, const TypeParameterSymbol& tp) 
 // § tpMemberReparentsDefault611, the verifier's GENERATE-BLOCK abstention
 // (fixOn R11V611_TPGENSTRUCT_OFF): a struct / union declared inside a
 // generate block leaves the default under the type_parameter in golden
-// (tools/probe/v11u611repro/cases/VA/g02, g01 a loop); declared in the body
+// (tests/probe/v11u611repro/cases/VA/g02, g01 a loop); declared in the body
 // and used in the block it re-parents (tests/probe/v11u611repro/cases/VA/g03
 // against g02, which differ in where the typedef stands).
 static bool structInGenBlock611(const Scope& structScope, const Scope& body) {
@@ -29268,7 +29268,7 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
             }
         }
         // § structRandMemberVoid414 (r11u414, R11U414_RANDMEMBER_OFF; cases
-        // tools/probe/r11u414repro/cases/RM; sv-tests
+        // tests/probe/r11u414repro/cases/RM; sv-tests
         // generic/typedef/typedef_test_18.sv) — a struct member written with
         // `rand` / `randc` is Surelog's unnamed member: its
         // Struct_union_member walk reads the qualifier where it expects the
@@ -34077,7 +34077,7 @@ void UhdmExporter::emitTypedefs(const InstanceBodySymbol& body, UHDM::instance* 
             ts = ats;
         }
         // § modDynArrTd249 (r11u249, R11U249_MODDYNTD_OFF; cases
-        // tools/probe/r11u249repro/cases/M) — a MODULE-BODY typedef of a
+        // tests/probe/r11u249repro/cases/M) — a MODULE-BODY typedef of a
         // dynamic array, a queue or an associative array (one dimension, a
         // keyword element) had no arm (`typedef target: QueueType`, exit 4).
         // Listed as the fixed-size arm above lists, with the kind-marker
@@ -43285,7 +43285,7 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                         sgnDecl26 = dimPar26->getType().isSigned();
                     }
                     // § unitParamSizeDimWide432 (r11u432, R11U432_UNITDIMWIDE_OFF;
-                    // cases tools/probe/r11u432repro/cases/UD; sv-tests
+                    // cases tests/probe/r11u432repro/cases/UD; sv-tests
                     // generated/fx68k's nanoRom `nRam[ NANO_DEPTH]`) — a
                     // `$unit` parameter initialized by a plain decimal
                     // literal folds into a size-form dimension as a PACKAGE

@@ -28,11 +28,11 @@ elemBits64RealTime591 | A | a module time / shortreal array (first difference el
 # shows the same 64-bit answer at that no law covers yet (named abstentions with residue cases).
 timeTsBits64Lhs591 | B | plainLhs: a whole time left side clones and decompiles, a select left side keeps the definition's constant (one-line pair) | tests/probe/v11u591repro/cases/V/l21_time_whole_ctl | tests/probe/v11u591repro/cases/V/l20_time_sel_only
 timeTsBits64Lhs591 | A | a realtime port and a generate assign (golden: the decompiled clone at 64; ours: other roads) | tools/probe/v11u591repro/cases/L/l03_rt_port | tools/probe/v11u591repro/cases/L/l06_gen
-timeTsBits64Lhs591 | A | a program continuous assign (golden size 64) | tools/probe/v11u591repro/cases/L/l08_program
+timeTsBits64Lhs591 | A | a program continuous assign (golden size 64) | tests/probe/v11u591repro/cases/L/l08_program
 timeTsBits64Lhs591 | A | a hex literal and a real left side | tools/probe/v11u591repro/cases/L/l11_time_hex | tools/probe/v11u591repro/cases/L/l14_real_lhs
 timeTsBits64Net591 | A | an interface time net and a hex initializer (golden decompiles / sizes 64) | tools/probe/v11u591repro/cases/N/n05_iface | tools/probe/v11u591repro/cases/N/n06_hex
 timeTsBits64Param591 | A | a package time parameter (golden 64'h5) | tools/probe/v11u591repro/cases/TP/tp18_pkg
-realTsBits64Param591 | A | an integer or hex value into a real parameter (golden 64), a whole real beyond 2^64 (golden UINT:0) | tools/probe/v11u591repro/cases/RP/rp09_int | tools/probe/v11u591repro/cases/RP/rp10_hex
+realTsBits64Param591 | A | an integer or hex value into a real parameter (golden 64), a whole real beyond 2^64 (golden UINT:0) | tests/probe/v11u591repro/cases/RP/rp09_int | tools/probe/v11u591repro/cases/RP/rp10_hex
 realTsBits64Param591 | A | a whole real beyond 2^64 | tools/probe/v11u591repro/cases/RP/rp06_1e20
 floatLhsBits64Copy591 | A | an interface assign and a typedef of realtime left side (golden copies, ours shares) | tools/probe/v11u591repro/cases/FL/fl21_iface | tools/probe/v11u591repro/cases/FL/fl13_rtd
 timeTsBits64Prop591 | A | a negative or unary time literal initializer (an operation: golden decompiles its operand) | tools/probe/v11u591repro/cases/CP/cp19_time_neg | tools/probe/v11u591repro/cases/CP/co10_time_unary

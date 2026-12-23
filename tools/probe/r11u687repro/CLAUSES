@@ -7,11 +7,11 @@ structElemLocalVar687 | B | the typedef names the struct itself (a typedef of th
 structElemLocalVar687 | A | a packed union element (golden a union_var element; our element typespec is a logic_typespec on the base) | tools/probe/r11u687repro/cases/el/b03_union | tools/probe/v11u687repro/cases/et/e03_union
 structElemLocalVar687 | A | two packed dimensions (golden the same struct_var; our array typespec differs on the base) | tools/probe/r11u687repro/cases/el/b05_2d | tools/probe/v11u687repro/cases/et/e09_2d
 structElemLocalVar687 | A | a process inside a generate scope (golden's definition listing writes a ref_var over an unsupported_typespec, which this emitter does not) | tools/probe/r11u687repro/cases/el/b22_gen1 | tools/probe/r11u687repro/cases/el/b20_genif
-structElemLocalVar687 | A | a package subroutine whose array bound is not a constant (golden keeps the bound operation over a parameter reference) | tools/probe/r11u687repro/cases/pf/p02_local
+structElemLocalVar687 | A | a package subroutine whose array bound is not a constant (golden keeps the bound operation over a parameter reference) | tests/probe/r11u687repro/cases/pf/p02_local
 structElemLocalVar687 | A | a function return in the definition listing (an elaborated return clone layer differs on the base) | tools/probe/r11u687repro/cases/el/f13_ret
-lvBaseSelElemRangeVarSel687 | B | the path is written (a read keeps the folded select) | tests/probe/r11u687repro/cases/hp/h01_ips_mod | tools/probe/r11u687repro/cases/hp/h07_ips_rhs
-lvBaseSelElemRangeVarSel687 | B | the path's base is selected (a bare base keeps the named select) | tests/probe/r11u687repro/cases/hp/h01_ips_mod | tools/probe/r11u687repro/cases/hp/h05_ips_noarr
-lvBaseSelElemRangeVarSel687 | B | a range select follows the member's element select (the element select alone keeps a bit select) | tests/probe/r11u687repro/cases/hp/h01_ips_mod | tools/probe/r11u687repro/cases/hp/h08_sel_only
+lvBaseSelElemRangeVarSel687 | B | the path is written (a read keeps the folded select) | tests/probe/r11u687repro/cases/hp/h01_ips_mod | tests/probe/r11u687repro/cases/hp/h07_ips_rhs
+lvBaseSelElemRangeVarSel687 | B | the path's base is selected (a bare base keeps the named select) | tests/probe/r11u687repro/cases/hp/h01_ips_mod | tests/probe/r11u687repro/cases/hp/h05_ips_noarr
+lvBaseSelElemRangeVarSel687 | B | a range select follows the member's element select (the element select alone keeps a bit select) | tests/probe/r11u687repro/cases/hp/h01_ips_mod | tests/probe/r11u687repro/cases/hp/h08_sel_only
 lvBaseSelElemRangeVarSel687 | A | two element selects on the member before the range (compSel holds one selector per component) | tools/probe/r11u687repro/cases/hp/h11_two_sel
 lvBaseSelElemRangeVarSel687 | A | a write inside a generate scope's process (definition listing: the base's binding of the scope variable differs) | tools/probe/r11u687repro/cases/hp/h14_gen
 structElemLocalVar687 | B | the element is a typedef, not a type parameter (golden writes a ref_var over the parameter and a phantom logic_net: verifier pair) | tests/probe/v11u687repro/cases/et/e16_plain | tools/probe/v11u687repro/cases/et/e07_tparam

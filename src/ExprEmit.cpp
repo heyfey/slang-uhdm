@@ -5772,7 +5772,7 @@ void refFullNameThroughNamedExpr175(UHDM::Serializer& s) {
     // uvm_report_handler.svh 319 `sev_id_overrides[id].exists(
     // uvm_severity'(severity))`).  Only a name that is the chain name with
     // those ancestors dropped is replaced (the chain must extend ours).
-    // Grid tools/probe/r11u246repro/cases/MC.
+    // Grid tests/probe/r11u246repro/cases/MC.
     for (auto* kv226 : objs226) {
         if (!lawOn(246, "R11U246_MARGCASTTS_OFF"))
             break;
@@ -7405,7 +7405,7 @@ static void clsLvTrailIdxNames310(UHDM::Serializer& s) {
         // gate also takes a stored name that is a named block's (named
         // begin or fork between the target and the subroutine) plus the
         // object's own name; everything else is the law it extends.  Grid
-        // tools/probe/r11u314repro/cases/NB.  Switch R11U314_NAMEDBLK_OFF.
+        // tests/probe/r11u314repro/cases/NB.  Switch R11U314_NAMEDBLK_OFF.
         static const bool onBlk314 = lawOn(314, "R11U314_NAMEDBLK_OFF");
         std::vector<std::string> blk314;
         for (const UHDM::any* a = hp->VpiParent(); a && a != fn; a = a->VpiParent()) {
@@ -9387,7 +9387,7 @@ void drainWithChain248() {
 // instance; that view keeps the base (gated on !elabUhdmView121).  The law
 // parents the call at the assignment in the default view's importer copies,
 // design-final (drainNewArrParent244, ParamEmit), before any later drain
-// reads a name.  Grid tools/probe/r11u244repro/cases/W.
+// reads a name.  Grid tests/probe/r11u244repro/cases/W.
 static std::vector<std::pair<UHDM::any*, UHDM::any*>> newArrParent244;
 void drainNewArrParent244() {
     for (auto& [c, p] : newArrParent244) {
@@ -22308,7 +22308,7 @@ static void lhsIpsBoundInPlace282(const std::vector<const UHDM::cont_assign*>& c
 // which its grid confounded with the left side; ours wrote the generate scope,
 // the select or the instance by emission site.  A select that is the whole
 // right side reads the instance in every grid cell and is left alone.  Grid
-// tools/probe/r11u282repro/cases/I.
+// tests/probe/r11u282repro/cases/I.
 // § genCaSelBoundUnsizedClone282's test: Surelog's DetectUnsizedConstant
 // (UhdmWriter.cpp), a constant of vpiSize -1 anywhere under the right side.
 static bool rhsHasUnsized282(const UHDM::any* x, int depth) {
@@ -22513,7 +22513,7 @@ static void genCaSelBoundNestedOwner282(const std::vector<const UHDM::cont_assig
         // reference is detached from its constant so that its chain reads
         // empty too (vpiParent is read by no comparator field and by no
         // uhdm2rtlil reader of a typespec reference).
-        // Grid tools/probe/r11u282repro/cases/I (*_cast_s_*, *_cast_l_*).
+        // Grid tests/probe/r11u282repro/cases/I (*_cast_s_*, *_cast_l_*).
         if (inGen && on && lhsOuter == 0 && ca->Rhs()->UhdmType() == UHDM::uhdmoperation &&
             ((const UHDM::operation*)ca->Rhs())->VpiOpType() == vpiCastOp &&
             lawOn(282, "R11U282_CASTORPHAN_OFF")) {
@@ -39989,7 +39989,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                    std::string(psym.name)), true)) ||
                         // § caseItemPkgFoldTsAnyInit619 (r11u619,
                         // R11U619_CIANYINIT_OFF; grid
-                        // tools/probe/r11u619repro/cases/D, E/e15) — the
+                        // tests/probe/r11u619repro/cases/D, E/e15) — the
                         // initializer fence of § caseItemPkgFoldTs116 /
                         // § caseItemPkgFoldTsOps423 is not golden's
                         // boundary: Surelog's component arm
@@ -44195,7 +44195,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // unparented (no names).  One packed range only: a
                         // multi-dimensional declared type is the parameter's
                         // own object in golden (`work@top.Z.W`, grid gz/z07).
-                        // Grid tools/probe/r11u167repro/cases/gz.  Switch
+                        // Grid tests/probe/r11u167repro/cases/gz.  Switch
                         // R11U167_GSFOLDDECLTS_OFF.
                         if (declTs9 && !declTs9->VpiParent() && genPsBound9 && !rpfx9.empty() &&
                             lawOn(167, "R11U167_GSFOLDDECLTS_OFF")) {
@@ -73142,7 +73142,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // parameter / localparam of a definition that HAS a
                     // parameter port list (and the port-list items do not
                     // reach getValue's fold either, :740-743): measured on grid
-                    // tools/probe/r11u531repro/cases/sp, golden keeps the bare
+                    // tests/probe/r11u531repro/cases/sp, golden keeps the bare
                     // ref_obj (no actual, parented at the pattern operation)
                     // in the definition view whenever the definition has a
                     // `#(...)` list — port parameter (s01, s02, s05, s06, s11,
@@ -76014,7 +76014,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // site (ModuleEmit) and is not touched here (residue GP/g09).
                 // § typedCtorScopedPrefix561 (R11U561_CTORSCOPED_OFF; cases
                 // GP/g01 `pk::C::new`, GP/g15 `pk::C#(3)::new(1)`; the
-                // residue tools/probe/r11u561repro/cases/GP/g08
+                // residue tests/probe/r11u561repro/cases/GP/g08
                 // `Outer::Inner::new`) — a
                 // SCOPED class name is one Class_type to Surelog, whose first
                 // child is its FIRST identifier: classNewPrefix

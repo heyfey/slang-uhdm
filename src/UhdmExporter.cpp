@@ -919,7 +919,7 @@ static UHDM::design* defGenSelRefChainName287(UHDM::Serializer& s, UHDM::design*
 // `x`, StructParamFieldRange `XLEN`, where ours wrote `work@top.data.x`,
 // `work@StructParamFieldRange.it_t.XLEN`).  The law gives such an element
 // the no-fullname idiom (VpiFullName = VpiName) when the hier_path climbs
-// through operations to a range.  Grid tools/probe/r11u134repro/grid/hp.
+// through operations to a range.  Grid tests/probe/r11u134repro/grid/hp.
 // Switch: R11U134_TSHPNAME_OFF.
 static void tsHierPathElemNoName134(UHDM::Serializer& s) {
     if (!lawOn(134, "R11U134_TSHPNAME_OFF"))
@@ -2562,7 +2562,7 @@ static void typedefParentModel134(UHDM::design* d, UHDM::Serializer& s,
 }
 
 // THE AGGREGATE COPY NAMES OF PASS 458 (r11u458; cases
-// tools/probe/r11u458repro/cases/MA and MB; sv-tests generated/uvm-examples/
+// tests/probe/r11u458repro/cases/MA and MB; sv-tests generated/uvm-examples/
 // uvm_ef_vif_config_db.sv, strict differ:fullname(427) at the base).  Surelog
 // stores no full name on a struct or union member's ref_typespec, on an enum's
 // base ref_typespec or on the Typedef_alias ref of a member's per-member
@@ -5475,7 +5475,7 @@ static void rebindTypeParamElem107(UHDM::design* d, UHDM::Serializer& s,
 // type_parameter with a same-named type_parameter in the definition listing,
 // not named by `ovr` for this instance, is replaced by the definition's
 // object.  Nothing is minted; the copy stays in the arena, unlisted.  Grid
-// tools/probe/r11u120repro/grid/gT.  `R11U120_TPSHARE_OFF=1` drops it alone.
+// tests/probe/r11u120repro/grid/gT.  `R11U120_TPSHARE_OFF=1` drops it alone.
 static void shareInstTypeParams120(
     UHDM::design* d, const std::map<std::string, std::set<std::string>>& ovr) {
     if (envSet("R11U120_OFF") || envSet("R11U120_TPSHARE_OFF"))
@@ -6076,7 +6076,7 @@ static void modportOpOrphanReparent209(UHDM::Serializer& s, UHDM::design* d) {
                 // (NetlistElaboration.cpp:1565-1574), not only a struct_net,
                 // so a two-element `<port>.<member>` operand orphans the
                 // operation too (golden: the view's `a` reads no full name,
-                // grid tools/probe/r11u518repro/cases/hca exprop).
+                // grid tests/probe/r11u518repro/cases/hca exprop).
                 // (v11u518 fix: only the kinds isVarOrNet lists, :1548-1563;
                 // an int / integer / byte / real operand reduces as before,
                 // grid tools/probe/v11u518repro/cases/vk int_not.  Switch
@@ -6571,7 +6571,7 @@ static void ifaceTpUseBindsDefDefault281(UHDM::design* d,
 // instances not) whose typespec reference reads the instance copy's object
 // is re-pointed at the definition's object — only when UHDM's own Compare
 // (the judge's) reads the two objects equal, so no judged content moves.
-// Grid tools/probe/r11u160repro/cases/TV.  Switch R11U160_TPUSEDEF_OFF.
+// Grid tests/probe/r11u160repro/cases/TV.  Switch R11U160_TPUSEDEF_OFF.
 static void tpUseBindsDefDefault160(
     UHDM::design* d, const std::map<std::string, std::set<std::string>>& ovr,
     std::map<const UHDM::any*, std::map<const UHDM::typespec*, UHDM::typespec*>>*
@@ -10610,7 +10610,7 @@ void UhdmExporter::emitIncludeFileInfos() {
             // although every directive leaves a line filler: the next
             // directive's FLATTENED line reads as if the `include line were
             // gone.  A comment or any code is text and keeps every line.
-            // MEASURED grid tools/probe/r11u130repro/grid/g10 (q02-q05,
+            // MEASURED grid tests/probe/r11u130repro/grid/g10 (q02-q05,
             // q08-q10 splice 0 where ours spliced 1-3; q01 a comment first,
             // q06 a declaration first: all lines) and r11v125's rd z06 z08
             // z09 z12 (z10, z11 carry a comment: all lines).  Switch:
@@ -17537,7 +17537,7 @@ void UhdmExporter::drainClassNestedTdGroups54() {
 // already names module classes).  Ours named the member from the innermost
 // class alone (`inner_c::irec_t::a`, `outer_c::orec_t::a`).  The struct,
 // union and unpacked-array arms of buildClassTypedefTs.  Cases
-// tools/probe/r11u279repro/cases/N; probe r10sd10repro g4_owner_reach,
+// tests/probe/r11u279repro/cases/N; probe r10sd10repro g4_owner_reach,
 // v9_nested_classes, v13_root_lookup, v14_early_nested_sib.  Switch
 // R11U279_CLSTDPATH_OFF.
 static std::string clsTdContainerPath279(const ClassType& cls) {
@@ -20488,7 +20488,7 @@ UHDM::design* UhdmExporter::exportDesign() {
     // src/DesignCompile/UhdmWriter.cpp:5176-5220, which skips unused
     // library cells only), and the configuration touches only the
     // elaborated tree.  Listed here as a def-only view, the shape of an
-    // unreferenced definition.  Grid tools/probe/r11u566repro/cases/CF
+    // unreferenced definition.  Grid tests/probe/r11u566repro/cases/CF
     // cf03, cf08.
     {
         bool cfgTop566 = false;
@@ -20553,7 +20553,7 @@ UHDM::design* UhdmExporter::exportDesign() {
         if (defs.count(std::string(d9.name)))
             continue;
         // § uninstIfaceTdThroughPortSkip402 (R11U402_UNINSTIFTD_OFF; case
-        // tools/probe/r11u402repro/cases/TN, sv-tests generated/tnoc) — an
+        // tests/probe/r11u402repro/cases/TN, sv-tests generated/tnoc) — an
         // uninstantiated interface whose body declares a typedef THROUGH one
         // of its interface ports (`interface a_if(types_if types); typedef
         // types.T T; ...`) is not built from a default parameterization:
@@ -25360,7 +25360,7 @@ UHDM::design* UhdmExporter::exportDesign() {
         // class_defn objects lead the arena; the design's class LIST is then
         // ordered by SHORT class name (Surelog's multimap<name, ClassDefn*>).
         // § ifaceClassNotListed408 (R11U408_IFACECLASS_OFF; cases
-        // tools/probe/r11u408repro/cases/IC) — an `interface class` is not in
+        // tests/probe/r11u408repro/cases/IC) — an `interface class` is not in
         // Surelog's database at all: no class_defn in allClasses, in a
         // package or in a module, and a class that `implements` it lists no
         // link to it (golden on 8 shapes: $unit, package, module scope, a
@@ -28553,7 +28553,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
     }
     // § modKwlessTypeParamDropped412 (r11u412, R11U412_KWLESSTP_OFF; cases
-    // tools/probe/r11u412repro/cases/TP; sv-tests
+    // tests/probe/r11u412repro/cases/TP; sv-tests
     // chapter-6/6.20.3--parameter_type.sv) — a MODULE header's type
     // parameter written WITHOUT the `parameter` / `localparam` keyword
     // (`module top #(type T = real);`, `#(parameter type T, type U = int)`)
@@ -36835,7 +36835,7 @@ UHDM::design* UhdmExporter::exportDesign() {
         // further from golden): tests/probe/r11u449repro/cases/PV pv06,
         // tests/probe/v11u449repro/cases/VP vp03,
         // tools/probe/r11u252repro/cases/L l07_assoc_ctl,
-        // tools/probe/r11u253repro/cases/A a03_fn_assoc_int (with the
+        // tests/probe/r11u253repro/cases/A a03_fn_assoc_int (with the
         // abstention l07 and a03 read equal, without it they gain a copy
         // golden lacks).  Pair tests/probe/r11u449repro/cases/PV pv06 (the
         // loop variable's reference: base's binding, equal) against
@@ -38677,7 +38677,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             }
         }
         // § caCallConcatArgFormalTs432 (r11u432, R11U432_CACONCATARG_OFF;
-        // cases tools/probe/r11u432repro/cases/FA; sv-tests
+        // cases tests/probe/r11u432repro/cases/FA; sv-tests
         // generated/fx68k's uaddrDecode head) — in a module's DEFINITION
         // view a concatenation written as an argument of a function call in
         // a continuous assignment's right side carries the FORMAL's
@@ -38808,7 +38808,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                                 rc532->VpiValue() != bc->VpiValue()) {
                                 // § unitParamBoundElabRhsForm532 (r11u532,
                                 // R11U532_UBRHSFORM_OFF; tests/probe/r11u532repro/cases/UR,
-                                // tools/probe/r11u527repro/cases/UE/u03; sv-tests scr1 scr1_dm.sv:270
+                                // tests/probe/r11u527repro/cases/UE/u03; sv-tests scr1 scr1_dm.sv:270
                                 // `logic [SCR1_DBG_COMMAND_TYPE_WDTH:0] abs_cmd_type`
                                 // with the untyped `parameter SCR1_DBG_COMMAND_TYPE_WDTH
                                 // = 5'd31 - 5'd24`) — the clone is of the Rhs AS

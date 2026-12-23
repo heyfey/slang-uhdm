@@ -2625,7 +2625,7 @@ UHDM::typespec* UhdmExporter::clsArrTdLocalCloneUnsup772(const Symbol& vs,
 // golden and nothing in ours, the home's reading nothing in both.  The law
 // parents the clone's array_typespec at the local's ref_typespec, inside an
 // importer copy only (`pkgImportCloneEmit`).  Grid
-// tools/probe/r11u241repro/cases/AA.
+// tests/probe/r11u241repro/cases/AA.
 // The parent is set DESIGN-FINAL (UhdmExporter exportDesign, after every
 // drain): emission-time and drain-time walks read typespec parent chains, and
 // setting it at the site moved an unrelated MiniAmiq typespec (a judge-visible
@@ -6222,7 +6222,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 // otherwise the second of those children: `input string s`
                 // the data type, `input a` zero-width at the name, `input var
                 // int v` the var keyword, `(* k *) input int a` the direction
-                // (grid tools/probe/r11u277repro/cases/C; MiniAmiq #241741 /
+                // (grid tests/probe/r11u277repro/cases/C; MiniAmiq #241741 /
                 // #243118).  Switch R11U277_CTORRETSPAN_OFF.
                 if (lawOn(277, "R11U277_CTORRETSPAN_OFF")) {
                     const syntax::SyntaxNode* fp277 = nullptr;
@@ -8250,7 +8250,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // tokens (golden uvm_component::new io_decl `name` 76:31-76:35, the
         // prototype, where ours read the definition 1728:37-1728:41).  The
         // package listing's definition (`C::m`) keeps the definition's
-        // formals.  Grid tools/probe/r11u175uvm/cases/f4.  Switch
+        // formals.  Grid tests/probe/r11u175uvm/cases/f4.  Switch
         // R11U175_FSPAN_OFF (R11U175_OFF drops every r11u175 law).
         auto args175 = sub.getArguments();
         if (protoOf && lawOn(175, "R11U175_FSPAN_OFF") &&
@@ -13328,7 +13328,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
     classBodyHomePkg75 = nullptr;
     pkgFreeSubHomePkg117 = nullptr;
     // § unitTaskNotListed408 (R11U408_UNITTASK_OFF; cases
-    // tools/probe/r11u408repro/cases/UT; sv-tests hdlconvertor std2017
+    // tests/probe/r11u408repro/cases/UT; sv-tests hdlconvertor std2017
     // p230, p332, p530) — a `$unit` TASK is not on the design's vpiTaskFunc:
     // golden lists every `$unit` function there and no task at all (UT ut01,
     // ut04, ut05 against the function controls ut03, ut06).  The task object
@@ -14111,7 +14111,7 @@ struct Emu497 {
     // continuous assignment's folded Rhs is that BIN constant.  Golden
     // NestedFuncSameFormal `d[1] = g[0]; d[0] = g[1]; return d;` (BIN:11),
     // PartSelectDeclRange / uhdm2rtlil negative_lsb_range_select
-    // `return cnt[9:0]` (BIN:0000000000); grid tools/probe/r11u553repro/cases/F.
+    // `return cnt[9:0]` (BIN:0000000000); grid tests/probe/r11u553repro/cases/F.
     // An operation over the value (f06) or a later whole write (f09) stores a
     // reduced integer and abstains.
     static bool selBinOn553() {
@@ -15141,7 +15141,7 @@ struct Emu497 {
                 // type of the whole local (an array_typespec for `reg [3:0]
                 // st[4]`).  A bit_select Lhs builds a fresh constant (packed)
                 // or an array_expr (unpacked) and stamps nothing.  Golden grid
-                // tools/probe/r11u521repro/cases/V v01 v04-v08 v10 v12; uhdm2rtlil
+                // tests/probe/r11u521repro/cases/V v01 v04-v08 v10 v12; uhdm2rtlil
                 // func_local_array.  Abstains on a local of a nested begin
                 // block (v09 v11: golden leaves those bare).
                 if (!f.invalid && !ae.isCompound() && lawOn(521, "R11U521_VARSELLHS_OFF")) {
@@ -18788,7 +18788,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             // in another form (BIN, HEX, wider than 64 bits) is as wide as
             // the stored variable's integral type too (golden FuncStatic
             // `value1 = accumulate1(2)`, `static int acc`: size 32;
-            // tools/probe/r11u516repro/cases/F).
+            // tests/probe/r11u516repro/cases/F).
             else if (pf516 && who.isValue() && c->VpiConstType() != vpiRealConst &&
                      c->VpiConstType() != vpiStringConst) {
                 auto& wt516 = who.as<slang::ast::ValueSymbol>().getType();

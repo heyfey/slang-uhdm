@@ -1,6 +1,6 @@
 untypedImpFoldTsIsDeclTs659 | B | the parameter's declared type is implicit (no data type keyword), not a typed declaration | tests/probe/r11u659repro/cases/A/a01_ranged | tests/probe/r11u659repro/cases/A/a06_typed_logic
 untypedImpFoldTsIsDeclTs659 | B | an unranged untyped parameter with a sized value takes the value's implied [size-1:0] on the clone | tests/probe/r11u659repro/cases/A/a02_unr_sized | tests/probe/r11u659repro/cases/A/a06_typed_logic
-untypedImpFoldTsIsDeclTs659 | B | the read is in a module that imports the package (wildcard, explicit or header import), not a qualified read | tests/probe/r11u659repro/cases/A/a02_unr_sized | tools/probe/r11u659repro/cases/A/u10_qualified
+untypedImpFoldTsIsDeclTs659 | B | the read is in a module that imports the package (wildcard, explicit or header import), not a qualified read | tests/probe/r11u659repro/cases/A/a02_unr_sized | tests/probe/r11u659repro/cases/A/u10_qualified
 untypedImpFoldTsIsDeclTs659 | A | an unranged signed declaration (golden's clone sits at the signed keyword with no range; the base's whole-declaration clone is kept) | tools/probe/r11u659repro/cases/A/a14_signed_unr
 rangedUntypedLhsTsInst659 | B | the declaration is untyped and ranged; a typed one was already instanced at the package | tests/probe/r11u659repro/cases/A/a01_ranged | tests/probe/r11u659repro/cases/A/a06_typed_logic
 rangedUntypedLhsTsInst659 | B | the declaration carries a range; an unranged one has no Lhs typespec clone | tests/probe/r11u659repro/cases/A/a01_ranged | tests/probe/r11u659repro/cases/A/a02_unr_sized

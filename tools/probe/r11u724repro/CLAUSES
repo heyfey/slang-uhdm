@@ -19,4 +19,4 @@ genCaPkgTdCastCopy724 | B | a bare name through an import is copied as the quali
 genCaPkgTdCastCopy724 | A | a union target keeps the union clone the base already writes (golden equal) | tests/probe/r11u724repro/cases/pc/q03_gen_union
 genCaPkgTdCastCopy724 | B | a written cast, not an assignment pattern's element (the pattern binds the instance's shared object) | tests/probe/r11u724repro/cases/pc/q15_gen_concat | tests/probe/r11u724repro/cases/pc/q14_gen_pattern
 genCaPkgTdCastCopy724 | B | a one-element pattern abstains where parentheses copy | tests/probe/r11u724repro/cases/pc/q17_gen_paren | tests/probe/r11u724repro/cases/pc/q18_gen_pattern1
-genCaPkgTdCastCopy724 | A | a subroutine of the module takes the typedef as an argument type (golden copies the module's own object of the typedef, with its span) | tools/probe/r11u724repro/cases/pc/q22_fnarg_mod
+genCaPkgTdCastCopy724 | A | a subroutine of the module takes the typedef as an argument type (golden copies the module's own object of the typedef, with its span) | tests/probe/r11u724repro/cases/pc/q22_fnarg_mod

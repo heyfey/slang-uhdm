@@ -32,9 +32,9 @@ cloneLocalPartSelBind744 | B | in an out-of-body class method copied by an impor
 cloneLocalPartSelBind744 | B | an indexed part-select in an out-of-body class method | tests/probe/r11u744repro/cases/P/p19_cls_oob_ipsel | tests/probe/r11u744repro/cases/P/p17_cls_inbody_psel
 cloneLocalPartSelBind744 | B | over a logic, an int and a signed local and in an automatic function | tests/probe/r11u744repro/cases/P/p22_logic_psel | tests/probe/r11u744repro/cases/P/p25_int_psel
 cloneLocalPartSelBind744 | B | with one and with three instances and generate scopes of a module importing the importer | tests/probe/r11u744repro/cases/P/p31_inst1 | tests/probe/r11u744repro/cases/P/p30_inst3_gen
-cloneLocalPartSelBind744 | A | the elaborated listing of a concatenation read keeps the base full name, another cause | tools/probe/r11u744repro/cases/P/p02_imp_pkg_use
+cloneLocalPartSelBind744 | A | the elaborated listing of a concatenation read keeps the base full name, another cause | tests/probe/r11u744repro/cases/P/p02_imp_pkg_use
 cloneLocalPartSelBind744 | A | an importer that wraps the copied function in its own call keeps the base call listing, another cause | tools/probe/r11u744repro/cases/P/p28_two_inst_gen
-cloneLocalPartSelBind744 | A | a slice of an unpacked array local keeps the base output, another cause | tools/probe/r11u744repro/cases/P/p29_pkg_var_unpacked_psel
+cloneLocalPartSelBind744 | A | a slice of an unpacked array local keeps the base output, another cause | tests/probe/r11u744repro/cases/P/p29_pkg_var_unpacked_psel
 recvArgBaseOverLoopVar744 | B | a for loop variable written as the direct argument of a class receiver call in an importer copy binds the receiver as a plain local does | tests/probe/r11u744repro/cases/R/r05_oob_param_loop | tests/probe/r11u744repro/cases/R/r06_oob_param_plain
 recvArgBaseOverLoopVar744 | B | the same one level down in an operation keeps the home loop variable | tests/probe/r11u744repro/cases/R/r08_loop_nested | tests/probe/r11u744repro/cases/R/r05_oob_param_loop
 recvArgBaseOverLoopVar744 | B | the same outside a call keeps the home loop variable | tests/probe/r11u744repro/cases/R/r11_loop_noarg_use | tests/probe/r11u744repro/cases/R/r05_oob_param_loop

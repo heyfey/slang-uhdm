@@ -19,11 +19,11 @@ boundFormOk648v | A | a parenthesized member bound: the member law abstains, the
 boundFormOk648v | A | a bare identifier member bound | tools/probe/v11u648repro/cases/M/s_id
 enumPortBareAbstains648v | B | an ANSI port whose own header names the type and no direction stays off the variable route (golden an enum_var with the dims dropped); a port that inherits the previous declaration (empty header) takes it | tests/probe/v11u648repro/cases/P/twoports | tools/probe/v11u648repro/cases/P/bare
 enumPortNonAnsiAtHeader648v | B | a non-ANSI port's variable sits at the port-list name; an ANSI port's at its declaration | tests/probe/v11u648repro/cases/P/nonansi | tests/probe/v11u648repro/cases/P/noimp
-wrapFormAbstains648v | B | one packed dimension wraps; two or more abstain (golden's wrapper has both ranges and no location, ours a bare logic_typespec) | tests/probe/v11u648repro/cases/D/s1two | tools/probe/v11u648repro/cases/D/s2
+wrapFormAbstains648v | B | one packed dimension wraps; two or more abstain (golden's wrapper has both ranges and no location, ours a bare logic_typespec) | tests/probe/v11u648repro/cases/D/s1two | tests/probe/v11u648repro/cases/D/s2
 wrapFormAbstains648v | B | a logic typedef wraps; a bit typedef abstains (golden a packed_array_typespec, ours a bit_typespec) | tests/probe/v11u648repro/cases/W/v_add | tools/probe/v11u648repro/cases/W/td_bit
 wrapFormAbstains648v | A | a bit typedef, one dimension, literal bounds | tools/probe/v11u648repro/cases/D/b1
-wrapFormAbstains648v | A | one declaration of two dims beside one of one dim: the one-dim net wraps, the two-dim one abstains | tools/probe/v11u648repro/cases/D/mix12
-wrapFormAbstains648v | A | two packed dims over a scoped logic typedef with a parameter bound | tools/probe/v11u648repro/cases/W/dim2
+wrapFormAbstains648v | A | one declaration of two dims beside one of one dim: the one-dim net wraps, the two-dim one abstains | tests/probe/v11u648repro/cases/D/mix12
+wrapFormAbstains648v | A | two packed dims over a scoped logic typedef with a parameter bound | tests/probe/v11u648repro/cases/W/dim2
 wrapFormAbstains648v | A | not an abstention: a unary-minus operand in the bound (-1+N) wraps, the objects are golden's, the folded bound's constant is UINT where golden's is INT (the base's same difference; another rule) | tools/probe/v11u648repro/cases/W/v_neg
 lawLeftoverAnyBound648v | B | second round: a typespec nothing reaches, without a parent, built over a bound the laws read or wrote leaves whatever the bound's form; a literal bound (p::t [3:0] v) left the base's two such typespecs beside golden's wrapper; the imported spelling records no bound and keeps the base's | tests/probe/v11u648repro/cases/F/t_lit_var | tests/probe/r11u648repro/cases/EB/var_tdi
 lawLeftoverAnyBound648v | B | two variables in one declaration: both leftovers of each leave | tests/probe/v11u648repro/cases/F/t_lit_two | tests/probe/r11u648repro/cases/EB/var_tdi

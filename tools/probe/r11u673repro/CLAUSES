@@ -16,7 +16,7 @@ formalPkdElemTopTwin673 | B | a $unit or module typedef has no twin: the element
 formalPkdElemTopTwin673 | B | a subroutine in the typedef's OWN package keeps the def object; one in an importing package takes the twin | tests/probe/r11u673repro/cases/V/v09 | tests/probe/r11u673repro/cases/V/v08
 formalPkdElemTopTwin673 | B | an enum typedef as a struct typedef | tests/probe/r11u673repro/cases/V/v11 | tests/probe/r11u673repro/cases/V/v02
 formalPkdElemTopTwin673 | A | a package-qualified element type (p::S [1:0]): golden's packed_array_typespec is unlocated, not reproduced | tools/probe/r11u673repro/cases/V/v06 | tools/probe/r11u673repro/cases/V/v07
-formalPkdElemTopTwin673 | A | a packed-array LOCAL of the subroutine over the typedef: first divergence elsewhere (struct_var against logic_var) | tools/probe/r11u673repro/cases/V/v26 | tools/probe/r11u673repro/cases/V/v14
+formalPkdElemTopTwin673 | A | a packed-array LOCAL of the subroutine over the typedef: first divergence elsewhere (struct_var against logic_var) | tests/probe/r11u673repro/cases/V/v26 | tests/probe/r11u673repro/cases/V/v14
 formalPkdElemTopTwin673 | A | a return type, a two-dimensional packed formal, a typedef of the typedef, a formal in a generate block, a packed and unpacked formal: other first divergences | tools/probe/r11u673repro/cases/V/v13 | tools/probe/r11u673repro/cases/V/v15
 formalPkdElemTopTwin673 | A | (continued) | tools/probe/r11u673repro/cases/V/v16 | tools/probe/r11u673repro/cases/V/v22
 formalPkdElemTopTwin673 | A | (continued) | tools/probe/r11u673repro/cases/V/v24

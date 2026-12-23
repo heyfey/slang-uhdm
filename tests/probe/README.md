@@ -48,6 +48,22 @@ cases names their `tests/probe/` path, and a comment that names a grid, its
 README or cases that stay names the grid's home under `tools/probe/`
 (tools/probe/README.md).
 
+Third census (2026-12-23, after the move to slang v12.3 with Surelog and
+UHDM v2.3): of the 36340 `tools/probe/**/dut.sv` cases, 33984 were
+candidates. Left out: 594 whose path is a gate case already, 751 whose
+`dut.sv` repeats a gate case, 628 that repeat another candidate, 340
+measured with another command line (a case dir with an `args`, `TOP`,
+`files`, `ELAB` or `BUILTINS` file), 41 that embed `__FILE__` and 2 nested
+in one another. `scripts/check_probe.py` judged the candidates on the head
+binary against Surelog v2.3's golden: 7346 EQUAL, 2213 STRICT_NOTEQUAL,
+24083 NOT_EQUAL, 240 SLANG_FAIL, 102 SURELOG_FAIL. The 7346 EQUAL cases
+moved here, each keeping its path below the pass dir, with its source
+files and its `LAW` file (this time a strict difference stays under
+`tools/probe/`). `scripts/law_index.py --stamp` wrote 2557 `LAW` files, and
+the others are listed in `tests/LAWS.md` with a trailing `?`. The clause
+tables (`tools/probe/<pass>/CLAUSES`) and the source comments that named a
+moved case name its `tests/probe/` path.
+
 Check (part of `tests/sweep.sh`):
 
     python3 scripts/check_probe.py [--jobs N] [--filter REGEX]
