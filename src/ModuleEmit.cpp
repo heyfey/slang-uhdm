@@ -17353,6 +17353,326 @@ bool UhdmExporter::foldBareParamBoundIn(const InstanceBodySymbol* body,
     return any;
 }
 
+// § hcBareBoundPaClone809 (r11u809, R11U809_HCBOUNDCLONE_OFF; cases
+// tests/probe/r11u809repro/cases/A, CLAUSES) — A PART-SELECT BOUND OF AN
+// ELABORATED CHILD'S PORT ACTUAL THAT IS A BARE PARAMETER REFERENCE TAKES A
+// CLONE OF THE INSTANCE'S PARAM_ASSIGN CONSTANT.  Surelog compiles the actual
+// with Reduce::Yes (NetlistElaboration.cpp, high_conn_), and the bound's
+// name is resolved through the instance netlist's param_assigns:
+// `clone_tree(param->Rhs())` (CompileExpression.cpp, the param_assigns arm
+// of getValue), so the bound is a copy of that constant (its value, vpiSize
+// and kind, a copy of its ref_typespec onto a COPY of the typespec it
+// names, its parent left at the param_assign) at the reference's span.
+// Golden: `e[P:0]` with `parameter P = 2` overridden to 3 writes UINT:3 of
+// vpiSize 32 with a ref_typespec onto a fresh int_typespec (a02), the
+// default (a03), a typed `int unsigned` parameter (c12), a localparam of a
+// computed value (c13), the right bound (c14); the base wrote the 64-bit
+// UINT of foldBareParamBound there.  The select stands anywhere in the
+// actual: under an operation (`e[P:0] | 4'd1`, b07) or a concatenation
+// (`{b, e[P:0]}`, b09), where the base kept the reference.  Not for an
+// instance in a generate scope (golden keeps the reference: c02, c04, as
+// § genConnPselBoundKeepsRef632 writes); an instance-array element alike
+// (d13, one clone per element).  The clone is made design-final
+// (hcBoundCloneDrain809), once the param_assign's constant is typed.
+static void hcBoundRecord809(UHDM::part_select* ps, bool left, const UHDM::any* ref,
+                             const UHDM::any* placed, const InstanceSymbol& inst,
+                             const UHDM::instance* parentM) {
+    if (!ps || !ref || !placed || !parentM || ref->UhdmType() != UHDM::uhdmref_obj)
+        return;
+    // an instance-array element stands in its array's scope (d13: golden
+    // clones in each element)
+    const Scope* up = inst.getParentScope();
+    while (up && up->asSymbol().kind == SymbolKind::InstanceArray)
+        up = up->asSymbol().getParentScope();
+    if (!up || up->asSymbol().kind != SymbolKind::InstanceBody)
+        return;
+    if (!lawOn(809, "R11U809_HCBOUNDCLONE_OFF"))
+        return;
+    std::string rn(((const UHDM::ref_obj*)ref)->VpiName());
+    if (rn.empty())
+        return;
+    hcBound809().push_back({ps, left, placed, rn, parentM});
+}
+
+void hcBoundCloneDrain809(UHDM::Serializer& s) {
+    for (auto& r : hcBound809()) {
+        auto* ps = r.ps;
+        if (!ps || !r.inst)
+            continue;
+        const UHDM::any* cur = r.left ? (const UHDM::any*)ps->Left_range()
+                                      : (const UHDM::any*)ps->Right_range();
+        if (!cur || cur != r.slot)
+            continue;
+        UHDM::param_assign* pa = nullptr;
+        if (auto* pas = r.inst->Param_assigns())
+            for (auto* q : *pas)
+                if (q && q->Lhs() && q->Lhs()->UhdmType() == UHDM::uhdmparameter &&
+                    q->Lhs()->VpiName() == r.name) {
+                    pa = q;
+                    break;
+                }
+        if (!pa || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        // § hcCloneNamedTsAbstains809v (v11u809, R11V809_NAMEDTS_OFF; cells
+        // tools/probe/v11u809repro/cases/R, CLAUSES) -- a parameter of a
+        // NAMED type (a typedef: `typedef int w_t; localparam w_t L = 3`, an
+        // enum, a packed struct, a package's typedef) abstains: golden's
+        // clone carries a copy of the instance's own elaborated typespec (no
+        // vpiInstance, member ref_typespecs named in the instance), while the
+        // copy made here is of the definition's typespec (vpiInstance the
+        // definition, members named there).  Golden z08 against z07 (`int`:
+        // the copy is equal), z12 against z13, k22, k29, z09.  The base's
+        // bytes stay (the reference, or foldBareParamBound's constant).
+        if (fixOn(809, "R11V809_NAMEDTS_OFF")) {
+            const UHDM::typespec* nts = nullptr;
+            if (auto* rt = ((const UHDM::constant*)pa->Rhs())->Typespec())
+                nts = rt->Actual_typespec();
+            if (nts && (nts->Instance() || !nts->VpiName().empty())) {
+                lawTrace(809, "hcCloneNamedTsAbstains809v", r.name);
+                continue;
+            }
+        }
+        UHDM::ElaboratorContext ctx(&s, false, true);
+        auto* c = (UHDM::constant*)UHDM::clone_tree(pa->Rhs(), &ctx);
+        if (!c)
+            continue;
+        c->VpiParent(pa);
+        c->VpiLineNo(cur->VpiLineNo());
+        c->VpiColumnNo(cur->VpiColumnNo());
+        c->VpiEndLineNo(cur->VpiEndLineNo());
+        c->VpiEndColumnNo(cur->VpiEndColumnNo());
+        cpFile125(c, cur);
+        if (r.left)
+            ps->Left_range(c);
+        else
+            ps->Right_range(c);
+        lawTrace(809, "§ hcBareBoundPaClone809",
+                 r.name + " " + std::to_string(c->VpiLineNo()) + ":" +
+                     std::to_string(c->VpiColumnNo()));
+    }
+    hcBound809().clear();
+}
+
+// § hcConstShiftFolds809 (r11u809, R11U809_HCSHIFTFOLD_OFF; cases
+// tests/probe/r11u809repro/cases/B, CLAUSES) — A LEFT SHIFT IN AN
+// ELABORATED CHILD'S PORT ACTUAL WHOSE OPERANDS REDUCE TO CONSTANTS FOLDS TO
+// ONE CONSTANT, SIZED BY § lshiftSizedOperandWidth804's TABLE, AT ITS LEFT
+// OPERAND'S SPAN.  The same Reduce::Yes of high_conn_ (above): UHDM's
+// reduceExpr folds every operation whose operands reduce to constants, and
+// the constant it hands back keeps the location of its first operand.
+// Golden: `1'b1 << P` (P = 3) UINT:8 of vpiSize 4 at `1'b1` as the whole
+// actual, positional or named (a05, b05), under `|` (b04) or a conditional
+// whose condition is a net (b10, the target's shape), in a generate-if and in
+// each iteration of a generate-for (c01, c03), at `1'b1 << 6` vpiSize 7
+// (c10), `1 << P` 64 (c09), a parameter left operand `Q << P` (`Q = 2'd1`)
+// 3 at `Q` (c08); a shift over a net keeps the operation (c06).  The value is
+// the left operand's shifted by the amount; the kind UINT, no typespec.  An
+// operand of a concatenation that does not reduce (`{b, 1'b1 << P}`) is
+// self-determined: the left operand's width, the bits shifted out of it
+// dropped, at the shift's own span (UINT:0 of vpiSize 1 at 5:11-5:20 for P =
+// 1, f01, against f02 under `|`).  Not
+// for an interface instance's actual (golden folds there too, d01: another
+// emission path, a residue).
+// Abstains: the table's abstentions (another left operand form, an
+// overridden left parameter); an enclosing operation whose operands all
+// reduce too (golden folds THAT one: `(1'b1 << P) + 1` UINT:9 of vpiSize 64,
+// c07, and a concatenation of constants, shift_selfdet_concat); every other
+// operator (golden folds `P + 1` and `4'd8 >> P` at vpiSize 64 too: b01, b06,
+// residues of this pass).
+void UhdmExporter::hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
+                                   const Expression& actual, const InstanceSymbol& inst,
+                                   const UHDM::instance* parentM) {
+    if (!h)
+        return;
+    const InstanceBodySymbol* enc = enclosingInstBody(inst);
+    const bool clone809 = lawOn(809, "R11U809_HCBOUNDCLONE_OFF");
+    const bool shift809 = lawOn(809, "R11U809_HCSHIFTFOLD_OFF");
+    if (!enc || (!clone809 && !shift809))
+        return;
+    // A bare parameter of the instance body with an integer value (the
+    // test of foldBareParamBound).
+    auto bodyParam809 = [&](const UHDM::any* be) -> bool {
+        if (!be || be->UhdmType() != UHDM::uhdmref_obj)
+            return false;
+        std::string rn(((const UHDM::ref_obj*)be)->VpiName());
+        if (rn.empty())
+            return false;
+        for (auto& mem : enc->members())
+            if (mem.kind == SymbolKind::Parameter && mem.name == rn) {
+                auto& cv = mem.as<ParameterSymbol>().getValue();
+                return cv.isInteger() && !cv.integer().hasUnknown();
+            }
+        return false;
+    };
+    // A name that resolves to a parameter from the instantiation's scope.
+    auto isParam809 = [&](std::string_view nm) -> bool {
+        for (auto* sc = inst.getParentScope(); sc; sc = sc->asSymbol().getParentScope()) {
+            if (auto* f = sc->find(nm))
+                return f->kind == SymbolKind::Parameter;
+            if (sc->asSymbol().kind == SymbolKind::InstanceBody)
+                break;
+        }
+        return false;
+    };
+    std::function<bool(const UHDM::any*)> red809 = [&](const UHDM::any* x) -> bool {
+        if (!x)
+            return false;
+        switch (x->UhdmType()) {
+            case UHDM::uhdmconstant:
+                return true;
+            case UHDM::uhdmref_obj:
+                return isParam809(((const UHDM::ref_obj*)x)->VpiName());
+            case UHDM::uhdmoperation: {
+                auto* os = ((const UHDM::operation*)x)->Operands();
+                if (!os || os->empty())
+                    return false;
+                for (auto* o : *os)
+                    if (!red809(o))
+                        return false;
+                return true;
+            }
+            default:
+                return false;
+        }
+    };
+    // The operator's own syntax: slang hands a parenthesized shift the
+    // parentheses' syntax, the operation stands at the shift's.
+    auto unparen809 = [](const syntax::SyntaxNode* n) -> const syntax::SyntaxNode* {
+        while (n && n->kind == syntax::SyntaxKind::ParenthesizedExpression)
+            n = n->as<syntax::ParenthesizedExpressionSyntax>().expression;
+        return n;
+    };
+    // The written left shifts of the actual, by the span setLoc gives them.
+    std::vector<std::pair<std::array<uint32_t, 4>, const BinaryExpression*>> sh809;
+    if (shift809)
+        actual.visit(makeVisitor([&](auto& v, const BinaryExpression& be) {
+            if (be.op == BinaryOperator::LogicalShiftLeft ||
+                be.op == BinaryOperator::ArithmeticShiftLeft) {
+                std::string f;
+                uint32_t k[4];
+                auto* sy = unparen809(be.syntax);
+                locKey497(sy ? sy->sourceRange() : be.sourceRange, f, k);
+                sh809.push_back({{k[0], k[1], k[2], k[3]}, &be});
+            }
+            v.visitDefault(be);
+        }));
+    std::function<void(UHDM::any*&, UHDM::BaseClass*, bool)> walk809 =
+        [&](UHDM::any*& slot, UHDM::BaseClass* parent, bool nested) {
+        if (!slot)
+            return;
+        if (slot->UhdmType() == UHDM::uhdmpart_select && nested && clone809) {
+            auto* ps = (UHDM::part_select*)slot;
+            if (bodyParam809(ps->Left_range()))
+                hcBoundRecord809(ps, true, ps->Left_range(), ps->Left_range(), inst, parentM);
+            if (bodyParam809(ps->Right_range()))
+                hcBoundRecord809(ps, false, ps->Right_range(), ps->Right_range(), inst,
+                                 parentM);
+            return;
+        }
+        if (slot->UhdmType() != UHDM::uhdmoperation)
+            return;
+        auto* op = (UHDM::operation*)slot;
+        const int32_t ot = op->VpiOpType();
+        if (shift809 && (ot == vpiLShiftOp || ot == vpiArithLShiftOp) && red809(op) &&
+            !(parent && parent->UhdmType() == UHDM::uhdmoperation &&
+              red809((const UHDM::any*)parent))) {
+            const BinaryExpression* be = nullptr;
+            for (auto& [k, b] : sh809)
+                if (k[0] == op->VpiLineNo() && k[1] == op->VpiColumnNo() &&
+                    k[2] == op->VpiEndLineNo() && k[3] == op->VpiEndColumnNo()) {
+                    be = b;
+                    break;
+                }
+            std::optional<int32_t> w;
+            const syntax::SyntaxNode* bsy = be ? unparen809(be->syntax) : nullptr;
+            if (bsy && syntax::BinaryExpressionSyntax::isKind(bsy->kind))
+                w = lshiftFoldSize804(*be, *enc, parentM ? parentM->Param_assigns() : nullptr);
+            uint64_t v0 = 0, sh = 0;
+            auto u64 = [&](const Expression& e, uint64_t& out) -> bool {
+                ASTContext cx(*enc, LookupLocation::max);
+                ConstantValue cv = tryEval557(cx, e);
+                if (!cv || !cv.isInteger())
+                    return false;
+                auto& iv = cv.integer();
+                if (iv.hasUnknown() || (iv.isSigned() && iv.isNegative()))
+                    return false;
+                auto o = iv.as<uint64_t>();
+                if (!o)
+                    return false;
+                out = *o;
+                return true;
+            };
+            // An operand of a concatenation is self-determined: the shift
+            // keeps its left operand's width and drops the bits shifted out
+            // (golden `{b, 1'b1 << P}`, P = 1: UINT:0 of vpiSize 1, d06).
+            const bool selfDet = parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                                 ((const UHDM::operation*)parent)->VpiOpType() == vpiConcatOp;
+            if (w && selfDet) {
+                auto w0 = lshiftFoldSize804(be->left(), *enc,
+                                            parentM ? parentM->Param_assigns() : nullptr);
+                w = (w0 && *w0 > 0 && *w0 < 64) ? w0 : std::nullopt;
+            }
+            // § hcShiftZeroInConcatAbstains809v (v11u809,
+            // R11V809_SHIFT0CAT_OFF; cells tools/probe/v11u809repro/cases/R,
+            // CLAUSES) -- a shift BY ZERO inside a concatenation abstains:
+            // golden hands back the left operand itself (its span 5:23-5:27,
+            // no parent), not a fold at the shift's span, and in the
+            // elaborated view the fold made here left a second copy of the
+            // child's port reachable (z03 `{b, 3'd1 << P}` with P = 0 and
+            // z10 `3'd1 << 0`, against z04 with P = 1, which folds).  The
+            // base's operation stays.
+            if (w && selfDet && fixOn(809, "R11V809_SHIFT0CAT_OFF")) {
+                uint64_t sh0 = 1;
+                if (u64(be->right(), sh0) && sh0 == 0) {
+                    lawTrace(809, "hcShiftZeroInConcatAbstains809v", "");
+                    w = std::nullopt;
+                }
+            }
+            // § hcShiftCondAbstains809v (v11u809, R11V809_SHIFTCOND_OFF;
+            // cells tools/probe/v11u809repro/cases/R, CLAUSES) -- a shift
+            // that is a conditional's CONDITION abstains: its operands reduce,
+            // so golden reduces the whole conditional to the arm it selects
+            // (`(1'b1 << P) ? e[3:0] : 4'd0`: the part-select e[3:0], s05,
+            // z05, z06), against the shift as an ARM under a net condition
+            // (b10: the shift alone folds).
+            if (w && parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                ((const UHDM::operation*)parent)->VpiOpType() == vpiConditionOp &&
+                fixOn(809, "R11V809_SHIFTCOND_OFF")) {
+                auto* pos = ((const UHDM::operation*)parent)->Operands();
+                if (pos && !pos->empty() && (*pos)[0] == slot) {
+                    lawTrace(809, "hcShiftCondAbstains809v", "");
+                    w = std::nullopt;
+                }
+            }
+            if (w && *w > 0 && *w <= 64 && u64(be->left(), v0) && u64(be->right(), sh) &&
+                sh < 64 && ((v0 << sh) >> sh) == v0) {
+                uint64_t val = v0 << sh;
+                if (selfDet)
+                    val &= (((uint64_t)1) << *w) - 1;
+                auto* c = s.MakeConstant();
+                std::string dv = std::to_string(val);
+                c->VpiDecompile(dv);
+                c->VpiSize(*w);
+                c->VpiValue("UINT:" + dv);
+                c->VpiConstType(vpiUIntConst);
+                // at the left operand's span; a concatenation's operand at
+                // the shift's own (golden d06 5:11-5:20)
+                setLoc(c, selfDet ? bsy->sourceRange()
+                                  : bsy->as<syntax::BinaryExpressionSyntax>().left->sourceRange());
+                c->VpiParent(parent);
+                lawTrace(809, "§ hcConstShiftFolds809",
+                         dv + " size " + std::to_string(*w));
+                slot = c;
+                return;
+            }
+        }
+        if (auto* os = op->Operands())
+            for (auto& o : *os)
+                walk809(o, op, true);
+    };
+    walk809(h, port, false);
+}
+
 // An INSTANCE ARRAY (myif arr[N]) is a module_array (vpiModuleArray) — the
 // def module_typespec as element type, the array range, broadcast port
 // connections (HighConn ref_obj -> the parent net), and the per-index
@@ -36721,6 +37041,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                         else if (auto* lcA9 =
                                 foldBareParamBound(s, encA9, pselA9->Left_range())) {
+                            // § hcBareBoundPaClone809: the drain clones the
+                            // param_assign's constant over this one.
+                            hcBoundRecord809(pselA9, true, pselA9->Left_range(), lcA9,
+                                             inst, parentM);
                             lcA9->VpiParent(pselA9);
                             pselA9->Left_range(lcA9);
                         }
@@ -36732,6 +37056,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                         else if (auto* rcA9 =
                                 foldBareParamBound(s, encA9, pselA9->Right_range())) {
+                            hcBoundRecord809(pselA9, false, pselA9->Right_range(), rcA9,
+                                             inst, parentM);
                             rcA9->VpiParent(pselA9);
                             pselA9->Right_range(rcA9);
                         }
@@ -38488,6 +38814,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // § connTernConstArm710: the reduced name arm is unbound
                         if (tern710 && h->UhdmType() == UHDM::uhdmref_obj)
                             ((UHDM::ref_obj*)h)->Actual_group(nullptr);
+                        // § hcBareBoundPaClone809, § hcConstShiftFolds809
+                        // (law text at the function)
+                        if (expr)
+                            hcConstFolds809(h, p, *expr, inst, parentM);
                         p->High_conn(h);
                     }
                     refCollector = nullptr;

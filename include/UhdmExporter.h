@@ -1993,6 +1993,17 @@ private:
     void rebindAggMemberTs(const slang::ast::PackageSymbol& pkg,
                            UHDM::typespec* from, UHDM::typespec* to);
     bool isRangedUntypedParam(const slang::ast::ParameterSymbol& ps);
+    // § lshiftSizedOperandWidth804's size table (src/ParamEmit.cpp), shared
+    // with § hcConstShiftFolds809.
+    std::optional<int32_t> lshiftFoldSize804(const slang::ast::Expression& e,
+                                             const slang::ast::Scope& body,
+                                             const UHDM::VectorOfparam_assign* passigns);
+    // § hcBareBoundPaClone809 / § hcConstShiftFolds809 (src/ModuleEmit.cpp):
+    // the reduce of an elaborated child's port actual.
+    void hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
+                         const slang::ast::Expression& actual,
+                         const slang::ast::InstanceSymbol& inst,
+                         const UHDM::instance* parentM);
     // § elabRangedRerender — the width the ELAB view re-renders a ranged
     // untyped parameter's literal at (see ParamEmit).
     int32_t srlgRangedElabWidth(const slang::ast::ParameterSymbol& ps);

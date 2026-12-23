@@ -1462,7 +1462,7 @@ SelfPartSelectInBitSelect,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 SelfSelectsInBitSelectAfterBitSelect,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 setundef,IDENTICAL,OK,OK,1,1,,
 shift_amount_self_determined,IDENTICAL,OK,OK,860,860,,
-shift_fold_port_actual,EQUIVALENT,OK,OK,10,9,nohier il synth,✅ Formal equivalence check PASSED for <work>/shift_fold_port_actual/equiv/shift_fold_port_actual
+shift_fold_port_actual,IDENTICAL,OK,OK,10,10,,
 shift_lhs_unsized_literal_width,IDENTICAL,OK,OK,10,10,,
 shift_selfdet_concat,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 ShiftTernary,IDENTICAL,NO_GATES,NO_GATES,0,0,,

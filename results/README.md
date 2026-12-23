@@ -26,17 +26,17 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-32 tests that both tools compile are not EQUAL, in both modes: 9 of the
-Surelog suite (S), 16 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
+31 tests that both tools compile are not EQUAL, in both modes: 9 of the
+Surelog suite (S), 15 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-7 of them are open rows, targets for the exporter. The move to slang
+6 of them are open rows, targets for the exporter. The move to slang
 v12.3 and Surelog v2.3 opened them:
 
 - S: `FuncStructVal` and `OverriddenTableSelect` left EQUAL.
 - U: `lrm_package_export` and `yosys_issue_6406_sv_casts` left EQUAL.
-  `param_unpacked_struct_array_default`, `shift_fold_port_actual` and
-  `shift_selfdet_concat` are new tests.
+  `param_unpacked_struct_array_default` and `shift_selfdet_concat` are
+  new tests.
 
 One more test of the Surelog suite is an open row that is not compared:
 `Earlgrey_f49474bc` (`TIMEOUT`). slang-uhdm runs into the harness's time

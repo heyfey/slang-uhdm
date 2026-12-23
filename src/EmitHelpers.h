@@ -5113,7 +5113,24 @@ inline bool isNetLvalueSyntax(const syntax::ExpressionSyntax& e) {
         case syntax::SyntaxKind::ScopedName:
         case syntax::SyntaxKind::MemberAccessExpression:
         case syntax::SyntaxKind::ElementSelectExpression:
+            return true;
         case syntax::SyntaxKind::ConcatenationExpression:
+            // § udpConcatLvalueInside809 (r11u809, R11U809_UDPCONCAT_OFF;
+            // cases tests/probe/r11u809repro/cases/E, CLAUSES) -- a
+            // concatenation is a net_lvalue only when every element is one
+            // (IEEE 1800-2017 A.8.5 `net_lvalue ::= ... | { net_lvalue {,
+            // net_lvalue} }`): Surelog's parser takes the instance for a
+            // udp_instantiation, and lists no ref_module, only then.
+            // Golden: `m u({b, b2}, o)` (e02), `{{b[1:0], b2}, b2}` (e04) and
+            // `{b[2:0], b2}` (e07) list none; `{b, 1'b0}` (e01, also under a
+            // `#(2)` override: e08), `{b, b2 & b2}` (e03), a nested
+            // `{{b[1:0], 1'b1}, b2}` (e05) and a replication element `{b,
+            // {1{b2}}}` (e06) list the ref_module with both ports.
+            if (lawOn(809, "R11U809_UDPCONCAT_OFF")) {
+                for (auto* x : e.as<syntax::ConcatenationExpressionSyntax>().expressions)
+                    if (!x || !isNetLvalueSyntax(*x))
+                        return false;
+            }
             return true;
         default:
             return false;
@@ -5187,6 +5204,18 @@ inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn) {
         if (p->kind == syntax::SyntaxKind::ModuleDeclaration)
             break;
     }
+    // § udpConcatArrayAbstains809v (v11u809, R11V809_UDPARRAY_OFF; cells
+    // tools/probe/v11u809repro/cases/R u24, tools/probe/r11u185verify/
+    // cases/UD/u04_inst_array, CLAUSES) -- an INSTANCE ARRAY whose first
+    // terminal is a concatenation keeps the base's shape: golden lists the
+    // module_array with the concatenation on its first port (`ch a2 [1:0]
+    // ({2'b00, w1[1:0]}, w2, p)`), but the definition-view module_array
+    // listing written here drops that port or puts an element of the
+    // concatenation on it (port 9:24 holding `w1`), objects golden does not
+    // have.  The base wrote no listing (udp-shaped).
+    if (firstExpr && firstExpr->kind == syntax::SyntaxKind::ConcatenationExpression &&
+        hi.decl && !hi.decl->dimensions.empty() && fixOn(809, "R11V809_UDPARRAY_OFF"))
+        return true;
     return firstExpr && isNetLvalueSyntax(*firstExpr);
 }
 

@@ -4032,4 +4032,22 @@ inline slang::SourceLocation pasteRun803End(slang::SourceLocation e) {
     return it == P.end.end() ? e : it->second;
 }
 
+// ---------------------------------------------------------------- pass 809
+// § hcBareBoundPaClone809: the part-select bounds of an elaborated child's
+// port actual that are a bare parameter reference (the select, which bound,
+// the object standing there when recorded, the parameter's name, the
+// instance whose param_assign holds its value); at the design-final drain
+// each bound takes a clone of that param_assign's constant.
+struct HcBound809 {
+    UHDM::part_select* ps = nullptr;
+    bool left = true;
+    const UHDM::any* slot = nullptr;
+    std::string name;
+    const UHDM::instance* inst = nullptr;
+};
+inline std::vector<HcBound809>& hcBound809() {
+    static std::vector<HcBound809> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

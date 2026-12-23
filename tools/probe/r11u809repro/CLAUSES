@@ -1,0 +1,16 @@
+# pass 809: one line per clause (law, B boundary or A abstention, clause, cases)
+hcBareBoundPaClone809 | B | the bound of a part-select, not the index of a bit-select | tests/probe/r11u809repro/cases/A/a02_psel_inst_ov | tests/probe/r11u809repro/cases/A/b08_bitsel
+hcBareBoundPaClone809 | B | the instance's scope steps up (past an instance array) to a module body, not a generate scope | tests/probe/r11u809repro/cases/A/a02_psel_inst_ov | tests/probe/r11u809repro/cases/A/c02_genif_psel
+hcBareBoundPaClone809 | B | an instance-array element is under the module body too | tests/probe/r11u809repro/cases/A/d13_instarray_psel | tests/probe/r11u809repro/cases/A/c02_genif_psel
+hcConstShiftFolds809 | B | every operand reduces to a constant (a literal or a parameter) | tests/probe/r11u809repro/cases/B/a05_shift_inst_ov | tests/probe/r11u809repro/cases/B/c06_net_shift
+hcConstShiftFolds809 | B | an operand of a concatenation is self-determined: the left operand's width, the value masked, the shift's own span | tests/probe/r11u809repro/cases/B/f01_concat_net | tests/probe/r11u809repro/cases/B/f02_or_net
+hcConstShiftFolds809 | B | the size is § lshiftSizedOperandWidth804's table: an unsized left operand gives 64 | tests/probe/r11u809repro/cases/B/c09_unsized_left | tests/probe/r11u809repro/cases/B/a05_shift_inst_ov
+hcConstShiftFolds809 | A | a left shift only: other reducible operators keep the operation | tools/probe/r11u809repro/cases/R/b01_add | tools/probe/r11u809repro/cases/R/b06_shr
+hcConstShiftFolds809 | A | the parent is not itself a reducible operation | tools/probe/r11u809repro/cases/R/c07_shift_in_add
+hcConstShiftFolds809 | A | a module child only, not an interface instance | tools/probe/r11u809repro/cases/R/d01_iface
+hcConstShiftFolds809 | A | the table's abstentions: a left operand that is an overridden parameter | tools/probe/r11u809repro/cases/R/d12_overridden_left
+hcConstShiftFolds809 | A | a concatenation that reduces whole keeps its elements | tools/probe/r11u809repro/cases/R/t02_concat_const_actual
+udpConcatLvalueInside809 | B | a concatenation is a net_lvalue only when every element is one: a literal element | tests/probe/r11u809repro/cases/E/e01_concat_lit | tests/probe/r11u809repro/cases/E/e02_concat_nets
+udpConcatLvalueInside809 | B | the test recurses into a nested concatenation | tests/probe/r11u809repro/cases/E/e05_concat_nested_lit | tests/probe/r11u809repro/cases/E/e04_concat_nested_nets
+udpConcatLvalueInside809 | B | an operation element is not a net_lvalue | tests/probe/r11u809repro/cases/E/e03_concat_op | tests/probe/r11u809repro/cases/E/e02_concat_nets
+udpConcatLvalueInside809 | B | a replication element is not a net_lvalue | tests/probe/r11u809repro/cases/E/e06_concat_repl | tests/probe/r11u809repro/cases/E/e02_concat_nets
