@@ -1,0 +1,4 @@
+module top(output int o);
+  localparam p = 2'b10 * 2'b10;
+  assign o = p;
+endmodule

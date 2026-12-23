@@ -2908,6 +2908,158 @@ static bool containsElabFoldingSysCall(const Expression& e) {
 //      `(A ? B : C) -> D`; golden shares P's
 //      operation, ours would be a ref_obj: IM/i24, AX/r_chain_bare,
 //      OP2/r_arm_reads) abstain: base bytes.
+// § sizedUnsOverflowKeeps808 (r11u808, R11U808_OVFKEEP_OFF) — Surelog v2.3
+// (UHDM fbe32cc0, templates/ExprEval.cpp `sizedUnsignedFoldOverflows`, read
+// by reduceExpr's vpiAddOp, vpiSubOp and vpiMultOp arms) does not fold a
+// `+`, `-` or `*` whose two reduced operands are constants of type binary,
+// hex, octal or UInt, sized 1..63 bits, whose value string holds no x/z
+// letter, when the exact result is negative or does not fit the wider
+// operand's width: the operation stays, and § unreducedOpKeepsParam612's
+// consequences follow (no value on the parameter, its readers keep a
+// ref_obj).  `1'b1 + 1'b1`, `2'b11 + 2'b01`, `3'o7 + 3'o1`, `2'b01 - 2'b10`,
+// `2'b10 * 2'b10`, `2'sb11 + 2'sb01` keep the operation; `1'b1 + 1'b0`,
+// `2'b11 + 3'b001` (fits 3 bits), `1'b1 + 1` (unsized), `2'b11 + 2'd1` and
+// `2'd1 - 2'd2` (a decimal operand is vpiDecConst) fold, and so does every
+// hex pair (`4'hF + 4'h1`: the helper scans the whole VpiValue, whose
+// `HEX:` prefix holds an X).  An operand is read as Surelog reduces it: a
+// sized based literal, a module parameter whose initializer is one (its
+// literal's own width: `bit [2:0] a = 2'b11; a + 2'b01` keeps), and a `+`
+// of such operands that fits (UINT, the wider width: `(2'b10 + 2'b01) +
+// 2'b01` keeps the outer `+`; a fitting `-` or `*` reduces to INT, which
+// the helper refuses).  Other operand forms are not claimed (base bytes);
+// a generate-scope or package parameter and a select operand abstain
+// (612's own boundary).  Cases tests/probe/r11u808repro/cases/OV, residues
+// tools/probe/r11u808repro/cases/OV.
+struct Red808 {
+    bool ok = false;     // the operand reduces to a constant this model reads
+    int32_t ct = 0;      // its vpiConstType
+    int32_t size = 0;    // its VpiSize
+    uint64_t v = 0;      // its value
+    bool xzText = false; // its VpiValue string holds x, X, z or Z
+};
+static bool ovf808(const Red808& a, const Red808& b, long double exact) {
+    int32_t w = 0;
+    for (const Red808* r : {&a, &b}) {
+        if (r->ct != vpiBinaryConst && r->ct != vpiHexConst &&
+            r->ct != vpiOctConst && r->ct != vpiUIntConst)
+            return false;
+        if (r->size <= 0 || r->size >= 64 || r->xzText)
+            return false;
+        w = std::max(w, r->size);
+    }
+    if (exact < 0)
+        return true;
+    return exact >= (long double)(UINT64_C(1) << w);
+}
+static Red808 red808(const Expression& e0, int depth) {
+    Red808 r;
+    if (depth > 16)
+        return r;
+    auto& e = stripImplicitConv(e0);
+    if (e.kind == ExpressionKind::IntegerLiteral) {
+        if (!e.syntax || e.syntax->kind != syntax::SyntaxKind::IntegerVectorExpression)
+            return r;
+        auto& iv = e.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+        if (!iv.size || !iv.base)
+            return r;
+        // the literal's bits read unsigned (get_uvalue parses the digits)
+        auto sv = e.as<IntegerLiteral>().getValue();
+        sv.setSigned(false);
+        if (sv.hasUnknown() || sv.getBitWidth() > 64)
+            return r;
+        switch (iv.base.numericFlags().base()) {
+            case LiteralBase::Binary: r.ct = vpiBinaryConst; break;
+            case LiteralBase::Octal: r.ct = vpiOctConst; break;
+            case LiteralBase::Hex: r.ct = vpiHexConst; r.xzText = true; break;
+            default: r.ct = vpiDecConst; break;
+        }
+        auto u = sv.as<uint64_t>();
+        if (!u)
+            return r;
+        r.v = *u;
+        r.size = (int32_t)sv.getBitWidth();
+        r.ok = true;
+        return r;
+    }
+    if (e.kind == ExpressionKind::NamedValue) {
+        auto& sym = e.as<NamedValueExpression>().symbol;
+        if (sym.kind != SymbolKind::Parameter)
+            return r;
+        auto& ps = sym.as<ParameterSymbol>();
+        for (auto* sc = ps.getParentScope(); sc; sc = sc->asSymbol().getParentScope()) {
+            auto k = sc->asSymbol().kind;
+            if (k == SymbolKind::InstanceBody)
+                break;
+            if (k == SymbolKind::Package || k == SymbolKind::CompilationUnit)
+                return r;
+        }
+        if (ps.isOverridden() || !ps.getInitializer())
+            return r;
+        auto& in = stripImplicitConv(*ps.getInitializer());
+        if (in.kind != ExpressionKind::IntegerLiteral)
+            return r;
+        // § signedBinParamFolds808v (v11u808, R11V808_SGNPARAM_OFF): a
+        // parameter whose initializer is a SIGNED binary literal reduces to
+        // an INT constant in golden (`localparam a = 2'sb11;` `a + 2'b01`
+        // folds, `a = 2'b11` keeps: pair v11u808repro OVW/sg_lp_sgn,
+        // sg_lp_uns), which the helper refuses; a signed octal one stays
+        // claimed (`a = 2'so3` keeps: sg_lp_so3).  The literal operand
+        // itself is not touched (`2'sb11 + 2'b01` keeps).
+        if (fixOn(808, "R11V808_SGNPARAM_OFF") && in.syntax &&
+            in.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+            auto& iv808 = in.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+            if (iv808.base && iv808.base.numericFlags().isSigned() &&
+                iv808.base.numericFlags().base() == LiteralBase::Binary)
+                return r;
+        }
+        return red808(in, depth + 1);
+    }
+    if (e.kind == ExpressionKind::BinaryOp) {
+        auto& b = e.as<BinaryExpression>();
+        if (b.op != BinaryOperator::Add && b.op != BinaryOperator::Subtract &&
+            b.op != BinaryOperator::Multiply)
+            return r;
+        Red808 l = red808(b.left(), depth + 1), rr = red808(b.right(), depth + 1);
+        if (!l.ok || !rr.ok)
+            return r;
+        long double ex = b.op == BinaryOperator::Add        ? (long double)l.v + (long double)rr.v
+                         : b.op == BinaryOperator::Subtract ? (long double)l.v - (long double)rr.v
+                                                            : (long double)l.v * (long double)rr.v;
+        if (ovf808(l, rr, ex))
+            return r;  // kept: an operation, not a constant
+        auto isS = [](int32_t t) { return t == vpiIntConst || t == vpiDecConst; };
+        if (b.op == BinaryOperator::Add && !isS(l.ct) && !isS(rr.ct)) {
+            r.ct = vpiUIntConst;
+            r.size = std::max(l.size, rr.size);
+            r.v = l.v + rr.v;
+            r.ok = true;
+            return r;
+        }
+        r.ct = vpiIntConst;  // INT: refused by the helper, whatever its value
+        r.size = 64;
+        r.ok = true;
+        return r;
+    }
+    return r;
+}
+static bool overflowKeeps808(const BinaryExpression& b) {
+    if (b.op != BinaryOperator::Add && b.op != BinaryOperator::Subtract &&
+        b.op != BinaryOperator::Multiply)
+        return false;
+    static const bool on808 = lawOn(808, "R11U808_OVFKEEP_OFF");
+    if (!on808)
+        return false;
+    Red808 l = red808(b.left(), 0), rr = red808(b.right(), 0);
+    if (!l.ok || !rr.ok)
+        return false;
+    long double ex = b.op == BinaryOperator::Add        ? (long double)l.v + (long double)rr.v
+                     : b.op == BinaryOperator::Subtract ? (long double)l.v - (long double)rr.v
+                                                        : (long double)l.v * (long double)rr.v;
+    if (!ovf808(l, rr, ex))
+        return false;
+    lawTrace(808, "§ sizedUnsOverflowKeeps808", "keep");
+    return true;
+}
 static bool unreducedOp612Walk(const Expression& e, int depth,
                                const Scope* sc612) {
     if (depth > 16)
@@ -2918,8 +3070,21 @@ static bool unreducedOp612Walk(const Expression& e, int depth,
     const bool opList = fixOn(612, "R11V612_OPLIST_OFF");
     const bool leafForm = fixOn(612, "R11V612_LEAFFORM_OFF");
     const Expression* root612 = &stripImplicitConv(e);
+    // § condArmAbstains808v (v11u808, R11V808_CONDARM_OFF): an overflowing
+    // `+`, `-`, `*` in the SELECTED ARM of a constant `?:` abstains (base
+    // bytes).  Golden's compileExpression returns the selected arm itself
+    // (the kept `+` is the parameter's rhs, cases v11u808repro OVW/wr_tern_t,
+    // wr_tern_f); 612's emission keeps the whole `?:` there (its own
+    // residue, `1'b1 ? (2'b11 === 2'b01) : 1'b0` on the base), which beside
+    // the kept arm wrote objects neither golden nor the base has.
+    const bool condArm808 = fixOn(808, "R11V808_CONDARM_OFF");
+    int arm808 = 0;
     e.visit(makeVisitor(
         [&](auto& v, const BinaryExpression& b) {
+            // § sizedUnsOverflowKeeps808: an overflowing sized unsigned
+            // `+`, `-` or `*` is kept like the operators reduceExpr lacks.
+            if (!(condArm808 && arm808) && overflowKeeps808(b))
+                found = true;
             switch (b.op) {
                 case BinaryOperator::LogicalImplication:
                 case BinaryOperator::LogicalEquivalence:
@@ -3033,7 +3198,9 @@ static bool unreducedOp612Walk(const Expression& e, int depth,
                 blocked = true;
                 return;
             }
+            arm808++;  // § condArmAbstains808v
             arm612.visit(v);
+            arm808--;
         },
         [&](auto& v, const NamedValueExpression& x) {
             if (leafForm && x.symbol.kind != SymbolKind::Parameter)

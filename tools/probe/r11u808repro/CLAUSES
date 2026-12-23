@@ -1,0 +1,25 @@
+sizedUnsOverflowKeeps808 | B | the exact result of a + does not fit the wider operand's width | tests/probe/r11u808repro/cases/OV/o01 | tests/probe/r11u808repro/cases/OV/o02
+sizedUnsOverflowKeeps808 | B | the operator is - and its exact result is negative | tests/probe/r11u808repro/cases/OV/o13 | tests/probe/r11u808repro/cases/OV/o14
+sizedUnsOverflowKeeps808 | B | the operator is * and its exact result does not fit | tests/probe/r11u808repro/cases/OV/o15 | tests/probe/r11u808repro/cases/OV/o16
+sizedUnsOverflowKeeps808 | B | the width is the wider operand's | tests/probe/r11u808repro/cases/OV/o03 | tests/probe/r11u808repro/cases/OV/o17
+sizedUnsOverflowKeeps808 | B | both operands are sized literals (an unsized one folds) | tests/probe/r11u808repro/cases/OV/o01 | tests/probe/r11u808repro/cases/OV/o09
+sizedUnsOverflowKeeps808 | B | a binary operand is claimed and a decimal one (vpiDecConst) is not | tests/probe/r11u808repro/cases/OV/o03 | tests/probe/r11u808repro/cases/OV/o31
+sizedUnsOverflowKeeps808 | B | a hex pair always folds (the HEX: prefix of VpiValue holds an X) | tests/probe/r11u808repro/cases/OV/o32 | tests/probe/r11u808repro/cases/OV/o11
+sizedUnsOverflowKeeps808 | B | an octal operand is claimed | tests/probe/r11u808repro/cases/OV/o12 | tests/probe/r11u808repro/cases/OV/o33
+sizedUnsOverflowKeeps808 | B | the width is below 64 bits | tests/probe/r11u808repro/cases/OV/o39 | tests/probe/r11u808repro/cases/OV/o40
+sizedUnsOverflowKeeps808 | B | a module parameter operand is read through its literal initializer | tests/probe/r11u808repro/cases/OV/o26 | tests/probe/r11u808repro/cases/OV/o34
+sizedUnsOverflowKeeps808 | B | the parameter operand has its literal's width, not its declared one | tests/probe/r11u808repro/cases/OV/o25 | tests/probe/r11u808repro/cases/OV/o41
+sizedUnsOverflowKeeps808 | B | a fitting + of claimed operands is a UInt operand of the wider width | tests/probe/r11u808repro/cases/OV/o28 | tests/probe/r11u808repro/cases/OV/o27
+sizedUnsOverflowKeeps808 | B | a fitting - reduces to INT, which the helper refuses | tests/probe/r11u808repro/cases/OV/o38 | tests/probe/r11u808repro/cases/OV/o37
+sizedUnsOverflowKeeps808 | B | an overflowing operand subtree stays an operation under a reducing operator | tests/probe/r11u808repro/cases/OV/o20 | tests/probe/r11u808repro/cases/OV/o36
+sizedUnsOverflowKeeps808 | B | a typed int parameter reads the operands through their implicit conversions | tests/probe/r11u808repro/cases/OV/o10 | tests/probe/r11u808repro/cases/OV/o42
+sizedUnsOverflowKeeps808 | B | a port parameter's default initializer takes the same rule | tests/probe/r11u808repro/cases/OV/o24 | tests/probe/r11u808repro/cases/OV/o43
+sizedUnsOverflowKeeps808 | B | a signed based literal is read by its bits as a binary constant | tests/probe/r11u808repro/cases/OV/o19 | tools/probe/r11u808repro/cases/OV/o35_signed_fit
+sizedUnsOverflowKeeps808 | A | a generate-scope localparam (golden keeps the operation, ours folds: the generate emitter is outside unreducedOp612) | tools/probe/r11u808repro/cases/OV/o23_gen
+sizedUnsOverflowKeeps808 | A | a package parameter: the law keeps the operation (golden's), the module reader keeps 612's package-boundary substitution (a constant at slang's width, golden an unbound ref_obj; the same on the base for a 612 operator, v11u808repro T612/pkg_ceq) | tools/probe/r11u808repro/cases/OV/o22_pkg
+sizedUnsOverflowKeeps808 | A | an operand that is a select of a parameter (golden folds it to a constant at the name span) | tools/probe/r11u808repro/cases/OV/x02_select
+sizedUnsOverflowKeeps808 | A | an operand with an x or z digit | tools/probe/r11u808repro/cases/OV/o29_xz
+pkgCompileOrderTopo808 | B | a package named by a scope (p::x) is listed before the package that names it | tests/probe/r11u808repro/cases/PO/f20 | tests/probe/r11u808repro/cases/PO/f21
+pkgCompileOrderTopo808 | B | a package named by an import item is listed before the importer | tests/probe/r11u808repro/cases/PO/f22 | tests/probe/r11u808repro/cases/PO/f21
+pkgCompileOrderTopo808 | B | the dependencies are visited in name order | tests/probe/r11u808repro/cases/PO/f23 | tests/probe/r11u808repro/cases/PO/f24
+pkgCompileOrderTopo808 | A | a forward typedef of a package now compiled earlier (the base's file-order typedef copy stays) | tools/probe/r11u808repro/cases/PO/f05_fwd_typedef

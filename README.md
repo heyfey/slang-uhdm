@@ -42,8 +42,8 @@ its tag.
 | uhdm2rtlil | 1962 | 1610 | 1594 | 99.0% |
 | sv-tests | 2346 | 1959 | 1952 | 99.6% |
 | uhdm2rtlil downstream synthesis | 1962 | 1614 | 1611 | 99.8% |
-| probe cases, `uhdm-cmp` | 70641 | 70641 | 70207 | 99.4% |
-| probe cases, strict | 70641 | 70641 | 68163 | 96.5% |
+| probe cases, `uhdm-cmp` | 70859 | 70859 | 70427 | 99.4% |
+| probe cases, strict | 70859 | 70859 | 68383 | 96.5% |
 
 - 32 tests of the three suites compile in both tools and are not equal.
   In 25 the cause lies in slang or in Surelog. 7 are gaps of the exporter

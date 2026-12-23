@@ -26876,6 +26876,40 @@ static bool r86BitNegSize(const UHDM::constant* c, uint64_t& size) {
     return true;
 }
 
+// § sizedUnsOverflowKeeps808 (r11u808, R11U808_OVFKEEP_OFF; the law's text
+// is at ParamEmit.cpp) — UHDM fbe32cc0's `sizedUnsignedFoldOverflows`,
+// transcribed on the reduced operand constants: both of type binary, hex,
+// octal or UInt, sized 1..63, no x/z letter anywhere in VpiValue (a HEX
+// value's prefix holds one, so a hex pair always folds); the exact result
+// negative or not below 2^(wider width).
+static bool srlgSizedUnsOverflow808(const UHDM::constant* c0, const UHDM::constant* c1,
+                                    long double exact) {
+    static const bool on808 = lawOn(808, "R11U808_OVFKEEP_OFF");
+    if (!on808)
+        return false;
+    int32_t w = 0;
+    for (const UHDM::constant* c : {c0, c1}) {
+        switch (c->VpiConstType()) {
+            case vpiBinaryConst:
+            case vpiHexConst:
+            case vpiOctConst:
+            case vpiUIntConst:
+                break;
+            default:
+                return false;
+        }
+        if (c->VpiSize() <= 0 || c->VpiSize() >= 64)
+            return false;
+        if (std::string_view(c->VpiValue()).find_first_of("xXzZ") != std::string_view::npos)
+            return false;
+        w = std::max(w, c->VpiSize());
+    }
+    bool keep = exact < 0 || exact >= (long double)(UINT64_C(1) << w);
+    if (keep)
+        lawTrace(808, "§ sizedUnsOverflowKeeps808", "subtree keep");
+    return keep;
+}
+
 }  // namespace
 
 UHDM::constant* UhdmExporter::srlgReduceOpFold86(UHDM::operation* op,
@@ -26950,6 +26984,11 @@ UHDM::constant* UhdmExporter::srlgReduceOpFold86(UHDM::operation* op,
                 uint64_t a = 0, b = 0;
                 if (!r86Uval(cs[0], a) || !r86Uval(cs[1], b))
                     return nullptr;
+                // § sizedUnsOverflowKeeps808 (ParamEmit.cpp; switch
+                // R11U808_OVFKEEP_OFF): an overflowing sized unsigned `+`
+                // stays an operation (UHDM's sizedUnsignedFoldOverflows).
+                if (srlgSizedUnsOverflow808(cs[0], cs[1], (long double)a + (long double)b))
+                    return nullptr;
                 mkU(a + b, sz);
             } else {
                 int64_t a = 0, b = 0;
@@ -26970,6 +27009,12 @@ UHDM::constant* UhdmExporter::srlgReduceOpFold86(UHDM::operation* op,
             if (!r86Sval(cs[0], a) || !r86Sval(cs[1], b))
                 return nullptr;
             int64_t v = 0;
+            // § sizedUnsOverflowKeeps808: the same refusal on `-` and `*`.
+            if ((ot == vpiSubOp || ot == vpiMultOp) &&
+                srlgSizedUnsOverflow808(cs[0], cs[1],
+                                        ot == vpiSubOp ? (long double)a - (long double)b
+                                                       : (long double)a * (long double)b))
+                return nullptr;
             if (ot == vpiSubOp)
                 v = a - b;
             else if (ot == vpiMultOp)
@@ -35993,7 +36038,28 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // operand stays parentless as before (golden q02 / q08 /
                             // q17 `f = sp::B`, p9 `return sp::C`); a case_item, an
                             // operation and a call argument take the consumer.
-                            if (parent &&
+                            // § pkgEnumSubstSelectNoParent808v (v11u808,
+                            // R11V808_ENUMSEL_OFF): a select's bound or index
+                            // (`w[p2::E2:0]`, `w[k +: p2::E2]`, `s[p2::E1].y`)
+                            // stays parentless too: golden writes it with no
+                            // parent in both package orders (v11u808repro
+                            // ES/es_psel, NB/bf14_orig, bf14_swapped).  The enum is mapped
+                            // here only when its package was emitted first,
+                            // which § pkgCompileOrderTopo808 makes the rule
+                            // for every package named by a scope, and the
+                            // parent pointer kept a task clone alive.
+                            static const bool sel808v = lawFixOn(808, "R11V808_ENUMSEL_OFF");
+                            const bool selPar808v =
+                                sel808v && parent &&
+                                (parent->UhdmType() == UHDM::uhdmpart_select ||
+                                 parent->UhdmType() == UHDM::uhdmindexed_part_select ||
+                                 // a bit select only as a hier_path's element
+                                 // (`s[p2::E1].y`: ES/es_bsel_member); a bare
+                                 // `s[p2::E1]` keeps the consumer (ES/es_bsel_arr)
+                                 (parent->UhdmType() == UHDM::uhdmbit_select &&
+                                  parent->VpiParent() &&
+                                  parent->VpiParent()->UhdmType() == UHDM::uhdmhier_path));
+                            if (parent && !selPar808v &&
                                 !(fixOn(542, "R11V542_PKGENUMPAR_OFF") &&
                                   (parent->UhdmType() == UHDM::uhdmassignment ||
                                    parent->UhdmType() == UHDM::uhdmreturn_stmt)))

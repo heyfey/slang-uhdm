@@ -1,0 +1,4 @@
+module top(output int o);
+  localparam p = 32'b11111111111111111111111111111111 + 32'b00000000000000000000000000000001;
+  assign o = p;
+endmodule

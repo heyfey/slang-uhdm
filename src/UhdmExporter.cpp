@@ -21599,6 +21599,87 @@ UHDM::design* UhdmExporter::exportDesign() {
     std::stable_sort(pkgs.begin(), pkgs.end(), [this](auto* a, auto* b) {
         return srcOrderLess(a->location, b->location);
     });
+    // § pkgCompileOrderTopo808 (r11u808, R11U808_PKGORDER_OFF) — Surelog v2.3
+    // (561f1fc721, src/Design/Design.cpp:559 Design::orderPackages, called
+    // by CompileDesign.cpp:2512 before "Compile packages in strict order"
+    // and again at :2577) compiles and lists the packages in a stable
+    // topological order of their declaration order: each package after the
+    // packages it names by an import item or a scope (`p::x`, the first name
+    // of a package_scope or class_scope), the dependencies visited in name
+    // order (a std::set) before the package itself.  v1.96 listed
+    // declaration order.  Pairs (golden order): scope name f20 b,a / f21 a,b;
+    // import item f22 b,a / f21; name order of the dependencies f23 y,z,c /
+    // f24 z,c,y (tests/probe/r11u808repro/cases/PO).  A cycle abstains.
+    if (lawOn(808, "R11U808_PKGORDER_OFF") && pkgs.size() > 1) {
+        std::map<std::string, std::set<std::string>> deps808;
+        std::set<std::string> names808;
+        for (auto* p : pkgs)
+            names808.insert(std::string(p->name));
+        for (auto* p : pkgs) {
+            auto* syn = p->getSyntax();
+            if (!syn)
+                continue;
+            auto& dset = deps808[std::string(p->name)];
+            std::function<void(const syntax::SyntaxNode&)> w =
+                [&](const syntax::SyntaxNode& n) {
+                    if (n.kind == syntax::SyntaxKind::PackageImportItem)
+                        dset.insert(std::string(
+                            n.as<syntax::PackageImportItemSyntax>().package.valueText()));
+                    else if (n.kind == syntax::SyntaxKind::ScopedName) {
+                        auto& sn = n.as<syntax::ScopedNameSyntax>();
+                        if (sn.separator.kind == parsing::TokenKind::DoubleColon) {
+                            if (sn.left->kind == syntax::SyntaxKind::IdentifierName)
+                                dset.insert(std::string(
+                                    sn.left->as<syntax::IdentifierNameSyntax>()
+                                        .identifier.valueText()));
+                            else if (sn.left->kind == syntax::SyntaxKind::ClassName)
+                                dset.insert(std::string(
+                                    sn.left->as<syntax::ClassNameSyntax>()
+                                        .identifier.valueText()));
+                        }
+                    }
+                    for (size_t i = 0; i < n.getChildCount(); i++)
+                        if (auto* c = n.childNode(i))
+                            w(*c);
+                };
+            w(*syn);
+            dset.erase(std::string(p->name));
+        }
+        std::vector<const PackageSymbol*> ord808;
+        std::set<std::string> done808, visiting808;
+        std::map<std::string, const PackageSymbol*> byName808;
+        for (auto* p : pkgs)
+            byName808.emplace(std::string(p->name), p);
+        bool cycle808 = false;
+        std::function<void(const std::string&)> visit808 = [&](const std::string& nm) {
+            if (visiting808.count(nm))
+                cycle808 = true;
+            if (done808.count(nm) || visiting808.count(nm))
+                return;
+            visiting808.insert(nm);
+            if (auto it = deps808.find(nm); it != deps808.end())
+                for (auto& dp : it->second)
+                    if (names808.count(dp))
+                        visit808(dp);
+            visiting808.erase(nm);
+            if (done808.insert(nm).second)
+                ord808.push_back(byName808[nm]);
+        };
+        for (auto* p : pkgs)
+            visit808(std::string(p->name));
+        // A dependency cycle abstains (declaration order kept): the cycle
+        // cell Surelog reports an error on is not evidence.
+        // § pkgCycleDfsOrder808v (v11u808, R11V808_PKGCYCLE_OFF): golden
+        // orders a cycle by the same visit, a package met while it is
+        // being visited skipped (`b` imports `a`, `a` imports `b`, no
+        // error: declared b, a lists a, b; declared a, b lists b, a: pair
+        // v11u808repro PO/cyc_ba, cyc_ab).
+        const bool cyc808v = fixOn(808, "R11V808_PKGCYCLE_OFF");
+        if ((!cycle808 || cyc808v) && ord808.size() == pkgs.size() && ord808 != pkgs) {
+            lawTrace(808, "§ pkgCompileOrderTopo808", "reordered");
+            pkgs = ord808;
+        }
+    }
     // Which packages are wildcard-imported by a module body (their
     // nested-container struct typedefs take a special TOP form).
     for (auto& [name, inst] : defs)
