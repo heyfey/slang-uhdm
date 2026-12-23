@@ -88,6 +88,52 @@
 #include <string>
 #include <vector>
 
+// UHDM v2.0 made the listener's visited set a VisitedSet (a vector of the
+// members plus a hash set while small, a bit per object id once dense) and
+// gave it no erase.  The identity canonicalisation below un-visits what a
+// re-expansion walked, so the erase is written here against the class's own
+// members (reached through explicit instantiation, which may name private
+// members; a rename upstream fails the compile, it cannot go unnoticed).
+namespace vsaccess {
+template <typename Tag, typename Tag::type M>
+struct Rob { friend typename Tag::type get(Tag) { return M; } };
+struct Members { typedef std::vector<const UHDM::BaseClass*> UHDM::VisitedSet::*type; friend type get(Members); };
+struct Small { typedef std::unordered_set<const UHDM::BaseClass*> UHDM::VisitedSet::*type; friend type get(Small); };
+struct Bits { typedef std::vector<uint64_t> UHDM::VisitedSet::*type; friend type get(Bits); };
+struct NoId { typedef std::unordered_set<const UHDM::BaseClass*> UHDM::VisitedSet::*type; friend type get(NoId); };
+struct Dense { typedef bool UHDM::VisitedSet::*type; friend type get(Dense); };
+template struct Rob<Members, &UHDM::VisitedSet::members_>;
+template struct Rob<Small, &UHDM::VisitedSet::small_>;
+template struct Rob<Bits, &UHDM::VisitedSet::bits_>;
+template struct Rob<NoId, &UHDM::VisitedSet::noid_>;
+template struct Rob<Dense, &UHDM::VisitedSet::dense_>;
+}  // namespace vsaccess
+
+namespace {
+// Remove one object from a VisitedSet.  While the set is small the member
+// vector is kept exact (the switch to the dense form marks every member
+// again); once dense, an object that is not the last member is left in the
+// vector, which then only serves iteration (the walk here never iterates).
+void eraseVisited(UHDM::VisitedSet& set, const UHDM::BaseClass* o) {
+  auto& members = set.*get(vsaccess::Members());
+  if (!(set.*get(vsaccess::Dense()))) {
+    if ((set.*get(vsaccess::Small())).erase(o) == 0) return;
+    for (size_t i = members.size(); i-- > 0;)
+      if (members[i] == o) { members.erase(members.begin() + i); break; }
+    return;
+  }
+  const uint32_t id = o ? o->UhdmId() : 0;
+  if (id == 0) {
+    (set.*get(vsaccess::NoId())).erase(o);
+  } else {
+    auto& bits = set.*get(vsaccess::Bits());
+    const size_t w = id >> 6;
+    if (w < bits.size()) bits[w] &= ~(uint64_t(1) << (id & 63));
+  }
+  if (!members.empty() && members.back() == o) members.pop_back();
+}
+}  // namespace
+
 namespace {
 
 const char* kFields[] = {"depth",  "type",  "name",  "defname",  "fullname",
@@ -295,7 +341,7 @@ class Lister : public UHDM::VpiListener {
       bool onPath = false;
       for (size_t i = 0; i + 1 < callstack.size(); ++i)
         if (callstack[i] == o) { onPath = true; break; }
-      if (!onPath) visited.erase(o);
+      if (!onPath) eraseVisited(visited, o);
     }
     if (canonRoot(o)) --canonDepth;
   }

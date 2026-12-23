@@ -32,19 +32,25 @@ Details: [GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), [tests/README.md](tests
 
 ## Test status
 
+Measured with slang v12.3, Surelog and UHDM v2.3 and uhdm2rtlil v0.71.5,
+which are not released yet. The numbers of a release are in the README of
+its tag.
+
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 973 | 629 | 622 | 98.9% |
-| uhdm2rtlil | 1699 | 1591 | 1580 | 99.3% |
-| sv-tests | 2346 | 1959 | 1952 | 99.6% |
-| uhdm2rtlil downstream synthesis | 1699 | 1595 | 1593 | 99.9% |
-| probe cases, `uhdm-cmp` | 62706 | 62706 | 62367 | 99.5% |
-| probe cases, strict | 62706 | 62706 | 60309 | 96.2% |
+| Surelog suite | 1010 | 633 | 619 | 97.8% |
+| uhdm2rtlil | 1962 | 1610 | 1591 | 98.8% |
+| sv-tests | 2346 | 1959 | 1795 | 91.6% |
+| uhdm2rtlil downstream synthesis | 1962 | 1614 | 1610 | 99.8% |
+| probe cases, `uhdm-cmp` | 62706 | 62706 | 62206 | 99.2% |
+| probe cases, strict | 62706 | 62706 | 60126 | 95.9% |
 
-- 25 tests of the three suites compile in both tools and are not equal.
-  In each the cause lies in slang or in Surelog.
+- 197 tests of the three suites compile in both tools and are not equal.
+  In 25 the cause lies in slang or in Surelog. 172 are gaps of the exporter
+  that the move to these versions opened. 156 of them differ only in end
+  columns.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
-- The 2 downstream tests that are not equivalent are among the 25.
+- The 4 downstream tests that are not equivalent are among the 197.
 - The probe cases are this project's own minimal sources, one rule of
   Surelog's output each.
 

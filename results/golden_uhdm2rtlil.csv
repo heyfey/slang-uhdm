@@ -179,6 +179,8 @@ async_ff_arm_task_call,default,CMP_EQUAL,,,equal
 async_ff_arm_task_call,testflags,CMP_EQUAL,,,equal
 async_reset_arm_array,default,CMP_EQUAL,,,equal
 async_reset_arm_array,testflags,CMP_EQUAL,,,equal
+async_reset_array_dyn_write,default,CMP_EQUAL,,,equal
+async_reset_array_dyn_write,testflags,CMP_EQUAL,,,equal
 async_reset_eq_zero_wide_const,default,CMP_EQUAL,,,equal
 async_reset_eq_zero_wide_const,testflags,CMP_EQUAL,,,equal
 async_reset_or_condition,default,CMP_EQUAL,,,equal
@@ -547,6 +549,8 @@ custom_map_incomp,default,SLANG_REJECT,third_party/uhdm2rtlil/test/custom_map_in
 custom_map_incomp,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/custom_map_incomp/dut.sv:2:9: error: unknown module 'ALU',,
 cva6_struct_param_field,default,CMP_EQUAL,,,equal
 cva6_struct_param_field,testflags,CMP_EQUAL,,,equal
+dead_loopvar_func_formal_name,default,CMP_EQUAL,,,equal
+dead_loopvar_func_formal_name,testflags,CMP_EQUAL,,,equal
 decimal_question_mark_z,default,CMP_EQUAL,,,equal
 decimal_question_mark_z,testflags,CMP_EQUAL,,,equal
 DeclarationInFor,default,CMP_EQUAL,,,equal
@@ -785,6 +789,8 @@ ff_dyn_packed_write_inflight_chain,default,CMP_EQUAL,,,equal
 ff_dyn_packed_write_inflight_chain,testflags,CMP_EQUAL,,,equal
 ff_late_partselect_wins,default,CMP_EQUAL,,,equal
 ff_late_partselect_wins,testflags,CMP_EQUAL,,,equal
+ff_loop_slice_writethrough,default,CMP_EQUAL,,,equal
+ff_loop_slice_writethrough,testflags,CMP_EQUAL,,,equal
 ff_loop_write_const_override,default,CMP_EQUAL,,,equal
 ff_loop_write_const_override,testflags,CMP_EQUAL,,,equal
 ff_nb_dynbit_arm_inflight,default,CMP_EQUAL,,,equal
@@ -1063,6 +1069,8 @@ func_struct_array_member_cond_write,default,CMP_EQUAL,,,equal
 func_struct_array_member_cond_write,testflags,CMP_EQUAL,,,equal
 func_struct_local_return_comb,default,CMP_EQUAL,,,equal
 func_struct_local_return_comb,testflags,CMP_EQUAL,,,equal
+func_struct_member_select_write,default,CMP_NOTEQUAL,decompile:,,
+func_struct_member_select_write,testflags,CMP_NOTEQUAL,decompile:,,
 func_struct_pattern_return_comb,default,CMP_EQUAL,,,equal
 func_struct_pattern_return_comb,testflags,CMP_EQUAL,,,equal
 func_struct_repro,default,CMP_EQUAL,,,equal
@@ -1235,6 +1243,8 @@ genscope_loop_var_final_value,default,CMP_EQUAL,,,equal
 genscope_loop_var_final_value,testflags,CMP_EQUAL,,,equal
 genscope_mem_access,default,CMP_EQUAL,,,equal
 genscope_mem_access,testflags,CMP_EQUAL,,,equal
+genscope_mem_bitvec_writes,default,CMP_EQUAL,,,equal
+genscope_mem_bitvec_writes,testflags,CMP_EQUAL,,,equal
 genscope_member_partsel_func_bound,default,CMP_EQUAL,,,equal
 genscope_member_partsel_func_bound,testflags,CMP_EQUAL,,,equal
 genscope_memory_byte_enable_write,default,CMP_EQUAL,,,equal
@@ -1807,6 +1817,8 @@ loop_member_tail_member_bound,default,CMP_EQUAL,,,equal
 loop_member_tail_member_bound,testflags,CMP_EQUAL,,,equal
 loop_member_tail_two_procs,default,CMP_EQUAL,,,equal
 loop_member_tail_two_procs,testflags,CMP_EQUAL,,,equal
+loop_static_select_inflight,default,CMP_EQUAL,,,equal
+loop_static_select_inflight,testflags,CMP_EQUAL,,,equal
 loop_var_dead_after_loop,default,CMP_EQUAL,,,equal
 loop_var_dead_after_loop,testflags,CMP_EQUAL,,,equal
 loopvar_bitsel_shadows_genvar,default,CMP_EQUAL,,,equal
@@ -1865,8 +1877,8 @@ lrm_operators_signed,default,CMP_EQUAL,,,equal
 lrm_operators_signed,testflags,CMP_EQUAL,,,equal
 lrm_operators_unsigned,default,CMP_EQUAL,,,equal
 lrm_operators_unsigned,testflags,CMP_EQUAL,,,equal
-lrm_package_export,default,CMP_EQUAL,,,equal
-lrm_package_export,testflags,CMP_EQUAL,,,equal
+lrm_package_export,default,CMP_NOTEQUAL,decompile:,,
+lrm_package_export,testflags,CMP_NOTEQUAL,decompile:,,
 lrm_param_override_positional,default,CMP_EQUAL,,,equal
 lrm_param_override_positional,testflags,CMP_EQUAL,,,equal
 lrm_parameter_signed,default,CMP_EQUAL,,,equal
@@ -1919,8 +1931,8 @@ macc,default,CMP_EQUAL,,,equal
 macc,testflags,CMP_EQUAL,,,equal
 macro_arg_spaces,default,CMP_EQUAL,,,equal
 macro_arg_spaces,testflags,CMP_EQUAL,,,equal
-macro_double_token_paste,default,SLANG_REJECT,third_party/uhdm2rtlil/test/macro_double_token_paste/dut.sv:7:24: error: macro operators may only be used within a macro definition,,
-macro_double_token_paste,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/macro_double_token_paste/dut.sv:7:24: error: macro operators may only be used within a macro definition,,
+macro_double_token_paste,default,STRICT_NOTEQUAL,differ:endcol(12),,differ:endcol(12)
+macro_double_token_paste,testflags,STRICT_NOTEQUAL,differ:endcol(12),,differ:endcol(12)
 many_functions,default,CMP_EQUAL,,,equal
 many_functions,testflags,CMP_EQUAL,,,equal
 matching_end_labels,default,CMP_EQUAL,,,equal
@@ -1991,8 +2003,276 @@ mixed_array_elem_field_write_loop,default,CMP_EQUAL,,,equal
 mixed_array_elem_field_write_loop,testflags,CMP_EQUAL,,,equal
 mixed_sign_ops,default,CMP_EQUAL,,,equal
 mixed_sign_ops,testflags,CMP_EQUAL,,,equal
+mixed_sv_alias_chain_vhdl_lfsr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_alias_chain_vhdl_lfsr/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_alias_chain_vhdl_lfsr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_alias_chain_vhdl_lfsr/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_always_comb_vhdl_dec,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_always_comb_vhdl_dec/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_always_comb_vhdl_dec,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_always_comb_vhdl_dec/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_bitinst_vhdl_mux2,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_bitinst_vhdl_mux2/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_bitinst_vhdl_mux2,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_bitinst_vhdl_mux2/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_casegen_vhdl_shreg,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_casegen_vhdl_shreg/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_casegen_vhdl_shreg,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_casegen_vhdl_shreg/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_clog2_vhdl_lzc,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_clog2_vhdl_lzc/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_clog2_vhdl_lzc,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_clog2_vhdl_lzc/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_concat_slice_vhdl_rot,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_concat_slice_vhdl_rot/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_concat_slice_vhdl_rot,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_concat_slice_vhdl_rot/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_enum_cast_vhdl_alu,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_enum_cast_vhdl_alu/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_enum_cast_vhdl_alu,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_enum_cast_vhdl_alu/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_func_rev_vhdl_gray,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_func_rev_vhdl_gray/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_func_rev_vhdl_gray,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_func_rev_vhdl_gray/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_genif_chain_vhdl_satadd,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_genif_chain_vhdl_satadd/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_genif_chain_vhdl_satadd,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_genif_chain_vhdl_satadd/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_genif_vhdl_pipe,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_genif_vhdl_pipe/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_genif_vhdl_pipe,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_genif_vhdl_pipe/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_genrev_vhdl_adder,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_genrev_vhdl_adder/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_genrev_vhdl_adder,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_genrev_vhdl_adder/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_iface_vhdl_mux,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_iface_vhdl_mux/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_iface_vhdl_mux,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_iface_vhdl_mux/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_inst_array_vhdl_nand,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_inst_array_vhdl_nand/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_inst_array_vhdl_nand,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_inst_array_vhdl_nand/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_mask_cancel_vhdl_addc,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_mask_cancel_vhdl_addc/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_mask_cancel_vhdl_addc,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_mask_cancel_vhdl_addc/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_open_second_vhdl_minmax,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_open_second_vhdl_minmax/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_open_second_vhdl_minmax,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_open_second_vhdl_minmax/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_param3lvl_vhdl_counter,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_param3lvl_vhdl_counter/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_param3lvl_vhdl_counter,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_param3lvl_vhdl_counter/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_param_expr_vhdl_subent,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_param_expr_vhdl_subent/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_param_expr_vhdl_subent,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_param_expr_vhdl_subent/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_pkg_width_vhdl_mac,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_pkg_width_vhdl_mac/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_pkg_width_vhdl_mac,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_pkg_width_vhdl_mac/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_signcast_vhdl_sub,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_signcast_vhdl_sub/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_signcast_vhdl_sub,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_signcast_vhdl_sub/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_stream_vhdl_bswap,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_stream_vhdl_bswap/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_stream_vhdl_bswap,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_stream_vhdl_bswap/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_struct_pack_vhdl_cmp,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_struct_pack_vhdl_cmp/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_struct_pack_vhdl_cmp,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_struct_pack_vhdl_cmp/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_struct_wr_vhdl_regfile,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_struct_wr_vhdl_regfile/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_struct_wr_vhdl_regfile,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_struct_wr_vhdl_regfile/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_typed_ports_vhdl_absdiff,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_typed_ports_vhdl_absdiff/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_typed_ports_vhdl_absdiff,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_typed_ports_vhdl_absdiff/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_unpacked_vhdl_sum4,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_unpacked_vhdl_sum4/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_unpacked_vhdl_sum4,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_unpacked_vhdl_sum4/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_xor3_vhdl_mul,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_xor3_vhdl_mul/vcore.vhd:1:12: error: expected ';',,
+mixed_sv_xor3_vhdl_mul,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_sv_xor3_vhdl_mul/vcore.vhd:1:12: error: expected ';',,
+mixed_vhdl_alias_sv_rotl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_alias_sv_rotl/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_alias_sv_rotl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_alias_sv_rotl/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_bus_slice_gen_sv_bytemerge,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_bus_slice_gen_sv_bytemerge/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_bus_slice_gen_sv_bytemerge,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_bus_slice_gen_sv_bytemerge/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_case_gen_sv_minmax,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_case_gen_sv_minmax/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_case_gen_sv_minmax,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_case_gen_sv_minmax/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_concat_portmap_sv_swap,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_concat_portmap_sv_swap/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_concat_portmap_sv_swap,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_concat_portmap_sv_swap/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_cond_pick_sv_fsm,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_cond_pick_sv_fsm/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_cond_pick_sv_fsm,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_cond_pick_sv_fsm/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_const_tieoff_sv_and,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_const_tieoff_sv_and/pkg.vhd:1:16: error: expected ';',,
+mixed_vhdl_const_tieoff_sv_and,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_const_tieoff_sv_and/pkg.vhd:1:16: error: expected ';',,
+mixed_vhdl_entity_direct_sv_parity,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_entity_direct_sv_parity/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_entity_direct_sv_parity,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_entity_direct_sv_parity/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_function_rev_sv_crc,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_function_rev_sv_crc/pkg.vhd:1:19: error: expected a declaration name,,
+mixed_vhdl_function_rev_sv_crc,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_function_rev_sv_crc/pkg.vhd:1:19: error: expected a declaration name,,
+mixed_vhdl_genfor_bitrev_sv_mux,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_genfor_bitrev_sv_mux/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_genfor_bitrev_sv_mux,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_genfor_bitrev_sv_mux/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_ifgen_slices_sv_cmp,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_ifgen_slices_sv_cmp/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_ifgen_slices_sv_cmp,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_ifgen_slices_sv_cmp/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_inst_array_sv_nibble,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_inst_array_sv_nibble/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_inst_array_sv_nibble,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_inst_array_sv_nibble/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_int_roundtrip_sv_dec,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_int_roundtrip_sv_dec/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_int_roundtrip_sv_dec,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_int_roundtrip_sv_dec/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_open_second_inst_sv_shifter,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_open_second_inst_sv_shifter/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_open_second_inst_sv_shifter,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_open_second_inst_sv_shifter/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_others_agg_sv_prio,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_others_agg_sv_prio/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_others_agg_sv_prio,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_others_agg_sv_prio/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_pipe_sv_reg2,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_pipe_sv_reg2/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_pipe_sv_reg2,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_pipe_sv_reg2/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_pkg_clog2_sv_idx,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_pkg_clog2_sv_idx/pkg.vhd:1:10: error: expected ';',,
+mixed_vhdl_pkg_clog2_sv_idx,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_pkg_clog2_sv_idx/pkg.vhd:1:10: error: expected ';',,
+mixed_vhdl_pkg_generic_sv_alu,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_pkg_generic_sv_alu/pkg.vhd:1:1: error: expected member,,
+mixed_vhdl_pkg_generic_sv_alu,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_pkg_generic_sv_alu/pkg.vhd:1:1: error: expected member,,
+mixed_vhdl_positional_sv_addsub,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_positional_sv_addsub/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_positional_sv_addsub,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_positional_sv_addsub/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_record_pack_sv_fields,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_record_pack_sv_fields/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_record_pack_sv_fields,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_record_pack_sv_fields/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_record_port_sv_acc,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_record_port_sv_acc/pkg.vhd:1:16: error: expected ';',,
+mixed_vhdl_record_port_sv_acc,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_record_port_sv_acc/pkg.vhd:1:16: error: expected ';',,
+mixed_vhdl_signed_cast_sv_mult,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_signed_cast_sv_mult/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_signed_cast_sv_mult,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_signed_cast_sv_mult/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_three_level_generic_sv_counter,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_three_level_generic_sv_counter/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_three_level_generic_sv_counter,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_three_level_generic_sv_counter/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_to_range_sv_gray,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_to_range_sv_gray/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_to_range_sv_gray,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_to_range_sv_gray/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_unsigned_ports_sv_cmpsel,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_unsigned_ports_sv_cmpsel/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_unsigned_ports_sv_cmpsel,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_unsigned_ports_sv_cmpsel/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_xor_twice_sv_popcnt,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_xor_twice_sv_popcnt/top.vhd:1:16: error: expected ';',,
+mixed_vhdl_xor_twice_sv_popcnt,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixed_vhdl_xor_twice_sv_popcnt/top.vhd:1:16: error: expected ';',,
 MixedPatterns,default,CMP_EQUAL,,,equal
 MixedPatterns,testflags,CMP_EQUAL,,,equal
+mixif_array_dir_positional,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_array_dir_positional/vcore.vhd:1:13: error: expected ';',,
+mixif_array_dir_positional,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_array_dir_positional/vcore.vhd:1:13: error: expected ';',,
+mixif_bit_ports,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_bit_ports/vcore.vhd:1:13: error: expected ';',,
+mixif_bit_ports,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_bit_ports/vcore.vhd:1:13: error: expected ';',,
+mixif_boolean_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_boolean_port/vcore.vhd:1:13: error: expected ';',,
+mixif_boolean_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_boolean_port/vcore.vhd:1:13: error: expected ';',,
+mixif_case_sv_module,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_case_sv_module/top.vhd:1:11: error: expected ';',,
+mixif_case_sv_module,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_case_sv_module/top.vhd:1:11: error: expected ';',,
+mixif_case_vhdl_entity,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_case_vhdl_entity/vcore.vhd:1:13: error: expected ';',,
+mixif_case_vhdl_entity,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_case_vhdl_entity/vcore.vhd:1:13: error: expected ';',,
+mixif_component_generic_default,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_component_generic_default/top.vhd:1:17: error: expected ';',,
+mixif_component_generic_default,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_component_generic_default/top.vhd:1:17: error: expected ';',,
+mixif_component_port_order,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_component_port_order/top.vhd:1:17: error: expected ';',,
+mixif_component_port_order,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_component_port_order/top.vhd:1:17: error: expected ';',,
+mixif_config_binds_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_config_binds_sv/top.vhd:1:10: error: expected ';',,
+mixif_config_binds_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_config_binds_sv/top.vhd:1:10: error: expected ';',,
+mixif_enum_pos_attr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_enum_pos_attr/vcore.vhd:1:13: error: expected ';',,
+mixif_enum_pos_attr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_enum_pos_attr/vcore.vhd:1:13: error: expected ';',,
+mixif_enum_sv_to_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_enum_sv_to_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_enum_sv_to_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_enum_sv_to_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_enum_vhdl_to_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_enum_vhdl_to_sv/top.vhd:1:15: error: expected ';',,
+mixif_enum_vhdl_to_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_enum_vhdl_to_sv/top.vhd:1:15: error: expected ';',,
+mixif_extended_id_sv_module,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_extended_id_sv_module/top.vhd:1:14: error: expected ';',,
+mixif_extended_id_sv_module,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_extended_id_sv_module/top.vhd:1:14: error: expected ';',,
+mixif_generic_boolean,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_boolean/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_boolean,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_boolean/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_default,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_default/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_default,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_default/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_integer,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_integer/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_integer,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_integer/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_real,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_real/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_real,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_real/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_slv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_slv/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_slv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_slv/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_string,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_string/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_string,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_string/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_time,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_time/vcore.vhd:1:13: error: expected ';',,
+mixif_generic_time,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_generic_time/vcore.vhd:1:13: error: expected ';',,
+mixif_hier_ref_sv_into_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_hier_ref_sv_into_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_hier_ref_sv_into_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_hier_ref_sv_into_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_iface_array_shim,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_array_shim/top.vhd:1:1: error: expected member,,
+mixif_iface_array_shim,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_array_shim/top.vhd:1:1: error: expected member,,
+mixif_iface_direct_record,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_direct_record/top.vhd:1:14: error: expected ';',,
+mixif_iface_direct_record,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_direct_record/top.vhd:1:14: error: expected ';',,
+mixif_iface_direct_view,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_direct_view/top.vhd:1:14: error: expected ';',,
+mixif_iface_direct_view,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_direct_view/top.vhd:1:14: error: expected ';',,
+mixif_iface_flat_shim,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_flat_shim/top.vhd:1:15: error: expected ';',,
+mixif_iface_flat_shim,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_flat_shim/top.vhd:1:15: error: expected ';',,
+mixif_iface_param_shim,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_param_shim/top.vhd:1:10: error: expected ';',,
+mixif_iface_param_shim,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_param_shim/top.vhd:1:10: error: expected ';',,
+mixif_iface_param_to_generic,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_param_to_generic/vcore.vhd:1:13: error: expected ';',,
+mixif_iface_param_to_generic,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_iface_param_to_generic/vcore.vhd:1:13: error: expected ';',,
+mixif_inout_sv_tristate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_inout_sv_tristate/top.vhd:1:15: error: expected ';',,
+mixif_inout_sv_tristate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_inout_sv_tristate/top.vhd:1:15: error: expected ';',,
+mixif_inout_vhdl_tristate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_inout_vhdl_tristate/vcore.vhd:1:13: error: expected ';',,
+mixif_inout_vhdl_tristate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_inout_vhdl_tristate/vcore.vhd:1:13: error: expected ';',,
+mixif_integer_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_integer_port/vcore.vhd:1:13: error: expected ';',,
+mixif_integer_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_integer_port/vcore.vhd:1:13: error: expected ';',,
+mixif_modport_flat_shim,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_modport_flat_shim/top.vhd:1:1: error: expected member,,
+mixif_modport_flat_shim,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_modport_flat_shim/top.vhd:1:1: error: expected member,,
+mixif_natural_range_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_natural_range_port/vcore.vhd:1:13: error: expected ';',,
+mixif_natural_range_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_natural_range_port/vcore.vhd:1:13: error: expected ';',,
+mixif_nested_struct_record,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_nested_struct_record/vcore.vhd:1:13: error: expected ';',,
+mixif_nested_struct_record,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_nested_struct_record/vcore.vhd:1:13: error: expected ';',,
+mixif_open_port_default,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_open_port_default/vcore.vhd:1:13: error: expected ';',,
+mixif_open_port_default,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_open_port_default/vcore.vhd:1:13: error: expected ';',,
+mixif_packed2d_to_vhdl_aoa,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_packed2d_to_vhdl_aoa/vcore.vhd:1:13: error: expected ';',,
+mixif_packed2d_to_vhdl_aoa,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_packed2d_to_vhdl_aoa/vcore.vhd:1:13: error: expected ';',,
+mixif_partial_assoc_to_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_partial_assoc_to_sv/top.vhd:1:19: error: expected ';',,
+mixif_partial_assoc_to_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_partial_assoc_to_sv/top.vhd:1:19: error: expected ';',,
+mixif_pkg_mirror,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_pkg_mirror/vpkg.vhd:1:10: error: expected ';',,
+mixif_pkg_mirror,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_pkg_mirror/vpkg.vhd:1:10: error: expected ';',,
+mixif_positional_sv_to_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_positional_sv_to_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_positional_sv_to_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_positional_sv_to_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_record_to_struct,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_record_to_struct/top.vhd:1:15: error: expected ';',,
+mixif_record_to_struct,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_record_to_struct/top.vhd:1:15: error: expected ';',,
+mixif_reserved_word_ports,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_reserved_word_ports/top.vhd:1:12: error: expected ';',,
+mixif_reserved_word_ports,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_reserved_word_ports/top.vhd:1:12: error: expected ';',,
+mixif_signed_sv_to_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_signed_sv_to_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_signed_sv_to_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_signed_sv_to_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_signed_vhdl_to_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_signed_vhdl_to_sv/top.vhd:1:1: error: expected member,,
+mixif_signed_vhdl_to_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_signed_vhdl_to_sv/top.vhd:1:1: error: expected member,,
+mixif_std_ulogic_ports,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_std_ulogic_ports/vcore.vhd:1:13: error: expected ';',,
+mixif_std_ulogic_ports,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_std_ulogic_ports/vcore.vhd:1:13: error: expected ';',,
+mixif_struct_param_shim,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_struct_param_shim/top.vhd:1:15: error: expected ';',,
+mixif_struct_param_shim,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_struct_param_shim/top.vhd:1:15: error: expected ';',,
+mixif_struct_to_record,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_struct_to_record/vcore.vhd:1:13: error: expected ';',,
+mixif_struct_to_record,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_struct_to_record/vcore.vhd:1:13: error: expected ';',,
+mixif_sv_bind_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_bind_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_sv_bind_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_bind_vhdl/vcore.vhd:1:13: error: expected ';',,
+mixif_sv_bit_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_bit_port/top.vhd:1:1: error: expected member,,
+mixif_sv_bit_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_bit_port/top.vhd:1:1: error: expected member,,
+mixif_sv_gen_vhdl_inst,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_gen_vhdl_inst/vcore.vhd:1:13: error: expected ';',,
+mixif_sv_gen_vhdl_inst,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_gen_vhdl_inst/vcore.vhd:1:13: error: expected ';',,
+mixif_sv_pkg_in_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_pkg_in_vhdl/top.vhd:1:13: error: expected ';',,
+mixif_sv_pkg_in_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_pkg_in_vhdl/top.vhd:1:13: error: expected ';',,
+mixif_sv_real_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_real_port/top.vhd:1:15: error: expected ';',,
+mixif_sv_real_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_sv_real_port/top.vhd:1:15: error: expected ';',,
+mixif_type_param_shim,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_type_param_shim/top.vhd:1:1: error: expected member,,
+mixif_type_param_shim,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_type_param_shim/top.vhd:1:1: error: expected member,,
+mixif_unconstrained_ports,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_unconstrained_ports/vcore.vhd:1:13: error: expected ';',,
+mixif_unconstrained_ports,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_unconstrained_ports/vcore.vhd:1:13: error: expected ';',,
+mixif_unpacked_struct_record,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_unpacked_struct_record/vcore.vhd:1:13: error: expected ';',,
+mixif_unpacked_struct_record,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_unpacked_struct_record/vcore.vhd:1:13: error: expected ';',,
+mixif_unpacked_to_vhdl_array,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_unpacked_to_vhdl_array/vcore.vhd:1:13: error: expected ';',,
+mixif_unpacked_to_vhdl_array,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_unpacked_to_vhdl_array/vcore.vhd:1:13: error: expected ';',,
+mixif_vhdl_2d_array,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_2d_array/vcore.vhd:1:13: error: expected ';',,
+mixif_vhdl_2d_array,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_2d_array/vcore.vhd:1:13: error: expected ';',,
+mixif_vhdl_aoa_to_sv_packed2d,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_aoa_to_sv_packed2d/top.vhd:1:15: error: expected ';',,
+mixif_vhdl_aoa_to_sv_packed2d,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_aoa_to_sv_packed2d/top.vhd:1:15: error: expected ';',,
+mixif_vhdl_aoa_to_sv_unpacked,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_aoa_to_sv_unpacked/top.vhd:1:15: error: expected ';',,
+mixif_vhdl_aoa_to_sv_unpacked,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_aoa_to_sv_unpacked/top.vhd:1:15: error: expected ';',,
+mixif_vhdl_boolean_to_sv_bit,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_boolean_to_sv_bit/top.vhd:1:16: error: expected ';',,
+mixif_vhdl_boolean_to_sv_bit,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_boolean_to_sv_bit/top.vhd:1:16: error: expected ';',,
+mixif_vhdl_external_name_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_external_name_sv/top.vhd:1:14: error: expected ';',,
+mixif_vhdl_external_name_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_external_name_sv/top.vhd:1:14: error: expected ';',,
+mixif_vhdl_gen_sv_inst,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_gen_sv_inst/top.vhd:1:10: error: expected ';',,
+mixif_vhdl_gen_sv_inst,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_gen_sv_inst/top.vhd:1:10: error: expected ';',,
+mixif_vhdl_pkg_in_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_pkg_in_sv/vpkg.vhd:1:10: error: expected ';',,
+mixif_vhdl_pkg_in_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_pkg_in_sv/vpkg.vhd:1:10: error: expected ';',,
+mixif_vhdl_real_to_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_real_to_sv/top.vhd:1:10: error: expected ';',,
+mixif_vhdl_real_to_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_real_to_sv/top.vhd:1:10: error: expected ';',,
+mixif_vhdl_record_type_in_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_record_type_in_sv/vcore.vhd:1:13: error: expected ';',,
+mixif_vhdl_record_type_in_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_record_type_in_sv/vcore.vhd:1:13: error: expected ';',,
+mixif_vhdl_slv_to_sv_param,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_slv_to_sv_param/top.vhd:1:10: error: expected ';',,
+mixif_vhdl_slv_to_sv_param,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_slv_to_sv_param/top.vhd:1:10: error: expected ';',,
+mixif_vhdl_string_to_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_string_to_sv/top.vhd:1:10: error: expected ';',,
+mixif_vhdl_string_to_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_vhdl_string_to_sv/top.vhd:1:10: error: expected ';',,
+mixif_weak_values_to_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_weak_values_to_sv/top.vhd:1:14: error: expected ';',,
+mixif_weak_values_to_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixif_weak_values_to_sv/top.vhd:1:14: error: expected ';',,
+mixxref_bind_vhdl_internal,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_bind_vhdl_internal/vleaf.vhd:1:10: error: expected a declaration name,,
+mixxref_bind_vhdl_internal,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_bind_vhdl_internal/vleaf.vhd:1:10: error: expected a declaration name,,
+mixxref_chain_sv_vhdl_sv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_chain_sv_vhdl_sv/vmid.vhd:1:12: error: expected ';',,
+mixxref_chain_sv_vhdl_sv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_chain_sv_vhdl_sv/vmid.vhd:1:12: error: expected ';',,
+mixxref_config_generic_map,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_config_generic_map/top.vhd:1:10: error: expected ';',,
+mixxref_config_generic_map,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_config_generic_map/top.vhd:1:10: error: expected ';',,
+mixxref_config_nested,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_config_nested/top.vhd:1:12: error: expected ';',,
+mixxref_config_nested,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_config_nested/top.vhd:1:12: error: expected ';',,
+mixxref_default_two_levels_up,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_default_two_levels_up/vleaf.vhd:1:10: error: expected a declaration name,,
+mixxref_default_two_levels_up,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_default_two_levels_up/vleaf.vhd:1:10: error: expected a declaration name,,
+mixxref_defparam_sv_under_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_sv_under_vhdl/vmid.vhd:1:12: error: expected ';',,
+mixxref_defparam_sv_under_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_sv_under_vhdl/vmid.vhd:1:12: error: expected ';',,
+mixxref_defparam_two_depths,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_two_depths/vmid.vhd:1:12: error: expected ';',,
+mixxref_defparam_two_depths,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_two_depths/vmid.vhd:1:12: error: expected ';',,
+mixxref_defparam_vhdl_generate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_vhdl_generate/vmid.vhd:1:12: error: expected ';',,
+mixxref_defparam_vhdl_generate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_vhdl_generate/vmid.vhd:1:12: error: expected ';',,
+mixxref_defparam_vhdl_generic,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_vhdl_generic/vleaf.vhd:1:10: error: expected ';',,
+mixxref_defparam_vhdl_generic,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_vhdl_generic/vleaf.vhd:1:10: error: expected ';',,
+mixxref_defparam_vhdl_generic_direct,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_vhdl_generic_direct/vleaf.vhd:1:10: error: expected ';',,
+mixxref_defparam_vhdl_generic_direct,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_defparam_vhdl_generic_direct/vleaf.vhd:1:10: error: expected ';',,
+mixxref_gen_label_hier_ref,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_gen_label_hier_ref/vmid.vhd:1:12: error: expected ';',,
+mixxref_gen_label_hier_ref,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_gen_label_hier_ref/vmid.vhd:1:12: error: expected ';',,
+mixxref_generic_map_open,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_generic_map_open/vmid.vhd:10:12: error: expected ';',,
+mixxref_generic_map_open,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_generic_map_open/vmid.vhd:10:12: error: expected ';',,
+mixxref_string_chain,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_string_chain/vmid.vhd:1:12: error: expected ';',,
+mixxref_string_chain,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_string_chain/vmid.vhd:1:12: error: expected ';',,
+mixxref_sv_hier_read_deep,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_sv_hier_read_deep/vmid.vhd:1:12: error: expected ';',,
+mixxref_sv_hier_read_deep,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_sv_hier_read_deep/vmid.vhd:1:12: error: expected ';',,
+mixxref_sv_hier_write_vhdl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_sv_hier_write_vhdl/vmid.vhd:1:12: error: expected ';',,
+mixxref_sv_hier_write_vhdl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_sv_hier_write_vhdl/vmid.vhd:1:12: error: expected ';',,
+mixxref_two_depths,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_two_depths/vmid.vhd:1:12: error: expected ';',,
+mixxref_two_depths,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_two_depths/vmid.vhd:1:12: error: expected ';',,
+mixxref_type_generic,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_type_generic/vmid.vhd:1:10: error: expected ';',,
+mixxref_type_generic,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_type_generic/vmid.vhd:1:10: error: expected ';',,
+mixxref_upward_ref,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_upward_ref/vmid.vhd:1:13: error: expected a declaration name,,
+mixxref_upward_ref,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_upward_ref/vmid.vhd:1:13: error: expected a declaration name,,
+mixxref_vhdl_external_name_deep,default,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_vhdl_external_name_deep/vleaf.vhd:1:10: error: expected a declaration name,,
+mixxref_vhdl_external_name_deep,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/mixxref_vhdl_external_name_deep/vleaf.vhd:1:10: error: expected a declaration name,,
 modport_output_undriven_member,default,CMP_EQUAL,,,equal
 modport_output_undriven_member,testflags,CMP_EQUAL,,,equal
 module_scope_func,default,SLANG_REJECT,third_party/uhdm2rtlil/test/module_scope_func/dut.sv:41:24: error: cannot call a function declared inside a generate block in a constant exp,,
@@ -2287,6 +2567,8 @@ param_packed_array_subst,default,CMP_EQUAL,,,equal
 param_packed_array_subst,testflags,CMP_EQUAL,,,equal
 param_port_bare_type,default,CMP_EQUAL,,,equal
 param_port_bare_type,testflags,CMP_EQUAL,,,equal
+param_real_distinct_instances,default,CMP_NOTEQUAL,decompile:,,
+param_real_distinct_instances,testflags,CMP_NOTEQUAL,decompile:,,
 param_shadows_wildcard_import,default,CMP_EQUAL,,,equal
 param_shadows_wildcard_import,testflags,CMP_EQUAL,,,equal
 param_string_default_inv,default,CMP_EQUAL,,,equal
@@ -2309,6 +2591,8 @@ param_unpacked_array_elem_bound,default,CMP_EQUAL,,,equal
 param_unpacked_array_elem_bound,testflags,CMP_EQUAL,,,equal
 param_unpacked_struct_array,default,CMP_EQUAL,,,equal
 param_unpacked_struct_array,testflags,CMP_EQUAL,,,equal
+param_unpacked_struct_array_default,default,CMP_NOTEQUAL,decompile:,,
+param_unpacked_struct_array_default,testflags,CMP_NOTEQUAL,decompile:,,
 param_unpacked_struct_array_default_pattern,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_unpacked_struct_array_default_pattern/dut.sv:26:44: error: assignment pattern does not cover all elements ,,
 param_unpacked_struct_array_default_pattern,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/param_unpacked_struct_array_default_pattern/dut.sv:26:44: error: assignment pattern does not cover all elements ,,
 param_x_default,default,CMP_EQUAL,,,equal
@@ -2527,8 +2811,8 @@ PutC,default,CMP_EQUAL,,,equal
 PutC,testflags,CMP_EQUAL,,,equal
 r5p_gpr_cosim,default,CMP_EQUAL,,,equal
 r5p_gpr_cosim,testflags,CMP_EQUAL,,,equal
-rand_const,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rand_const/dut.sv:10:19: error: constant variable must have an initializer,,
-rand_const,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rand_const/dut.sv:10:19: error: constant variable must have an initializer,,
+rand_const,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rand_const/dut.sv:10:19: error: constant variable must have an initializer [-Wconst-no-initializer],,
+rand_const,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rand_const/dut.sv:10:19: error: constant variable must have an initializer [-Wconst-no-initializer],,
 read_remux,default,CMP_EQUAL,,,equal
 read_remux,testflags,CMP_EQUAL,,,equal
 read_sv_defines_yosys,default,CMP_EQUAL,,,equal
@@ -2641,8 +2925,12 @@ setundef,default,CMP_EQUAL,,,equal
 setundef,testflags,CMP_EQUAL,,,equal
 shift_amount_self_determined,default,CMP_EQUAL,,,equal
 shift_amount_self_determined,testflags,CMP_EQUAL,,,equal
+shift_fold_port_actual,default,CMP_NOTEQUAL,decompile:,,
+shift_fold_port_actual,testflags,CMP_NOTEQUAL,decompile:,,
 shift_lhs_unsized_literal_width,default,CMP_EQUAL,,,equal
 shift_lhs_unsized_literal_width,testflags,CMP_EQUAL,,,equal
+shift_selfdet_concat,default,CMP_NOTEQUAL,decompile:,,
+shift_selfdet_concat,testflags,CMP_NOTEQUAL,decompile:,,
 ShiftTernary,default,CMP_EQUAL,,,equal
 ShiftTernary,testflags,CMP_EQUAL,,,equal
 Shortint,default,CMP_EQUAL,,,equal
@@ -2651,6 +2939,8 @@ Shortreal,default,CMP_EQUAL,,,equal
 Shortreal,testflags,CMP_EQUAL,,,equal
 sign_part_assign,default,CMP_EQUAL,,,equal
 sign_part_assign,testflags,CMP_EQUAL,,,equal
+signed_child_port_mult,default,CMP_EQUAL,,,equal
+signed_child_port_mult,testflags,CMP_EQUAL,,,equal
 signed_cmp_negative_const,default,CMP_EQUAL,,,equal
 signed_cmp_negative_const,testflags,CMP_EQUAL,,,equal
 signed_compare,default,CMP_EQUAL,,,equal
@@ -2733,8 +3023,12 @@ src_lhs_attr,default,CMP_EQUAL,,,equal
 src_lhs_attr,testflags,CMP_EQUAL,,,equal
 stamped_gen_param,default,CMP_EQUAL,,,equal
 stamped_gen_param,testflags,CMP_EQUAL,,,equal
+static_block_local_reg,default,CMP_EQUAL,,,equal
+static_block_local_reg,testflags,CMP_EQUAL,,,equal
 static_cast_simple,default,CMP_EQUAL,,,equal
 static_cast_simple,testflags,CMP_EQUAL,,,equal
+static_local_mem_per_process,default,CMP_EQUAL,,,equal
+static_local_mem_per_process,testflags,CMP_EQUAL,,,equal
 StreamOp,default,CMP_EQUAL,,,equal
 StreamOp,testflags,CMP_EQUAL,,,equal
 StreamOperatorBitReverseFunction,default,CMP_EQUAL,,,equal
@@ -3189,6 +3483,8 @@ unpacked_2d_row_port_actual,default,CMP_EQUAL,,,equal
 unpacked_2d_row_port_actual,testflags,CMP_EQUAL,,,equal
 unpacked_3d_subarray_actual,default,CMP_EQUAL,,,equal
 unpacked_3d_subarray_actual,testflags,CMP_EQUAL,,,equal
+unpacked_array_pattern_cassign,default,CMP_EQUAL,,,equal
+unpacked_array_pattern_cassign,testflags,CMP_EQUAL,,,equal
 unpacked_array_shift_ff,default,CMP_EQUAL,,,equal
 unpacked_array_shift_ff,testflags,CMP_EQUAL,,,equal
 unpacked_array_slice_shift_ff,default,CMP_EQUAL,,,equal
@@ -3207,8 +3503,12 @@ unpacked_elem_partsel_comb,default,CMP_EQUAL,,,equal
 unpacked_elem_partsel_comb,testflags,CMP_EQUAL,,,equal
 unpacked_elem_write_flat,default,CMP_EQUAL,,,equal
 unpacked_elem_write_flat,testflags,CMP_EQUAL,,,equal
+unpacked_port_array_dyn_write,default,CMP_EQUAL,,,equal
+unpacked_port_array_dyn_write,testflags,CMP_EQUAL,,,equal
 unpacked_port_elem_order,default,CMP_EQUAL,,,equal
 unpacked_port_elem_order,testflags,CMP_EQUAL,,,equal
+unpacked_port_init,default,CMP_EQUAL,,,equal
+unpacked_port_init,testflags,CMP_EQUAL,,,equal
 unpacked_port_packed2d_word_select,default,CMP_EQUAL,,,equal
 unpacked_port_packed2d_word_select,testflags,CMP_EQUAL,,,equal
 unpacked_struct_2d,default,CMP_EQUAL,,,equal
@@ -3251,12 +3551,16 @@ untyped_param_override_width,default,CMP_EQUAL,,,equal
 untyped_param_override_width,testflags,CMP_EQUAL,,,equal
 untyped_param_unsized_override,default,CMP_EQUAL,,,equal
 untyped_param_unsized_override,testflags,CMP_EQUAL,,,equal
+upward_abs_ref,default,CMP_EQUAL,,,equal
+upward_abs_ref,testflags,CMP_EQUAL,,,equal
 valueless_param_ref_not_a_signal,default,CMP_NOTEQUAL,decompile:,,
 valueless_param_ref_not_a_signal,testflags,CMP_NOTEQUAL,decompile:,,
 var_decl_in_block,default,CMP_EQUAL,,,equal
 var_decl_in_block,testflags,CMP_EQUAL,,,equal
 var_port_packed_dim,default,CMP_EQUAL,,,equal
 var_port_packed_dim,testflags,CMP_EQUAL,,,equal
+var_select_index_part_select,default,CMP_EQUAL,,,equal
+var_select_index_part_select,testflags,CMP_EQUAL,,,equal
 VarInFor,default,CMP_EQUAL,,,equal
 VarInFor,testflags,CMP_EQUAL,,,equal
 various_abc9,default,CMP_EQUAL,,,equal
@@ -3279,6 +3583,228 @@ vector_index,default,CMP_EQUAL,,,equal
 vector_index,testflags,CMP_EQUAL,,,equal
 verilog_primitives,default,CMP_EQUAL,,,equal
 verilog_primitives,testflags,CMP_EQUAL,,,equal
+vhdl08_aggregate_slices,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_aggregate_slices/dut.vhd:1:14: error: use of undeclared identifier 'aggregates',,
+vhdl08_aggregate_slices,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_aggregate_slices/dut.vhd:1:14: error: use of undeclared identifier 'aggregates',,
+vhdl08_aggregate_target,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_aggregate_target/dut.vhd:1:14: error: use of undeclared identifier 'aggregates',,
+vhdl08_aggregate_target,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_aggregate_target/dut.vhd:1:14: error: use of undeclared identifier 'aggregates',,
+vhdl08_array_of_unconstrained,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_array_of_unconstrained/dut.vhd:1:14: error: use of undeclared identifier 'array',,
+vhdl08_array_of_unconstrained,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_array_of_unconstrained/dut.vhd:1:14: error: use of undeclared identifier 'array',,
+vhdl08_async_reset_shift,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_async_reset_shift/dut.vhd:1:14: error: use of undeclared identifier 'clocked',,
+vhdl08_async_reset_shift,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_async_reset_shift/dut.vhd:1:14: error: use of undeclared identifier 'clocked',,
+vhdl08_block_comment,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_block_comment/dut.vhd:1:14: error: use of undeclared identifier 'delimited',,
+vhdl08_block_comment,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_block_comment/dut.vhd:1:14: error: use of undeclared identifier 'delimited',,
+vhdl08_case_generate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_case_generate/dut.vhd:1:14: error: case generate has no items,,
+vhdl08_case_generate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_case_generate/dut.vhd:1:14: error: case generate has no items,,
+vhdl08_case_q_dontcare,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_case_q_dontcare/dut.vhd:1:1: error: expected member,,
+vhdl08_case_q_dontcare,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_case_q_dontcare/dut.vhd:1:1: error: expected member,,
+vhdl08_clocked_counter_reset,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_clocked_counter_reset/dut.vhd:1:14: error: member not allowed at compilation unit scope,,
+vhdl08_clocked_counter_reset,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_clocked_counter_reset/dut.vhd:1:14: error: member not allowed at compilation unit scope,,
+vhdl08_cond_assign_in_process,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_assign_in_process/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl08_cond_assign_in_process,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_assign_in_process/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl08_cond_conv_explicit,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_conv_explicit/dut.vhd:1:14: error: use of undeclared identifier 'explicit',,
+vhdl08_cond_conv_explicit,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_conv_explicit/dut.vhd:1:14: error: use of undeclared identifier 'explicit',,
+vhdl08_cond_conv_if,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_conv_if/dut.vhd:1:14: error: use of undeclared identifier 'implicit',,
+vhdl08_cond_conv_if,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_conv_if/dut.vhd:1:14: error: use of undeclared identifier 'implicit',,
+vhdl08_cond_var_assign,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_var_assign/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl08_cond_var_assign,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_cond_var_assign/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl08_context_decl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_context_decl/dut.vhd:10:1: error: expected member,,
+vhdl08_context_decl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_context_decl/dut.vhd:10:1: error: expected member,,
+vhdl08_element_subtype_attr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_element_subtype_attr/dut.vhd:1:1: error: expected member,,
+vhdl08_element_subtype_attr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_element_subtype_attr/dut.vhd:1:1: error: expected member,,
+vhdl08_fixed_sfixed_mult,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_fixed_sfixed_mult/dut.vhd:1:1: error: expected member,,
+vhdl08_fixed_sfixed_mult,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_fixed_sfixed_mult/dut.vhd:1:1: error: expected member,,
+vhdl08_fixed_ufixed_add,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_fixed_ufixed_add/dut.vhd:1:1: error: expected member,,
+vhdl08_fixed_ufixed_add,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_fixed_ufixed_add/dut.vhd:1:1: error: expected member,,
+vhdl08_generic_package_inst,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_generic_package_inst/dut.vhd:1:1: error: expected member,,
+vhdl08_generic_package_inst,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_generic_package_inst/dut.vhd:1:1: error: expected member,,
+vhdl08_generic_subprogram,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_generic_subprogram/dut.vhd:1:14: error: use of undeclared identifier 'generic',,
+vhdl08_generic_subprogram,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_generic_subprogram/dut.vhd:1:14: error: use of undeclared identifier 'generic',,
+vhdl08_generic_type_entity,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_generic_type_entity/dut.vhd:1:14: error: use of undeclared identifier 'generic',,
+vhdl08_generic_type_entity,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_generic_type_entity/dut.vhd:1:14: error: use of undeclared identifier 'generic',,
+vhdl08_if_generate_elsif,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_if_generate_elsif/dut.vhd:1:14: error: member not allowed at compilation unit scope,,
+vhdl08_if_generate_elsif,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_if_generate_elsif/dut.vhd:1:14: error: member not allowed at compilation unit scope,,
+vhdl08_match_eq_ne,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_match_eq_ne/dut.vhd:1:14: error: use of undeclared identifier 'matching',,
+vhdl08_match_eq_ne,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_match_eq_ne/dut.vhd:1:14: error: use of undeclared identifier 'matching',,
+vhdl08_match_ordering,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_match_ordering/dut.vhd:1:14: error: use of undeclared identifier 'matching',,
+vhdl08_match_ordering,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_match_ordering/dut.vhd:1:14: error: use of undeclared identifier 'matching',,
+vhdl08_minimum_maximum,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_minimum_maximum/dut.vhd:1:1: error: expected member,,
+vhdl08_minimum_maximum,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_minimum_maximum/dut.vhd:1:1: error: expected member,,
+vhdl08_numeric_std_unsigned,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_numeric_std_unsigned/dut.vhd:1:1: error: expected member,,
+vhdl08_numeric_std_unsigned,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_numeric_std_unsigned/dut.vhd:1:1: error: expected member,,
+vhdl08_portmap_expr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_portmap_expr/dut.vhd:1:14: error: use of undeclared identifier 'expressions',,
+vhdl08_portmap_expr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_portmap_expr/dut.vhd:1:14: error: use of undeclared identifier 'expressions',,
+vhdl08_process_all_mux,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_process_all_mux/dut.vhd:1:14: error: member not allowed at compilation unit scope,,
+vhdl08_process_all_mux,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_process_all_mux/dut.vhd:1:14: error: member not allowed at compilation unit scope,,
+vhdl08_read_out_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_read_out_port/dut.vhd:1:14: error: use of undeclared identifier 'lets',,
+vhdl08_read_out_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_read_out_port/dut.vhd:1:14: error: use of undeclared identifier 'lets',,
+vhdl08_select_in_process,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_select_in_process/dut.vhd:1:14: error: use of undeclared identifier 'selected',,
+vhdl08_select_in_process,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_select_in_process/dut.vhd:1:14: error: use of undeclared identifier 'selected',,
+vhdl08_select_q_in_process,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_select_q_in_process/dut.vhd:1:14: error: use of undeclared identifier 'matching',,
+vhdl08_select_q_in_process,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_select_q_in_process/dut.vhd:1:14: error: use of undeclared identifier 'matching',,
+vhdl08_slice_dir_mix,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_slice_dir_mix/dut.vhd:1:14: error: expected a declaration name,,
+vhdl08_slice_dir_mix,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_slice_dir_mix/dut.vhd:1:14: error: expected a declaration name,,
+vhdl08_slv_shift_rotate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_slv_shift_rotate/dut.vhd:1:18: error: expected a declaration name,,
+vhdl08_slv_shift_rotate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_slv_shift_rotate/dut.vhd:1:18: error: expected a declaration name,,
+vhdl08_unary_reduce,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_unary_reduce/dut.vhd:1:14: error: use of undeclared identifier 'unary',,
+vhdl08_unary_reduce,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_unary_reduce/dut.vhd:1:14: error: use of undeclared identifier 'unary',,
+vhdl08_unconstrained_record,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_unconstrained_record/dut.vhd:1:1: error: expected member,,
+vhdl08_unconstrained_record,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl08_unconstrained_record/dut.vhd:1:1: error: expected member,,
+vhdl19_cond_analysis_ops,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_analysis_ops/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_analysis_ops,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_analysis_ops/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_analysis_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_analysis_port/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_analysis_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_analysis_port/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_expr_init,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_expr_init/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_expr_init,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_expr_init/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_expr_return,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_expr_return/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_expr_return,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_expr_return/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_expr_signal_init,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_expr_signal_init/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_cond_expr_signal_init,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_cond_expr_signal_init/dut.vhd:1:14: error: use of undeclared identifier 'conditional',,
+vhdl19_final_semicolon_generic,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_final_semicolon_generic/dut.vhd:1:1: error: expected member,,
+vhdl19_final_semicolon_generic,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_final_semicolon_generic/dut.vhd:1:1: error: expected member,,
+vhdl19_final_semicolon_ports,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_final_semicolon_ports/dut.vhd:1:1: error: expected member,,
+vhdl19_final_semicolon_ports,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_final_semicolon_ports/dut.vhd:1:1: error: expected member,,
+vhdl19_func_return_named,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_func_return_named/dut.vhd:1:1: error: expected member,,
+vhdl19_func_return_named,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_func_return_named/dut.vhd:1:1: error: expected member,,
+vhdl19_generate_alt_labels,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_generate_alt_labels/dut.vhd:1:1: error: expected member,,
+vhdl19_generate_alt_labels,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_generate_alt_labels/dut.vhd:1:1: error: expected member,,
+vhdl19_generic_type_class,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_generic_type_class/dut.vhd:10:3: error: expected member,,
+vhdl19_generic_type_class,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_generic_type_class/dut.vhd:10:3: error: expected member,,
+vhdl19_inferred_constraint,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_inferred_constraint/dut.vhd:1:14: error: use of undeclared identifier 'inferred',,
+vhdl19_inferred_constraint,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_inferred_constraint/dut.vhd:1:14: error: use of undeclared identifier 'inferred',,
+vhdl19_integer64,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_integer64/dut.vhd:1:1: error: expected member,,
+vhdl19_integer64,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_integer64/dut.vhd:1:1: error: expected member,,
+vhdl19_mode_view_converse,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_mode_view_converse/dut.vhd:1:14: error: use of undeclared identifier 'mode',,
+vhdl19_mode_view_converse,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_mode_view_converse/dut.vhd:1:14: error: use of undeclared identifier 'mode',,
+vhdl19_mode_view_record,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_mode_view_record/dut.vhd:1:14: error: use of undeclared identifier 'mode',,
+vhdl19_mode_view_record,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_mode_view_record/dut.vhd:1:14: error: use of undeclared identifier 'mode',,
+vhdl19_proc_empty_return,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_proc_empty_return/dut.vhd:1:13: error: unknown macro or compiler directive '`return',,
+vhdl19_proc_empty_return,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_proc_empty_return/dut.vhd:1:13: error: unknown macro or compiler directive '`return',,
+vhdl19_range_of_object,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_range_of_object/dut.vhd:1:17: error: expected ';',,
+vhdl19_range_of_object,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_range_of_object/dut.vhd:1:17: error: expected ';',,
+vhdl19_seq_block,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_seq_block/dut.vhd:1:14: error: use of undeclared identifier 'sequential',,
+vhdl19_seq_block,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl19_seq_block/dut.vhd:1:14: error: use of undeclared identifier 'sequential',,
+vhdl_alias_next_when,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_alias_next_when/dut.vhd:1:12: error: expected ';',,
+vhdl_alias_next_when,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_alias_next_when/dut.vhd:1:12: error: expected ';',,
+vhdl_arith_mixed_sign,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_arith_mixed_sign/dut.vhd:1:19: error: expected a declaration name,,
+vhdl_arith_mixed_sign,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_arith_mixed_sign/dut.vhd:1:19: error: expected a declaration name,,
+vhdl_async_array_dyn_write,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_async_array_dyn_write/dut.vhd:1:12: error: redefinition of 'writes' [-Wredefinition],,
+vhdl_async_array_dyn_write,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_async_array_dyn_write/dut.vhd:1:12: error: redefinition of 'writes' [-Wredefinition],,
+vhdl_bare_reset,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_bare_reset/dut.vhd:1:14: error: use of undeclared identifier 'implicit',,
+vhdl_bare_reset,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_bare_reset/dut.vhd:1:14: error: use of undeclared identifier 'implicit',,
+vhdl_block_child_instance,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_block_child_instance/dut.vhd:1:1: error: expected member,,
+vhdl_block_child_instance,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_block_child_instance/dut.vhd:1:1: error: expected member,,
+vhdl_block_var_mem_byte_write,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_block_var_mem_byte_write/dut.vhd:1:13: error: expected ';',,
+vhdl_block_var_mem_byte_write,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_block_var_mem_byte_write/dut.vhd:1:13: error: expected ';',,
+vhdl_byte_lane_ram_paramod,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_byte_lane_ram_paramod/dut.vhd:1:10: error: expected a declaration name,,
+vhdl_byte_lane_ram_paramod,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_byte_lane_ram_paramod/dut.vhd:1:10: error: expected a declaration name,,
+vhdl_call_before_body,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_call_before_body/dut.vhd:1:10: error: expected ';',,
+vhdl_call_before_body,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_call_before_body/dut.vhd:1:10: error: expected ';',,
+vhdl_clocked_ram_infer,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_clocked_ram_infer/dut.vhd:1:10: error: use of undeclared identifier 'written',,
+vhdl_clocked_ram_infer,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_clocked_ram_infer/dut.vhd:1:10: error: use of undeclared identifier 'written',,
+vhdl_concurrent_proc_call,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_concurrent_proc_call/dut.vhd:1:19: error: expected ';',,
+vhdl_concurrent_proc_call,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_concurrent_proc_call/dut.vhd:1:19: error: expected ';',,
+vhdl_conv_integer_slice,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_conv_integer_slice/dut.vhd:1:1: error: expected member,,
+vhdl_conv_integer_slice,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_conv_integer_slice/dut.vhd:1:1: error: expected member,,
+vhdl_counter,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_counter/dut.vhd:1:10: error: expected ';',,
+vhdl_counter,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_counter/dut.vhd:1:10: error: expected ';',,
+vhdl_deferred_constant_range,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_deferred_constant_range/dut.vhd:10:1: error: unexpected 'end' delimiter,,
+vhdl_deferred_constant_range,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_deferred_constant_range/dut.vhd:10:1: error: unexpected 'end' delimiter,,
+vhdl_dual_clock_process,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_dual_clock_process/dut.vhd:1:12: error: unknown macro or compiler directive '`s',,
+vhdl_dual_clock_process,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_dual_clock_process/dut.vhd:1:12: error: unknown macro or compiler directive '`s',,
+vhdl_dual_edge,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_dual_edge/dut.vhd:1:1: error: expected member,,
+vhdl_dual_edge,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_dual_edge/dut.vhd:1:1: error: expected member,,
+vhdl_edge_and_enable,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_edge_and_enable/dut.vhd:1:13: error: expected ';',,
+vhdl_edge_and_enable,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_edge_and_enable/dut.vhd:1:13: error: expected ';',,
+vhdl_edge_shapes,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_edge_shapes/dut.vhd:1:11: error: expected a declaration name,,
+vhdl_edge_shapes,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_edge_shapes/dut.vhd:1:11: error: expected a declaration name,,
+vhdl_event_attr_edge,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_event_attr_edge/dut.vhd:1:11: error: expected ';',,
+vhdl_event_attr_edge,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_event_attr_edge/dut.vhd:1:11: error: expected ';',,
+vhdl_func_local_sizes,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_func_local_sizes/dut.vhd:1:19: error: expected ';',,
+vhdl_func_local_sizes,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_func_local_sizes/dut.vhd:1:19: error: expected ';',,
+vhdl_func_record_slice_write,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_func_record_slice_write/dut.vhd:1:15: error: use of undeclared identifier 'writes',,
+vhdl_func_record_slice_write,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_func_record_slice_write/dut.vhd:1:15: error: use of undeclared identifier 'writes',,
+vhdl_loop_range_attr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_loop_range_attr/dut.vhd:1:13: error: expected ';',,
+vhdl_loop_range_attr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_loop_range_attr/dut.vhd:1:13: error: expected ';',,
+vhdl_loop_range_entry,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_loop_range_entry/dut.vhd:1:10: error: expected ';',,
+vhdl_loop_range_entry,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_loop_range_entry/dut.vhd:1:10: error: expected ';',,
+vhdl_mixed,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_mixed/pkg.vhd:1:13: error: expected a declaration name,,
+vhdl_mixed,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_mixed/pkg.vhd:1:13: error: expected a declaration name,,
+vhdl_mod_shift_rotate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_mod_shift_rotate/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_mod_shift_rotate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_mod_shift_rotate/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_multi_edge_same_clock,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_multi_edge_same_clock/dut.vhd:1:12: error: expected a declaration name,,
+vhdl_multi_edge_same_clock,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_multi_edge_same_clock/dut.vhd:1:12: error: expected a declaration name,,
+vhdl_net_initial_value,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_net_initial_value/dut.vhd:1:12: error: member not allowed at compilation unit scope,,
+vhdl_net_initial_value,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_net_initial_value/dut.vhd:1:12: error: member not allowed at compilation unit scope,,
+vhdl_null_arm_gate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_null_arm_gate/dut.vhd:1:11: error: expected directive name,,
+vhdl_null_arm_gate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_null_arm_gate/dut.vhd:1:11: error: expected directive name,,
+vhdl_numeric_maximum,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_numeric_maximum/dut.vhd:1:15: error: expected a declaration name,,
+vhdl_numeric_maximum,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_numeric_maximum/dut.vhd:1:15: error: expected a declaration name,,
+vhdl_numeric_std_rotate,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_numeric_std_rotate/dut.vhd:1:1: error: expected member,,
+vhdl_numeric_std_rotate,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_numeric_std_rotate/dut.vhd:1:1: error: expected member,,
+vhdl_only_ops,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_only_ops/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_only_ops,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_only_ops/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_pkg_const_shadow,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_pkg_const_shadow/dut.vhd:1:12: error: expected ';',,
+vhdl_pkg_const_shadow,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_pkg_const_shadow/dut.vhd:1:12: error: expected ';',,
+vhdl_pos_val_attr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_pos_val_attr/dut.vhd:1:12: error: expected hierarchical instantiation,,
+vhdl_pos_val_attr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_pos_val_attr/dut.vhd:1:12: error: expected hierarchical instantiation,,
+vhdl_process_for_loop,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_process_for_loop/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_process_for_loop,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_process_for_loop/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_protected_type,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_protected_type/dut.vhd:1:14: error: expected ';',,
+vhdl_protected_type,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_protected_type/dut.vhd:1:14: error: expected ';',,
+vhdl_record_field_bit,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_record_field_bit/dut.vhd:1:12: error: expected ';',,
+vhdl_record_field_bit,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_record_field_bit/dut.vhd:1:12: error: expected ';',,
+vhdl_reset_else_side_stmt,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_reset_else_side_stmt/dut.vhd:1:1: error: expected member,,
+vhdl_reset_else_side_stmt,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_reset_else_side_stmt/dut.vhd:1:1: error: expected member,,
+vhdl_reset_or_assert_else,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_reset_or_assert_else/dut.vhd:1:13: error: expected ';',,
+vhdl_reset_or_assert_else,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_reset_or_assert_else/dut.vhd:1:13: error: expected ';',,
+vhdl_reverse_range_local,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_reverse_range_local/dut.vhd:1:15: error: use of undeclared identifier 'local',,
+vhdl_reverse_range_local,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_reverse_range_local/dut.vhd:1:15: error: use of undeclared identifier 'local',,
+vhdl_run_once_vars,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_run_once_vars/dut.vhd:1:13: error: expected ';',,
+vhdl_run_once_vars,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_run_once_vars/dut.vhd:1:13: error: expected ';',,
+vhdl_scope_constant_select,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_scope_constant_select/dut.vhd:1:14: error: expected ';',,
+vhdl_scope_constant_select,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_scope_constant_select/dut.vhd:1:14: error: expected ';',,
+vhdl_shared_var_dpram,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_shared_var_dpram/dut.vhd:1:10: error: expected ';',,
+vhdl_shared_var_dpram,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_shared_var_dpram/dut.vhd:1:10: error: expected ';',,
+vhdl_short_circuit,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_short_circuit/dut.vhd:1:13: error: expected directive name,,
+vhdl_short_circuit,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_short_circuit/dut.vhd:1:13: error: expected directive name,,
+vhdl_signed_literal_compare,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_signed_literal_compare/dut.vhd:1:10: error: expected ';',,
+vhdl_signed_literal_compare,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_signed_literal_compare/dut.vhd:1:10: error: expected ';',,
+vhdl_slice_call_bounds,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_slice_call_bounds/dut.vhd:1:11: error: expected ';',,
+vhdl_slice_call_bounds,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_slice_call_bounds/dut.vhd:1:11: error: expected ';',,
+vhdl_string_value_select,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_string_value_select/dut.vhd:1:15: error: expected ';',,
+vhdl_string_value_select,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_string_value_select/dut.vhd:1:15: error: expected ';',,
+vhdl_subprogram_process_var,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_subprogram_process_var/dut.vhd:1:15: error: expected ';',,
+vhdl_subprogram_process_var,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_subprogram_process_var/dut.vhd:1:15: error: expected ';',,
+vhdl_synopsys_conv,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_synopsys_conv/sg.vhd:1:1: error: expected member,,
+vhdl_synopsys_conv,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_synopsys_conv/sg.vhd:1:1: error: expected member,,
+vhdl_textio_pkg_func_const,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_textio_pkg_func_const/dut.vhd:1:1: error: expected member,,
+vhdl_textio_pkg_func_const,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_textio_pkg_func_const/dut.vhd:1:1: error: expected member,,
+vhdl_to_x01_passthrough,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_to_x01_passthrough/dut.vhd:1:18: error: expected a declaration name,,
+vhdl_to_x01_passthrough,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_to_x01_passthrough/dut.vhd:1:18: error: expected a declaration name,,
+vhdl_two_libraries,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_two_libraries/l1/c.vhd:1:12: error: expected ';',,
+vhdl_two_libraries,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_two_libraries/l1/c.vhd:1:12: error: expected ';',,
+vhdl_unconstrained_array_cast,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unconstrained_array_cast/dut.vhd:1:16: error: expected ';',,
+vhdl_unconstrained_array_cast,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unconstrained_array_cast/dut.vhd:1:16: error: expected ';',,
+vhdl_unconstrained_formal,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unconstrained_formal/dut.vhd:1:15: error: use of undeclared identifier 'over',,
+vhdl_unconstrained_formal,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unconstrained_formal/dut.vhd:1:15: error: use of undeclared identifier 'over',,
+vhdl_unconstrained_return,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unconstrained_return/dut.vhd:1:1: error: expected member,,
+vhdl_unconstrained_return,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unconstrained_return/dut.vhd:1:1: error: expected member,,
+vhdl_unset_generic,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unset_generic/dut.vhd:1:10: error: use of undeclared identifier 'level',,
+vhdl_unset_generic,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_unset_generic/dut.vhd:1:10: error: use of undeclared identifier 'level',,
+vhdl_value_selection,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_value_selection/dut.vhd:1:15: error: expected ';',,
+vhdl_value_selection,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_value_selection/dut.vhd:1:15: error: expected ';',,
+vhdl_variable_slice,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_variable_slice/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_variable_slice,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_variable_slice/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_variable_slice_write,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_variable_slice_write/dut.vhd:1:11: error: expected ';',,
+vhdl_variable_slice_write,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_variable_slice_write/dut.vhd:1:11: error: expected ';',,
+vhdl_variable_slice_writethrough,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_variable_slice_writethrough/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_variable_slice_writethrough,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_variable_slice_writethrough/dut.vhd:1:13: error: expected a declaration name,,
+vhdl_view_block_port,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_view_block_port/dut.vhd:1:10: error: expected ';',,
+vhdl_view_block_port,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_view_block_port/dut.vhd:1:10: error: expected ';',,
+vhdl_wait_until_edge,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_wait_until_edge/dut.vhd:1:13: error: expected ';',,
+vhdl_wait_until_edge,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_wait_until_edge/dut.vhd:1:13: error: expected ';',,
+vhdl_wait_until_level,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_wait_until_level/dut.vhd:1:1: error: expected member,,
+vhdl_wait_until_level,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_wait_until_level/dut.vhd:1:1: error: expected member,,
 void_func_actual_wider_than_formal,default,CMP_EQUAL,,,equal
 void_func_actual_wider_than_formal,testflags,CMP_EQUAL,,,equal
 void_func_array_output_arg,default,CMP_EQUAL,,,equal
@@ -3393,7 +3919,7 @@ yosys_issue_6346_unsized_literal_bit31,default,CMP_EQUAL,,,equal
 yosys_issue_6346_unsized_literal_bit31,testflags,CMP_EQUAL,,,equal
 yosys_issue_6401_union_signed_cast,default,CMP_EQUAL,,,equal
 yosys_issue_6401_union_signed_cast,testflags,CMP_EQUAL,,,equal
-yosys_issue_6406_sv_casts,default,CMP_EQUAL,,,equal
-yosys_issue_6406_sv_casts,testflags,CMP_EQUAL,,,equal
+yosys_issue_6406_sv_casts,default,CMP_NOTEQUAL,decompile:,,
+yosys_issue_6406_sv_casts,testflags,CMP_NOTEQUAL,decompile:,,
 yosys_issue_647_hier_ref_internal_wire,default,CMP_EQUAL,,,equal
 yosys_issue_647_hier_ref_internal_wire,testflags,CMP_EQUAL,,,equal

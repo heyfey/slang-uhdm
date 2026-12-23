@@ -1,4 +1,4 @@
-# Results: slang v12.2, Surelog v1.96, UHDM v1.96, uhdm2rtlil v0.71.4
+# Results: slang v12.3, Surelog v2.3, UHDM v2.3, uhdm2rtlil v0.71.5
 
 This directory holds what the gate measured with the tool versions named in
 the title, the ones pinned as submodules under `third_party/` on this
@@ -11,14 +11,14 @@ and updates this page. How the gate works is in
 
 | File | Rows |
 |---|---|
-| `golden_surelog.csv` | 1946: the 973 tests of the Surelog suite in two modes |
-| `golden_uhdm2rtlil.csv` | 3398: the 1699 tests of uhdm2rtlil in two modes |
+| `golden_surelog.csv` | 2020: the 1010 tests of the Surelog suite in two modes |
+| `golden_uhdm2rtlil.csv` | 3924: the 1962 tests of uhdm2rtlil in two modes |
 | `golden_svtests.csv` | 2346: one per sv-tests test |
 | `golden_probe.csv` | one per probe case (the count is in the root README) |
-| `downstream_uhdm2rtlil.csv` | 1699: one downstream verdict per uhdm2rtlil test |
+| `downstream_uhdm2rtlil.csv` | 1962: one downstream verdict per uhdm2rtlil test |
 
-The sv-tests baseline reads EQUAL 1952, DIFFERENT 7, SURELOG_ONLY 48,
-BOTH_REJECT 330, SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
+The sv-tests baseline reads EQUAL 1795, STRICT_NOTEQUAL 156, DIFFERENT 8,
+SURELOG_ONLY 48, BOTH_REJECT 330, SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
 compile the UVM that Surelog bundles, 1800.2-2020.3.1. The per-mode counts
 of the two suites are the generated table of GOLDEN_EQUIVALENCE.md, section
 3.3. The other csv files of this directory are scoreboards of earlier
@@ -26,11 +26,29 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-25 tests that both tools compile are not EQUAL, in both modes: 7 of the
-Surelog suite (S), 11 of uhdm2rtlil (U), 7 of sv-tests (V). They fail, and
-the counts of the root README count them as failing.
+197 tests that both tools compile are not EQUAL, in both modes: 14 of the
+Surelog suite (S), 19 of uhdm2rtlil (U), 164 of sv-tests (V). They fail,
+and the counts of the root README count them as failing.
 
-For each of them the cause is known and lies in slang or in Surelog, not
+172 of them are open rows, targets for the exporter. The move to slang
+v12.3 and Surelog v2.3 opened them:
+
+- S: `FuncStructVal`, `OverriddenTableSelect`, `Scr1SvTests` and
+  `YosysOldOpen` left EQUAL. `DefParamLocalparam`,
+  `ExplicitImportPrecedence` and `PatternPackedNonConst` are new tests.
+- U: `lrm_package_export` and `yosys_issue_6406_sv_casts` left EQUAL.
+  `func_struct_member_select_write`, `param_real_distinct_instances`,
+  `param_unpacked_struct_array_default`, `shift_fold_port_actual` and
+  `shift_selfdet_concat` are new tests. `macro_double_token_paste` is a
+  test slang v12.2 rejected and slang v12.3 compiles.
+- V: 156 tests differ only in end columns (`STRICT_NOTEQUAL`), and
+  `generated/scr1/scr1.sv` left EQUAL.
+
+One more test of the Surelog suite is an open row that is not compared:
+`Earlgrey_f49474bc` (`TIMEOUT`). slang-uhdm runs into the harness's time
+limit on it.
+
+For the other 25 the cause is known and lies in slang or in Surelog, not
 in the exporter, so no pass takes them as a target, and the baselines keep
 their measured status. "Blocked by" names the tool: Surelog where its
 database contradicts IEEE 1800-2017 (the exporter does not copy a wrong
@@ -66,9 +84,12 @@ A commit that moves a version records the rows the move opened or changed:
 `moved_by_slang-v12.2.txt` (slang v12.2 with Surelog fixed),
 `moved_by_surelog-v1.92.txt`, `moved_by_surelog-v1.94.txt` (with
 uhdm2rtlil v0.71.2), `moved_by_surelog-v1.95.txt` (with uhdm2rtlil
-v0.71.3) and `moved_by_surelog-v1.96.txt` (with uhdm2rtlil v0.71.4).
+v0.71.3), `moved_by_surelog-v1.96.txt` (with uhdm2rtlil v0.71.4) and
+`moved_by_slang-v12.3-surelog-v2.3.txt` (slang v12.3 and Surelog v2.3
+together, with uhdm2rtlil v0.71.5).
 UHDM's schema changed in the moves to v1.94 and to v1.95, so uhdm2rtlil
 moved with Surelog. It did not change in the move to v1.96, and uhdm2rtlil
-v0.71.4 pins Surelog v1.96 itself. The rows the strict comparator's
-reference-target field opened (with Surelog v1.94) are named in
-`opened_by_reference_target.txt`.
+v0.71.4 pins Surelog v1.96 itself. uhdm2rtlil v0.71.5 pins a Surelog commit
+before v2.3 whose UHDM has the model and the capnp schema of v2.3. The rows
+the strict comparator's reference-target field opened (with Surelog v1.94)
+are named in `opened_by_reference_target.txt`.

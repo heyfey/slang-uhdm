@@ -419,6 +419,10 @@ DefParamFromParam,default,CMP_EQUAL,,,equal
 DefParamFromParam,testflags,CMP_EQUAL,,,equal
 DefParamIndex,default,CMP_EQUAL,,,equal
 DefParamIndex,testflags,CMP_EQUAL,,,equal
+DefParamLocalOverride,default,SLANG_REJECT,third_party/Surelog/tests/DefParamLocalOverride/dut.sv:20:12: error: 'P' is a localparam and so cannot be the target of a defparam,,
+DefParamLocalOverride,testflags,SLANG_REJECT,third_party/Surelog/tests/DefParamLocalOverride/dut.sv:20:12: error: 'P' is a localparam and so cannot be the target of a defparam,,
+DefParamLocalparam,default,CMP_NOTEQUAL,decompile:,,
+DefParamLocalparam,testflags,CMP_NOTEQUAL,decompile:,,
 Delay2Param,default,SLANG_REJECT,third_party/Surelog/tests/Delay2Param/dut.sv:1:44: error: port 'signedIn' has no I/O member declaration,,
 Delay2Param,testflags,SLANG_REJECT,third_party/Surelog/tests/Delay2Param/dut.sv:1:44: error: port 'signedIn' has no I/O member declaration,,
 DelayAssign,default,CMP_EQUAL,,,equal
@@ -457,10 +461,10 @@ Earlgrey,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw
 Earlgrey,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Opentitan/hw/top_earlgrey/rtl/clkgen_xil7series.sv:22:3: error: unknown module 'IBUF',,
 Earlgrey_0_1,default,CMP_EQUAL,,,equal
 Earlgrey_0_1,testflags,CMP_EQUAL,,,equal
+Earlgrey_f49474bc,default,TIMEOUT,slang timeout,,
+Earlgrey_f49474bc,testflags,TIMEOUT,slang timeout,,
 Earlgrey_nexysvideo,default,DEFERRED,late-phase: golden uncacheable on this machine,,
 Earlgrey_nexysvideo,testflags,DEFERRED,late-phase: golden uncacheable on this machine,,
-Earlgrey_Verilator_01_05_21,default,DEFERRED,late-phase: golden uncacheable on this machine,,
-Earlgrey_Verilator_01_05_21,testflags,DEFERRED,late-phase: golden uncacheable on this machine,,
 Earlgrey_Verilator_0_1,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Earlgrey_Verilator_0_1/sim-verilator/lowrisc_systems_top_earlgrey_verilator_0.1.vc:1:1: error: unknown,,
 Earlgrey_Verilator_0_1,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Earlgrey_Verilator_0_1/sim-verilator/lowrisc_systems_top_earlgrey_verilator_0.1.vc:1:1: error: unknown,,
 EarlgreyPackParam,default,CMP_EQUAL,,,equal
@@ -475,6 +479,8 @@ ElabParam,default,CMP_EQUAL,,,equal
 ElabParam,testflags,CMP_EQUAL,,,equal
 ElabSysCall,default,SLANG_REJECT,  $error("Cache way size must be at most 4kB");,,
 ElabSysCall,testflags,SLANG_REJECT,  $error("Cache way size must be at most 4kB");,,
+ElabSysTaskKeyword,default,SURELOG_FAIL,[   NOTE] : 0,,
+ElabSysTaskKeyword,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 ElseLoopGenerate,default,CMP_EQUAL,,,equal
 ElseLoopGenerate,testflags,CMP_EQUAL,,,equal
 EmptyAssign,default,CMP_EQUAL,,,equal
@@ -523,6 +529,8 @@ Event,default,CMP_EQUAL,,,equal
 Event,testflags,CMP_EQUAL,,,equal
 ExpectStmt,default,CMP_EQUAL,,,equal
 ExpectStmt,testflags,CMP_EQUAL,,,equal
+ExplicitImportPrecedence,default,CMP_NOTEQUAL,decompile:,,
+ExplicitImportPrecedence,testflags,CMP_NOTEQUAL,decompile:,,
 ExplicitPort,default,CMP_EQUAL,,,equal
 ExplicitPort,testflags,CMP_EQUAL,,,equal
 ExplicitPortExpressions,default,CMP_EQUAL,,,equal
@@ -641,8 +649,8 @@ FuncStatic,default,CMP_EQUAL,,,equal
 FuncStatic,testflags,CMP_EQUAL,,,equal
 FuncStruct,default,CMP_EQUAL,,,equal
 FuncStruct,testflags,CMP_EQUAL,,,equal
-FuncStructVal,default,CMP_EQUAL,,,equal
-FuncStructVal,testflags,CMP_EQUAL,,,equal
+FuncStructVal,default,CMP_NOTEQUAL,decompile:,,
+FuncStructVal,testflags,CMP_NOTEQUAL,decompile:,,
 FuncStructValSimple,default,CMP_EQUAL,,,equal
 FuncStructValSimple,testflags,CMP_EQUAL,,,equal
 FuncWidthScope,default,SLANG_REJECT,third_party/Surelog/tests/FuncWidthScope/dut.sv:13:19: error: cannot call a function declared inside a generate block in a constant expressi,,
@@ -729,8 +737,34 @@ GenTypeParamVarDecl,default,CMP_EQUAL,,,equal
 GenTypeParamVarDecl,testflags,CMP_EQUAL,,,equal
 GenVarRef,default,SLANG_REJECT,third_party/Surelog/tests/GenVarRef/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use --allow-gen,,
 GenVarRef,testflags,SLANG_REJECT,third_party/Surelog/tests/GenVarRef/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use --allow-gen,,
-Google,default,SLANG_REJECT,error: no input files,,
-Google,testflags,TIMEOUT,surelog timeout,,
+GhdlGna,default,SLANG_REJECT,error: no input files,,
+GhdlGna,testflags,TIMEOUT,surelog timeout,,
+GhdlGnaCob,default,SLANG_REJECT,error: no input files,,
+GhdlGnaCob,testflags,TIMEOUT,surelog timeout,,
+GhdlSanity,default,SLANG_REJECT,error: no input files,,
+GhdlSanity,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/GhdlSanity/batch.txt:1:11: error: expected ';',,
+GhdlSanityCob,default,SLANG_REJECT,error: no input files,,
+GhdlSanityCob,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/GhdlSanityCob/batch.txt:1:106: error: expected ';',,
+GhdlSynth,default,SLANG_REJECT,error: no input files,,
+GhdlSynth,testflags,TIMEOUT,surelog timeout,,
+GhdlSynthCob,default,SLANG_REJECT,error: no input files,,
+GhdlSynthCob,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/GhdlSynthCob/batch.txt:1:10: error: expected ';',,
+GhdlVests,default,SLANG_REJECT,error: no input files,,
+GhdlVests,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/GhdlVests/batch.txt:1:102: error: expected a declaration name,,
+GhdlVestsCob,default,SLANG_REJECT,error: no input files,,
+GhdlVestsCob,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/GhdlVestsCob/batch.txt:1:104: error: expected ';',,
+GoogleSet1Of6,default,SLANG_REJECT,error: no input files,,
+GoogleSet1Of6,testflags,SURELOG_FAIL,[   NOTE] : 0,,
+GoogleSet2Of6,default,SLANG_REJECT,error: no input files,,
+GoogleSet2Of6,testflags,SURELOG_FAIL,[   NOTE] : 0,,
+GoogleSet3Of6,default,SLANG_REJECT,error: no input files,,
+GoogleSet3Of6,testflags,SURELOG_FAIL,[   NOTE] : 0,,
+GoogleSet4Of6,default,SLANG_REJECT,error: no input files,,
+GoogleSet4Of6,testflags,SURELOG_FAIL,[   NOTE] : 0,,
+GoogleSet5Of6,default,SLANG_REJECT,error: no input files,,
+GoogleSet5Of6,testflags,SURELOG_FAIL,[   NOTE] : 0,,
+GoogleSet6Of6,default,SLANG_REJECT,error: no input files,,
+GoogleSet6Of6,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 GuardedIncludeCycle,default,CMP_EQUAL,,,equal
 GuardedIncludeCycle,testflags,CMP_EQUAL,,,equal
 Guards,default,CMP_EQUAL,,,equal
@@ -791,6 +825,8 @@ IbexGoogle,default,SLANG_REJECT,third_party/Surelog/third_party/tests/IbexGoogle
 IbexGoogle,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/IbexGoogle/test/riscv_instr_cov_test.sv:234:29: error: cannot mix strings and integers in a concatenat,,
 Icarus,default,SLANG_REJECT,error: no input files,,
 Icarus,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/batch.txt:1:1: error: expected member,,
+IeeeVhdlPackages,default,SLANG_REJECT,error: no input files,,
+IeeeVhdlPackages,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/IeeeVhdlPackages/batch.txt:1:106: error: expected ';',,
 IfaceArrayPortParamSize,default,CMP_EQUAL,,,equal
 IfaceArrayPortParamSize,testflags,CMP_EQUAL,,,equal
 IfaceMemberSelectActual,default,SLANG_REJECT,third_party/Surelog/tests/IfaceMemberSelectActual/dut.sv:29:20: error: top-level module 'dut' has unconnected interface port 'receiver_if',,
@@ -1071,6 +1107,8 @@ NegInt,default,CMP_EQUAL,,,equal
 NegInt,testflags,CMP_EQUAL,,,equal
 NegParam,default,SLANG_REJECT,third_party/Surelog/tests/NegParam/dut.sv:4:13: error: use of undeclared identifier 'bp_proc_param_s',,
 NegParam,testflags,SLANG_REJECT,third_party/Surelog/tests/NegParam/dut.sv:4:13: error: use of undeclared identifier 'bp_proc_param_s',,
+Neorv32,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Neorv32/rtl/core/neorv32_package.vhd:1:1: error: expected member,,
+Neorv32,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Neorv32/rtl/core/neorv32_package.vhd:1:1: error: expected member,,
 NestedFuncSameFormal,default,CMP_EQUAL,,,equal
 NestedFuncSameFormal,testflags,CMP_EQUAL,,,equal
 NestedGenerateRegion,default,SLANG_REJECT,third_party/Surelog/tests/NestedGenerateRegion/dut.sv:12:5: error: member not allowed in generate block,,
@@ -1099,6 +1137,14 @@ NoParamSubs,default,CMP_EQUAL,,,equal
 NoParamSubs,testflags,CMP_EQUAL,,,equal
 NoReducTypespec,default,CMP_EQUAL,,,equal
 NoReducTypespec,testflags,CMP_EQUAL,,,equal
+NvcRegress,default,SLANG_REJECT,error: no input files,,
+NvcRegress,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/NvcRegress/batch.txt:1:12: error: expected ';',,
+NvcRegressCob,default,SLANG_REJECT,error: no input files,,
+NvcRegressCob,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/NvcRegressCob/batch.txt:1:12: error: expected ';',,
+NvcUnit,default,SLANG_REJECT,error: no input files,,
+NvcUnit,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/NvcUnit/batch.txt:1:11: error: expected ';',,
+NvcUnitCob,default,SLANG_REJECT,error: no input files,,
+NvcUnitCob,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/NvcUnitCob/batch.txt:1:11: error: expected ';',,
 NyuziProcessor,default,SLANG_REJECT,third_party/Surelog/third_party/tests/NyuziProcessor/hardware/testbench/sim_sdmmc.sv:196:21: error: unknown system name '$c' [-Wunknown-sys-,,
 NyuziProcessor,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/NyuziProcessor/hardware/core/defines.svh:22:9: error: duplicate definition of 'defines' [-Wduplicate-d,,
 OldLibrary,default,SLANG_REJECT,third_party/Surelog/tests/OldLibrary/top.v:5:15: error: wrong number of port connections for 'CELL2' instance (0 given; expected 3),,
@@ -1133,8 +1179,8 @@ OrderedPortUnkownModule,default,SLANG_REJECT,third_party/Surelog/tests/OrderedPo
 OrderedPortUnkownModule,testflags,SLANG_REJECT,third_party/Surelog/tests/OrderedPortUnkownModule/dut.sv:2:3: error: unknown module 'unkown_module',,
 OutputPortInitializer,default,CMP_EQUAL,,,equal
 OutputPortInitializer,testflags,CMP_EQUAL,,,equal
-OverriddenTableSelect,default,CMP_EQUAL,,,equal
-OverriddenTableSelect,testflags,CMP_EQUAL,,,equal
+OverriddenTableSelect,default,CMP_NOTEQUAL,decompile:,,
+OverriddenTableSelect,testflags,CMP_NOTEQUAL,decompile:,,
 OVMSwitch,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 OVMSwitch,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_object.sv:125:5: error: identifier 'ovm_auto_options_object' used before its decl,,
 PackageBind,default,CMP_EQUAL,,,equal
@@ -1333,6 +1379,8 @@ PatternIndexKeyArray,default,CMP_EQUAL,,,equal
 PatternIndexKeyArray,testflags,CMP_EQUAL,,,equal
 PatternOrder,default,CMP_EQUAL,,,equal
 PatternOrder,testflags,CMP_EQUAL,,,equal
+PatternPackedNonConst,default,CMP_NOTEQUAL,decompile:,,
+PatternPackedNonConst,testflags,CMP_NOTEQUAL,decompile:,,
 PkgConcatParamFold,default,CMP_EQUAL,,,equal
 PkgConcatParamFold,testflags,CMP_EQUAL,,,equal
 PkgImportFunc,default,SLANG_REJECT,third_party/Surelog/tests/PkgImportFunc/dut.sv:13:32: error: no member named 'get_5' in package 'lc_ctrl_state_pkg',,
@@ -1455,8 +1503,8 @@ Scoreboard,default,CMP_EQUAL,,,equal
 Scoreboard,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Scoreboard/testbench.sv:12:3: error: use of undeclared identifier 'my_scoreboard',,
 Scr1,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Scr1/src/tb/scr1_top_tb_axi.sv:399:40: error: could not resolve hierarchical path name 'i_tracelog',,
 Scr1,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Scr1/src/tb/scr1_top_tb_axi.sv:399:40: error: could not resolve hierarchical path name 'i_tracelog',,
-Scr1SvTests,default,CMP_EQUAL,,,equal
-Scr1SvTests,testflags,CMP_EQUAL,,,equal
+Scr1SvTests,default,CMP_NOTEQUAL,decompile:,,
+Scr1SvTests,testflags,CMP_NOTEQUAL,decompile:,,
 SelectHierPath,default,CMP_EQUAL,,,equal
 SelectHierPath,testflags,CMP_EQUAL,,,equal
 SelectOnConcat,default,CMP_EQUAL,,,equal
@@ -1601,6 +1649,8 @@ SynthFilterDollarError,default,SLANG_REJECT,third_party/Surelog/tests/SynthFilte
 SynthFilterDollarError,testflags,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
 SynthForeach,default,CMP_EQUAL,,,equal
 SynthForeach,testflags,CMP_EQUAL,,,equal
+SynthKeepsChecks,default,CMP_EQUAL,,,equal
+SynthKeepsChecks,testflags,CMP_EQUAL,,,equal
 SystemCall,default,SLANG_REJECT,third_party/Surelog/tests/SystemCall/dut.sv:3:23: error: use of undeclared identifier 'clock',,
 SystemCall,testflags,SLANG_REJECT,third_party/Surelog/tests/SystemCall/dut.sv:3:23: error: use of undeclared identifier 'clock',,
 SystemCallSize,default,CMP_EQUAL,,,equal
@@ -1733,8 +1783,8 @@ Udp,default,CMP_EQUAL,,,equal
 Udp,testflags,CMP_EQUAL,,,equal
 UdpInitialRegBinding,default,CMP_EQUAL,,,equal
 UdpInitialRegBinding,testflags,CMP_EQUAL,,,equal
-UdpTableEntry,default,SLANG_REJECT,third_party/Surelog/tests/UdpTableEntry/dut.sv:28:5: error: incorrect number of input fields in table row; have 6 but expect 1,,
-UdpTableEntry,testflags,SLANG_REJECT,third_party/Surelog/tests/UdpTableEntry/dut.sv:28:5: error: incorrect number of input fields in table row; have 6 but expect 1,,
+UdpTableEntry,default,SLANG_REJECT,third_party/Surelog/tests/UdpTableEntry/dut.sv:21:5: error: primitive table row duplicates a set of inputs with a different specified output,,
+UdpTableEntry,testflags,SLANG_REJECT,third_party/Surelog/tests/UdpTableEntry/dut.sv:21:5: error: primitive table row duplicates a set of inputs with a different specified output,,
 UhdmCoverage,default,SLANG_REJECT,third_party/Surelog/tests/UhdmCoverage/dut.sv:102:33: error: invalid target type 'logic' for assignment pattern,,
 UhdmCoverage,testflags,SLANG_REJECT,third_party/Surelog/tests/UhdmCoverage/dut.sv:102:33: error: invalid target type 'logic' for assignment pattern,,
 UnaryPlus,default,CMP_EQUAL,,,equal
@@ -1857,6 +1907,30 @@ VarType,default,CMP_EQUAL,,,equal
 VarType,testflags,CMP_EQUAL,,,equal
 Verilator,default,SLANG_REJECT,error: no input files,,
 Verilator,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/batch.txt:1:113: error: expected a declaration name,,
+VhdlCompliance,default,SLANG_REJECT,error: no input files,,
+VhdlCompliance,testflags,TIMEOUT,surelog timeout,,
+VhdlComplianceCob,default,SLANG_REJECT,error: no input files,,
+VhdlComplianceCob,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/VhdlComplianceCob/batch.txt:1:104: error: port declaration 'tb_entity_generic_type' does not match any,,
+VhdlDesign,default,SLANG_REJECT,third_party/Surelog/tests/VhdlDesign/pkg.vhd:11:17: error: expected 'endfunction',,
+VhdlDesign,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlDesign/pkg.vhd:11:17: error: expected 'endfunction',,
+VhdlEnumBase,default,SLANG_REJECT,third_party/Surelog/tests/VhdlEnumBase/dut.vhd:1:10: error: expected ';',,
+VhdlEnumBase,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlEnumBase/dut.vhd:1:10: error: expected ';',,
+VhdlInstantiatesSv,default,SLANG_REJECT,third_party/Surelog/tests/VhdlInstantiatesSv/vtop.vhd:1:13: error: expected a declaration name,,
+VhdlInstantiatesSv,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlInstantiatesSv/vtop.vhd:1:13: error: expected a declaration name,,
+VhdlLibraryCells,default,SLANG_REJECT,third_party/Surelog/tests/VhdlLibraryCells/v.vhd:1:1: error: expected member,,
+VhdlLibraryCells,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlLibraryCells/v.vhd:1:1: error: expected member,,
+VhdlMixed,default,SLANG_REJECT,third_party/Surelog/tests/VhdlMixed/pkg.vhd:1:13: error: expected a declaration name,,
+VhdlMixed,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlMixed/pkg.vhd:1:13: error: expected a declaration name,,
+VhdlOperatorCall,default,SLANG_REJECT,third_party/Surelog/tests/VhdlOperatorCall/dut.vhd:12:37: error: expected 'endfunction',,
+VhdlOperatorCall,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlOperatorCall/dut.vhd:12:37: error: expected 'endfunction',,
+VhdlPackageSameNameCall,default,SLANG_REJECT,third_party/Surelog/tests/VhdlPackageSameNameCall/pkgs.vhd:1:13: error: expected identifier,,
+VhdlPackageSameNameCall,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlPackageSameNameCall/pkgs.vhd:1:13: error: expected identifier,,
+VhdlRunOnceProcess,default,SLANG_REJECT,third_party/Surelog/tests/VhdlRunOnceProcess/dut.vhd:1:12: error: expected a declaration name,,
+VhdlRunOnceProcess,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlRunOnceProcess/dut.vhd:1:12: error: expected a declaration name,,
+VhdlSynopsysPackages,default,SLANG_REJECT,third_party/Surelog/tests/VhdlSynopsysPackages/dut.vhd:1:16: error: expected ';',,
+VhdlSynopsysPackages,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlSynopsysPackages/dut.vhd:1:16: error: expected ';',,
+VhdlSynthDrop,default,SLANG_REJECT,third_party/Surelog/tests/VhdlSynthDrop/dut.vhd:1:13: error: expected a declaration name,,
+VhdlSynthDrop,testflags,SLANG_REJECT,third_party/Surelog/tests/VhdlSynthDrop/dut.vhd:1:13: error: expected a declaration name,,
 VirtualClass,default,CMP_EQUAL,,,equal
 VirtualClass,testflags,CMP_EQUAL,,,equal
 VoidFuncReturn,default,SLANG_REJECT,third_party/Surelog/tests/VoidFuncReturn/dut.sv:5:1: error: value of type 'int' cannot be assigned to type 'void',,
@@ -1913,8 +1987,8 @@ YosysOldAes,default,SLANG_REJECT,error: '	rtl/aes_key_expand_128.v': No such fil
 YosysOldAes,testflags,SLANG_REJECT,error: '	rtl/aes_key_expand_128.v': No such file or directory,,
 YosysOldI2c,default,CMP_EQUAL,,,equal
 YosysOldI2c,testflags,CMP_EQUAL,,,equal
-YosysOldOpen,default,CMP_EQUAL,,,equal
-YosysOldOpen,testflags,CMP_EQUAL,,,equal
+YosysOldOpen,default,CMP_NOTEQUAL,decompile:,,
+YosysOldOpen,testflags,CMP_NOTEQUAL,decompile:,,
 YosysOldOr,default,CMP_EQUAL,,,equal
 YosysOldOr,testflags,CMP_EQUAL,,,equal
 YosysOldSasc,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysOldTests/sasc/cache/synth.v:1:8: error: design element does not have a time scale defined but oth,,

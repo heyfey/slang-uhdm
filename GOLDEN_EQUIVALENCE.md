@@ -344,8 +344,8 @@ error handler. It cannot change the database.
 
 ### 3.3 Measured baseline — GENERATED, do not hand-edit numbers
 
-> Regenerated 2026-12-22 on the baselines of the pin set slang v12.2,
-> Surelog and UHDM v1.96, uhdm2rtlil v0.71.4 by
+> Regenerated 2026-12-22 on the baselines of slang v12.3, Surelog and UHDM
+> v2.3, uhdm2rtlil v0.71.5 by
 > `python3 scripts/accounting.py --md`. For the probe and sv-tests stages see
 > results/README.md.
 
@@ -357,10 +357,10 @@ exists.
 
 | Corpus | Mode | Total | Status breakdown | Comparable | Judge-equal | Strict-equal (`CMP_EQUAL`) |
 |---|---|---|---|---|---|---|
-| Surelog suite | default | 973 | CMP_EQUAL=622 SLANG_REJECT=315 SURELOG_FAIL=24 CMP_NOTEQUAL=7 DEFERRED=5 | 629 | 622 (98.9%) | 622 (98.9%) |
-| Surelog suite | testflags | 973 | CMP_EQUAL=616 SLANG_REJECT=316 SURELOG_FAIL=22 CMP_NOTEQUAL=7 DEFERRED=5 NO_DATABASE=3 UNTRANSLATABLE=2 TIMEOUT=1 NO_UHDM=1 | 623 | 616 (98.9%) | 616 (98.9%) |
-| uhdm2rtlil | default | 1699 | CMP_EQUAL=1580 SLANG_REJECT=108 CMP_NOTEQUAL=10 STRICT_NOTEQUAL=1 | 1591 | 1581 (99.4%) | 1580 (99.3%) |
-| uhdm2rtlil | testflags | 1699 | CMP_EQUAL=1580 SLANG_REJECT=108 CMP_NOTEQUAL=10 STRICT_NOTEQUAL=1 | 1591 | 1581 (99.4%) | 1580 (99.3%) |
+| Surelog suite | default | 1010 | CMP_EQUAL=619 SLANG_REJECT=347 SURELOG_FAIL=25 CMP_NOTEQUAL=14 DEFERRED=4 TIMEOUT=1 | 633 | 619 (97.8%) | 619 (97.8%) |
+| Surelog suite | testflags | 1010 | CMP_EQUAL=613 SLANG_REJECT=339 SURELOG_FAIL=29 CMP_NOTEQUAL=14 TIMEOUT=5 DEFERRED=4 NO_DATABASE=3 UNTRANSLATABLE=2 NO_UHDM=1 | 627 | 613 (97.8%) | 613 (97.8%) |
+| uhdm2rtlil | default | 1962 | CMP_EQUAL=1591 SLANG_REJECT=352 CMP_NOTEQUAL=17 STRICT_NOTEQUAL=2 | 1610 | 1593 (98.9%) | 1591 (98.8%) |
+| uhdm2rtlil | testflags | 1962 | CMP_EQUAL=1591 SLANG_REJECT=352 CMP_NOTEQUAL=17 STRICT_NOTEQUAL=2 | 1610 | 1593 (98.9%) | 1591 (98.8%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.

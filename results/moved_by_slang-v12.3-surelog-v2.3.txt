@@ -1,0 +1,1244 @@
+REGRESSION r10uvm201repro/g201_e_explicit EQUAL -> NOT_EQUAL
+REGRESSION r10uvm60repro/v7_macroesc EQUAL -> STRICT_NOTEQUAL differ:endcol(4)
+REGRESSION r11u170verify/cases/pa/p03 EQUAL -> STRICT_NOTEQUAL differ:endcol(10)
+REGRESSION r11u18repro/b4 EQUAL -> NOT_EQUAL
+REGRESSION r11u214dec/cases/D/g03_unitimp_explicit EQUAL -> NOT_EQUAL
+REGRESSION r11u215repro/cases/I/i09 EQUAL -> NOT_EQUAL
+REGRESSION r11u218dec/cases/FW/f04_whole_untyped EQUAL -> NOT_EQUAL
+REGRESSION r11u218dec/cases/IP/i09_explicit_item EQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw01_keyed_enum EQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw05_two_on_a_line EQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw06_multiline_member EQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw13_spaced_decline STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw14_macro_member EQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw15_macro_include EQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw18_class_scope_decline STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION r11u227repro/cases/FW/fw22_class_in_later_pkg EQUAL -> NOT_EQUAL
+REGRESSION r11u232repro/cases/OL/ol12 EQUAL -> NOT_EQUAL
+REGRESSION r11u252repro/cases/U/u11_unit_explicit EQUAL -> NOT_EQUAL
+REGRESSION r11u25repro/grid/r10_shift EQUAL -> NOT_EQUAL
+REGRESSION r11u262repro/cases/A/a18 EQUAL -> STRICT_NOTEQUAL differ:endcol(35)
+REGRESSION r11u27repro/grid/Pp06_bin_Mp EQUAL -> NOT_EQUAL
+REGRESSION r11u27repro/grid/Ua18_lshift_sized EQUAL -> NOT_EQUAL
+REGRESSION r11u401repro/cases/PE/pe12_forward EQUAL -> NOT_EQUAL
+REGRESSION r11u401repro/cases/PE/pe13_forward_logic EQUAL -> NOT_EQUAL
+REGRESSION r11u412repro/cases/UD/ud02 EQUAL -> SLANG_FAIL
+REGRESSION r11u416repro/cases/PB/pb01_uvm_op_begin EQUAL -> STRICT_NOTEQUAL differ:endcol(2)
+REGRESSION r11u416repro/cases/PB/pb02_paste_len_1_to_7 EQUAL -> STRICT_NOTEQUAL differ:endcol(2)
+REGRESSION r11u426repro/cases/EC/ec02 EQUAL -> NOT_EQUAL
+REGRESSION r11u433repro/cases/GL/gl06 EQUAL -> NOT_EQUAL
+REGRESSION r11u435repro/cases/GA/ga10 EQUAL -> NOT_EQUAL
+REGRESSION r11u471repro/cases/EX/ex01 EQUAL -> NOT_EQUAL
+REGRESSION r11u471repro/cases/EX/ex04 EQUAL -> NOT_EQUAL
+REGRESSION r11u471repro/cases/EX/ex06 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/CT/ct09 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd01 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd03 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd05 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd09 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd11 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd13 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd15 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd17 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd19 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd20 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd23 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd24 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd25 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd26 EQUAL -> NOT_EQUAL
+REGRESSION r11u487repro/cases/DD/dd31 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/DS/ds02 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/NB/nb05 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm01 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm02 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm03 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm05 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm06 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm08 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm09 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm10 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm11 EQUAL -> NOT_EQUAL
+REGRESSION r11u489repro/cases/WM/wm12 EQUAL -> NOT_EQUAL
+REGRESSION r11u491repro/cases/SS/ss07 EQUAL -> NOT_EQUAL
+REGRESSION r11u491repro/cases/UB/ub01 EQUAL -> NOT_EQUAL
+REGRESSION r11u491repro/cases/UB/ub05 EQUAL -> NOT_EQUAL
+REGRESSION r11u491repro/cases/UB/ub06 EQUAL -> NOT_EQUAL
+REGRESSION r11u491repro/cases/UB/ub07 EQUAL -> NOT_EQUAL
+REGRESSION r11u491repro/cases/UB/ub08 EQUAL -> NOT_EQUAL
+REGRESSION r11u491repro/cases/UB/ub09 EQUAL -> NOT_EQUAL
+REGRESSION r11u581repro/cases/PR/p2_import EQUAL -> NOT_EQUAL
+REGRESSION r11u581repro/cases/UT/ut12 EQUAL -> NOT_EQUAL
+REGRESSION r11u581repro/cases/UT/ut14 EQUAL -> NOT_EQUAL
+REGRESSION r11u626repro/cases/T/t19_shl EQUAL -> NOT_EQUAL
+REGRESSION r11u629repro/cases/CF/add_wp_o15 EQUAL -> NOT_EQUAL
+REGRESSION r11u629repro/cases/CF/add_wp_o7 EQUAL -> NOT_EQUAL
+REGRESSION r11u629repro/cases/CF/child_sub EQUAL -> NOT_EQUAL
+REGRESSION r11u629repro/cases/CF/sub_nn_o7 EQUAL -> NOT_EQUAL
+REGRESSION r11u629repro/cases/CF/sub_nw_o7 EQUAL -> NOT_EQUAL
+REGRESSION r11u629repro/cases/CF/sub_ww_o7 EQUAL -> NOT_EQUAL
+REGRESSION r11u630repro/cases/C/c30_lit_shl EQUAL -> NOT_EQUAL
+REGRESSION r11u630repro/cases/P/p09_shl EQUAL -> NOT_EQUAL
+REGRESSION r11u658repro/cases/A/a23_enum_shl EQUAL -> NOT_EQUAL
+REGRESSION r11u726repro/cases/C/c01 EQUAL -> NOT_EQUAL
+REGRESSION r11u726repro/cases/C/c03 EQUAL -> NOT_EQUAL
+REGRESSION r11u726repro/cases/C/c08 EQUAL -> NOT_EQUAL
+REGRESSION r11u726repro/cases/C/c16 EQUAL -> NOT_EQUAL
+REGRESSION r11u747repro/cases/P/m01_macro_cat_cond EQUAL -> STRICT_NOTEQUAL differ:endcol(7)
+REGRESSION r11u747repro/cases/P/m04_macro_cat_rhs EQUAL -> STRICT_NOTEQUAL differ:endcol(4)
+REGRESSION r11u747repro/cases/P/m06_macro_cat_lit EQUAL -> STRICT_NOTEQUAL differ:endcol(7)
+REGRESSION r11u747repro/cases/P/p03_argleft_dot_sel EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION r11u747repro/cases/P/p04_argleft_dot EQUAL -> STRICT_NOTEQUAL differ:endcol(10)
+REGRESSION r11u747repro/cases/P/p07_argleft_blank EQUAL -> STRICT_NOTEQUAL differ:endcol(14)
+REGRESSION r11u747repro/cases/P/p08_run_blank_idx EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION r11u747repro/cases/P/p09_multitok_actual EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION r11u747repro/cases/P/p11_genfor3 EQUAL -> STRICT_NOTEQUAL differ:endcol(22)
+REGRESSION r11u747repro/cases/P/p12_two_inst EQUAL -> STRICT_NOTEQUAL differ:endcol(18)
+REGRESSION r11u747repro/cases/P/p14_nested_call EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION r11u747repro/cases/P/p15_queue_size_after EQUAL -> STRICT_NOTEQUAL differ:endcol(5)
+REGRESSION r11u747repro/cases/P/p16_genif EQUAL -> STRICT_NOTEQUAL differ:endcol(10)
+REGRESSION r11u747repro/cases/P/p17_unsized_lit_idx EQUAL -> STRICT_NOTEQUAL differ:endcol(24)
+REGRESSION r11u747repro/cases/P/p18_three_inst EQUAL -> STRICT_NOTEQUAL differ:endcol(24)
+REGRESSION r11v184repro/cases/T/vt04_include_macro EQUAL -> STRICT_NOTEQUAL differ:endcol(21)
+REGRESSION v11u114repro/grid/set3/e06 EQUAL -> NOT_EQUAL
+REGRESSION v11u160repro/cases/PA/a4 EQUAL -> STRICT_NOTEQUAL differ:endcol(14)
+REGRESSION v11u215repro/cases/IP/p01_explicit_then_wild EQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf02_psel_range_member STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf03_ipsel_width_member STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf10_func_body_stream EQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf12_func_local_var_range EQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf20_bitsel_idx_ctl STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf21_ipsel_base STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf23_psel_range_call_inside STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf25_psel_both_bounds STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf26_ipsel_minus_width STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u227repro/cases/BF/bf33_class_spec_param STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u232repro/cases/LX/lx00 EQUAL -> NOT_EQUAL
+REGRESSION v11u232repro/cases/LX/lx01 EQUAL -> NOT_EQUAL
+REGRESSION v11u232repro/cases/LX/lx03 EQUAL -> NOT_EQUAL
+REGRESSION v11u232repro/cases/LX/lx04 STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u252repro/cases/VU/vu04_wild_and_explicit_typed EQUAL -> NOT_EQUAL
+REGRESSION v11u261repro/cases/VC/vc18_export_qual STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u403repro/cases/VL/vl01_macro_lit_plain EQUAL -> STRICT_NOTEQUAL differ:endcol(26)
+REGRESSION v11u403repro/cases/VL/vl03_paste_size EQUAL -> STRICT_NOTEQUAL differ:endcol(4)
+REGRESSION v11u408repro/cases/VU/vu08 EQUAL -> NOT_EQUAL
+REGRESSION v11u412repro/cases/VU/vu01 EQUAL -> SLANG_FAIL
+REGRESSION v11u416repro/cases/VP/vp01_short_prefix_lengths EQUAL -> STRICT_NOTEQUAL differ:endcol(2)
+REGRESSION v11u416repro/cases/VP/vp11_long_flag_actual EQUAL -> STRICT_NOTEQUAL differ:endcol(2)
+REGRESSION v11u416repro/cases/VP/vp12_tab_before_begin EQUAL -> STRICT_NOTEQUAL differ:endcol(2)
+REGRESSION v11u423repro/cases/VC/vc07 EQUAL -> NOT_EQUAL
+REGRESSION v11u434repro/cases/VS/vs09 EQUAL -> NOT_EQUAL
+REGRESSION v11u453repro/cases/VX/vx03 EQUAL -> NOT_EQUAL
+REGRESSION v11u453repro/cases/VX/vx12 EQUAL -> NOT_EQUAL
+REGRESSION v11u454repro/cases/VL/vl12 EQUAL -> NOT_EQUAL
+REGRESSION v11u459repro/cases/VF/vf03 EQUAL -> NOT_EQUAL
+REGRESSION v11u462repro/cases/VS/vs06 EQUAL -> NOT_EQUAL
+REGRESSION v11u467repro/cases/VU/vu02 EQUAL -> NOT_EQUAL
+REGRESSION v11u467repro/cases/VU/vu09 EQUAL -> NOT_EQUAL
+REGRESSION v11u467repro/cases/VU/vu10 EQUAL -> NOT_EQUAL
+REGRESSION v11u467repro/cases/VU/vu15 EQUAL -> NOT_EQUAL
+REGRESSION v11u467repro/cases/VU/vu16 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VI/vi08 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs08 EQUAL -> NOT_EQUAL
+REGRESSION v11u468repro/cases/VS/vs15 EQUAL -> NOT_EQUAL
+REGRESSION v11u469repro/cases/VE/ve04 EQUAL -> NOT_EQUAL
+REGRESSION v11u469repro/cases/VT/vt06 EQUAL -> NOT_EQUAL
+REGRESSION v11u471repro/cases/VX/vx02 EQUAL -> NOT_EQUAL
+REGRESSION v11u471repro/cases/VX/vx05 EQUAL -> NOT_EQUAL
+REGRESSION v11u471repro/cases/VX/vx07 EQUAL -> NOT_EQUAL
+REGRESSION v11u471repro/cases/VX/vx08 EQUAL -> NOT_EQUAL
+REGRESSION v11u471repro/cases/VX/vx10 EQUAL -> NOT_EQUAL
+REGRESSION v11u477repro/cases/VR/vr05 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd02 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd05 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd06 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd07 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd12 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd14 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd15 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd16 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd17 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd18 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd22 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VD/vd26 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VM/vm05 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VT/vt04 EQUAL -> NOT_EQUAL
+REGRESSION v11u487repro/cases/VV/vv12 EQUAL -> NOT_EQUAL
+REGRESSION v11u489repro/cases/VD/vd13 EQUAL -> NOT_EQUAL
+REGRESSION v11u489repro/cases/VN/vn13 EQUAL -> NOT_EQUAL
+REGRESSION v11u489repro/cases/VN/vn25 EQUAL -> NOT_EQUAL
+REGRESSION v11u489repro/cases/VU/vu13 EQUAL -> NOT_EQUAL
+REGRESSION v11u489repro/cases/VU/vu39 EQUAL -> NOT_EQUAL
+REGRESSION v11u491repro/cases/VB/vb10 EQUAL -> NOT_EQUAL
+REGRESSION v11u491repro/cases/VB/vb12 EQUAL -> NOT_EQUAL
+REGRESSION v11u491repro/cases/VB/vb14 EQUAL -> NOT_EQUAL
+REGRESSION v11u491repro/cases/VC/vc25 EQUAL -> NOT_EQUAL
+REGRESSION v11u491repro/cases/VT/vt53 EQUAL -> NOT_EQUAL
+REGRESSION v11u499repro/cases/VA/va12_defparam EQUAL -> NOT_EQUAL
+REGRESSION v11u513repro/cases/VC/vc11_explicit_import EQUAL -> NOT_EQUAL
+REGRESSION v11u538repro/cases/dp/e37_neg_localparam_dep EQUAL -> NOT_EQUAL
+REGRESSION v11u546repro/cases/B/b36_recursive EQUAL -> STRICT_NOTEQUAL differ:type(1)
+REGRESSION v11u547repro/cases/SH/a01_explicit_plus_wild EQUAL -> NOT_EQUAL
+REGRESSION v11u581repro/cases/Q/q44_impW_clog EQUAL -> NOT_EQUAL
+REGRESSION v11u581repro/cases/S/s36impW STRICT_NOTEQUAL -> NOT_EQUAL
+REGRESSION v11u626repro/cases/U/u18_shl_sized EQUAL -> NOT_EQUAL
+REGRESSION v11u626repro/cases/U/u42_add_1bit EQUAL -> NOT_EQUAL
+REGRESSION v11u626repro/cases/U/u43_shl_ovf EQUAL -> NOT_EQUAL
+REGRESSION v11u638repro/cases/P/p03_shl EQUAL -> NOT_EQUAL
+REGRESSION v11u658repro/cases/B/b05_shl EQUAL -> NOT_EQUAL
+REGRESSION v11u734repro/cases/E/e06_reexport EQUAL -> NOT_EQUAL
+REGRESSION v11u747repro/cases/A/a01_include_def EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION v11u747repro/cases/A/a08_redefined EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION v11u747repro/cases/A/a09_always_comb EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION v11u747repro/cases/A/a12_two_uses_one_line EQUAL -> STRICT_NOTEQUAL differ:endcol(18)
+REGRESSION v11u747repro/cases/A/a15_module_function EQUAL -> STRICT_NOTEQUAL differ:endcol(6)
+REGRESSION v11u747repro/cases/A/a17_long_actual EQUAL -> STRICT_NOTEQUAL differ:endcol(12)
+REGRESSION v11u747repro/cases/A/a18_generate_inst EQUAL -> STRICT_NOTEQUAL differ:endcol(24)
+REGRESSION v11u747repro/cases/A/a20_unsized_lit_index EQUAL -> STRICT_NOTEQUAL differ:endcol(18)
+REGRESSION v11u768repro/cases/U/h2_t_unitname_n EQUAL -> NOT_EQUAL
+CONVERSION r11u416repro/cases/PB/pb05_long_paste_over_begin STRICT_NOTEQUAL differ:endcol(2) -> EQUAL
+CHANGE r11u401repro/evidence/withdrawn/ML/ml01_macro_paste_lit STRICT_NOTEQUAL differ:endcol(12) -> differ:endcol(32) [endcol +20]
+CHANGE r11u403repro/cases/ML/ml01_macro_paste_lit STRICT_NOTEQUAL differ:endcol(12) -> differ:endcol(32) [endcol +20]
+CHANGE v11u188repro/cases/M/m10 STRICT_NOTEQUAL differ:col(4) -> differ:endcol(4)
+REGRESSION FuncStructVal default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION FuncStructVal testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION OverriddenTableSelect default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION OverriddenTableSelect testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION Scr1SvTests default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION Scr1SvTests testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION YosysOldOpen default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION YosysOldOpen testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) DefParamLocalOverride default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) DefParamLocalOverride testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) DefParamLocalparam default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) DefParamLocalparam testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) Earlgrey_f49474bc default TIMEOUT
+REGRESSION ONLY-FRESH (not equal) Earlgrey_f49474bc testflags TIMEOUT
+REGRESSION ONLY-FRESH (not equal) ElabSysTaskKeyword default SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) ElabSysTaskKeyword testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) ExplicitImportPrecedence default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) ExplicitImportPrecedence testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) GhdlGna default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlGna testflags TIMEOUT
+REGRESSION ONLY-FRESH (not equal) GhdlGnaCob default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlGnaCob testflags TIMEOUT
+REGRESSION ONLY-FRESH (not equal) GhdlSanity default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlSanity testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlSanityCob default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlSanityCob testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlSynth default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlSynth testflags TIMEOUT
+REGRESSION ONLY-FRESH (not equal) GhdlSynthCob default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlSynthCob testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlVests default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlVests testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlVestsCob default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GhdlVestsCob testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GoogleSet1Of6 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GoogleSet1Of6 testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) GoogleSet2Of6 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GoogleSet2Of6 testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) GoogleSet3Of6 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GoogleSet3Of6 testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) GoogleSet4Of6 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GoogleSet4Of6 testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) GoogleSet5Of6 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GoogleSet5Of6 testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) GoogleSet6Of6 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) GoogleSet6Of6 testflags SURELOG_FAIL
+REGRESSION ONLY-FRESH (not equal) IeeeVhdlPackages default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) IeeeVhdlPackages testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) Neorv32 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) Neorv32 testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcRegress default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcRegress testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcRegressCob default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcRegressCob testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcUnit default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcUnit testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcUnitCob default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) NvcUnitCob testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) PatternPackedNonConst default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) PatternPackedNonConst testflags CMP_NOTEQUAL
+ONLY-FRESH SynthKeepsChecks default CMP_EQUAL equal
+ONLY-FRESH SynthKeepsChecks testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) VhdlCompliance default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlCompliance testflags TIMEOUT
+REGRESSION ONLY-FRESH (not equal) VhdlComplianceCob default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlComplianceCob testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlDesign default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlDesign testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlEnumBase default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlEnumBase testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlInstantiatesSv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlInstantiatesSv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlLibraryCells default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlLibraryCells testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlMixed default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlMixed testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlOperatorCall default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlOperatorCall testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlPackageSameNameCall default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlPackageSameNameCall testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlRunOnceProcess default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlRunOnceProcess testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlSynopsysPackages default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlSynopsysPackages testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlSynthDrop default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) VhdlSynthDrop testflags SLANG_REJECT
+REGRESSION ONLY-COMMITTED (not run) Earlgrey_Verilator_01_05_21 default DEFERRED
+REGRESSION ONLY-COMMITTED (not run) Earlgrey_Verilator_01_05_21 testflags DEFERRED
+REGRESSION ONLY-COMMITTED (not run) Google default SLANG_REJECT
+REGRESSION ONLY-COMMITTED (not run) Google testflags TIMEOUT
+REGRESSION lrm_package_export default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION lrm_package_export testflags CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION yosys_issue_6406_sv_casts default CMP_EQUAL -> CMP_NOTEQUAL
+REGRESSION yosys_issue_6406_sv_casts testflags CMP_EQUAL -> CMP_NOTEQUAL
+CHANGE macro_double_token_paste default SLANG_REJECT -> STRICT_NOTEQUAL differ:endcol(12)
+CHANGE macro_double_token_paste testflags SLANG_REJECT -> STRICT_NOTEQUAL differ:endcol(12)
+ONLY-FRESH async_reset_array_dyn_write default CMP_EQUAL equal
+ONLY-FRESH async_reset_array_dyn_write testflags CMP_EQUAL equal
+ONLY-FRESH dead_loopvar_func_formal_name default CMP_EQUAL equal
+ONLY-FRESH dead_loopvar_func_formal_name testflags CMP_EQUAL equal
+ONLY-FRESH ff_loop_slice_writethrough default CMP_EQUAL equal
+ONLY-FRESH ff_loop_slice_writethrough testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) func_struct_member_select_write default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) func_struct_member_select_write testflags CMP_NOTEQUAL
+ONLY-FRESH genscope_mem_bitvec_writes default CMP_EQUAL equal
+ONLY-FRESH genscope_mem_bitvec_writes testflags CMP_EQUAL equal
+ONLY-FRESH loop_static_select_inflight default CMP_EQUAL equal
+ONLY-FRESH loop_static_select_inflight testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) mixed_sv_alias_chain_vhdl_lfsr default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_alias_chain_vhdl_lfsr testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_always_comb_vhdl_dec default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_always_comb_vhdl_dec testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_bitinst_vhdl_mux2 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_bitinst_vhdl_mux2 testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_casegen_vhdl_shreg default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_casegen_vhdl_shreg testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_clog2_vhdl_lzc default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_clog2_vhdl_lzc testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_concat_slice_vhdl_rot default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_concat_slice_vhdl_rot testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_enum_cast_vhdl_alu default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_enum_cast_vhdl_alu testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_func_rev_vhdl_gray default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_func_rev_vhdl_gray testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_genif_chain_vhdl_satadd default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_genif_chain_vhdl_satadd testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_genif_vhdl_pipe default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_genif_vhdl_pipe testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_genrev_vhdl_adder default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_genrev_vhdl_adder testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_iface_vhdl_mux default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_iface_vhdl_mux testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_inst_array_vhdl_nand default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_inst_array_vhdl_nand testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_mask_cancel_vhdl_addc default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_mask_cancel_vhdl_addc testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_open_second_vhdl_minmax default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_open_second_vhdl_minmax testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_param3lvl_vhdl_counter default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_param3lvl_vhdl_counter testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_param_expr_vhdl_subent default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_param_expr_vhdl_subent testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_pkg_width_vhdl_mac default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_pkg_width_vhdl_mac testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_signcast_vhdl_sub default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_signcast_vhdl_sub testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_stream_vhdl_bswap default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_stream_vhdl_bswap testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_struct_pack_vhdl_cmp default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_struct_pack_vhdl_cmp testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_struct_wr_vhdl_regfile default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_struct_wr_vhdl_regfile testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_typed_ports_vhdl_absdiff default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_typed_ports_vhdl_absdiff testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_unpacked_vhdl_sum4 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_unpacked_vhdl_sum4 testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_xor3_vhdl_mul default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_sv_xor3_vhdl_mul testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_alias_sv_rotl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_alias_sv_rotl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_bus_slice_gen_sv_bytemerge default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_bus_slice_gen_sv_bytemerge testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_case_gen_sv_minmax default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_case_gen_sv_minmax testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_concat_portmap_sv_swap default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_concat_portmap_sv_swap testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_cond_pick_sv_fsm default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_cond_pick_sv_fsm testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_const_tieoff_sv_and default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_const_tieoff_sv_and testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_entity_direct_sv_parity default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_entity_direct_sv_parity testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_function_rev_sv_crc default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_function_rev_sv_crc testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_genfor_bitrev_sv_mux default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_genfor_bitrev_sv_mux testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_ifgen_slices_sv_cmp default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_ifgen_slices_sv_cmp testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_inst_array_sv_nibble default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_inst_array_sv_nibble testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_int_roundtrip_sv_dec default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_int_roundtrip_sv_dec testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_open_second_inst_sv_shifter default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_open_second_inst_sv_shifter testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_others_agg_sv_prio default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_others_agg_sv_prio testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_pipe_sv_reg2 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_pipe_sv_reg2 testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_pkg_clog2_sv_idx default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_pkg_clog2_sv_idx testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_pkg_generic_sv_alu default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_pkg_generic_sv_alu testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_positional_sv_addsub default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_positional_sv_addsub testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_record_pack_sv_fields default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_record_pack_sv_fields testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_record_port_sv_acc default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_record_port_sv_acc testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_signed_cast_sv_mult default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_signed_cast_sv_mult testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_three_level_generic_sv_counter default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_three_level_generic_sv_counter testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_to_range_sv_gray default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_to_range_sv_gray testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_unsigned_ports_sv_cmpsel default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_unsigned_ports_sv_cmpsel testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_xor_twice_sv_popcnt default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixed_vhdl_xor_twice_sv_popcnt testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_array_dir_positional default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_array_dir_positional testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_bit_ports default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_bit_ports testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_boolean_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_boolean_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_case_sv_module default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_case_sv_module testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_case_vhdl_entity default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_case_vhdl_entity testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_component_generic_default default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_component_generic_default testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_component_port_order default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_component_port_order testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_config_binds_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_config_binds_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_enum_pos_attr default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_enum_pos_attr testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_enum_sv_to_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_enum_sv_to_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_enum_vhdl_to_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_enum_vhdl_to_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_extended_id_sv_module default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_extended_id_sv_module testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_boolean default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_boolean testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_default default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_default testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_integer default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_integer testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_real default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_real testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_slv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_slv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_string default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_string testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_time default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_generic_time testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_hier_ref_sv_into_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_hier_ref_sv_into_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_array_shim default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_array_shim testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_direct_record default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_direct_record testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_direct_view default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_direct_view testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_flat_shim default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_flat_shim testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_param_shim default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_param_shim testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_param_to_generic default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_iface_param_to_generic testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_inout_sv_tristate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_inout_sv_tristate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_inout_vhdl_tristate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_inout_vhdl_tristate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_integer_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_integer_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_modport_flat_shim default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_modport_flat_shim testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_natural_range_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_natural_range_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_nested_struct_record default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_nested_struct_record testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_open_port_default default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_open_port_default testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_packed2d_to_vhdl_aoa default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_packed2d_to_vhdl_aoa testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_partial_assoc_to_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_partial_assoc_to_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_pkg_mirror default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_pkg_mirror testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_positional_sv_to_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_positional_sv_to_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_record_to_struct default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_record_to_struct testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_reserved_word_ports default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_reserved_word_ports testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_signed_sv_to_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_signed_sv_to_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_signed_vhdl_to_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_signed_vhdl_to_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_std_ulogic_ports default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_std_ulogic_ports testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_struct_param_shim default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_struct_param_shim testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_struct_to_record default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_struct_to_record testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_bind_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_bind_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_bit_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_bit_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_gen_vhdl_inst default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_gen_vhdl_inst testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_pkg_in_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_pkg_in_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_real_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_sv_real_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_type_param_shim default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_type_param_shim testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_unconstrained_ports default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_unconstrained_ports testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_unpacked_struct_record default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_unpacked_struct_record testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_unpacked_to_vhdl_array default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_unpacked_to_vhdl_array testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_2d_array default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_2d_array testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_aoa_to_sv_packed2d default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_aoa_to_sv_packed2d testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_aoa_to_sv_unpacked default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_aoa_to_sv_unpacked testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_boolean_to_sv_bit default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_boolean_to_sv_bit testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_external_name_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_external_name_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_gen_sv_inst default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_gen_sv_inst testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_pkg_in_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_pkg_in_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_real_to_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_real_to_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_record_type_in_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_record_type_in_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_slv_to_sv_param default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_slv_to_sv_param testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_string_to_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_vhdl_string_to_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_weak_values_to_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixif_weak_values_to_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_bind_vhdl_internal default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_bind_vhdl_internal testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_chain_sv_vhdl_sv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_chain_sv_vhdl_sv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_config_generic_map default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_config_generic_map testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_config_nested default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_config_nested testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_default_two_levels_up default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_default_two_levels_up testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_sv_under_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_sv_under_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_two_depths default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_two_depths testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_vhdl_generate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_vhdl_generate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_vhdl_generic default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_vhdl_generic testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_vhdl_generic_direct default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_defparam_vhdl_generic_direct testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_gen_label_hier_ref default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_gen_label_hier_ref testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_generic_map_open default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_generic_map_open testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_string_chain default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_string_chain testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_sv_hier_read_deep default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_sv_hier_read_deep testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_sv_hier_write_vhdl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_sv_hier_write_vhdl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_two_depths default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_two_depths testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_type_generic default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_type_generic testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_upward_ref default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_upward_ref testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_vhdl_external_name_deep default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) mixxref_vhdl_external_name_deep testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) param_real_distinct_instances default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) param_real_distinct_instances testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) param_unpacked_struct_array_default default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) param_unpacked_struct_array_default testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) shift_fold_port_actual default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) shift_fold_port_actual testflags CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) shift_selfdet_concat default CMP_NOTEQUAL
+REGRESSION ONLY-FRESH (not equal) shift_selfdet_concat testflags CMP_NOTEQUAL
+ONLY-FRESH signed_child_port_mult default CMP_EQUAL equal
+ONLY-FRESH signed_child_port_mult testflags CMP_EQUAL equal
+ONLY-FRESH static_block_local_reg default CMP_EQUAL equal
+ONLY-FRESH static_block_local_reg testflags CMP_EQUAL equal
+ONLY-FRESH static_local_mem_per_process default CMP_EQUAL equal
+ONLY-FRESH static_local_mem_per_process testflags CMP_EQUAL equal
+ONLY-FRESH unpacked_array_pattern_cassign default CMP_EQUAL equal
+ONLY-FRESH unpacked_array_pattern_cassign testflags CMP_EQUAL equal
+ONLY-FRESH unpacked_port_array_dyn_write default CMP_EQUAL equal
+ONLY-FRESH unpacked_port_array_dyn_write testflags CMP_EQUAL equal
+ONLY-FRESH unpacked_port_init default CMP_EQUAL equal
+ONLY-FRESH unpacked_port_init testflags CMP_EQUAL equal
+ONLY-FRESH upward_abs_ref default CMP_EQUAL equal
+ONLY-FRESH upward_abs_ref testflags CMP_EQUAL equal
+ONLY-FRESH var_select_index_part_select default CMP_EQUAL equal
+ONLY-FRESH var_select_index_part_select testflags CMP_EQUAL equal
+REGRESSION ONLY-FRESH (not equal) vhdl08_aggregate_slices default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_aggregate_slices testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_aggregate_target default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_aggregate_target testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_array_of_unconstrained default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_array_of_unconstrained testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_async_reset_shift default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_async_reset_shift testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_block_comment default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_block_comment testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_case_generate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_case_generate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_case_q_dontcare default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_case_q_dontcare testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_clocked_counter_reset default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_clocked_counter_reset testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_assign_in_process default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_assign_in_process testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_conv_explicit default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_conv_explicit testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_conv_if default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_conv_if testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_var_assign default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_cond_var_assign testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_context_decl default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_context_decl testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_element_subtype_attr default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_element_subtype_attr testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_fixed_sfixed_mult default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_fixed_sfixed_mult testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_fixed_ufixed_add default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_fixed_ufixed_add testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_generic_package_inst default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_generic_package_inst testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_generic_subprogram default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_generic_subprogram testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_generic_type_entity default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_generic_type_entity testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_if_generate_elsif default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_if_generate_elsif testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_match_eq_ne default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_match_eq_ne testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_match_ordering default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_match_ordering testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_minimum_maximum default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_minimum_maximum testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_numeric_std_unsigned default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_numeric_std_unsigned testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_portmap_expr default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_portmap_expr testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_process_all_mux default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_process_all_mux testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_read_out_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_read_out_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_select_in_process default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_select_in_process testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_select_q_in_process default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_select_q_in_process testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_slice_dir_mix default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_slice_dir_mix testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_slv_shift_rotate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_slv_shift_rotate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_unary_reduce default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_unary_reduce testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_unconstrained_record default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl08_unconstrained_record testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_analysis_ops default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_analysis_ops testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_analysis_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_analysis_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_expr_init default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_expr_init testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_expr_return default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_expr_return testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_expr_signal_init default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_cond_expr_signal_init testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_final_semicolon_generic default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_final_semicolon_generic testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_final_semicolon_ports default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_final_semicolon_ports testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_func_return_named default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_func_return_named testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_generate_alt_labels default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_generate_alt_labels testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_generic_type_class default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_generic_type_class testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_inferred_constraint default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_inferred_constraint testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_integer64 default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_integer64 testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_mode_view_converse default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_mode_view_converse testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_mode_view_record default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_mode_view_record testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_proc_empty_return default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_proc_empty_return testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_range_of_object default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_range_of_object testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_seq_block default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl19_seq_block testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_alias_next_when default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_alias_next_when testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_arith_mixed_sign default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_arith_mixed_sign testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_async_array_dyn_write default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_async_array_dyn_write testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_bare_reset default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_bare_reset testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_block_child_instance default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_block_child_instance testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_block_var_mem_byte_write default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_block_var_mem_byte_write testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_byte_lane_ram_paramod default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_byte_lane_ram_paramod testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_call_before_body default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_call_before_body testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_clocked_ram_infer default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_clocked_ram_infer testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_concurrent_proc_call default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_concurrent_proc_call testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_conv_integer_slice default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_conv_integer_slice testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_counter default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_counter testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_deferred_constant_range default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_deferred_constant_range testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_dual_clock_process default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_dual_clock_process testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_dual_edge default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_dual_edge testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_edge_and_enable default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_edge_and_enable testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_edge_shapes default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_edge_shapes testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_event_attr_edge default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_event_attr_edge testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_func_local_sizes default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_func_local_sizes testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_func_record_slice_write default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_func_record_slice_write testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_loop_range_attr default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_loop_range_attr testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_loop_range_entry default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_loop_range_entry testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_mixed default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_mixed testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_mod_shift_rotate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_mod_shift_rotate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_multi_edge_same_clock default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_multi_edge_same_clock testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_net_initial_value default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_net_initial_value testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_null_arm_gate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_null_arm_gate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_numeric_maximum default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_numeric_maximum testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_numeric_std_rotate default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_numeric_std_rotate testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_only_ops default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_only_ops testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_pkg_const_shadow default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_pkg_const_shadow testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_pos_val_attr default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_pos_val_attr testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_process_for_loop default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_process_for_loop testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_protected_type default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_protected_type testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_record_field_bit default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_record_field_bit testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_reset_else_side_stmt default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_reset_else_side_stmt testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_reset_or_assert_else default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_reset_or_assert_else testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_reverse_range_local default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_reverse_range_local testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_run_once_vars default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_run_once_vars testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_scope_constant_select default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_scope_constant_select testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_shared_var_dpram default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_shared_var_dpram testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_short_circuit default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_short_circuit testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_signed_literal_compare default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_signed_literal_compare testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_slice_call_bounds default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_slice_call_bounds testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_string_value_select default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_string_value_select testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_subprogram_process_var default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_subprogram_process_var testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_synopsys_conv default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_synopsys_conv testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_textio_pkg_func_const default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_textio_pkg_func_const testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_to_x01_passthrough default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_to_x01_passthrough testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_two_libraries default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_two_libraries testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unconstrained_array_cast default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unconstrained_array_cast testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unconstrained_formal default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unconstrained_formal testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unconstrained_return default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unconstrained_return testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unset_generic default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_unset_generic testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_value_selection default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_value_selection testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_variable_slice default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_variable_slice testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_variable_slice_write default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_variable_slice_write testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_variable_slice_writethrough default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_variable_slice_writethrough testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_view_block_port default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_view_block_port testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_wait_until_edge default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_wait_until_edge testflags SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_wait_until_level default SLANG_REJECT
+REGRESSION ONLY-FRESH (not equal) vhdl_wait_until_level testflags SLANG_REJECT
+REGRESSION chapter-16/16.10--property-local-var-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.10--sequence-local-var-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.11--sequence-subroutine-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.12--property-interface-prec-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.12--property-interface-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.12--property-prec-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.12--property-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.13--sequence-multiclock-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.14--assume-property-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.15--property-iff-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.17--expect-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.2--assert-final-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.2--assert-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.2--assert0-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.2--assume-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.7--sequence-and-range-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.7--sequence-and-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.7--sequence-intersect-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.7--sequence-or-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.7--sequence-throughout-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.7--sequence-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.9--sequence-changed-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.9--sequence-fell-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.9--sequence-past-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.9--sequence-rose-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-16/16.9--sequence-stable-uvm.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.10--dynamic-constraint-modification_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.11--in-line-random-variable-control_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.11--in-line-random-variable-control_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.11.1--in-line-constraint-checker_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.11.1--in-line-constraint-checker_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.12--randomization-of-scope-variables_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.12.1--adding-constraints-to-scope-variables_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.1--urandom_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.1--urandom_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.2--urandom_range_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.2--urandom_range_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.2--urandom_range_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.3--srandom_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.4--get_randstate_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.13.5--set_randstate_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14--random-stability_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14--random-stability_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14--random-stability_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14--random-stability_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14.2--thread-stability_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14.2--thread-stability_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14.3--object-stability_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.14.3--object-stability_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.15--manually-seeding-randomize_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5--constraint-blocks_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.1--explicit-external-constraint_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.1--implicit-external-constraint_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.11--static-constraint-blocks_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.12--functions-in-constraint_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.13--constraint-guards_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.14--soft-constraints_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.14.1--soft-constraint-priorities_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.14.1--soft-constraint-priorities_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.14.1--soft-constraint-priorities_4.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.14.2--discarding-soft-constraints_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.14.2--discarding-soft-constraints_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.14.2--discarding-soft-constraints_5.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.2--constraint-inheritance_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.2--pure-constraint_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.3--set-membership_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.4--distribution_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.5--uniqueness-constraints_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.6--implication_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.7--if-else-constraints_4.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.8.1--foreach-iterative-constraints_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.8.2--array-reduction-iterative-constraints_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.5.9--global-constraints_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.6.1--randomize-method_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.6.2--post-randomize_method_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.6.2--pre-randomize-method_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.6.3--behavior-of-randomization-methods_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.6.3--behavior-of-randomization-methods_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.6.3--behavior-of-randomization-methods_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.7--in-line-constraints--randomize_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.7--in-line-constraints--randomize_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.7--in-line-constraints--randomize_4.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.7--in-line-constraints--randomize_6.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.7.1--local-scope-resolution_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.8--disabling-random-variables-with-rand_mode_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.8--disabling-random-variables-with-rand_mode_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.8--disabling-random-variables-with-rand_mode_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.8--disabling-random-variables-with-rand_mode_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION chapter-18/18.9--controlling-constraints-with-constraint_mode_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/easyUVM/top.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(199)
+REGRESSION generated/scr1/scr1.sv: EQUAL -> DIFFERENT decompile:
+REGRESSION generated/uvm-examples/apb_protocol_monitor.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_ac_config_db.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_ef_vif_config_db.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_generation_seq_persistence.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_generation_seq_poly.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_generation_seq_randomization.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_id_register.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_many_to_one.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_messaging_example.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_overriding.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_param_vif_config_db.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_priority_arbitration.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_priority_grab_lock.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_slave_agent.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_slave_agent_multi_seq_item.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_test_init.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_use_models_bidir_get_put.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_use_models_bidir_item_done.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_use_models_pipelined_get_put.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_use_models_unidirectional.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_vif_config_db.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm-examples/uvm_wait_for_signal.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_agent_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_component_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_driver_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_env_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_monitor_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_scoreboard_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_sequencer_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_0/uvm_test_class_0.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_agent_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_component_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_driver_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_env_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_monitor_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_scoreboard_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_sequencer_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_1/uvm_test_class_1.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_agent_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_component_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_driver_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_env_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_monitor_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_scoreboard_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_sequencer_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_2/uvm_test_class_2.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_agent_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_component_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_driver_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_env_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_monitor_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_scoreboard_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_sequencer_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION generated/uvm_classes_3/uvm_test_class_3.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION testbenches/uvm_agent_active.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(193)
+REGRESSION testbenches/uvm_agent_env.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION testbenches/uvm_agent_passive.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(193)
+REGRESSION testbenches/uvm_driver_sequencer_env.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(193)
+REGRESSION testbenches/uvm_monitor_env.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(193)
+REGRESSION testbenches/uvm_resource_db_read_by_name.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION testbenches/uvm_scoreboard_env.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(193)
+REGRESSION testbenches/uvm_scoreboard_monitor_agent_env.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(193)
+REGRESSION testbenches/uvm_scoreboard_monitor_env.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(193)
+REGRESSION testbenches/uvm_sequence.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION testbenches/uvm_test_run_test.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+REGRESSION uvm/uvm_files.sv: EQUAL -> STRICT_NOTEQUAL differ:endcol(190)
+DOWNSTREAM NEW async_reset_array_dyn_write IDENTICAL
+DOWNSTREAM NEW dead_loopvar_func_formal_name IDENTICAL
+DOWNSTREAM NEW ff_loop_slice_writethrough IDENTICAL
+DOWNSTREAM NEW func_struct_member_select_write IDENTICAL
+DOWNSTREAM NEW genscope_mem_bitvec_writes IDENTICAL
+DOWNSTREAM NEW loop_static_select_inflight IDENTICAL
+DOWNSTREAM macro_double_token_paste SLANG_REJECT -> IDENTICAL
+DOWNSTREAM NEW mixed_sv_alias_chain_vhdl_lfsr SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_always_comb_vhdl_dec SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_bitinst_vhdl_mux2 SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_casegen_vhdl_shreg SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_clog2_vhdl_lzc SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_concat_slice_vhdl_rot SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_enum_cast_vhdl_alu SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_func_rev_vhdl_gray SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_genif_chain_vhdl_satadd SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_genif_vhdl_pipe SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_genrev_vhdl_adder SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_iface_vhdl_mux SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_inst_array_vhdl_nand SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_mask_cancel_vhdl_addc SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_open_second_vhdl_minmax SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_param3lvl_vhdl_counter SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_param_expr_vhdl_subent SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_pkg_width_vhdl_mac SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_signcast_vhdl_sub SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_stream_vhdl_bswap SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_struct_pack_vhdl_cmp SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_struct_wr_vhdl_regfile SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_typed_ports_vhdl_absdiff SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_unpacked_vhdl_sum4 SLANG_REJECT
+DOWNSTREAM NEW mixed_sv_xor3_vhdl_mul SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_alias_sv_rotl SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_bus_slice_gen_sv_bytemerge SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_case_gen_sv_minmax SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_concat_portmap_sv_swap SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_cond_pick_sv_fsm SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_const_tieoff_sv_and SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_entity_direct_sv_parity SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_function_rev_sv_crc SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_genfor_bitrev_sv_mux SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_ifgen_slices_sv_cmp SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_inst_array_sv_nibble SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_int_roundtrip_sv_dec SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_open_second_inst_sv_shifter SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_others_agg_sv_prio SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_pipe_sv_reg2 SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_pkg_clog2_sv_idx SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_pkg_generic_sv_alu SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_positional_sv_addsub SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_record_pack_sv_fields SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_record_port_sv_acc SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_signed_cast_sv_mult SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_three_level_generic_sv_counter SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_to_range_sv_gray SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_unsigned_ports_sv_cmpsel SLANG_REJECT
+DOWNSTREAM NEW mixed_vhdl_xor_twice_sv_popcnt SLANG_REJECT
+DOWNSTREAM NEW mixif_array_dir_positional SLANG_REJECT
+DOWNSTREAM NEW mixif_bit_ports SLANG_REJECT
+DOWNSTREAM NEW mixif_boolean_port SLANG_REJECT
+DOWNSTREAM NEW mixif_case_sv_module SLANG_REJECT
+DOWNSTREAM NEW mixif_case_vhdl_entity SLANG_REJECT
+DOWNSTREAM NEW mixif_component_generic_default SLANG_REJECT
+DOWNSTREAM NEW mixif_component_port_order SLANG_REJECT
+DOWNSTREAM NEW mixif_config_binds_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_enum_pos_attr SLANG_REJECT
+DOWNSTREAM NEW mixif_enum_sv_to_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixif_enum_vhdl_to_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_extended_id_sv_module SLANG_REJECT
+DOWNSTREAM NEW mixif_generic_boolean SLANG_REJECT
+DOWNSTREAM NEW mixif_generic_default SLANG_REJECT
+DOWNSTREAM NEW mixif_generic_integer SLANG_REJECT
+DOWNSTREAM NEW mixif_generic_real SLANG_REJECT
+DOWNSTREAM NEW mixif_generic_slv SLANG_REJECT
+DOWNSTREAM NEW mixif_generic_string SLANG_REJECT
+DOWNSTREAM NEW mixif_generic_time SLANG_REJECT
+DOWNSTREAM NEW mixif_hier_ref_sv_into_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixif_iface_array_shim SLANG_REJECT
+DOWNSTREAM NEW mixif_iface_direct_record SLANG_REJECT
+DOWNSTREAM NEW mixif_iface_direct_view SLANG_REJECT
+DOWNSTREAM NEW mixif_iface_flat_shim SLANG_REJECT
+DOWNSTREAM NEW mixif_iface_param_shim SLANG_REJECT
+DOWNSTREAM NEW mixif_iface_param_to_generic SLANG_REJECT
+DOWNSTREAM NEW mixif_inout_sv_tristate SLANG_REJECT
+DOWNSTREAM NEW mixif_inout_vhdl_tristate SLANG_REJECT
+DOWNSTREAM NEW mixif_integer_port SLANG_REJECT
+DOWNSTREAM NEW mixif_modport_flat_shim SLANG_REJECT
+DOWNSTREAM NEW mixif_natural_range_port SLANG_REJECT
+DOWNSTREAM NEW mixif_nested_struct_record SLANG_REJECT
+DOWNSTREAM NEW mixif_open_port_default SLANG_REJECT
+DOWNSTREAM NEW mixif_packed2d_to_vhdl_aoa SLANG_REJECT
+DOWNSTREAM NEW mixif_partial_assoc_to_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_pkg_mirror SLANG_REJECT
+DOWNSTREAM NEW mixif_positional_sv_to_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixif_record_to_struct SLANG_REJECT
+DOWNSTREAM NEW mixif_reserved_word_ports SLANG_REJECT
+DOWNSTREAM NEW mixif_signed_sv_to_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixif_signed_vhdl_to_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_std_ulogic_ports SLANG_REJECT
+DOWNSTREAM NEW mixif_struct_param_shim SLANG_REJECT
+DOWNSTREAM NEW mixif_struct_to_record SLANG_REJECT
+DOWNSTREAM NEW mixif_sv_bind_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixif_sv_bit_port SLANG_REJECT
+DOWNSTREAM NEW mixif_sv_gen_vhdl_inst SLANG_REJECT
+DOWNSTREAM NEW mixif_sv_pkg_in_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixif_sv_real_port SLANG_REJECT
+DOWNSTREAM NEW mixif_type_param_shim SLANG_REJECT
+DOWNSTREAM NEW mixif_unconstrained_ports SLANG_REJECT
+DOWNSTREAM NEW mixif_unpacked_struct_record SLANG_REJECT
+DOWNSTREAM NEW mixif_unpacked_to_vhdl_array SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_2d_array SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_aoa_to_sv_packed2d SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_aoa_to_sv_unpacked SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_boolean_to_sv_bit SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_external_name_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_gen_sv_inst SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_pkg_in_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_real_to_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_record_type_in_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_slv_to_sv_param SLANG_REJECT
+DOWNSTREAM NEW mixif_vhdl_string_to_sv SLANG_REJECT
+DOWNSTREAM NEW mixif_weak_values_to_sv SLANG_REJECT
+DOWNSTREAM NEW mixxref_bind_vhdl_internal SLANG_REJECT
+DOWNSTREAM NEW mixxref_chain_sv_vhdl_sv SLANG_REJECT
+DOWNSTREAM NEW mixxref_config_generic_map SLANG_REJECT
+DOWNSTREAM NEW mixxref_config_nested SLANG_REJECT
+DOWNSTREAM NEW mixxref_default_two_levels_up SLANG_REJECT
+DOWNSTREAM NEW mixxref_defparam_sv_under_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixxref_defparam_two_depths SLANG_REJECT
+DOWNSTREAM NEW mixxref_defparam_vhdl_generate SLANG_REJECT
+DOWNSTREAM NEW mixxref_defparam_vhdl_generic SLANG_REJECT
+DOWNSTREAM NEW mixxref_defparam_vhdl_generic_direct SLANG_REJECT
+DOWNSTREAM NEW mixxref_gen_label_hier_ref SLANG_REJECT
+DOWNSTREAM NEW mixxref_generic_map_open SLANG_REJECT
+DOWNSTREAM NEW mixxref_string_chain SLANG_REJECT
+DOWNSTREAM NEW mixxref_sv_hier_read_deep SLANG_REJECT
+DOWNSTREAM NEW mixxref_sv_hier_write_vhdl SLANG_REJECT
+DOWNSTREAM NEW mixxref_two_depths SLANG_REJECT
+DOWNSTREAM NEW mixxref_type_generic SLANG_REJECT
+DOWNSTREAM NEW mixxref_upward_ref SLANG_REJECT
+DOWNSTREAM NEW mixxref_vhdl_external_name_deep SLANG_REJECT
+DOWNSTREAM NEW param_real_distinct_instances STATUS_DIFF
+DOWNSTREAM NEW param_unpacked_struct_array_default DIVERGENT
+DOWNSTREAM NEW shift_fold_port_actual EQUIVALENT
+DOWNSTREAM NEW shift_selfdet_concat IDENTICAL
+DOWNSTREAM NEW signed_child_port_mult IDENTICAL
+DOWNSTREAM NEW static_block_local_reg IDENTICAL
+DOWNSTREAM NEW static_local_mem_per_process IDENTICAL
+DOWNSTREAM NEW unpacked_array_pattern_cassign IDENTICAL
+DOWNSTREAM NEW unpacked_port_array_dyn_write IDENTICAL
+DOWNSTREAM NEW unpacked_port_init IDENTICAL
+DOWNSTREAM NEW upward_abs_ref IDENTICAL
+DOWNSTREAM NEW var_select_index_part_select IDENTICAL
+DOWNSTREAM NEW vhdl08_aggregate_slices SLANG_REJECT
+DOWNSTREAM NEW vhdl08_aggregate_target SLANG_REJECT
+DOWNSTREAM NEW vhdl08_array_of_unconstrained SLANG_REJECT
+DOWNSTREAM NEW vhdl08_async_reset_shift SLANG_REJECT
+DOWNSTREAM NEW vhdl08_block_comment SLANG_REJECT
+DOWNSTREAM NEW vhdl08_case_generate SLANG_REJECT
+DOWNSTREAM NEW vhdl08_case_q_dontcare SLANG_REJECT
+DOWNSTREAM NEW vhdl08_clocked_counter_reset SLANG_REJECT
+DOWNSTREAM NEW vhdl08_cond_assign_in_process SLANG_REJECT
+DOWNSTREAM NEW vhdl08_cond_conv_explicit SLANG_REJECT
+DOWNSTREAM NEW vhdl08_cond_conv_if SLANG_REJECT
+DOWNSTREAM NEW vhdl08_cond_var_assign SLANG_REJECT
+DOWNSTREAM NEW vhdl08_context_decl SLANG_REJECT
+DOWNSTREAM NEW vhdl08_element_subtype_attr SLANG_REJECT
+DOWNSTREAM NEW vhdl08_fixed_sfixed_mult SLANG_REJECT
+DOWNSTREAM NEW vhdl08_fixed_ufixed_add SLANG_REJECT
+DOWNSTREAM NEW vhdl08_generic_package_inst SLANG_REJECT
+DOWNSTREAM NEW vhdl08_generic_subprogram SLANG_REJECT
+DOWNSTREAM NEW vhdl08_generic_type_entity SLANG_REJECT
+DOWNSTREAM NEW vhdl08_if_generate_elsif SLANG_REJECT
+DOWNSTREAM NEW vhdl08_match_eq_ne SLANG_REJECT
+DOWNSTREAM NEW vhdl08_match_ordering SLANG_REJECT
+DOWNSTREAM NEW vhdl08_minimum_maximum SLANG_REJECT
+DOWNSTREAM NEW vhdl08_numeric_std_unsigned SLANG_REJECT
+DOWNSTREAM NEW vhdl08_portmap_expr SLANG_REJECT
+DOWNSTREAM NEW vhdl08_process_all_mux SLANG_REJECT
+DOWNSTREAM NEW vhdl08_read_out_port SLANG_REJECT
+DOWNSTREAM NEW vhdl08_select_in_process SLANG_REJECT
+DOWNSTREAM NEW vhdl08_select_q_in_process SLANG_REJECT
+DOWNSTREAM NEW vhdl08_slice_dir_mix SLANG_REJECT
+DOWNSTREAM NEW vhdl08_slv_shift_rotate SLANG_REJECT
+DOWNSTREAM NEW vhdl08_unary_reduce SLANG_REJECT
+DOWNSTREAM NEW vhdl08_unconstrained_record SLANG_REJECT
+DOWNSTREAM NEW vhdl19_cond_analysis_ops SLANG_REJECT
+DOWNSTREAM NEW vhdl19_cond_analysis_port SLANG_REJECT
+DOWNSTREAM NEW vhdl19_cond_expr_init SLANG_REJECT
+DOWNSTREAM NEW vhdl19_cond_expr_return SLANG_REJECT
+DOWNSTREAM NEW vhdl19_cond_expr_signal_init SLANG_REJECT
+DOWNSTREAM NEW vhdl19_final_semicolon_generic SLANG_REJECT
+DOWNSTREAM NEW vhdl19_final_semicolon_ports SLANG_REJECT
+DOWNSTREAM NEW vhdl19_func_return_named SLANG_REJECT
+DOWNSTREAM NEW vhdl19_generate_alt_labels SLANG_REJECT
+DOWNSTREAM NEW vhdl19_generic_type_class SLANG_REJECT
+DOWNSTREAM NEW vhdl19_inferred_constraint SLANG_REJECT
+DOWNSTREAM NEW vhdl19_integer64 SLANG_REJECT
+DOWNSTREAM NEW vhdl19_mode_view_converse SLANG_REJECT
+DOWNSTREAM NEW vhdl19_mode_view_record SLANG_REJECT
+DOWNSTREAM NEW vhdl19_proc_empty_return SLANG_REJECT
+DOWNSTREAM NEW vhdl19_range_of_object SLANG_REJECT
+DOWNSTREAM NEW vhdl19_seq_block SLANG_REJECT
+DOWNSTREAM NEW vhdl_alias_next_when SLANG_REJECT
+DOWNSTREAM NEW vhdl_arith_mixed_sign SLANG_REJECT
+DOWNSTREAM NEW vhdl_async_array_dyn_write SLANG_REJECT
+DOWNSTREAM NEW vhdl_bare_reset SLANG_REJECT
+DOWNSTREAM NEW vhdl_block_child_instance SLANG_REJECT
+DOWNSTREAM NEW vhdl_block_var_mem_byte_write SLANG_REJECT
+DOWNSTREAM NEW vhdl_byte_lane_ram_paramod SLANG_REJECT
+DOWNSTREAM NEW vhdl_call_before_body SLANG_REJECT
+DOWNSTREAM NEW vhdl_clocked_ram_infer SLANG_REJECT
+DOWNSTREAM NEW vhdl_concurrent_proc_call SLANG_REJECT
+DOWNSTREAM NEW vhdl_conv_integer_slice SLANG_REJECT
+DOWNSTREAM NEW vhdl_counter SLANG_REJECT
+DOWNSTREAM NEW vhdl_deferred_constant_range SLANG_REJECT
+DOWNSTREAM NEW vhdl_dual_clock_process SLANG_REJECT
+DOWNSTREAM NEW vhdl_dual_edge SLANG_REJECT
+DOWNSTREAM NEW vhdl_edge_and_enable SLANG_REJECT
+DOWNSTREAM NEW vhdl_edge_shapes SLANG_REJECT
+DOWNSTREAM NEW vhdl_event_attr_edge SLANG_REJECT
+DOWNSTREAM NEW vhdl_func_local_sizes SLANG_REJECT
+DOWNSTREAM NEW vhdl_func_record_slice_write SLANG_REJECT
+DOWNSTREAM NEW vhdl_loop_range_attr SLANG_REJECT
+DOWNSTREAM NEW vhdl_loop_range_entry SLANG_REJECT
+DOWNSTREAM NEW vhdl_mixed SLANG_REJECT
+DOWNSTREAM NEW vhdl_mod_shift_rotate SLANG_REJECT
+DOWNSTREAM NEW vhdl_multi_edge_same_clock SLANG_REJECT
+DOWNSTREAM NEW vhdl_net_initial_value SLANG_REJECT
+DOWNSTREAM NEW vhdl_null_arm_gate SLANG_REJECT
+DOWNSTREAM NEW vhdl_numeric_maximum SLANG_REJECT
+DOWNSTREAM NEW vhdl_numeric_std_rotate SLANG_REJECT
+DOWNSTREAM NEW vhdl_only_ops SLANG_REJECT
+DOWNSTREAM NEW vhdl_pkg_const_shadow SLANG_REJECT
+DOWNSTREAM NEW vhdl_pos_val_attr SLANG_REJECT
+DOWNSTREAM NEW vhdl_process_for_loop SLANG_REJECT
+DOWNSTREAM NEW vhdl_protected_type SLANG_REJECT
+DOWNSTREAM NEW vhdl_record_field_bit SLANG_REJECT
+DOWNSTREAM NEW vhdl_reset_else_side_stmt SLANG_REJECT
+DOWNSTREAM NEW vhdl_reset_or_assert_else SLANG_REJECT
+DOWNSTREAM NEW vhdl_reverse_range_local SLANG_REJECT
+DOWNSTREAM NEW vhdl_run_once_vars SLANG_REJECT
+DOWNSTREAM NEW vhdl_scope_constant_select SLANG_REJECT
+DOWNSTREAM NEW vhdl_shared_var_dpram SLANG_REJECT
+DOWNSTREAM NEW vhdl_short_circuit SLANG_REJECT
+DOWNSTREAM NEW vhdl_signed_literal_compare SLANG_REJECT
+DOWNSTREAM NEW vhdl_slice_call_bounds SLANG_REJECT
+DOWNSTREAM NEW vhdl_string_value_select SLANG_REJECT
+DOWNSTREAM NEW vhdl_subprogram_process_var SLANG_REJECT
+DOWNSTREAM NEW vhdl_synopsys_conv SLANG_REJECT
+DOWNSTREAM NEW vhdl_textio_pkg_func_const SLANG_REJECT
+DOWNSTREAM NEW vhdl_to_x01_passthrough SLANG_REJECT
+DOWNSTREAM NEW vhdl_two_libraries SLANG_REJECT
+DOWNSTREAM NEW vhdl_unconstrained_array_cast SLANG_REJECT
+DOWNSTREAM NEW vhdl_unconstrained_formal SLANG_REJECT
+DOWNSTREAM NEW vhdl_unconstrained_return SLANG_REJECT
+DOWNSTREAM NEW vhdl_unset_generic SLANG_REJECT
+DOWNSTREAM NEW vhdl_value_selection SLANG_REJECT
+DOWNSTREAM NEW vhdl_variable_slice SLANG_REJECT
+DOWNSTREAM NEW vhdl_variable_slice_write SLANG_REJECT
+DOWNSTREAM NEW vhdl_variable_slice_writethrough SLANG_REJECT
+DOWNSTREAM NEW vhdl_view_block_port SLANG_REJECT
+DOWNSTREAM NEW vhdl_wait_until_edge SLANG_REJECT
+DOWNSTREAM NEW vhdl_wait_until_level SLANG_REJECT

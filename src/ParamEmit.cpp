@@ -10267,8 +10267,10 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
             if (bd == byDef.end())
                 continue;
             HP274 hp;
-            hp.getVisited() = otherInsts274;
-            hp.getVisited().erase(dm);
+            hp.getVisited().clear();
+            for (auto* oi274 : otherInsts274)
+                if (oi274 != dm)
+                    hp.getVisited().insert(oi274);
             hp.listenAny(dm);
             // the names each object of the definition declares directly (a
             // generate block's localparam, a subroutine's formal or local, a
@@ -10306,8 +10308,10 @@ static void memReadCopyDrain274(UHDM::Serializer& s, UHDM::design* d) {
                     }
                 }
             } dcl;
-            dcl.getVisited() = otherInsts274;
-            dcl.getVisited().erase(dm);
+            dcl.getVisited().clear();
+            for (auto* oi274 : otherInsts274)
+                if (oi274 != dm)
+                    dcl.getVisited().insert(oi274);
             dcl.listenAny(dm);
             std::set<const hier_path*> seen;
             for (auto* h : hp.hits) {
