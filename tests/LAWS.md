@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5308. Cases in the gate: 70559, tied to one law 64766, listed with `?`
+Laws: 5312. Cases in the gate: 70641, tied to one law 64848, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
 Laws with a commit on this branch: 4597;
-laws with cases in the gate: 4228.
+laws with cases in the gate: 4232.
 
 ## 1. Laws
 
@@ -657,9 +657,10 @@ laws with cases in the gate: 4228.
 - commits: e63e71809
 - pass: r11u747repro (verified by v11u747repro)
 - switches: R11U747_ARGPASTETEXT_OFF R11U747_ARGPASTE_OFF
-- source: src/UhdmExporter.cpp(7)
+- source: src/UhdmExporter.cpp(11)
 - cases in the gate (tests/probe/): r11u747repro/cases/C/c20_intq_none? r11u747repro/cases/C/c21_assoc_2dim? r11u747repro/cases/D/d01_pure_param? r11u747repro/cases/D/d02_virt_param? r11u747repro/cases/D/d03_pure_lit? r11u747repro/cases/D/d04_pure_param_int? r11u747repro/cases/D/d05_pure_task_param? r11u747repro/cases/O/n12_oob_formal? r11u747repro/cases/O/o03_task? r11u747repro/cases/P/m01_macro_cat_cond r11u747repro/cases/P/m02_written_cond r11u747repro/cases/P/m03_macro_plain_cond r11u747repro/cases/P/m04_macro_cat_rhs r11u747repro/cases/P/m05_written_rhs r11u747repro/cases/P/m06_macro_cat_lit r11u747repro/cases/P/p01_argleft_ident r11u747repro/cases/P/p02_argleft_ident_long r11u747repro/cases/P/p03_argleft_dot_sel r11u747repro/cases/P/p04_argleft_dot r11u747repro/cases/P/p06_two_args r11u747repro/cases/P/p07_argleft_blank r11u747repro/cases/P/p08_run_blank_idx r11u747repro/cases/P/p09_multitok_actual r11u747repro/cases/P/p11_genfor3 r11u747repro/cases/P/p12_two_inst r11u747repro/cases/P/p13_multiline_body r11u747repro/cases/P/p14_nested_call r11u747repro/cases/P/p15_queue_size_after r11u747repro/cases/P/p16_genif r11u747repro/cases/P/p17_unsized_lit_idx r11u747repro/cases/P/p18_three_inst r11u747repro/cases/P/p19_bodyleft_ident r11u747repro/cases/P/p20_written r11u747repro/cases/R/k10_oob_inh_scalar_retname? v11u747repro/cases/A/a01_include_def v11u747repro/cases/A/a02_paste_keyword v11u747repro/cases/A/a03_paste_number v11u747repro/cases/A/a04_line_start_body v11u747repro/cases/A/a05_two_pastes_one_arg v11u747repro/cases/A/a07_default_actual v11u747repro/cases/A/a08_redefined v11u747repro/cases/A/a09_always_comb v11u747repro/cases/A/a10_decl_name v11u747repro/cases/A/a11_port_conn v11u747repro/cases/A/a12_two_uses_one_line v11u747repro/cases/A/a13_call_over_lines v11u747repro/cases/A/a14_both_args_pasted v11u747repro/cases/A/a15_module_function v11u747repro/cases/A/a16_param_value v11u747repro/cases/A/a17_long_actual v11u747repro/cases/A/a18_generate_inst v11u747repro/cases/A/a20_unsized_lit_index v11u747repro/cases/A/a21_stringify_no_paste v11u747repro/cases/A/a23_genfor_written? v11u747repro/cases/M/m01_pure_owntd_formal_pkgdefault? v11u747repro/cases/M/m02_body_owntd_formal_pkgdefault? v11u747repro/landing/z01? v11u747repro/landing/z02? v11u747repro/landing/z07?
 - cases in the evidence (tools/probe/): r11u747repro/cases/C/c05_chain_queue/dut.sv? r11u747repro/cases/C/c12_intq_assoc/dut.sv? r11u747repro/cases/C/c14_early_owner_assoc/dut.sv? r11u747repro/cases/C/c15_handle_assoc/dut.sv? r11u747repro/cases/C/c19_qfirst_z_assoc/dut.sv? r11u747repro/cases/C/c27_member_none/dut.sv? r11u747repro/cases/D/h08_real_param/dut.sv? r11u747repro/cases/D/h20_cast/dut.sv? r11u747repro/cases/D/h24_imported/dut.sv? r11u747repro/cases/K/v03_pkg_typedef_cls_key/dut.sv? r11u747repro/cases/O/n02_inbody_intq/dut.sv? r11u747repro/cases/O/n07_oob_declarator_dims/dut.sv? r11u747repro/cases/O/n10_inbody_assoc_cls/dut.sv? r11u747repro/cases/O/o06_static/dut.sv? r11u747repro/cases/O/s08_own_inbody_q/dut.sv? r11u747repro/cases/O/s12_module_fn/dut.sv? r11u747repro/cases/P/p10_spaced_actual_in_run/dut.sv? r11u747repro/cases/P/p21_run_line_comment/dut.sv? r11u747repro/cases/P/p22_run_macro_use/dut.sv? r11u747repro/cases/P/p23_run_stringify/dut.sv? r11u747repro/cases/R/k03_oob_own_q/dut.sv? r11u747repro/cases/R/k06_oob_own_q_noloc/dut.sv? r11u747repro/cases/R/k12_oob_own_fixed/dut.sv? r11u747repro/cases/R/k14_pure_own_kw/dut.sv? v11u747repro/cases/A/a06_empty_actual/dut.sv? v11u747repro/cases/A/a19_stringify_elsewhere/dut.sv? v11u747repro/cases/A/a22_stringify_first/dut.sv? v11u747repro/cases/D/d09_partsel/dut.sv? v11u747repro/cases/D/d13_unit_param/dut.sv? v11u747repro/cases/D/d14_importer_called/dut.sv? v11u747repro/cases/K/k01_enum_key/dut.sv? v11u747repro/cases/K/k05_string_td_key/dut.sv? v11u747repro/cases/K/k06_param_class_key/dut.sv? v11u747repro/cases/K/k07_two_dims_assoc_fixed/dut.sv? v11u747repro/cases/K/k08_queue_then_key/dut.sv? v11u747repro/cases/K/k09_module_class/dut.sv? v11u747repro/cases/K/k13_key_is_param_value/dut.sv? v11u747repro/cases/K/k14_bitvec_key/dut.sv? v11u747repro/cases/K/k18_inbody_return/dut.sv? v11u747repro/cases/K/k19_oob_return/dut.sv? v11u747repro/cases/K/k20_inbody_local/dut.sv? v11u747repro/cases/K/k25_pkg_td_elem/dut.sv? v11u747repro/cases/L/l01_oob_ctor/dut.sv? v11u747repro/cases/L/l04_oob_chain_td/dut.sv? v11u747repro/cases/L/l05_oob_param_class/dut.sv? v11u747repro/cases/L/l07_inbody_derived_scoped/dut.sv? v11u747repro/cases/L/l08_inbody_unrelated_scoped/dut.sv? v11u747repro/cases/L/l09_module_class_scoped/dut.sv? v11u747repro/cases/L/l15_oob_return_td/dut.sv? v11u747repro/cases/L/l17_unit_class_oob/dut.sv? v11u747repro/cases/L/l18_module_class_oob/dut.sv? v11u747repro/cases/L/l19_inbody_unrelated_static/dut.sv? v11u747repro/cases/L/l27_user_sorts_after/dut.sv? v11u747repro/cases/L/l28_user_after_declared_first/dut.sv? v11u747repro/landing/z03/dut.sv? v11u747repro/landing/z04/dut.sv? v11u747repro/landing/z05/dut.sv? v11u747repro/landing/z06/dut.sv?
+- also mentioned by: r11u803repro
 
 ### `argWrittenQualIsSyntaxKind33`
 - commits: 3f5088846 2c7f693dc
@@ -24227,7 +24228,7 @@ laws with cases in the gate: 4228.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u403repro/cases/ML/ml01_macro_paste_lit v11u403repro/cases/VL/vl01_macro_lit_plain v11u403repro/cases/VL/vl02_macro_arg_lit v11u403repro/cases/VL/vl03_paste_size
 - cases in the evidence (tools/probe/): none
-- also mentioned by: r11u411repro r11u413repro r11u427repro r11u429repro r11u431repro r11u433repro r11u447repro r11u449repro r11u457repro r11u463repro r11u471repro r11u473repro r11u475repro r11u483repro r11u485repro r11u487repro v11u433repro v11u447repro v11u485repro
+- also mentioned by: r11u411repro r11u413repro r11u427repro r11u429repro r11u431repro r11u433repro r11u447repro r11u449repro r11u457repro r11u463repro r11u471repro r11u473repro r11u475repro r11u483repro r11u485repro r11u487repro r11u803repro v11u433repro v11u447repro v11u485repro
 
 ### `makeReturnVar`
 - commits: none on this branch
@@ -29145,7 +29146,7 @@ laws with cases in the gate: 4228.
 - corpus tests: SimpleUVM
 - cases in the gate (tests/probe/): r10svs2repro/w2_spacedot
 - cases in the evidence (tools/probe/): none
-- also mentioned by: r10buvm1repro r10svs2repro r10svs4repro r10uvm182repro r10uvm68repro r10uvm69repro r10uvm74repro r10uvm75repro r10uvm76repro r10uvm77repro r10uvm84repro
+- also mentioned by: r10buvm1repro r10svs2repro r10svs4repro r10uvm182repro r10uvm68repro r10uvm69repro r10uvm74repro r10uvm75repro r10uvm76repro r10uvm77repro r10uvm84repro v11u803repro
 
 ### `parensLessEventPathBaseRef9`
 - commits: 28f373aab 2ee7a58e8
@@ -29224,19 +29225,52 @@ laws with cases in the gate: 4228.
 - commits: a39e1069a
 - pass: r11u416repro (verified by v11u416repro)
 - switches: R11U416_DEFGENCONNSEL_OFF R11U416_GENCASEPROC_OFF R11U416_LINEDIRECTIVE_OFF R11U416_OFF R11U416_PASTEBLANKSTART_OFF R11U416_UNITTFORDER_OFF
-- source: src/UhdmExporter.cpp(3)
+- source: src/UhdmExporter.cpp(5)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam size_cast_param stamped_gen_param
 - cases in the gate (tests/probe/): r11u416repro/cases/PB/pb01_uvm_op_begin r11u416repro/cases/PB/pb02_paste_len_1_to_7 r11u416repro/cases/PB/pb03_ctl_negative_shift r11u416repro/cases/PB/pb04_ctl_select_run_then_assign r11u416repro/cases/PB/pb05_long_paste_over_begin r11u416repro/cases/PB/pb06_multiline_case_label v11u416repro/cases/VP/vp01_short_prefix_lengths v11u416repro/cases/VP/vp02_assign_after_blank v11u416repro/cases/VP/vp03_two_pastes_one_line v11u416repro/cases/VP/vp04_begin_then_stmt v11u416repro/cases/VP/vp05_call_arg v11u416repro/cases/VP/vp06_stmt_after_semicolon v11u416repro/cases/VP/vp07_label_begin v11u416repro/cases/VP/vp08_module_assign v11u416repro/cases/VP/vp09_paren_run_cond_op v11u416repro/cases/VP/vp10_suffix_paste v11u416repro/cases/VP/vp11_long_flag_actual v11u416repro/cases/VP/vp12_tab_before_begin v11u416repro/cases/VP/vp13_big_shift_tokens v11u416repro/cases/VP/vp14_big_shift_begin_stmt
 - cases in the evidence (tools/probe/): none
+- also mentioned by: r11u803repro
 
 ### `pasteChainRunning160v`
 - commits: d48f8f8a8
 - pass: - (verified by v11u160repro)
 - switches: R11U160_OFF R11U160_PPPASTE_OFF R11V160_PASTECHAIN_OFF R11V160_TPWHOLEUNINST_OFF
-- source: src/UhdmExporter.cpp(3)
+- source: src/UhdmExporter.cpp(4)
 - cases in the gate (tests/probe/): r11u170verify/cases/pa/p01 r11u170verify/cases/pa/p02 r11u170verify/cases/pa/p03 r11u170verify/cases/pa/p04 v11u160repro/cases/MM/q09 v11u160repro/cases/PA/a2 v11u160repro/cases/PA/a9 v11u160repro/cases/PA/b1 v11u160repro/cases/PA/b3 v11u160repro/cases/PA/c3 v11u160repro/cases/PA/c7
 - cases in the evidence (tools/probe/): v11u160repro/cases/PA/a1/dut.sv
-- also mentioned by: r11u170verify r11u416repro
+- also mentioned by: r11u170verify r11u416repro r11u803repro
+
+### `pasteJoinEndAposBrace803v`
+- commits: none on this branch
+- pass: - (verified by v11u803repro)
+- switches: R11U803_OFF R11V803_APOSBRACE_OFF R11V803_OFF R11V803_RUNTAIL_OFF
+- source: src/UhdmExporter.cpp(1)
+- cases in the gate (tests/probe/): v11u803repro/cases/J/j22_pattern_last
+- cases in the evidence (tools/probe/): v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
+
+### `pasteJoinedWrittenEnd803`
+- commits: none on this branch
+- pass: r11u803repro (verified by v11u803repro)
+- switches: R11U803_JOINEND_OFF R11U803_OFF
+- source: src/UhdmExporter.cpp(5)
+- cases in the gate (tests/probe/): r11u803repro/cases/R/r01_join_delta1_shared r11u803repro/cases/R/r02_join_delta3 r11u803repro/cases/R/r03_join_delta1_blank r11u803repro/cases/R/r04_join_delta2_shared r11u803repro/cases/R/r05_join_file_start r11u803repro/cases/R/r06_join_other_exp_start r11u803repro/cases/R/r11_multiline_join r11u803repro/cases/R/r13_genfor_join r11u803repro/cases/R/r19_join_delta1_proc r11u803repro/cases/R/r20_join_delta1_iface r11u803repro/cases/R/r21_join_delta0 r11u803repro/cases/R/r22_join_class_method r11u803repro/cases/R/r27_join_arg_start v11u803repro/cases/J/j01_excess_negative v11u803repro/cases/J/j02_after_bracket v11u803repro/cases/J/j03_after_semicolon v11u803repro/cases/J/j04_after_comma v11u803repro/cases/J/j05_after_dot v11u803repro/cases/J/j06_after_operator v11u803repro/cases/J/j08_assign_pattern v11u803repro/cases/J/j09_string_ternary v11u803repro/cases/J/j11_attribute v11u803repro/cases/J/j12_nested_other_macro v11u803repro/cases/J/j13_same_macro_twice_line v11u803repro/cases/J/j14_two_joins_one_line v11u803repro/cases/J/j15_two_diff_joins v11u803repro/cases/J/j16_after_bracket_blank v11u803repro/cases/J/j17_decl_range v11u803repro/cases/J/j19_concat_close v11u803repro/cases/J/j20_genif v11u803repro/cases/J/j21_attr_in_paren v11u803repro/cases/J/j22_pattern_last v11u803repro/cases/J/j24_cast_paren v11u803repro/cases/J/j25_string_paren_before v11u803repro/cases/J/j27_multiline_body
+- cases in the evidence (tools/probe/): v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
+
+### `pasteRunRunningLayout803`
+- commits: none on this branch
+- pass: r11u803repro (verified by v11u803repro)
+- switches: R11U803_OFF R11U803_PASTERUN_OFF
+- source: src/ExprEmit.cpp(3) src/UhdmExporter.cpp(7)
+- cases in the gate (tests/probe/): r11u803repro/cases/R/r07_bodyleft_dot r11u803repro/cases/R/r08_bodyleft_dot_written r11u803repro/cases/R/r09_argright_sel r11u803repro/cases/R/r10_argright_sel_blank r11u803repro/cases/R/r12_class_queue_size r11u803repro/cases/R/r15_lit_paste_proc r11u803repro/cases/R/r16_double_paste_port r11u803repro/cases/R/r17_double_paste_expr r11u803repro/cases/R/r18_two_uses_line r11u803repro/cases/R/r24_argleft_join_sel r11u803repro/cases/R/r25_argleft_join_sel_blank r11u803repro/cases/R/r26_argleft_dot_param r11u803repro/cases/R/r28_argleft_body_sel v11u803repro/cases/K/k02_user_bits_left v11u803repro/cases/K/k06_ident_func_left_two v11u803repro/cases/K/k09_string_actual_left v11u803repro/cases/L/l03_in_outer_actual v11u803repro/cases/L/l04_in_outer_body v11u803repro/cases/L/l05_default_actual v11u803repro/cases/L/l07_left_bracket_actual v11u803repro/cases/L/l09_right_paren_call v11u803repro/cases/L/l10_right_operator v11u803repro/cases/L/l11_right_formal v11u803repro/cases/L/l12_run5 v11u803repro/cases/L/l14_run_tab_end v11u803repro/cases/L/l15_decl_range_name v11u803repro/cases/L/l16_include v11u803repro/cases/L/l18_port_conn v11u803repro/cases/L/l19_genfor v11u803repro/cases/L/l20_this_actual_class v11u803repro/cases/L/l23_number_actual_left v11u803repro/cases/L/l24_multitok_actual_then_run v11u803repro/cases/L/l25_continuation v11u803repro/cases/O/o01_typedef_range v11u803repro/cases/O/o02_port_decl v11u803repro/cases/O/o03_stmt_sel v11u803repro/cases/O/o05_iface_member v11u803repro/cases/O/o07_genfor_inst v11u803repro/cases/O/o08_unsized_lit_actual v11u803repro/cases/O/o09_case_item v11u803repro/cases/T/t01_str_len_in_run v11u803repro/cases/T/t02_str_len_noparens_in_run v11u803repro/cases/T/t03_str_len_parens_after_call v11u803repro/cases/T/t04_queue_size_in_run v11u803repro/cases/T/t05_queue_push_stmt_in_run v11u803repro/cases/T/t06_str_len_spaced_parens v11u803repro/cases/T/t07_queue_size_module
+- cases in the evidence (tools/probe/): r11u803repro/cases/A/a01_nested_macro_in_run/dut.sv r11u803repro/cases/A/a02_bodyleft_ident_arg_right/dut.sv v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
+
+### `pasteRunTailInRun803v`
+- commits: none on this branch
+- pass: - (verified by v11u803repro)
+- switches: R11V803_APOSBRACE_OFF R11V803_RUNTAIL_OFF
+- source: src/ExprEmit.cpp(3)
+- cases in the gate (tests/probe/): v11u803repro/cases/K/k09_string_actual_left v11u803repro/cases/T/t01_str_len_in_run v11u803repro/cases/T/t02_str_len_noparens_in_run v11u803repro/cases/T/t03_str_len_parens_after_call v11u803repro/cases/T/t04_queue_size_in_run v11u803repro/cases/T/t05_queue_push_stmt_in_run v11u803repro/cases/T/t06_str_len_spaced_parens v11u803repro/cases/T/t07_queue_size_module
+- cases in the evidence (tools/probe/): v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
 
 ### `patArgConstAbstain576v`
 - commits: 36438646b
@@ -33743,11 +33777,11 @@ laws with cases in the gate: 4228.
 - commits: 94a599271 2dcbc596f f2f2d30bc d48f8f8a8
 - pass: r11u160repro (verified by v11u160repro)
 - switches: R11U160_BODYTPDEF_OFF R11U160_CATCH_OFF R11U160_IMPLBAREPARAM_OFF R11U160_OBJMACROPAREN_OFF R11U160_OFF R11U160_PPARGNL_OFF R11U160_PPBUILTIN_OFF R11U160_PPINACTIVE_OFF R11U160_PPNESTCOL_OFF R11U160_PPPASTE_OFF R11U160_PPPUSHLINE_OFF R11U160_PPSTRINGIFY_OFF R11U160_TPPACKEDVEC_OFF R11U160_TPUSEDEF_OFF R11U160_TPUSEUNIT_OFF R11U160_TPWHOLELHS_OFF R11V160_PASTECHAIN_OFF
-- source: src/UhdmExporter.cpp(20)
+- source: src/UhdmExporter.cpp(22)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam YosysOldOpen hier_path stamped_gen_param
 - cases in the gate (tests/probe/): r11u160repro/cases/MM/m01 r11u160repro/cases/MM/m02 r11u160repro/cases/MM/m04 r11u160repro/cases/MM/m05 r11u160repro/cases/MM/m06 r11u160repro/cases/MM/m07 r11u160repro/cases/MM/m11 r11u160repro/cases/MM/m12 r11u160repro/cases/MM/m14 r11u160repro/cases/MM/m15 r11u160repro/cases/MM/m16 r11u170verify/cases/cx/x04 r11u170verify/cases/mm/m01 r11u170verify/cases/mm/m02 r11u170verify/cases/mm/m03 r11u170verify/cases/mm/m04 r11u170verify/cases/mm/m06 r11u170verify/cases/mm/m07 r11u170verify/cases/mm/m09 r11u170verify/cases/mm/m10 r11u170verify/cases/mm/m11 r11u170verify/cases/mm/m12 r11u170verify/cases/mm/m13 v11u160repro/cases/DS/d02 v11u160repro/cases/DS/d03 v11u160repro/cases/DS/d04 v11u160repro/cases/MM/p01 v11u160repro/cases/MM/p02 v11u160repro/cases/MM/p03 v11u160repro/cases/MM/p04 v11u160repro/cases/MM/p05 v11u160repro/cases/MM/p06 v11u160repro/cases/MM/p08 v11u160repro/cases/MM/p09 v11u160repro/cases/MM/p10 v11u160repro/cases/MM/p11 v11u160repro/cases/MM/p12 v11u160repro/cases/MM/p13 v11u160repro/cases/MM/q01 v11u160repro/cases/MM/q02 v11u160repro/cases/MM/q04 v11u160repro/cases/MM/q05 v11u160repro/cases/MM/q06 v11u160repro/cases/MM/q08 v11u160repro/cases/MM/q11 v11u160repro/cases/MM/q13 v11u160repro/cases/MM/q15 v11u160repro/cases/MM/q16 v11u160repro/cases/MM/q17 v11u160repro/cases/MM/q18 v11u160repro/cases/MM/q20 v11u160repro/cases/MM/q21 v11u160repro/cases/MM/q22 v11u160repro/cases/MM/q24 v11u160repro/cases/MM/r01 v11u160repro/cases/MM/r02 v11u160repro/cases/MM/r03 v11u160repro/cases/MM/r05 v11u160repro/cases/MM/r06 v11u160repro/cases/PA/a3 v11u160repro/cases/PA/a4 v11u160repro/cases/PA/a5 v11u160repro/cases/PA/a6 v11u160repro/cases/PA/a7 v11u160repro/cases/PA/a8 v11u160repro/cases/PA/b2 v11u160repro/cases/PA/c1 v11u160repro/cases/PA/c2 v11u160repro/cases/PA/c4 v11u160repro/cases/PA/c5 v11u160repro/cases/PA/c6
 - cases in the evidence (tools/probe/): r11u160repro/cases/MM/m03/dut.sv r11u160repro/cases/MM/m09/dut.sv r11u160repro/cases/MM/m10/dut.sv r11u160repro/cases/MM/m13/dut.sv r11u170verify/cases/mm/m05/dut.sv r11u170verify/cases/mm/m08/dut.sv v11u160repro/cases/MM/p07/dut.sv v11u160repro/cases/MM/q07/dut.sv v11u160repro/cases/MM/q23/dut.sv v11u160repro/cases/MM/q25/dut.sv
-- also mentioned by: r11u166mac r11u170verify r11u246repro r11u268repro r11u477repro v11u477repro
+- also mentioned by: r11u166mac r11u170verify r11u246repro r11u268repro r11u477repro r11u803repro v11u477repro
 
 ### `ppNestCallOnEndLineResyncs767v`
 - commits: 95e3e4ec0
@@ -46749,6 +46783,7 @@ lists it under the law).
 | r11u79repro |  | `caPkgListingIsTheSignalVector79` `caPkgListingKindTable79` `caPkgListingNetTypeIsPerView79` | 1 | 37 |
 | r11u7repro |  | `ifacePortViewAggregateFlattens` | 0 | 5 |
 | r11u800repro |  | `emptyForkJoinTail800` `sharedRetBinUnsignsIntTs800` | 30 | 7 |
+| r11u803repro |  | `pasteJoinedWrittenEnd803` `pasteRunRunningLayout803` | 26 | 2 |
 | r11u804repro |  | `lshiftSizedOperandWidth804` | 51 | 18 |
 | r11u805repro |  | `elabRealCastOperandFolds805` `memberSelectLeaks805` `wholeFormalAsgKeepsLeakRun805` | 39 | 10 |
 | r11u806repro |  | `defparamIsOverride806` `explicitImportShadowsWildcard806` `keptTagCloneChainName806` `packedCaPatternKeepsTags806` | 55 | 11 |
@@ -47389,6 +47424,7 @@ lists it under the law).
 | v11u797repro | r11u797repro | `patMemberReadSameDecl797` `setCastFoldKnownValue797v` `setCastMemberWidthFolds797` | 29 | 40 |
 | v11u799repro | r11u799repro | `unitBoundNameFold799` `unitCatOverrideCopies799v` `unitCatSignedOnlySize799v` `unitExprBoundAbstains799v` `unitParamReadTsClone799` `unitReadCastAbstains799v` `unitReadCloneOverStamp799v` | 66 | 32 |
 | v11u800repro | r11u800repro | `emptyForkJoinTail800` `sharedRetBinUnsignsIntTs800` | 66 | 28 |
+| v11u803repro | r11u803repro | `pasteJoinEndAposBrace803v` `pasteJoinedWrittenEnd803` `pasteRunRunningLayout803` `pasteRunTailInRun803v` | 56 | 21 |
 | v11u804repro | r11u804repro | `lshiftOwnOverrideAbstains804v` `lshiftParamOperandReduce804v` `lshiftSigningKeywordInt804v` `lshiftSizedOperandWidth804` | 142 | 112 |
 | v11u805repro | r11u805repro | `elabRealCastOperandFolds805` `leakGapAbstains805v` `memberSelectLeaks805` `realCastFoldNarrow805v` `wholeFormalAsgKeepsLeakRun805` | 145 | 79 |
 | v11u806repro | r11u806repro | `defparamIsOverride806` `dpChainSize806v` `dpTwiceAbstains806v` `dpValueFormAbstains806v` `dpWriterAbove806v` `explicitImportShadowsWildcard806` `keptTagChainNameDeep806v` `keptTagCloneChainName806` `keptTagHierPathParent806v` `packedCaPatternKeepsTags806` `patKeyFormAbstains806v` | 75 | 39 |

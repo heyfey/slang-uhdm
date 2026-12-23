@@ -7413,6 +7413,221 @@ bool ppDefinedBuilt160 = false;
 bool ppLaw160(const char* sw) { return lawOn(160, sw); }
 }  // namespace
 
+// ===== § pasteRunRunningLayout803 (r11u803, R11U803_PASTERUN_OFF; cases
+// tests/probe/r11u803repro, evidence tools/probe/r11u803repro) =============
+// A TOKEN OF A PASTE'S BLANK-FREE RUN THAT THE PASTE DID NOT JOIN READS THE
+// COLUMN OF ITS RUNNING PLACE: the left operand's place plus the lengths of
+// the run's tokens before it.  Surelog drops every `` and substitutes the
+// trimmed actuals (PreprocessFile::evaluateMacro), so the run is one stretch
+// of its output text; the laws of that text (§ ppMacroBodyLines160's paste
+// axis, § pasteChainRunning160v, § pasteBlankLedStartWritten416,
+// § argLedPasteRun747) read the run at that running place, the place slang
+// v12.2 gave it.  slang v12.3 (Preprocessor_macros.cpp doConcat, "nothing
+// was joined") keeps a right operand the paste cannot join (`Q``.value`:
+// `rq` and `.`; `UVM_NOA` and the `)` after it; `8` and `'d`) and every
+// later token of the run at its WRITTEN place, two columns and more from
+// Surelog's (the `` counted, the actual's length not): golden `rq.value[i]`
+// 9:13-9:24, ours 9:13-9:26; `!(k&UVM_NOEEEEE)` 3:7-3:23, ours 3:7-3:22.
+// So each such token is read at its running place.  The run: a token with
+// no leading blank written right after a `` (a body token, or the first
+// token of an actual whose formal is) whose left operand is an actual's
+// token or a body token that is no identifier, or the token right after an
+// ACTUAL's joined token (`n``_arr[1]`: `xy_arr` and `[`), and every later
+// token of the same expansion with no leading blank; a token with a leading
+// blank, or one of another expansion, ends it.  Abstentions (the written
+// place is kept): the run after a joined BODY token (§ pasteJoinedWrittenEnd803
+// reads it), the run led by a body identifier the paste does not join
+// (`v``S`, S = `[2]`: the paste axis reads `v``S` as one joined identifier),
+// and the runs § argLedPasteRun747's text reading abstains on (below).
+// Read at the outermost locLineCol (start and end), rawText (a range that
+// lands in one actual's buffer), the token walks of buildMacroExpansions and
+// of the pp166 model, a method call's receiver (ExprEmit.cpp twoBuf128,
+// methNameLoc244).
+static void pasteRun803Build(const SourceManager* sm, const slang::ast::Compilation& comp) {
+    auto& P = pasteRun803();
+    P.built = true;
+    using Tok = PasteRun803::Tok;
+    std::unordered_map<uint32_t, std::vector<Tok>> all;
+    std::unordered_set<uint32_t> movedExp;
+    bool havePrev = false, chain = false, prevJoined = false;
+    Tok prev;
+    uint32_t prevExp = 0, runExp = 0;
+    size_t runFrom = 0;
+    auto textAt = [&](SourceLocation l, std::string_view& t, size_t& o) {
+        if (l == SourceLocation::NoLocation)
+            return false;
+        SourceLocation w = sm->getFullyOriginalLoc(l);
+        if (w == SourceLocation::NoLocation || sm->isMacroLoc(w) || !w.buffer().valid())
+            return false;
+        t = sm->getSourceText(w.buffer());
+        o = w.offset();
+        return o <= t.size();
+    };
+    auto pasteBefore = [&](SourceLocation l) {
+        std::string_view t;
+        size_t o = 0;
+        return textAt(l, t, o) && o >= 2 && t[o - 2] == '`' && t[o - 1] == '`';
+    };
+    auto pasteAt = [&](SourceLocation l, size_t add) {
+        std::string_view t;
+        size_t o = 0;
+        return textAt(l, t, o) && o + add + 2 <= t.size() && t[o + add] == '`' &&
+               t[o + add + 1] == '`';
+    };
+    // A run ends: it keeps its written place where § argLedPasteRun747's
+    // reading of the run's text abstains (abstentions, residues
+    // tools/probe/r11u803repro/cases/A and tools/probe/r11u747repro/cases/P):
+    // a run that runs on into a nested call's expansion (`Q``.`V`), one that
+    // ends inside an actual of several tokens (`TG(rq, i + j)`), and one
+    // whose written text runs on into a comment (`Q``.value[I]// tail`).
+    auto endRun = [&](bool nested, bool inActual) {
+        if (!chain)
+            return;
+        auto& rv = all[runExp];
+        bool keep = nested || inActual;
+        if (!keep && !rv.empty() && !sm->isMacroArgLoc(rv.back().loc)) {
+            std::string_view w;
+            size_t o = 0;
+            if (textAt(rv.back().loc, w, o)) {
+                o += rv.back().len;
+                keep = o + 2 <= w.size() && w[o] == '/' && (w[o + 1] == '/' || w[o + 1] == '*');
+            }
+        }
+        if (keep)
+            for (size_t i = runFrom; i < rv.size(); i++) {
+                rv[i].moved = false;
+                rv[i].run = rv[i].loc;
+            }
+    };
+    auto onTok = [&](parsing::Token t) {
+        SourceLocation loc = t.location();
+        std::string_view raw = t.rawText();
+        if (loc == SourceLocation::NoLocation || raw.empty())
+            return;
+        if (!sm->isMacroLoc(loc)) {
+            endRun(false, false);
+            havePrev = chain = false;
+            return;
+        }
+        const bool arg = sm->isMacroArgLoc(loc);
+        SourceRange fr = arg ? sm->getExpansionRange(loc) : SourceRange();
+        if (arg && (fr.start() == SourceLocation::NoLocation || !sm->isMacroLoc(fr.start()))) {
+            endRun(false, false);
+            havePrev = chain = false;
+            return;
+        }
+        const uint32_t exp = arg ? fr.start().buffer().getId() : loc.buffer().getId();
+        const bool same = havePrev && exp == prevExp;
+        bool after = arg ? (loc.offset() == 0 && pasteBefore(fr.start())) : pasteBefore(loc);
+        // a run led by a paste that joins nothing, or by an actual's joined
+        // token; the run after a joined BODY token keeps its written place
+        // (§ pasteJoinedWrittenEnd803 reads it)
+        // A body IDENTIFIER the paste does not join (`v``S`, S = `[2]`) is
+        // read by the paste axis as a joined identifier over the formal: its
+        // run keeps the written place (abstention, residue
+        // tools/probe/r11u803repro/cases/A).
+        const bool prevArg = havePrev && sm->isMacroArgLoc(prev.run);
+        const bool leadOk = prevArg || !(isalpha((unsigned char)prev.c) || prev.c == '_' ||
+                                         prev.c == '\\' || prev.c == '$');
+        bool inRun = t.trivia().empty() && same &&
+                     ((after && leadOk) || (prevJoined && prevArg) || chain);
+        if (!inRun)
+            endRun(!same && havePrev && t.trivia().empty(),
+                   same && arg && loc.offset() > 0);
+        if (inRun && !chain) {
+            runFrom = all[exp].size();
+            runExp = exp;
+        }
+        Tok k;
+        k.loc = k.run = loc;
+        k.len = (uint32_t)raw.size();
+        k.c = raw[0];
+        if (inRun) {
+            k.run = prev.run + prev.len;
+            k.moved = k.run != loc;
+        }
+        // a token the paste joined: its text is not its written text, and a
+        // `` follows the written part (after the formal, for an actual)
+        bool joined = false;
+        {
+            std::string_view w;
+            size_t o = 0;
+            if (textAt(loc, w, o)) {
+                size_t l = 0;
+                while (l < raw.size() && o + l < w.size() && w[o + l] == raw[l])
+                    l++;
+                if (l < raw.size())
+                    joined = arg ? pasteAt(fr.end(), 0) : pasteAt(loc, l);
+            }
+        }
+        chain = inRun;
+        prevJoined = joined;
+        all[exp].push_back(k);
+        if (k.moved)
+            movedExp.insert(exp);
+        prev = k;
+        prevExp = exp;
+        havePrev = true;
+    };
+    std::function<void(const syntax::SyntaxNode&)> walk = [&](const syntax::SyntaxNode& n) {
+        for (size_t i = 0, c = n.getChildCount(); i < c; i++) {
+            if (auto* ch = n.childNode(i))
+                walk(*ch);
+            else if (auto t = n.childToken(i))
+                onTok(t);
+        }
+    };
+    for (auto& tree : comp.getSyntaxTrees()) {
+        havePrev = chain = false;
+        walk(tree->root());
+        endRun(false, false);
+        chain = false;
+    }
+    for (uint32_t e : movedExp) {
+        auto& v = all[e];
+        for (uint32_t i = 0; i < (uint32_t)v.size(); i++)
+            if (v[i].moved) {
+                P.start[pasteRunKey803(v[i].loc)] = v[i].run;
+                P.end[pasteRunKey803(v[i].loc + v[i].len)] = v[i].run + v[i].len;
+                lawTrace(803, "§ pasteRunRunningLayout803",
+                         std::to_string(v[i].loc.buffer().getId()) + ":" +
+                             std::to_string(v[i].loc.offset()) + " -> " +
+                             std::to_string(v[i].run.buffer().getId()) + ":" +
+                             std::to_string(v[i].run.offset()));
+            }
+    }
+}
+// An object start that precedes the whole top-level expansion an end lies in
+// (a file token before the call, or a token of an earlier call): its tokens
+// in the expansion run from the expansion's first token.
+static bool startsBefore803(const SourceManager* sm, SourceLocation s, SourceLocation e) {
+    if (s == SourceLocation::NoLocation || e == SourceLocation::NoLocation)
+        return false;
+    SourceLocation fs = sm->getFullyExpandedLoc(s), fe = sm->getFullyExpandedLoc(e);
+    return fs != SourceLocation::NoLocation && fe != SourceLocation::NoLocation &&
+           fs.buffer() == fe.buffer() && fs.offset() < fe.offset();
+}
+static bool pasteRun803On(const SourceManager* sm, const slang::ast::Compilation& comp) {
+    static const bool on = lawOn(803, "R11U803_PASTERUN_OFF");
+    if (on && !pasteRun803().built)
+        pasteRun803Build(sm, comp);
+    return on;
+}
+// The running place of a token's START (any other location is returned).
+static SourceLocation pasteRun803Start(const SourceManager* sm,
+                                       const slang::ast::Compilation& comp, SourceLocation l) {
+    if (l == SourceLocation::NoLocation || !pasteRun803On(sm, comp))
+        return l;
+    return pasteRun803Start(l);
+}
+// The running place of an object's END.
+static SourceLocation pasteRun803End(const SourceManager* sm,
+                                     const slang::ast::Compilation& comp, SourceLocation e) {
+    if (e == SourceLocation::NoLocation || !pasteRun803On(sm, comp))
+        return e;
+    return pasteRun803End(e);
+}
+
 // § ppMacroBodyLines160 (law above buildMacroExpansions) — the line and
 // column corrections of a BODY token of a multi-line macro body.
 template <class SM, class COMP, class REPLS>
@@ -9004,7 +9219,8 @@ inline void build(const SourceManager* sm, const slang::ast::Compilation& comp) 
                     regionAt(ul);
             }
         }
-        auto loc = t.location();
+        // § pasteRunRunningLayout803 — a paste run's token at its running place
+        auto loc = pasteRun803Start(sm, comp, t.location());
         auto raw = t.rawText();
         if (loc == SourceLocation::NoLocation || raw.empty())
             return;
@@ -9329,6 +9545,24 @@ static bool pp166Bypass = false;
 // macro-buffer locations must be mapped through getFullyOriginalLoc and any
 // path that forgets to flips per run.  Behaviour is unchanged; this is a move.
 void UhdmExporter::locLineCol(SourceLocation lc, uint32_t& L, uint32_t& C) {
+    // § pasteRunRunningLayout803 — the outermost call reads a token of a
+    // paste's run at its running place (an END and the start of its object).
+    auto& pr803 = pasteRun803();
+    if (pr803.depth == 0 && lc != SourceLocation::NoLocation && sm->isMacroLoc(lc) &&
+        pasteRun803On(sm, comp)) {
+        auto& m166 = pp166::model();
+        if (m166.endQuery) {
+            lc = pasteRun803End(sm, comp, lc);
+            m166.endOf = pasteRun803Start(sm, comp, m166.endOf);
+        }
+        else
+            lc = pasteRun803Start(sm, comp, lc);
+    }
+    struct Depth803 {
+        int& d;
+        explicit Depth803(int& x) : d(x) { ++d; }
+        ~Depth803() { --d; }
+    } depth803(pr803.depth);
     [&]() {
     uint32_t vl, vc;
     // § ppMacroBodyLines160 — an intrinsic's literal sits where its backtick
@@ -9358,6 +9592,92 @@ void UhdmExporter::locLineCol(SourceLocation lc, uint32_t& L, uint32_t& C) {
                 return;
             }
     }
+    // § pasteJoinedWrittenEnd803 (r11u803, R11U803_JOINEND_OFF; cases
+    // tests/probe/r11u803repro/cases/R) — THE END OF A TOKEN WRITTEN RIGHT
+    // AFTER A PASTE WHOSE JOINED TOKEN IS LONGER THAN ITS WRITTEN TEXT READS
+    // ITS WRITTEN COLUMN MOVED BY THE PASTE'S SHIFT.  Surelog's output puts
+    // the joined `NOEEEEE` (7) where `NO``OP` (6) was written and every later
+    // character one column right: `!(k & NO``OP))` with OP = EEEEE ends
+    // 7:15-7:29, the `)` after it at 7:28.  slang v12.3 keeps that `)` at its
+    // written offset (Preprocessor_macros.cpp doConcat: `NOEEEEE` and `)`
+    // join nothing), which lies INSIDE the joined token's own offsets, so the
+    // body's replacement map (§ ppMacroBodyLines160's paste axis: shifted from
+    // the joined token's end on) does not move it, and an end AT the joined
+    // token's end is either the joined token's or the written token's: the
+    // object's own tokens decide (from its first token to the first one
+    // ending there with balanced brackets; from the body's first token when
+    // the object starts before the call; an object starting at an actual of
+    // the call keeps the joined token's end).  The start of such a token is
+    // § pasteBlankLedStartWritten416's.
+    if (sm->isMacroLoc(lc) && pp166::model().endQuery && !pasteRun803().joinEnd.empty())
+        if (auto je = pasteRun803().joinEnd.find(lc.buffer().getId());
+            je != pasteRun803().joinEnd.end()) {
+            const uint32_t e = (uint32_t)lc.offset();
+            for (auto& j : je->second) {
+                const uint32_t po = j[0], span = j[1], pl = j[2];
+                if (e <= po + span || e > po + pl)
+                    continue;
+                SourceLocation o0 = sm->getFullyOriginalLoc(SourceLocation(lc.buffer(), po));
+                SourceLocation o1 = sm->getFullyOriginalLoc(lc);
+                if (o0 == SourceLocation::NoLocation || o1 == SourceLocation::NoLocation ||
+                    sm->isMacroLoc(o0) || sm->isMacroLoc(o1) || o0.buffer() != o1.buffer() ||
+                    sm->getLineNumber(o0) != sm->getLineNumber(o1))
+                    break;
+                bool written = e < po + pl;
+                if (!written) {
+                    auto ts = ppTokSeq160v.find(lc.buffer().getId());
+                    SourceLocation s = pp166::model().endOf;
+                    if (ts == ppTokSeq160v.end() || s == SourceLocation::NoLocation)
+                        break;
+                    const auto& seq = ts->second;
+                    size_t i = 0;
+                    if (s.buffer() == lc.buffer()) {
+                        while (i < seq.size() && std::get<0>(seq[i]) != (uint32_t)s.offset())
+                            i++;
+                    }
+                    else if (!startsBefore803(sm, s, lc))
+                        break;
+                    int depth = 0;
+                    // § pasteJoinEndAposBrace803v (v11u803, R11V803_APOSBRACE_OFF;
+                    // cases tests/probe/v11u803repro/cases/J) — an assignment
+                    // pattern's `'{` opens a bracket like `{` (its first
+                    // character is the apostrophe): `'{3, NO``OP}` ends, in
+                    // golden, at the written `}` plus the excess, as `{3, NO``OP}`.
+                    static const bool apos803v = lawFixOn(803, "R11V803_APOSBRACE_OFF");
+                    for (size_t k = i; k < seq.size(); k++) {
+                        char c = std::get<3>(seq[k]);
+                        if (apos803v && c == '\'' && std::get<1>(seq[k]) == 2) {
+                            SourceLocation w803 = sm->getFullyOriginalLoc(
+                                SourceLocation(lc.buffer(), std::get<0>(seq[k])));
+                            if (w803 != SourceLocation::NoLocation && !sm->isMacroLoc(w803)) {
+                                auto t803 = sm->getSourceText(w803.buffer());
+                                if (w803.offset() + 1 < t803.size() && t803[w803.offset() + 1] == '{')
+                                    c = '{';
+                            }
+                        }
+                        if (c == '(' || c == '[' || c == '{')
+                            depth++;
+                        else if (c == ')' || c == ']' || c == '}')
+                            depth--;
+                        if (depth == 0 && std::get<0>(seq[k]) + std::get<1>(seq[k]) == e) {
+                            written = std::get<0>(seq[k]) != po;
+                            break;
+                        }
+                    }
+                }
+                if (!written)
+                    break;
+                auto& m803 = pp166::model();
+                const bool eq803 = m803.endQuery;
+                m803.endQuery = false;
+                locLineCol(SourceLocation(lc.buffer(), po), L, C);
+                m803.endQuery = eq803;
+                C = (uint32_t)((int32_t)C + (int32_t)(e - po) + (int32_t)(pl - span));
+                lawTrace(803, "§ pasteJoinedWrittenEnd803",
+                         std::to_string(L) + ":" + std::to_string(C));
+                return;
+            }
+        }
     if (sm->isMacroLoc(lc))
         if (auto pe = ppPasteEnd160.find({lc.buffer().getId(), (uint32_t)lc.offset()});
             pe != ppPasteEnd160.end()) {
@@ -19557,6 +19877,9 @@ void readerIpsMemberMove748(UHDM::Serializer& s, UHDM::design* d);  // ParamEmit
 void constExprHierPathSpan748(UHDM::Serializer& s);                  // ParamEmit.cpp
 
 UHDM::design* UhdmExporter::exportDesign() {
+    // § pasteRunRunningLayout803: the running places of the paste runs, before
+    // anything is emitted (the emitters read them through LawState.h).
+    pasteRun803On(sm, comp);
     // § rootBufferRankOrder608 (LawState.h): rank the buffers in the syntax
     // trees' order before anything compares an include-expanded key.
     rootRank608().clear();
@@ -44164,7 +44487,9 @@ void UhdmExporter::buildMacroExpansions() {
                 auto tok = node.childToken(i);
                 if (!tok)
                     continue;
-                auto loc = tok.location();
+                // § pasteRunRunningLayout803 — a paste run's token at its
+                // running place
+                auto loc = pasteRun803Start(sm, comp, tok.location());
                 // § ppMacroBodyLines160 — one past the last token byte of every
                 // body buffer (the `__FILE__`/`__LINE__` literal's length).
                 if (loc != SourceLocation::NoLocation && sm->isMacroLoc(loc) &&
@@ -44473,6 +44798,11 @@ void UhdmExporter::buildMacroExpansions() {
             int32_t span = (int32_t)(q - o.offset());
             macroRepls[pb].push_back({po, po + pl, (int32_t)pl - span,
                                       (uint32_t)sm->getLineNumber(o), {0u}});
+            // § pasteJoinedWrittenEnd803 — a joined token longer than its
+            // written text (law at locLineCol)
+            static const bool joinEnd803 = lawOn(803, "R11U803_JOINEND_OFF");
+            if (joinEnd803 && (int32_t)pl > span)
+                pasteRun803().joinEnd[pb].push_back({po, (uint32_t)span, pl});
             // slang lays the tokens right after a paste at the pasted text's
             // running offset, which its linear offset map sends past the
             // written span (AllPackageSignal: the `(` after
@@ -45915,6 +46245,17 @@ bool UhdmExporter::macroInvLineCol(SourceLocation loc, uint32_t& line,
 std::string UhdmExporter::rawText(SourceRange range) {
     if (range.start() == SourceLocation::NoLocation || range.end() == SourceLocation::NoLocation)
         return "";
+    // § pasteRunRunningLayout803 — a range that ends in a run led by an
+    // actual reads the tokens the run lays in the actual's buffer (the text
+    // § argLedPasteRun747 reads); a range at body offsets keeps its written
+    // text (the running offset of a body-led run reads the definition past
+    // the `` it dropped: `rq``.value[1]` -> `[e]`).
+    if (sm->isMacroLoc(range.start()) || sm->isMacroLoc(range.end())) {
+        SourceRange r803(pasteRun803Start(sm, comp, range.start()),
+                         pasteRun803End(sm, comp, range.end()));
+        if (r803.start().buffer() == r803.end().buffer() && sm->isMacroArgLoc(r803.start()))
+            range = r803;
+    }
     // § argLedPasteRun747 — a range inside an actual's buffer that holds a
     // paste run reads the tokens slang placed there (Surelog names the
     // hier_path by the pasted text: `rq.value[i]`, where the offset map read

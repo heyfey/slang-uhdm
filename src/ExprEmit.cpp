@@ -11115,6 +11115,15 @@ static void macroParamMethNameEnd246(const slang::SourceManager* sm,
 // tools/probe/r11u244repro/cases/D.
 static SourceLocation methNameLoc244(const slang::SourceManager* sm,
                                      SourceLocation g, std::string_view nm) {
+    // § pasteRunRunningLayout803 — `g` is one past a receiver's end; a
+    // receiver ending in a paste's run (`M__TABLE_Q(rq).size()`) ends at the
+    // run's running end.
+    if (g.valid() && g.offset() > 0) {
+        SourceLocation e803(g.buffer(), g.offset() - 1);
+        SourceLocation r803 = pasteRun803End(e803);
+        if (r803 != e803)
+            g = r803 + 1;
+    }
     if (!sm || !g.valid() || nm.empty() ||
         !lawOn(244, "R11U244_METHNAMELOC_OFF"))
         return g;
@@ -11176,11 +11185,39 @@ bool UhdmExporter::methodParensWritten77(SourceRange nameRng,
         return true;
     auto at = nameRng.end();
     std::string tail;
+    // § pasteRunTailInRun803v (v11u803, R11V803_RUNTAIL_OFF; cases
+    // tests/probe/v11u803repro/cases/T) — a method name inside a paste's run
+    // that § pasteRunRunningLayout803 lays in an actual's buffer (`S``.len()`
+    // with S = `s`, `Q``.q.size()`): the text after the name is the run's own
+    // tokens (argLedPasteRun747's text), not the source past the actual that
+    // the window below reads there (`) + 1;`, read as no parens: a ref_obj
+    // `len` golden and the base do not write; golden keeps method_func_call).
+    if (sm->isMacroArgLoc(at) && !pasteRun803().start.empty() &&
+        lawFixOn(803, "R11V803_RUNTAIL_OFF")) {
+        auto ap = argPasteRun747().find(at.buffer().getId());
+        if (ap != argPasteRun747().end() && !ap->second.empty()) {
+            const auto& lt = *ap->second.rbegin();
+            const uint32_t re = lt.first + (uint32_t)lt.second.size();
+            if ((uint32_t)at.offset() < re) {
+                tail = rawText(SourceRange(at, SourceLocation(at.buffer(), re)));
+                lawTrace(803, "§ pasteRunTailInRun803v", tail);
+            }
+            else {
+                // The run ends at the name (`S``.len ()`, `` `SL(s)() ``,
+                // `S``.len`): what follows is not in the actual's buffer, and
+                // the window would read the source past the actual.  Refuse,
+                // as the base's anchor did there (abstention, residue
+                // tools/probe/v11u803repro/cases/T/t02).
+                lawTrace(803, "§ pasteRunTailInRun803v", "refuse");
+                return true;
+            }
+        }
+    }
     // The window must be wide enough to step OVER a comment, not just past
     // spaces, so it starts far wider than the old 64.  `rawText` returns ""
     // for a range that runs off the end of the buffer, so halve until it
     // reads.
-    for (size_t w = 4096;; w /= 2) {
+    for (size_t w = 4096; tail.empty(); w /= 2) {
         tail = rawText(SourceRange(at, at + w));
         if (!tail.empty() || w <= 1)
             break;
@@ -60864,9 +60901,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         recv->sourceRange.end() != SourceLocation::NoLocation &&
                         sm->isMacroLoc(recv->sourceRange.start()) &&
                         sm->isMacroLoc(recv->sourceRange.end());
-                    const bool twoBuf128 =
-                        macroRecv132 && recv->sourceRange.start().buffer() !=
-                                            recv->sourceRange.end().buffer();
+                    // § pasteRunRunningLayout803 — a receiver that ends in a
+                    // paste's run (`Q``.value` of M__TABLE_Q) is read at the
+                    // run's running places: one buffer, the actual's.
+                    const SourceLocation rs803 = pasteRun803Start(recv->sourceRange.start());
+                    const SourceLocation re803 = pasteRun803End(recv->sourceRange.end());
+                    const bool twoBuf128 = macroRecv132 && rs803.buffer() != re803.buffer();
                     const bool chain132 = macroRecv132 &&
                                           astDottedRecv128(*recv, astRecv128) &&
                                           !astRecv128.empty();

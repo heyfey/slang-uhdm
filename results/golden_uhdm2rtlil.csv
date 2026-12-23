@@ -1931,8 +1931,8 @@ macc,default,CMP_EQUAL,,,equal
 macc,testflags,CMP_EQUAL,,,equal
 macro_arg_spaces,default,CMP_EQUAL,,,equal
 macro_arg_spaces,testflags,CMP_EQUAL,,,equal
-macro_double_token_paste,default,STRICT_NOTEQUAL,differ:endcol(12),,differ:endcol(12)
-macro_double_token_paste,testflags,STRICT_NOTEQUAL,differ:endcol(12),,differ:endcol(12)
+macro_double_token_paste,default,CMP_EQUAL,,,equal
+macro_double_token_paste,testflags,CMP_EQUAL,,,equal
 many_functions,default,CMP_EQUAL,,,equal
 many_functions,testflags,CMP_EQUAL,,,equal
 matching_end_labels,default,CMP_EQUAL,,,equal

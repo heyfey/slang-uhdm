@@ -12,6 +12,7 @@
 //------------------------------------------------------------------------------
 #pragma once
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -3974,6 +3975,61 @@ struct UnitRead799 {
 inline std::vector<UnitRead799>& unitRead799() {
     static std::vector<UnitRead799> v;
     return v;
+}
+
+// ---------------------------------------------------------------- pass 803
+// § pasteRunRunningLayout803 (r11u803, R11U803_PASTERUN_OFF): the tokens of a
+// token paste's blank-free run that slang v12.3 leaves at their written place
+// (a paste that joins nothing, and every later token of the run), with the
+// running place slang v12.2 gave them.  Keys are (buffer id << 32 | offset).
+// UhdmExporter.cpp builds it (pasteRun803Build) and reads it at locLineCol,
+// rawText, buildMacroExpansions and the pp166 model's token walk.
+struct PasteRun803 {
+    struct Tok {
+        slang::SourceLocation loc;  // slang v12.3's place
+        slang::SourceLocation run;  // the running place
+        uint32_t len = 0;
+        char c = 0;
+        bool moved = false;
+    };
+    bool built = false;
+    int depth = 0;  // locLineCol nesting: only the outermost call reads the map
+    // a moved token's start -> its running place
+    std::unordered_map<uint64_t, slang::SourceLocation> start;
+    // a moved token's end -> its running end
+    std::unordered_map<uint64_t, slang::SourceLocation> end;
+    // § pasteJoinedWrittenEnd803 (R11U803_JOINEND_OFF): per body buffer, the
+    // pastes whose joined token is longer than its written text
+    // {offset, written span, joined length}; buildMacroExpansions writes,
+    // locLineCol reads.
+    std::unordered_map<uint32_t, std::vector<std::array<uint32_t, 3>>> joinEnd;
+};
+inline PasteRun803& pasteRun803() {
+    static PasteRun803 v;
+    return v;
+}
+inline uint64_t pasteRunKey803(slang::SourceLocation l) {
+    return ((uint64_t)l.buffer().getId() << 32) | (uint64_t)l.offset();
+}
+// The running place of a token's START (any other location is returned).
+// exportDesign builds the map before anything is emitted.
+inline slang::SourceLocation pasteRun803Start(slang::SourceLocation l) {
+    auto& P = pasteRun803();
+    if (P.start.empty() || l == slang::SourceLocation::NoLocation)
+        return l;
+    auto it = P.start.find(pasteRunKey803(l));
+    return it == P.start.end() ? l : it->second;
+}
+// The running place of a token's END (any other location is returned).  A
+// moved token's written end is no other token's end: a moved token lies at
+// written offsets after a `` (body) or in an actual's own buffer, where no
+// token that kept its place ends.
+inline slang::SourceLocation pasteRun803End(slang::SourceLocation e) {
+    auto& P = pasteRun803();
+    if (P.end.empty() || e == slang::SourceLocation::NoLocation)
+        return e;
+    auto it = P.end.find(pasteRunKey803(e));
+    return it == P.end.end() ? e : it->second;
 }
 
 }  // namespace slang_uhdm
