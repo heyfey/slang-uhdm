@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5312. Cases in the gate: 70641, tied to one law 64848, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4597;
+Laws with a commit on this branch: 4601;
 laws with cases in the gate: 4232.
 
 ## 1. Laws
@@ -29241,34 +29241,38 @@ laws with cases in the gate: 4232.
 - also mentioned by: r11u170verify r11u416repro r11u803repro
 
 ### `pasteJoinEndAposBrace803v`
-- commits: none on this branch
+- commits: 2a504416d
 - pass: - (verified by v11u803repro)
 - switches: R11U803_OFF R11V803_APOSBRACE_OFF R11V803_OFF R11V803_RUNTAIL_OFF
 - source: src/UhdmExporter.cpp(1)
+- corpus tests: macro_double_token_paste
 - cases in the gate (tests/probe/): v11u803repro/cases/J/j22_pattern_last
 - cases in the evidence (tools/probe/): v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
 
 ### `pasteJoinedWrittenEnd803`
-- commits: none on this branch
+- commits: 2a504416d
 - pass: r11u803repro (verified by v11u803repro)
 - switches: R11U803_JOINEND_OFF R11U803_OFF
 - source: src/UhdmExporter.cpp(5)
+- corpus tests: macro_double_token_paste
 - cases in the gate (tests/probe/): r11u803repro/cases/R/r01_join_delta1_shared r11u803repro/cases/R/r02_join_delta3 r11u803repro/cases/R/r03_join_delta1_blank r11u803repro/cases/R/r04_join_delta2_shared r11u803repro/cases/R/r05_join_file_start r11u803repro/cases/R/r06_join_other_exp_start r11u803repro/cases/R/r11_multiline_join r11u803repro/cases/R/r13_genfor_join r11u803repro/cases/R/r19_join_delta1_proc r11u803repro/cases/R/r20_join_delta1_iface r11u803repro/cases/R/r21_join_delta0 r11u803repro/cases/R/r22_join_class_method r11u803repro/cases/R/r27_join_arg_start v11u803repro/cases/J/j01_excess_negative v11u803repro/cases/J/j02_after_bracket v11u803repro/cases/J/j03_after_semicolon v11u803repro/cases/J/j04_after_comma v11u803repro/cases/J/j05_after_dot v11u803repro/cases/J/j06_after_operator v11u803repro/cases/J/j08_assign_pattern v11u803repro/cases/J/j09_string_ternary v11u803repro/cases/J/j11_attribute v11u803repro/cases/J/j12_nested_other_macro v11u803repro/cases/J/j13_same_macro_twice_line v11u803repro/cases/J/j14_two_joins_one_line v11u803repro/cases/J/j15_two_diff_joins v11u803repro/cases/J/j16_after_bracket_blank v11u803repro/cases/J/j17_decl_range v11u803repro/cases/J/j19_concat_close v11u803repro/cases/J/j20_genif v11u803repro/cases/J/j21_attr_in_paren v11u803repro/cases/J/j22_pattern_last v11u803repro/cases/J/j24_cast_paren v11u803repro/cases/J/j25_string_paren_before v11u803repro/cases/J/j27_multiline_body
 - cases in the evidence (tools/probe/): v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
 
 ### `pasteRunRunningLayout803`
-- commits: none on this branch
+- commits: 2a504416d
 - pass: r11u803repro (verified by v11u803repro)
 - switches: R11U803_OFF R11U803_PASTERUN_OFF
 - source: src/ExprEmit.cpp(3) src/UhdmExporter.cpp(7)
+- corpus tests: macro_double_token_paste
 - cases in the gate (tests/probe/): r11u803repro/cases/R/r07_bodyleft_dot r11u803repro/cases/R/r08_bodyleft_dot_written r11u803repro/cases/R/r09_argright_sel r11u803repro/cases/R/r10_argright_sel_blank r11u803repro/cases/R/r12_class_queue_size r11u803repro/cases/R/r15_lit_paste_proc r11u803repro/cases/R/r16_double_paste_port r11u803repro/cases/R/r17_double_paste_expr r11u803repro/cases/R/r18_two_uses_line r11u803repro/cases/R/r24_argleft_join_sel r11u803repro/cases/R/r25_argleft_join_sel_blank r11u803repro/cases/R/r26_argleft_dot_param r11u803repro/cases/R/r28_argleft_body_sel v11u803repro/cases/K/k02_user_bits_left v11u803repro/cases/K/k06_ident_func_left_two v11u803repro/cases/K/k09_string_actual_left v11u803repro/cases/L/l03_in_outer_actual v11u803repro/cases/L/l04_in_outer_body v11u803repro/cases/L/l05_default_actual v11u803repro/cases/L/l07_left_bracket_actual v11u803repro/cases/L/l09_right_paren_call v11u803repro/cases/L/l10_right_operator v11u803repro/cases/L/l11_right_formal v11u803repro/cases/L/l12_run5 v11u803repro/cases/L/l14_run_tab_end v11u803repro/cases/L/l15_decl_range_name v11u803repro/cases/L/l16_include v11u803repro/cases/L/l18_port_conn v11u803repro/cases/L/l19_genfor v11u803repro/cases/L/l20_this_actual_class v11u803repro/cases/L/l23_number_actual_left v11u803repro/cases/L/l24_multitok_actual_then_run v11u803repro/cases/L/l25_continuation v11u803repro/cases/O/o01_typedef_range v11u803repro/cases/O/o02_port_decl v11u803repro/cases/O/o03_stmt_sel v11u803repro/cases/O/o05_iface_member v11u803repro/cases/O/o07_genfor_inst v11u803repro/cases/O/o08_unsized_lit_actual v11u803repro/cases/O/o09_case_item v11u803repro/cases/T/t01_str_len_in_run v11u803repro/cases/T/t02_str_len_noparens_in_run v11u803repro/cases/T/t03_str_len_parens_after_call v11u803repro/cases/T/t04_queue_size_in_run v11u803repro/cases/T/t05_queue_push_stmt_in_run v11u803repro/cases/T/t06_str_len_spaced_parens v11u803repro/cases/T/t07_queue_size_module
 - cases in the evidence (tools/probe/): r11u803repro/cases/A/a01_nested_macro_in_run/dut.sv r11u803repro/cases/A/a02_bodyleft_ident_arg_right/dut.sv v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
 
 ### `pasteRunTailInRun803v`
-- commits: none on this branch
+- commits: 2a504416d
 - pass: - (verified by v11u803repro)
 - switches: R11V803_APOSBRACE_OFF R11V803_RUNTAIL_OFF
 - source: src/ExprEmit.cpp(3)
+- corpus tests: macro_double_token_paste
 - cases in the gate (tests/probe/): v11u803repro/cases/K/k09_string_actual_left v11u803repro/cases/T/t01_str_len_in_run v11u803repro/cases/T/t02_str_len_noparens_in_run v11u803repro/cases/T/t03_str_len_parens_after_call v11u803repro/cases/T/t04_queue_size_in_run v11u803repro/cases/T/t05_queue_push_stmt_in_run v11u803repro/cases/T/t06_str_len_spaced_parens v11u803repro/cases/T/t07_queue_size_module
 - cases in the evidence (tools/probe/): v11u803repro/cases/J/j07_call/dut.sv? v11u803repro/cases/J/j18_port_list/dut.sv? v11u803repro/cases/J/j26_excess_two_times_two/dut.sv? v11u803repro/cases/K/k01_sys_bits_left/dut.sv? v11u803repro/cases/K/k03_sys_clog2_param/dut.sv? v11u803repro/cases/K/k04_sys_bits_sum/dut.sv? v11u803repro/cases/K/k05_sys_bits_noblank_actual/dut.sv? v11u803repro/cases/K/k07_body_punct_close_left/dut.sv? v11u803repro/cases/K/k08_body_number_left/dut.sv? v11u803repro/cases/L/l01_twice_difflen/dut.sv? v11u803repro/cases/L/l02_twice_twolines/dut.sv? v11u803repro/cases/L/l13_run_end_comment_block/dut.sv? v11u803repro/cases/L/l21_keyword_body_left/dut.sv? v11u803repro/cases/L/l26_empty_actual_right/dut.sv? v11u803repro/cases/L/l27_instname/dut.sv? v11u803repro/cases/L/l28_two_runs_same_body/dut.sv? v11u803repro/cases/O/o04_param_override/dut.sv? v11u803repro/cases/O/o06_pkg_func/dut.sv? v11u803repro/cases/O/o10_two_files_twice/dut.sv? v11u803repro/landing/z01/dut.sv? v11u803repro/landing/z02/dut.sv?
 
