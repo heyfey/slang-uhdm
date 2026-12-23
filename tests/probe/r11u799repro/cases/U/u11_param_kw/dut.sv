@@ -1,0 +1,4 @@
+parameter [16:0] MAP = 5;
+module top();
+  parameter D = MAP;
+endmodule

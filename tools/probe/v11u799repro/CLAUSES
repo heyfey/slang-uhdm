@@ -1,0 +1,42 @@
+# v11u799repro: the clause tables of passes 798 and 799 with the verifier's verdicts, and the verifier's fixes
+unitCatFold798 | B | the parameter is declared with a type, a range or a signing (an untyped one keeps the operation) | tests/probe/r11u798repro/cases/E/e01_unsized | tests/probe/r11u798repro/cases/E/e02_untyped
+unitCatFold798 | B | an unsized decimal literal folds as the concatenation's one operand at 64 bits (among several operands the fold is refused) | tests/probe/r11u798repro/cases/E/e01_unsized | tools/probe/r11u798repro/cases/E/e08_multi_unsized
+unitCatFold798 | B | a concatenation wider than a logic or reg declaration is truncated to the declared width with its digits as decompile, under an implicit range it keeps its own digits | tests/probe/r11u798repro/cases/E/e04_wide_logic | tests/probe/r11u798repro/cases/E/e03_wide_implicit
+unitCatFold798 | B | a replication carries its digits as decompile, a concatenation of the same bits carries none | tests/probe/r11u798repro/cases/E/e28_repl_same | tests/probe/r11u798repro/cases/E/e27_concat_same
+unitCatFold798 | B | a replication under a logic declaration keeps all its digits | tests/probe/r11u798repro/cases/E/e18_logic_repl_wide | tests/probe/r11u798repro/cases/E/e04_wide_logic
+unitCatFold798 | A | an unsized based literal operand abstains | tools/probe/r11u798repro/cases/E/e11_unsized_based
+unitCatFold798 | A | a byte, shortint, longint or typedef type abstains | tools/probe/r11u798repro/cases/E/e29_byte
+unitCatFold798 | A | a concatenation that is not the top of the initializer abstains | tools/probe/r11u798repro/cases/E/e14_catplus
+unitCatFold798 | A | a package parameter keeps the pkgPackedConcatFolds496 digits | tools/probe/r11u798repro/cases/C/c7_pkgconcat
+unitCatGenValued798 | B | the concatenation is one the evaluator folds (a single unsized operand), not one it refuses (an unsized operand among several) | tools/probe/r11u798repro/cases/G/g09_ne_single | tools/probe/r11u798repro/cases/G/g10_ne_multi
+unitCatGenValued798 | B | a parameter that reads only such parameters is valued too | tools/probe/r11u798repro/cases/G/g05_neverval | tools/probe/r11u798repro/cases/G/g11_neverval_multi
+unitCatGenValued798 | B | a loop bound reads it as valued | tests/probe/r11u798repro/cases/G/g03_loop_untyped | tests/probe/r11u798repro/cases/G/g12_loop_multi
+unitCatGenValued798 | A | a parameter of another root file keeps the miseval of unitXFileMisevalRetired532 | tools/probe/r11u798repro/cases/X/x01_xfile_untyped
+unitCatGenValued798 | A | an override actual that reads such a parameter keeps the miseval | tools/probe/r11u798repro/cases/G/g14_override
+unitCatRhsOperation798 | B | the parameter is untyped (a typed one folds under unitCatFold798) | tests/probe/r11u798repro/cases/E/e02_untyped | tests/probe/r11u798repro/cases/E/e01_unsized
+unitCatRhsOperation798 | A | an operand that names a parameter abstains | tools/probe/r11u798repro/cases/G/g13_rhs_paramop
+unitParamReadTsClone799 | B | the read parameter is declared in the compilation unit, not in the module | tests/probe/r11u799repro/cases/U/u01_unit_typed | tests/probe/r11u799repro/cases/U/u02_mod_typed
+unitParamReadTsClone799 | B | the initializer is the bare name, not an expression over it | tests/probe/r11u799repro/cases/U/u01_unit_typed | tests/probe/r11u799repro/cases/U/u06_expr_reader
+unitParamReadTsClone799 | B | the initializer is the bare name, not a select of it | tests/probe/r11u799repro/cases/U/u01_unit_typed | tests/probe/r11u799repro/cases/U/u07_select_reader
+unitParamReadTsClone799 | B | the reader is not overridden at its instance (an override by the same name takes no clone) | tests/probe/r11u799repro/cases/U/u16_child_default | tests/probe/r11u799repro/cases/U/u17_child_override
+unitParamReadTsClone799 | A | a package parameter read by its qualified name (golden clones the package typespec under an unparented constant of size 32) | tools/probe/r11u799repro/cases/U/x01_pkg_typed | tools/probe/r11u799repro/cases/U/x02_pkg_untyped
+unitParamReadTsClone799 | A | a reader in a generate block (golden clones per iteration; ours does not reach the emission there) | tools/probe/r11u799repro/cases/U/x03_gen_for | tools/probe/r11u799repro/cases/U/x04_gen_if
+unitParamReadTsClone799 | A | a unit parameter typed by a typedef (golden writes more typedef copies) | tools/probe/r11u799repro/cases/U/x05_typedef
+unitParamReadTsClone799 | A | a unit parameter without a typespec of ours (an unsized based initializer) | tools/probe/r11u799repro/cases/U/x07_unsized_value
+unitBoundNameFold799 | B | the bound is the bare name of a compilation-unit parameter, not a literal | tests/probe/r11u799repro/cases/R/r01_name | tests/probe/r11u799repro/cases/R/r02_lit
+unitBoundNameFold799 | B | the declaration is in the compilation unit, not in a module (there golden keeps the name) | tests/probe/r11u799repro/cases/R/r01_name | tests/probe/r11u799repro/cases/R/r12_mod
+unitBoundNameFold799 | B | a referent without a typespec leaves the reference unbound | tests/probe/r11u799repro/cases/R/r08_hex_ref | tests/probe/r11u799repro/cases/R/r01_name
+unitBoundNameFold799 | A | a bound that is an operation or a call over the name (golden folds to an untyped constant) | tools/probe/r11u799repro/cases/R/y01_minus | tools/probe/r11u799repro/cases/R/y02_plus | tools/probe/r11u799repro/cases/R/y03_clog2
+unitBoundNameFold799 | A | a package-qualified name (golden keeps the reference and misreads the width) | tools/probe/r11u799repro/cases/R/y04_pkg_qualified
+unitBoundNameFold799 | A | a declaration in a package (golden folds the same way; not reached) | tools/probe/r11u799repro/cases/R/y06_pkg_scope
+unitBoundNameFold799 | A | a typedef at compilation-unit scope (golden leaves an orphan clone of the referent's typespec) | tools/probe/r11u799repro/cases/R/y07_unit_typedef
+unitReadCloneOverStamp799v | B | under --single-unit the reader's constant stays bound to the clone after unitParamRefRhsTs552 stamps it; it shows where the clone differs from the own typespec (a range bound that names a unit parameter, not a literal) | tests/probe/r11u799repro/cases/U/u14_with_bound | tests/probe/r11u799repro/cases/U/u01_unit_typed
+unitReadCastAbstains799v | B | a parenthesised name takes the clone, an explicit cast of the name does not | tests/probe/v11u799repro/cases/C/c05_paren | tests/probe/v11u799repro/cases/C/c06_cast
+unitExprBoundAbstains799v | B | a range bound that is a literal or the name of a plain earlier unit parameter folds, one that is an expression over a name does not | tests/probe/v11u799repro/cases/F/f20_name_bound | tools/probe/v11u799repro/cases/F/f19_expr_bound
+unitExprBoundAbstains799v | A | a bound expression (golden folds to an untyped constant), a bound name whose own range is an expression | tools/probe/v11u799repro/cases/C/c14_bound_expr | tools/probe/v11u799repro/cases/C/c23_bound_name_of_exprbound
+unitCatSignedOnlySize799v | B | a signing keyword with no range gives size 32, with a range the range's width | tests/probe/v11u799repro/cases/F/f22_signed_kw_only | tests/probe/v11u799repro/cases/F/f10_signed
+unitCatSignedOnlySize799v | B | an untyped module parameter that reads it is 32 bits too | tests/probe/v11u799repro/cases/FR/fr22_signed_kw_only | tests/probe/v11u799repro/cases/FR/fr10_signed
+unitCatOverrideCopies799v | B | an override by the bare name copies the unit constant's digits, the default reader takes the clone | tests/probe/v11u799repro/cases/G/g08_override | tests/probe/v11u799repro/cases/G/g09_child_default
+unitCatOverrideCopies799v | B | a narrower logic formal drops the leading digits by the width difference, a wider one keeps them | tests/probe/v11u799repro/cases/G/g20_override_narrow_formal | tests/probe/v11u799repro/cases/G/g18_override_wide_formal
+unitCatOverrideCopies799v | A | an override by the name of a module parameter that holds such a copy (golden copies again; ours writes the value at the declared width) | tools/probe/v11u799repro/cases/G/g16_override_two_levels
+unitCatOverrideCopies799v | A | an untyped unit concatenation (unitCatRhsOperation798 keeps the operation; golden folds the override) | tools/probe/v11u799repro/cases/G/g19_override_untyped_src

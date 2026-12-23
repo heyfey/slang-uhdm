@@ -1,0 +1,1 @@
+localparam MAP = {16};

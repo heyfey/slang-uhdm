@@ -21929,6 +21929,9 @@ UHDM::design* UhdmExporter::exportDesign() {
                 }
                 if (unresolvedInit9)
                     unfoldableInit9 = true;
+                std::string d798;     // § unitCatFold798 (below)
+                bool deco798 = false;
+                bool rhsOp798 = false;  // § unitCatRhsOperation798 (below)
                 if (initE && !unfoldableInit9 &&
                     stripImplicitConv(*initE).kind ==
                         ExpressionKind::StringLiteral) {
@@ -22281,11 +22284,99 @@ UHDM::design* UhdmExporter::exportDesign() {
                     enc.ok = true;
                     up->VpiValue(enc.value);
                 }
+                // § unitCatFold798 (EmitHelpers.h unitCatDigits798) — a TYPED
+                // $unit parameter's concatenation or replication folds to a
+                // binary constant (golden v1.96 cases/E; the untyped one keeps
+                // the operation, e02, the branch below).
+                else if (initE && unfoldableInit9 && !unresolvedInit9 &&
+                         unitCatDigits798(ps, d798, deco798) &&
+                         lawOn(798, "R11U798_UNITCATFOLD_OFF")) {
+                    enc.value = "BIN:" + d798;
+                    enc.decompile = deco798 ? d798 : std::string();
+                    enc.size = (int32_t)ps.getType().getBitWidth();
+                    // § unitCatSignedOnlySize799v (v11u799,
+                    // R11V799_SIGNEDSIZE_OFF; tools/probe/v11u799repro,
+                    // CLAUSES) -- a declaration with a signing keyword and no
+                    // range (`localparam signed P = {..}`) is Surelog's
+                    // int_typespec: the constant's size is 32, where slang
+                    // types the parameter at the concatenation's width (golden
+                    // v11u799 F/f22 against F/f10, `signed [7:0]`: size 8).
+                    if (unitSignedOnly799v(ps) && fixOn(799, "R11V799_SIGNEDSIZE_OFF")) {
+                        enc.size = 32;
+                        lawTrace(799, "§ unitCatSignedOnlySize799v", std::string(ps.name));
+                    }
+                    enc.constType = vpiBinaryConst;
+                    enc.ok = true;
+                    up->VpiValue(enc.value);
+                    lawTrace(798, "§ unitCatFold798",
+                             std::string(ps.name) + " " + enc.value);
+                }
                 else if (unfoldableInit9 && !unresolvedInit9)
                     enc.wantTs = false;
                 unitEnc[&mem] = enc;
                 if (!enc.ok)
                     unitParamNoValue.insert(&mem);
+                // § unitCatGenValued798 (r11u798, R11U798_CATGENVALUED_OFF) —
+                // a $unit parameter the file pass leaves WITHOUT a value only
+                // because its initializer is a concatenation (an untyped one,
+                // golden B/b07, G/g01, g02, g08) is still valued when Surelog
+                // elaborates a generate condition or loop bound that reads it:
+                // the elaboration-time reduce folds the concatenation through
+                // ExprEval vpiConcatOp (golden takes the then-arm, unrolls the
+                // loop: G/g03, g06), and so is a parameter that reads only
+                // such parameters (G/g05 `B = MAP + 1`).  A concatenation the
+                // evaluator refuses (an unsized operand among several, G/g04:
+                // golden takes the else-arm) and a parameter that reads
+                // another root file's or a never-valued parameter keep
+                // § genIfUnitMisevalFalse / § genLoopUnitMiseval.  Recorded
+                // here; read by srlgMisevalSyntax and genLoopUnitMiseval.
+                if (!enc.ok && initE && lawOn(798, "R11U798_CATGENVALUED_OFF")) {
+                    bool cat798 = false;
+                    if (unfoldableInit9 && !unresolvedInit9) {
+                        std::string dd798;
+                        bool ko798 = false;
+                        cat798 = unitCatDigits798(ps, dd798, ko798, /*anyType=*/true);
+                    }
+                    else if (unresolvedInit9 && initSyn9) {
+                        auto k798 = stripImplicitConv(*initE).kind;
+                        bool any798 = false;
+                        cat798 = k798 != ExpressionKind::Concatenation &&
+                                 k798 != ExpressionKind::Replication;
+                        std::function<void(const syntax::SyntaxNode&)> rd798 =
+                            [&](const syntax::SyntaxNode& n798) {
+                                if (!cat798)
+                                    return;
+                                if (n798.kind == syntax::SyntaxKind::IdentifierName) {
+                                    auto* sy798 = ps.getParentScope()->lookupName(
+                                        n798.as<syntax::IdentifierNameSyntax>()
+                                            .identifier.valueText());
+                                    if (!sy798 || !unitParamMap.count(sy798))
+                                        return;
+                                    if (rootFilePath(sy798->location) != psRoot9) {
+                                        cat798 = false;
+                                        return;
+                                    }
+                                    auto it798 = unitEnc.find(sy798);
+                                    if (it798 != unitEnc.end() && !it798->second.ok) {
+                                        if (unitCatValued798().count(sy798))
+                                            any798 = true;
+                                        else
+                                            cat798 = false;
+                                    }
+                                    return;
+                                }
+                                for (size_t i798 = 0; i798 < n798.getChildCount(); i798++)
+                                    if (auto* c798 = n798.childNode(i798))
+                                        rd798(*c798);
+                            };
+                        rd798(*initSyn9);
+                        cat798 = cat798 && any798;
+                    }
+                    if (cat798) {
+                        unitCatValued798().insert(&mem);
+                        lawTrace(798, "§ unitCatGenValued798", std::string(ps.name));
+                    }
+                }
                 UHDM::ref_typespec* prt = nullptr;
                 if (enc.wantTs) {
                     prt = s.MakeRef_typespec();
@@ -22302,7 +22393,10 @@ UHDM::design* UhdmExporter::exportDesign() {
                 if (initE && enc.ok) {
                     auto& ic = stripImplicitConv(*initE);
                     auto* c = s.MakeConstant();
-                    c->VpiDecompile(enc.decompile);
+                    // § unitCatFold798: a folded concatenation has no
+                    // vpiDecompile (golden cases/E e01, e05).
+                    if (!(d798.size() && enc.decompile.empty()))
+                        c->VpiDecompile(enc.decompile);
                     c->VpiSize(enc.size);
                     c->VpiValue(enc.value);
                     c->VpiConstType(enc.constType);
@@ -22337,6 +22431,65 @@ UHDM::design* UhdmExporter::exportDesign() {
                     c->Typespec(rhsRt);
                     pa->Rhs(c);
                 }
+                // § unitCatRhsOperation798 (r11u798, R11U798_CATRHSOP_OFF) —
+                // an UNTYPED $unit parameter whose initializer is a
+                // concatenation or replication of literals keeps that
+                // initializer as its param_assign Rhs: Surelog compiles it with
+                // Reduce::No (the parameter has no typespec, so the packed fold
+                // of § unitCatFold798 does not apply) and writes the operation
+                // tree (golden E/e02, G/g02, G/g03: vpiOpType 33 over the
+                // literal constants).  Abstains on an operand that names a
+                // parameter (Surelog may reorder or substitute it) and on a
+                // typed parameter (golden adds a typespec there, E/e08).
+                else if (initE && initSyn9 && unfoldableInit9 && !unresolvedInit9 &&
+                         [&] {
+                             // untyped: no type, no range, no signing
+                             const DeclaredType* dt798 = ps.getDeclaredType();
+                             const syntax::DataTypeSyntax* ts798 =
+                                 dt798 ? dt798->getTypeSyntax() : nullptr;
+                             if (!ts798 || ts798->kind != syntax::SyntaxKind::ImplicitType)
+                                 return false;
+                             auto& it798 = ts798->as<syntax::ImplicitTypeSyntax>();
+                             return it798.dimensions.empty() && !it798.signing.valid();
+                         }() && [&] {
+                             bool lit798 = true;
+                             std::function<void(const syntax::SyntaxNode&)> w798 =
+                                 [&](const syntax::SyntaxNode& n798) {
+                                     if (n798.kind == syntax::SyntaxKind::IdentifierName ||
+                                         n798.kind == syntax::SyntaxKind::ScopedName ||
+                                         n798.kind == syntax::SyntaxKind::InvocationExpression ||
+                                         n798.kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression)
+                                         lit798 = false;
+                                     for (size_t i798 = 0; lit798 && i798 < n798.getChildCount(); i798++)
+                                         if (auto* c798 = n798.childNode(i798))
+                                             w798(*c798);
+                                 };
+                             w798(*initSyn9);
+                             return lit798;
+                         }() &&
+                         lawOn(798, "R11U798_CATRHSOP_OFF")) {
+                    if (auto* e798 = emitSyntaxExpr(*initSyn9, pa)) {
+                        // Every literal constant of that tree has NO parent in
+                        // golden (E/e02, B/b08, G/g08: `constant ^-`); the
+                        // operations keep theirs.
+                        std::function<void(UHDM::any*)> unpar798 = [&](UHDM::any* a798) {
+                            if (!a798)
+                                return;
+                            if (a798->UhdmType() == UHDM::uhdmconstant) {
+                                ((UHDM::constant*)a798)->VpiParent(nullptr);
+                                return;
+                            }
+                            if (a798->UhdmType() == UHDM::uhdmoperation)
+                                if (auto* ops798 = ((UHDM::operation*)a798)->Operands())
+                                    for (auto* o798 : *ops798)
+                                        unpar798(o798);
+                        };
+                        unpar798(e798);
+                        pa->Rhs((UHDM::expr*)e798);
+                        rhsOp798 = true;
+                        lawTrace(798, "§ unitCatRhsOperation798", std::string(ps.name));
+                    }
+                }
                 else if (unresolvedInit9 && initSyn9) {
                     // The unfolded form, emitted from SYNTAX: the refs are
                     // deliberately left unbound (Surelog never resolved them).
@@ -22351,7 +22504,9 @@ UHDM::design* UhdmExporter::exportDesign() {
                     unitSubstScope = nullptr;
                     unitSubstRoot.clear();
                 }
-                if (pa->Rhs())
+                // § unitCatRhsOperation798: that Rhs is not a value a reader
+                // splices (G/g05 `B = MAP + 1` keeps the base's reference).
+                if (pa->Rhs() && !rhsOp798)
                     unitParamRhs[&mem] = (UHDM::expr*)pa->Rhs();
                 unitParamMap[&mem] = up;
                 if (prt)
@@ -26432,6 +26587,28 @@ UHDM::design* UhdmExporter::exportDesign() {
 
     // $unit param typespecs are the very last arena objects.
     std::map<const Symbol*, UHDM::typespec*> unitSubstTsObj;
+    // § unitExprBoundAbstains799v (EmitHelpers.h) -- a typespec one of the
+    // laws of pass 799 would clone still holds a range bound that is not a
+    // constant (an operation, a call, or a name the bound fold left as a
+    // reference): golden's typespec holds a constant there, so its clone
+    // would copy an object golden lacks (v11u799 C/c14, C/c23).
+    auto unfoldedBound799v = [](UHDM::typespec* t) {
+        UHDM::VectorOfrange* rs = nullptr;
+        if (!t)
+            return false;
+        if (t->UhdmType() == UHDM::uhdmint_typespec)
+            rs = ((UHDM::int_typespec*)t)->Ranges();
+        else if (t->UhdmType() == UHDM::uhdmlogic_typespec)
+            rs = ((UHDM::logic_typespec*)t)->Ranges();
+        else if (t->UhdmType() == UHDM::uhdmbit_typespec)
+            rs = ((UHDM::bit_typespec*)t)->Ranges();
+        if (rs)
+            for (auto* rg : *rs)
+                for (auto* b : {rg ? rg->Left_expr() : nullptr, rg ? rg->Right_expr() : nullptr})
+                    if (b && b->UhdmType() != UHDM::uhdmconstant)
+                        return fixOn(799, "R11V799_EXPRBOUND_OFF");
+        return false;
+    };
     for (auto& pu : pendingUnitParamTs) {
         // A compilation-unit parameter is typed by exactly the same rules as
         // a module one: `typedParam` is "the declaration names a type".
@@ -26445,6 +26622,121 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (auto tsyn = declared->getTypeSyntax())
                 typedUnitParam = tsyn->kind != syntax::SyntaxKind::ImplicitType;
         auto* its = makeParamTs(*pu.ps, typedUnitParam);
+        // § unitBoundNameFold799 (r11u799, R11U799_UNITBOUNDFOLD_OFF; grid
+        // tools/probe/r11u799repro, CLAUSES) -- a packed range bound of a
+        // compilation-unit parameter's typespec that is the BARE NAME of an
+        // earlier compilation-unit parameter folds to that parameter's value
+        // constant (its param_assign Rhs: value, size, encoding), at the
+        // name's span, typed by a reference named after the declaring
+        // parameter whose actual is a CLONE of the named parameter's
+        // typespec, parented at the reference (golden: left, right and both
+        // bounds, an untyped or `int` referent, a `parameter` or a
+        // `localparam` declaration).  A module-scope declaration keeps the
+        // name (b9; the typespec is not built here).  A bound that is an
+        // operation or a call over the name, or a package-qualified name, is
+        // not a bare name: abstentions (b3, b5, b6).
+        if (lawOn(799, "R11U799_UNITBOUNDFOLD_OFF") && pu.ps->getParentScope()) {
+            UHDM::VectorOfrange* rs799 = nullptr;
+            switch (its->UhdmType()) {
+                case UHDM::uhdmint_typespec:
+                    rs799 = ((UHDM::int_typespec*)its)->Ranges();
+                    break;
+                case UHDM::uhdmlogic_typespec:
+                    rs799 = ((UHDM::logic_typespec*)its)->Ranges();
+                    break;
+                case UHDM::uhdmbit_typespec:
+                    rs799 = ((UHDM::bit_typespec*)its)->Ranges();
+                    break;
+                default:
+                    break;
+            }
+            // The declared packed dimensions, in the order of the ranges.
+            std::vector<const syntax::RangeSelectSyntax*> dims799;
+            if (auto dt799 = pu.ps->getDeclaredType())
+                if (auto ty799 = dt799->getTypeSyntax()) {
+                    const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dl799 = nullptr;
+                    if (ty799->kind == syntax::SyntaxKind::ImplicitType)
+                        dl799 = &ty799->as<syntax::ImplicitTypeSyntax>().dimensions;
+                    else if (syntax::IntegerTypeSyntax::isKind(ty799->kind))
+                        dl799 = &ty799->as<syntax::IntegerTypeSyntax>().dimensions;
+                    if (dl799)
+                        for (auto* vd : *dl799) {
+                            const syntax::RangeSelectSyntax* rs = nullptr;
+                            if (vd && vd->specifier &&
+                                vd->specifier->kind == syntax::SyntaxKind::RangeDimensionSpecifier) {
+                                const syntax::SelectorSyntax* sel =
+                                    vd->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                                        .selector.get();
+                                if (sel && sel->kind == syntax::SyntaxKind::SimpleRangeSelect)
+                                    rs = &sel->as<syntax::RangeSelectSyntax>();
+                            }
+                            dims799.push_back(rs);
+                        }
+                }
+            auto fold799 = [&](UHDM::range* rg, UHDM::expr* e,
+                               const syntax::ExpressionSyntax* bs) -> UHDM::expr* {
+                if (!e || !bs || bs->kind != syntax::SyntaxKind::IdentifierName)
+                    return nullptr;
+                auto* sy = pu.ps->getParentScope()->find(
+                    bs->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                if (!sy || sy->kind != SymbolKind::Parameter || sy == pu.ps)
+                    return nullptr;
+                auto itTs = unitSubstTsObj.find(sy);
+                // § unitExprBoundAbstains799v (above): the referent's typespec
+                // holds an unfolded bound; its clone would copy it.
+                if (itTs != unitSubstTsObj.end() && unfoldedBound799v(itTs->second))
+                    return nullptr;
+                auto itRhs = unitParamRhs.find(sy);
+                if (itRhs == unitParamRhs.end() || !itRhs->second ||
+                    itRhs->second->UhdmType() != UHDM::uhdmconstant)
+                    return nullptr;
+                // a typed referent whose typespec is not built yet (declared
+                // later): not measured, abstain
+                if (itTs == unitSubstTsObj.end())
+                    if (auto upi = unitParamMap.find(sy);
+                        upi == unitParamMap.end() || upi->second->Typespec())
+                        return nullptr;
+                auto* src = (UHDM::constant*)itRhs->second;
+                auto* c = s.MakeConstant();
+                c->VpiValue(src->VpiValue());
+                c->VpiSize(src->VpiSize());
+                c->VpiDecompile(src->VpiDecompile());
+                c->VpiConstType(src->VpiConstType());
+                c->VpiFile(e->VpiFile());
+                c->VpiLineNo(e->VpiLineNo());
+                c->VpiColumnNo(e->VpiColumnNo());
+                c->VpiEndLineNo(e->VpiEndLineNo());
+                c->VpiEndColumnNo(e->VpiEndColumnNo());
+                c->VpiParent(rg);
+                auto* rt = s.MakeRef_typespec();
+                rt->VpiFullName(pu.ps->name);
+                rt->VpiParent(c);
+                c->Typespec(rt);
+                // A referent with no typespec (an unsized based literal)
+                // leaves the reference unbound, as its own Rhs's is.
+                if (itTs != unitSubstTsObj.end()) {
+                    UHDM::ElaboratorContext ctx799(&s, false, /*muteErrors=*/true);
+                    auto* cl = (UHDM::typespec*)UHDM::clone_tree(itTs->second, &ctx799);
+                    if (cl) {
+                        cl->VpiParent(rt);
+                        rt->Actual_typespec(cl);
+                    }
+                }
+                lawTrace(799, "§ unitBoundNameFold799",
+                         std::string(pu.ps->name) + " " + std::string(sy->name));
+                return c;
+            };
+            if (rs799 && rs799->size() == dims799.size())
+                for (size_t i = 0; i < rs799->size(); i++) {
+                    auto* rg = (*rs799)[i];
+                    if (!rg || !dims799[i])
+                        continue;
+                    if (auto* l = fold799(rg, rg->Left_expr(), dims799[i]->left))
+                        rg->Left_expr(l);
+                    if (auto* r = fold799(rg, rg->Right_expr(), dims799[i]->right))
+                        rg->Right_expr(r);
+                }
+        }
         pu.prt->Actual_typespec(its);
         if (pu.rhsRt)
             pu.rhsRt->Actual_typespec(its);
@@ -26472,6 +26764,67 @@ UHDM::design* UhdmExporter::exportDesign() {
             rt9->Actual_typespec(it9->second);
     pendingUnitSubstTs.clear();
     pendingUnitParamTs.clear();
+    // § unitParamReadTsClone799 (ParamEmit.cpp, where the constants are
+    // recorded): per recorded constant, the orphan clone of the unit
+    // parameter's Rhs (its fields, at the reading name's span, parented at
+    // the unit parameter's param_assign), its reference binding a clone of
+    // the unit parameter's typespec, and the instance constant's reference
+    // (made when it has none, named after the scope) binding the same clone.
+    for (auto& r799 : unitRead799()) {
+        auto* sy = (const Symbol*)r799.sym;
+        auto itTs = unitSubstTsObj.find(sy);
+        auto itRhs = unitParamRhs.find(sy);
+        if (itTs == unitSubstTsObj.end() || itRhs == unitParamRhs.end() ||
+            !itRhs->second || itRhs->second->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        // § unitExprBoundAbstains799v (above)
+        if (unfoldedBound799v(itTs->second))
+            continue;
+        auto* src = (UHDM::constant*)itRhs->second;
+        auto* e = (UHDM::constant*)r799.c;
+        UHDM::ElaboratorContext ctx799(&s, false, /*muteErrors=*/true);
+        auto* cl = (UHDM::typespec*)UHDM::clone_tree(itTs->second, &ctx799);
+        if (!cl)
+            continue;
+        auto* o = s.MakeConstant();
+        o->VpiValue(src->VpiValue());
+        o->VpiSize(src->VpiSize());
+        o->VpiDecompile(src->VpiDecompile());
+        o->VpiConstType(src->VpiConstType());
+        setLoc(o, r799.range);
+        o->VpiParent(src->VpiParent());
+        auto* r1 = s.MakeRef_typespec();
+        r1->VpiParent(o);
+        o->Typespec(r1);
+        cl->VpiParent(r1);
+        r1->Actual_typespec(cl);
+        // the clone's range-bound references (a bound § unitBoundNameFold799
+        // folded) carry no name (golden a22)
+        UHDM::VectorOfrange* crs = nullptr;
+        if (cl->UhdmType() == UHDM::uhdmint_typespec)
+            crs = ((UHDM::int_typespec*)cl)->Ranges();
+        else if (cl->UhdmType() == UHDM::uhdmlogic_typespec)
+            crs = ((UHDM::logic_typespec*)cl)->Ranges();
+        else if (cl->UhdmType() == UHDM::uhdmbit_typespec)
+            crs = ((UHDM::bit_typespec*)cl)->Ranges();
+        if (crs)
+            for (auto* rg : *crs)
+                for (auto* b : {rg ? rg->Left_expr() : nullptr, rg ? rg->Right_expr() : nullptr})
+                    if (b && b->UhdmType() == UHDM::uhdmconstant)
+                        if (auto* brt = ((UHDM::constant*)b)->Typespec();
+                            brt && !brt->VpiFullName().empty())
+                            brt->VpiFullName("");
+        r799.cl = cl;
+        if (auto* rt = e->Typespec())
+            rt->Actual_typespec(cl);
+        else {
+            auto* r2 = s.MakeRef_typespec();
+            r2->VpiFullName(r799.prefix);
+            r2->VpiParent(e);
+            e->Typespec(r2);
+            r2->Actual_typespec(cl);
+        }
+    }
 
     d->TopModules(topMods);
 
@@ -27524,6 +27877,17 @@ UHDM::design* UhdmExporter::exportDesign() {
     // Elab param_assign Rhs ts refs -> the def parameter's FINAL typespec.
     // Dead last: every deferred def-view typespec rebind is done by now.
     drainShareDefParamTs();
+    // § unitParamReadTsClone799 — a reader with its own typespec reference
+    // took the definition parameter's typespec above; golden binds the unit
+    // parameter's clone there too (a6).
+    for (auto& r799 : unitRead799())
+        if (r799.cl)
+            if (auto* rt = ((UHDM::constant*)r799.c)->Typespec())
+                rt->Actual_typespec((UHDM::typespec*)r799.cl);
+    // § unitReadCloneOverStamp799v: the records stay for the last rebind,
+    // after § unitParamRefRhsTs552's stamp (below).
+    if (!fixOn(799, "R11V799_CLONEOVERSTAMP_OFF"))
+        unitRead799().clear();
     // § defParamArgFormalTs727 (r11u727, R11U727_DEFPARGTS_OFF; grid
     // tools/probe/r11u727repro/cases/B, CLAUSES) -- in the DEFINITION
     // listing, a parameter passed by bare name to a module function whose
@@ -39869,6 +40233,24 @@ UHDM::design* UhdmExporter::exportDesign() {
             lawTrace(552, "§ unitParamRefRhsTs552", "stamp " + std::string(u552.unitSym->name));
         }
         unitRefPas552().clear();
+        // § unitReadCloneOverStamp799v (v11u799, R11V799_CLONEOVERSTAMP_OFF;
+        // tools/probe/v11u799repro, CLAUSES) -- under one compilation unit
+        // (`--single-unit`, Surelog without -fileunit) the stamp above
+        // re-pointed the reader's constant at the unit parameter's OWN
+        // typespec, after § unitParamReadTsClone799 bound it to the clone;
+        // golden v1.96 binds the clone there too (the orphan constant, its
+        // reference and the clone are written: u01, u04, u14 and the row
+        // FileLocalParam in the gate's single-unit view; the own typespec of
+        // Surelog v1.88 that the stamp reproduces is gone).  A reader the
+        // clone law abstains on keeps the stamp (a typedef-typed unit
+        // parameter, x05).
+        for (auto& r799 : unitRead799())
+            if (r799.cl)
+                if (auto* rt = ((UHDM::constant*)r799.c)->Typespec()) {
+                    rt->Actual_typespec((UHDM::typespec*)r799.cl);
+                    lawTrace(799, "§ unitReadCloneOverStamp799v", r799.prefix);
+                }
+        unitRead799().clear();
         // § unitScopedCallReparents565 (law and decode at the function).
         // § unitScopedCallElabAbstains565 (v11u565): the `$unit`
         // subroutines some `$unit::` call names from an elaboration-compiled

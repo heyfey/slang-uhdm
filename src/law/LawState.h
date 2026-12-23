@@ -3938,4 +3938,42 @@ inline std::set<std::pair<const void*, std::string>>& tdTdElabSeen796() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 798
+// § unitCatGenValued798: the $unit parameters the file pass leaves without a
+// value only because of a concatenation the evaluator folds (directly, or
+// through reading such parameters only); the module parameters recorded as
+// misevaluated only because of them; and the flag that is up while a
+// generate condition or loop bound is decided.
+inline std::set<const void*>& unitCatValued798() {
+    static std::set<const void*> v;
+    return v;
+}
+inline std::set<const void*>& elabMisevalCatOnly798() {
+    static std::set<const void*> v;
+    return v;
+}
+inline bool& genCondCtx798() {
+    static bool v = false;
+    return v;
+}
+
+// ---------------------------------------------------------------- pass 799
+// § unitParamReadTsClone799: the elaborated value constants of parameters
+// whose initializer is the bare name of a compilation-unit parameter (the
+// UHDM::constant, the unit parameter's slang symbol, the scope prefix and the
+// span of the name), typed at the design-final drain once the unit
+// parameter's typespec exists; the typespec clone, once made, is bound again
+// after the elaborated value references take their definition typespec.
+struct UnitRead799 {
+    void* c;
+    const void* sym;
+    std::string prefix;
+    slang::SourceRange range;
+    void* cl = nullptr;
+};
+inline std::vector<UnitRead799>& unitRead799() {
+    static std::vector<UnitRead799> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -18151,8 +18151,278 @@ inline std::string pkgCatBits496(const slang::SVInt& v, int32_t w) {
 // digits as vpiDecompile (the replication form), while a replication keeps
 // all wc digits.  `k` (1 concat, 2 replication) is the decompile form and
 // is raised to 2 for a truncated concatenation.
+//
+// § unitCatFold798 (r11u798, R11U798_UNITCATFOLD_OFF) — the digits of a
+// TYPED `$unit` parameter whose initializer is a concatenation or a
+// replication.  Surelog v1.96 folds it in the file-content pass
+// (CompileHelper.cpp compileParameterDeclaration, Reduce::Yes for a packed
+// $unit parameter, the predicate pkgPackedConcatFolds496) through UHDM's
+// ExprEval vpiConcatOp (ExprEval.cpp: each operand constant contributes
+// toBinary(VpiSize) bits, an UNSIZED decimal literal is a 64-bit UINT
+// constant and folds only as the concatenation's ONE operand), then
+// adjustSize (CompileHelper.cpp:4518) truncates the digits to the declared
+// width only under a logic_typespec and only for a concatenation (the
+// replication keeps its digits); under an int / integer / bit typespec, and
+// an implicit `[r]` or `signed [r]` declaration (Surelog gives it an
+// int_typespec), the digits stay the concatenation's own.  The value's
+// size is the declared width either way; the vpiDecompile is the bare
+// digits for a replication or a truncated concatenation, none otherwise.
+// Golden grid tools/probe/r11u798repro/cases/E: e01 (unsized, 64 digits),
+// e03/e20/e25/e21/e26 (wider kept), e04/e19 (logic/reg truncated), e18
+// (logic replication kept), e05/e15/e22/e23/e24 (narrower: own digits),
+// e06/e13 (replication decompile), e07 (an untyped $unit parameter operand,
+// 32 bits), e09 (logic, unsized: truncated).  Abstains (the base's bytes):
+// an untyped parameter (no fold in golden: e02), a byte / shortint /
+// longint / typedef type, an unsized operand that is not the one operand
+// of the concatenation (golden keeps the operation: e08), an unsized BASED
+// literal (golden writes an empty BIN: e11), and an operand that is not a
+// literal or a parameter whose own initializer holds no concatenation.
+// `anyType` (§ unitCatGenValued798) asks only whether the concatenation
+// itself is one the evaluator folds, whatever the parameter's type: the
+// type clauses and the digits are then not read.
+//
+// § unitExprBoundAbstains799v (v11u799, R11V799_EXPRBOUND_OFF; grid
+// tools/probe/v11u799repro/cases, CLAUSES) -- the declaration's packed
+// dimensions hold a bound that is neither a literal nor a bare name (`[W-1:0]`,
+// `[A+B:0]`, `[$clog2(A):0]`).  Golden folds such a bound to a constant in the
+// parameter's typespec (tools/probe/r11u799repro/cases/R y01 to y03); ours
+// keeps the operation there (the base's residue), so a typespec we give such a
+// parameter (§ unitCatFold798) or clone from it (§ unitParamReadTsClone799,
+// § unitBoundNameFold799) writes an operation, a reference and a constant under
+// the range that golden lacks (v11u799 F/f19, FR/fr19, C/c14).  Those laws
+// abstain on it.
+// A bare name is plain when it names an earlier compilation-unit parameter
+// whose own declaration is plain and whose initializer is not a concatenation
+// or a replication (its Rhs is then the constant § unitBoundNameFold799 folds
+// to; v11u799 C/c23 is the referent with an unfolded bound).
+inline bool unitDeclExprBound799v(const ParameterSymbol& ps, int depth = 0) {
+    if (depth > 16)
+        return true;
+    const DeclaredType* dt = ps.getDeclaredType();
+    auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!tsyn)
+        return false;
+    const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dl = nullptr;
+    if (tsyn->kind == syntax::SyntaxKind::ImplicitType)
+        dl = &tsyn->as<syntax::ImplicitTypeSyntax>().dimensions;
+    else if (syntax::IntegerTypeSyntax::isKind(tsyn->kind))
+        dl = &tsyn->as<syntax::IntegerTypeSyntax>().dimensions;
+    if (!dl)
+        return false;
+    auto plain = [&](const syntax::ExpressionSyntax* x) {
+        if (!x || x->kind == syntax::SyntaxKind::IntegerLiteralExpression ||
+            x->kind == syntax::SyntaxKind::IntegerVectorExpression)
+            return true;
+        if (x->kind != syntax::SyntaxKind::IdentifierName || !ps.getParentScope())
+            return false;
+        auto* sy = ps.getParentScope()->find(
+            x->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+        if (!sy || sy->kind != SymbolKind::Parameter || sy == &ps ||
+            !(sy->location < ps.location))
+            return false;
+        auto& rp = sy->as<ParameterSymbol>();
+        if (unitDeclExprBound799v(rp, depth + 1))
+            return false;
+        const Expression* ri = rp.getInitializer();
+        while (ri && ri->kind == ExpressionKind::Conversion &&
+               ri->as<ConversionExpression>().isImplicit())
+            ri = &ri->as<ConversionExpression>().operand();
+        return ri && ri->kind != ExpressionKind::Concatenation &&
+               ri->kind != ExpressionKind::Replication;
+    };
+    for (auto* vd : *dl) {
+        if (!vd || !vd->specifier ||
+            vd->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+            continue;
+        auto* sel = vd->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+        if (!sel)
+            continue;
+        if (sel->kind == syntax::SyntaxKind::SimpleRangeSelect) {
+            auto& rs = sel->as<syntax::RangeSelectSyntax>();
+            if (!plain(rs.left) || !plain(rs.right))
+                return true;
+        }
+        else if (sel->kind == syntax::SyntaxKind::BitSelect) {
+            if (!plain(sel->as<syntax::BitSelectSyntax>().expr))
+                return true;
+        }
+        else
+            return true;
+    }
+    return false;
+}
+
+// § unitCatSignedOnlySize799v (UhdmExporter.cpp) -- a compilation-unit
+// parameter declared with a signing keyword and no range; with `reader`, any
+// parameter declared with neither a type, a range nor a signing keyword.
+inline bool unitSignedOnly799v(const ParameterSymbol& ps, bool reader = false) {
+    auto* sc = ps.getParentScope();
+    if (!sc || (!reader && sc->asSymbol().kind != SymbolKind::CompilationUnit))
+        return false;
+    const DeclaredType* dt = ps.getDeclaredType();
+    auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+    if (!tsyn || tsyn->kind != syntax::SyntaxKind::ImplicitType)
+        return false;
+    auto& it = tsyn->as<syntax::ImplicitTypeSyntax>();
+    return it.dimensions.empty() && it.signing.valid() != reader;
+}
+
+inline bool unitCatDigits798(const ParameterSymbol& ps, std::string& digits,
+                             bool& deco, bool anyType = false) {
+    auto* sc = ps.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::CompilationUnit ||
+        !ps.getInitializer())
+        return false;
+    bool truncLogic = false;
+    if (!anyType) {
+        const DeclaredType* dt = ps.getDeclaredType();
+        auto* tsyn = dt ? dt->getTypeSyntax() : nullptr;
+        if (!tsyn)
+            return false;
+        switch (tsyn->kind) {
+            case syntax::SyntaxKind::ImplicitType:
+            case syntax::SyntaxKind::BitType:
+            case syntax::SyntaxKind::IntType:
+            case syntax::SyntaxKind::IntegerType:
+                break;
+            case syntax::SyntaxKind::LogicType:
+            case syntax::SyntaxKind::RegType:
+                truncLogic = true;
+                break;
+            default:
+                return false;
+        }
+        if (!pkgPackedConcatFolds496(ps))
+            return false;
+        // § unitExprBoundAbstains799v (above)
+        if (unitDeclExprBound799v(ps) && fixOn(799, "R11V799_EXPRBOUND_OFF"))
+            return false;
+    }
+    const Expression* e = ps.getInitializer();
+    while (e->kind == ExpressionKind::Conversion &&
+           e->as<ConversionExpression>().isImplicit())
+        e = &e->as<ConversionExpression>().operand();
+    int k = e->kind == ExpressionKind::Concatenation ? 1
+            : e->kind == ExpressionKind::Replication ? 2
+                                                      : 0;
+    if (!k || !e->type)
+        return false;
+    // The operands: sized literals, parameters whose initializer holds no
+    // concatenation, nested concatenations and replications of those.
+    bool bad = false;
+    std::function<bool(const syntax::SyntaxNode&)> hasCat =
+        [&](const syntax::SyntaxNode& n) -> bool {
+        if (n.kind == syntax::SyntaxKind::ConcatenationExpression ||
+            n.kind == syntax::SyntaxKind::MultipleConcatenationExpression)
+            return true;
+        for (size_t i = 0; i < n.getChildCount(); i++)
+            if (auto* c = n.childNode(i))
+                if (hasCat(*c))
+                    return true;
+        return false;
+    };
+    std::function<void(const Expression&)> leaf = [&](const Expression& x0) {
+        if (bad)
+            return;
+        const Expression* x = &x0;
+        while (x->kind == ExpressionKind::Conversion &&
+               x->as<ConversionExpression>().isImplicit())
+            x = &x->as<ConversionExpression>().operand();
+        switch (x->kind) {
+            case ExpressionKind::IntegerLiteral:
+                if (x->as<IntegerLiteral>().isDeclaredUnsized)
+                    bad = true;
+                return;
+            case ExpressionKind::NamedValue: {
+                auto& sym = x->as<NamedValueExpression>().symbol;
+                if (sym.kind != SymbolKind::Parameter) {
+                    bad = true;
+                    return;
+                }
+                auto& pp = sym.as<ParameterSymbol>();
+                auto& v = pp.getValue();
+                if (!v.isInteger() || v.integer().hasUnknown()) {
+                    bad = true;
+                    return;
+                }
+                if (const DeclaredType* pd = pp.getDeclaredType())
+                    if (auto* pis = pd->getInitializerSyntax())
+                        if (hasCat(*pis))
+                            bad = true;
+                return;
+            }
+            case ExpressionKind::Concatenation:
+                for (auto* o : x->as<ConcatenationExpression>().operands())
+                    leaf(*o);
+                return;
+            case ExpressionKind::Replication:
+                leaf(x->as<ReplicationExpression>().concat());
+                return;
+            default:
+                bad = true;
+                return;
+        }
+    };
+    int32_t wc = (int32_t)e->type->getBitWidth();
+    if (k == 1) {
+        auto ops = e->as<ConcatenationExpression>().operands();
+        const Expression* o0 = ops.size() == 1 ? ops[0] : nullptr;
+        while (o0 && o0->kind == ExpressionKind::Conversion &&
+               o0->as<ConversionExpression>().isImplicit())
+            o0 = &o0->as<ConversionExpression>().operand();
+        if (o0 && o0->kind == ExpressionKind::IntegerLiteral &&
+            o0->as<IntegerLiteral>().isDeclaredUnsized) {
+            // The one unsized operand: a DECIMAL literal only.
+            if (!o0->syntax ||
+                o0->syntax->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                return false;
+            wc = 64;
+        }
+        else
+            leaf(*e);
+    }
+    else
+        leaf(*e);
+    if (bad || wc <= 0)
+        return false;
+    ASTContext actx(*sc, LookupLocation::max);
+    EvalContext ec(actx);
+    ConstantValue full = e->eval(ec);
+    if (!full.isInteger() || full.integer().hasUnknown())
+        return false;
+    auto& fv = full.integer();
+    int32_t fw = (int32_t)fv.getBitWidth();
+    if (fw > wc)
+        return false;
+    std::string bits = pkgCatBits496(fv, fw);
+    if (wc > fw) {
+        if (fv.isNegative())
+            return false;
+        bits.insert(0, (size_t)(wc - fw), '0');
+    }
+    int32_t w = (int32_t)ps.getType().getBitWidth();
+    deco = k == 2;
+    if (wc > w && truncLogic && k == 1) {
+        bits.erase(0, (size_t)(wc - w));
+        deco = true;
+    }
+    digits = bits;
+    return true;
+}
+
 inline std::string pkgCatDigits496(const ParameterSymbol& ps,
                                    const slang::SVInt& v, int32_t w, int& k) {
+    // § unitCatFold798 — a $unit parameter's digits follow Surelog's fold.
+    {
+        std::string d798;
+        bool deco798 = false;
+        if (unitCatDigits798(ps, d798, deco798) &&
+            lawOn(798, "R11U798_UNITCATFOLD_OFF")) {
+            k = deco798 ? 2 : 1;
+            lawTrace(798, "§ unitCatFold798", std::string(ps.name) + " read " + d798);
+            return d798;
+        }
+    }
     if (!fixOn(496, "R11V496_CATWIDTH_OFF") || !ps.getInitializer())
         return pkgCatBits496(v, w);
     const Expression* e = ps.getInitializer();

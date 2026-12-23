@@ -20722,6 +20722,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             hasDefault && srlgElabMiseval(ps);
         if (elabMiseval9)
             elabMisevalParams.insert(&member);
+        // § unitCatGenValued798: misevaluated only through parameters
+        // valueless by a foldable concatenation (G/g01: `D = MAP`).
+        if (elabMiseval9 && !unitCatValued798().empty() &&
+            lawOn(798, "R11U798_CATGENVALUED_OFF")) {
+            genCondCtx798() = true;
+            bool still798 = srlgElabMiseval(ps);
+            genCondCtx798() = false;
+            if (!still798)
+                elabMisevalCatOnly798().insert(&member);
+        }
         // The default, bound in this scope (used for values in both views).
         const Expression* defaultInit = hasDefault ? boundInit : nullptr;
         if (overridden) {
@@ -27671,10 +27681,64 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     c->VpiSize((int32_t)ovCat722.size());
                     c->VpiDecompile(ovCat722Dec);
                 }
+                // § unitCatOverrideCopies799v (v11u799, R11V799_OVUNITCAT_OFF;
+                // tools/probe/v11u799repro, CLAUSES) -- an override actual that
+                // is the bare name of a compilation-unit parameter whose
+                // concatenation § unitCatFold798 folded copies that parameter's
+                // constant: its BIN digits (the concatenation's own, not the
+                // value at the declared width), its size and the `<size>'b`
+                // decompile, as § elabOvRefCopiesParam does for a module
+                // parameter's BIN constant (golden v11u799 G/g08 against
+                // G/g09, the same reader by its default), then adjusted to
+                // the formal as any override (srlgAdjustSize): an untyped,
+                // `int`, `bit [7:0]` or wider `logic` formal keeps it
+                // verbatim (G/g08, g21, g22, g18), a narrower `logic` formal
+                // drops the leading digits by the width difference with the
+                // bare digits as decompile (G/g20).  Without it the value's
+                // digits at the declared width were written.
+                bool unitCatOv799v = false;
+                if (overridden && boundInit && !cliOv &&
+                         fixOn(799, "R11V799_OVUNITCAT_OFF") && [&] {
+                             auto& bo799 = stripImplicitConv(*boundInit);
+                             if (bo799.kind != ExpressionKind::NamedValue ||
+                                 !bo799.syntax ||
+                                 bo799.syntax->kind != syntax::SyntaxKind::IdentifierName)
+                                 return false;
+                             auto& sy799 = bo799.as<NamedValueExpression>().symbol;
+                             if (sy799.kind != SymbolKind::Parameter ||
+                                 !unitParamMap.count(&sy799))
+                                 return false;
+                             std::string d799;
+                             bool k799 = false;
+                             if (!unitCatDigits798(sy799.as<ParameterSymbol>(), d799, k799))
+                                 return false;
+                             auto it799 = unitParamRhs.find(&sy799);
+                             if (it799 == unitParamRhs.end() || !it799->second ||
+                                 it799->second->UhdmType() != UHDM::uhdmconstant ||
+                                 ((UHDM::constant*)it799->second)->VpiConstType() !=
+                                     vpiBinaryConst)
+                                 return false;
+                             ovRefSrcConst9 = (UHDM::constant*)it799->second;
+                             return true;
+                         }()) {
+                    SrlgOvEnc e799;
+                    if (srlgEncFromConst(ovRefSrcConst9, e799)) {
+                        e799.dec = std::to_string(e799.size) + "'b" + e799.dg;
+                        srlgAdjustSize(e799, tk8, tsg8, tw8);
+                        c->VpiValue(srlgOvValue(e799));
+                        c->VpiConstType(e799.ct);
+                        c->VpiSize(e799.size);
+                        c->VpiDecompile(e799.dec);
+                        unitCatOv799v = true;
+                        lawTrace(799, "§ unitCatOverrideCopies799v",
+                                 prefix + std::string(ps.name));
+                    }
+                }
                 // Typed params fold UINT at the type width; untyped INT at
                 // size -1.
                 if (vecAliasOv8 || strOv8 || enumOv8 || enumCstOv8 || srcBaseOv8 ||
-                    selOv8 || strRefOv8 || mdConcatOv8 || !ovCat722.empty()) {
+                    selOv8 || strRefOv8 || mdConcatOv8 || !ovCat722.empty() ||
+                    unitCatOv799v) {
                 }
                 // § ovCmpFoldBin738 (r11u738, R11U738_OVCMPBIN_OFF; grid
                 // tools/probe/r11u738repro/cases/C, CLAUSES) -- AN OVERRIDE
@@ -29179,6 +29243,12 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             int k496 = 1;
                             std::string b496 =
                                 pkgCatDigits496(pp496, pv496.integer(), w496, k496);
+                            // § unitCatSignedOnlySize799v (UhdmExporter.cpp):
+                            // an untyped reader of such a parameter is 32 bits
+                            // wide too (golden v11u799 FR/fr22: `32'b00110101`).
+                            if (unitSignedOnly799v(pp496) && unitSignedOnly799v(ps, true) &&
+                                fixOn(799, "R11V799_SIGNEDSIZE_OFF"))
+                                w496 = 32;
                             auto* c496 = s.MakeConstant();
                             c496->VpiDecompile(std::to_string(w496) + "'b" + b496);
                             c496->VpiSize(w496);
@@ -44788,6 +44858,59 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 c677->VpiSize(32);
             }
         }
+        // § unitParamReadTsClone799 (r11u799, R11U799_UNITREADTS_OFF; grid
+        // tools/probe/r11u799repro, CLAUSES) -- the ELABORATED value of a
+        // parameter whose initializer is the BARE NAME of a compilation-unit
+        // parameter is typed by a CLONE of that unit parameter's typespec.
+        // Surelog's reducer clones the unit parameter's param_assign Rhs and
+        // parents the clone at that param_assign (CompileExpression.cpp:
+        // 1373-1375); the clone's reference binds a clone of the typespec,
+        // and the instance's constant binds the same clone (golden: a typed,
+        // untyped, `int`, signed-vector unit referent; a parameter or a
+        // localparam reader, typed or not; a module, a child instance, an
+        // interface, a generate iteration).  A module-scope referent leaves
+        // the constant untyped (a2 against a1), and so does a reader that is
+        // an expression or a select of the name (a7, a8).  Recorded here,
+        // built at the design-final drain (UhdmExporter.cpp) where the unit
+        // parameter's typespec exists.  Abstains on an overridden reader and
+        // on a unit parameter typed by a typedef (golden clones the typedef
+        // typespec there with more objects; residue a12 against a17).
+        if (topView && !inPackage && !isImported && !overridden && paRhs9 &&
+            paRhs9->UhdmType() == UHDM::uhdmconstant && !unitParamMap.empty()) {
+            if (auto* bi799 = ps.getInitializer()) {
+                const Expression* d799 = &stripImplicitConv(*bi799);
+                // § unitReadCastAbstains799v (v11u799, R11V799_READCAST_OFF;
+                // tools/probe/v11u799repro, CLAUSES) -- a cast written in the
+                // source (`17'(MAP)`) is not the bare name: golden writes no
+                // clone there (C/c06 against C/c05, the parenthesised name).
+                bool cast799v = false;
+                while (d799->kind == ExpressionKind::Conversion) {
+                    if (d799->as<ConversionExpression>().conversionKind >=
+                            ConversionKind::Explicit &&
+                        d799->syntax &&
+                        fixOn(799, "R11V799_READCAST_OFF")) {
+                        cast799v = true;
+                        break;
+                    }
+                    d799 = &stripImplicitConv(d799->as<ConversionExpression>().operand());
+                }
+                if (!cast799v && d799->kind == ExpressionKind::NamedValue) {
+                    auto& sy799 = d799->as<NamedValueExpression>().symbol;
+                    bool td799 = false;
+                    if (sy799.kind == SymbolKind::Parameter)
+                        if (auto dt799 = sy799.as<ParameterSymbol>().getDeclaredType())
+                            if (auto ty799 = dt799->getTypeSyntax())
+                                td799 = ty799->kind == syntax::SyntaxKind::NamedType;
+                    if (sy799.kind == SymbolKind::Parameter && unitParamMap.count(&sy799) &&
+                        !td799 && lawOn(799, "R11U799_UNITREADTS_OFF")) {
+                        lawTrace(799, "§ unitParamReadTsClone799",
+                                 joinPath(prefix, ps.name) + " " + std::string(sy799.name));
+                        unitRead799().push_back(
+                            {paRhs9, &sy799, prefix, d799->sourceRange});
+                    }
+                }
+            }
+        }
         // § impFoldRhsMirrorsLhsTs201 — A MATERIALIZED IMPORT COPY'S FOLDED
         // Rhs CONSTANT MIRRORS ITS OWN `param_assign` Lhs PARAMETER: when the
         // Lhs carries the declaration's typespec, the constant carries a ref
@@ -54194,6 +54317,17 @@ bool UhdmExporter::srlgMisevalSyntax(const syntax::SyntaxNode* n0,
                     return;
                 auto* sy9 = look9->lookupName(nm9);
                 if (!sy9)
+                    return;
+                // § unitCatGenValued798 (UhdmExporter.cpp): while a generate
+                // condition is decided, a parameter valueless only through a
+                // foldable concatenation is valued.
+                // Another root file's such parameter still dangles
+                // (§ unitXFileMisevalRetired532 refuses a concatenation).
+                if (genCondCtx798() &&
+                    (unitCatValued798().count(sy9) ||
+                     elabMisevalCatOnly798().count(sy9)) &&
+                    (root9.empty() || rootFilePath(sy9->location) == root9) &&
+                    lawOn(798, "R11U798_CATGENVALUED_OFF"))
                     return;
                 if (unitParamNoValue.count(sy9) || elabMisevalParams.count(sy9)) {
                     hit = true;

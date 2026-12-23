@@ -40521,6 +40521,13 @@ bool UhdmExporter::genLoopUnitMiseval(const GenerateBlockArraySymbol& arr) {
                 auto* sym = look->lookupName(nm);
                 if (!sym)
                     return;
+                // § unitCatGenValued798 (UhdmExporter.cpp): a loop bound reads
+                // a concatenation-valueless $unit parameter as valued (G/g03).
+                if (unitCatValued798().count(sym) &&
+                    rootFilePath(sym->location) ==
+                        rootFilePath(arr.location) &&
+                    lawOn(798, "R11U798_CATGENVALUED_OFF"))
+                    return;
                 if (unitParamNoValue.count(sym)) {
                     hit = true;
                     return;
@@ -40628,7 +40635,12 @@ UhdmExporter::genIfUnitMisevalFalse(const GenerateBlockSymbol& blk) {
                     (unsigned)sm->getColumnNumber(sr7.start()),
                     std::string(blk.getExternalName()).c_str());
         }
-        if (srlgMisevalSyntax(cur->condition, psc, root9) || unval7)
+        // § unitCatGenValued798 (UhdmExporter.cpp): the condition is decided
+        // with the parameters valueless only by a foldable concatenation valued.
+        genCondCtx798() = true;
+        bool mis798 = srlgMisevalSyntax(cur->condition, psc, root9);
+        genCondCtx798() = false;
+        if (mis798 || unval7)
             anyMiseval9 = true;  // Surelog reads this condition as FALSE
         else if (inst9 && !sel9) {
             sel9 = cur->block;

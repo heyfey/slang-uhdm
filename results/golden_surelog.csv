@@ -543,8 +543,8 @@ FileList,default,CMP_EQUAL,,,equal
 FileList,testflags,CMP_EQUAL,,,equal
 FileListWithCompressed,default,SLANG_REJECT,third_party/Surelog/tests/FileListWithCompressed/dut.sv.gz:1:15: error: embedded NUL in source text,,
 FileListWithCompressed,testflags,SLANG_REJECT,third_party/Surelog/tests/FileListWithCompressed/dut.sv.gz:1:15: error: embedded NUL in source text,,
-FileLocalParam,default,CMP_NOTEQUAL,decompile:,,
-FileLocalParam,testflags,CMP_NOTEQUAL,decompile:,,
+FileLocalParam,default,CMP_EQUAL,,,equal
+FileLocalParam,testflags,CMP_EQUAL,,,equal
 FilePackageImport,default,SLANG_REJECT,third_party/Surelog/tests/FilePackageImport/dut.sv:11:12: error: use of undeclared identifier 'we',,
 FilePackageImport,testflags,SLANG_REJECT,third_party/Surelog/tests/FilePackageImport/dut.sv:11:12: error: use of undeclared identifier 'we',,
 FilePackUnion,default,SLANG_REJECT,third_party/Surelog/tests/FilePackUnion/dut.sv:31:3: error: cannot reference compilation unit item from within a package,,

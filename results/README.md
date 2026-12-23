@@ -26,16 +26,11 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-26 tests that both tools compile are not EQUAL, in both modes: 8 of the
+25 tests that both tools compile are not EQUAL, in both modes: 7 of the
 Surelog suite (S), 11 of uhdm2rtlil (U), 7 of sv-tests (V). They fail, and
 the counts of the root README count them as failing.
 
-One of them is an open row, a target for the exporter: `FileLocalParam`
-(S). With two parameters at compilation-unit scope, slang takes the
-generate branch as Surelog does, and our database lacks the branch's
-instance.
-
-For the other 25 the cause is known and lies in slang or in Surelog, not
+For each of them the cause is known and lies in slang or in Surelog, not
 in the exporter, so no pass takes them as a target, and the baselines keep
 their measured status. "Blocked by" names the tool: Surelog where its
 database contradicts IEEE 1800-2017 (the exporter does not copy a wrong

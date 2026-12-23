@@ -1,0 +1,8 @@
+localparam MAP = {16};
+module GOOD(); endmodule
+module top();
+  parameter D = MAP;
+  if (D == 16) begin
+    GOOD good();
+  end
+endmodule
