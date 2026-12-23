@@ -1295,7 +1295,7 @@ param_type_logic_width,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_unit_narrow_fold,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_unpacked_array_elem_bound,IDENTICAL,OK,OK,10,10,,
 param_unpacked_struct_array,IDENTICAL,OK,OK,21,21,,
-param_unpacked_struct_array_default,DIVERGENT,OK,OK,2,1,nohier il synth,----------------------------------------------
+param_unpacked_struct_array_default,IDENTICAL,OK,OK,2,2,,
 param_unpacked_struct_array_default_pattern,SLANG_REJECT,,,,,,
 param_x_default,IDENTICAL,OK,OK,4,4,,
 ParameterColonReference,IDENTICAL,NO_GATES,NO_GATES,0,0,,

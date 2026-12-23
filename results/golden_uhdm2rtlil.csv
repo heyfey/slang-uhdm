@@ -2591,8 +2591,8 @@ param_unpacked_array_elem_bound,default,CMP_EQUAL,,,equal
 param_unpacked_array_elem_bound,testflags,CMP_EQUAL,,,equal
 param_unpacked_struct_array,default,CMP_EQUAL,,,equal
 param_unpacked_struct_array,testflags,CMP_EQUAL,,,equal
-param_unpacked_struct_array_default,default,CMP_NOTEQUAL,decompile:,,
-param_unpacked_struct_array_default,testflags,CMP_NOTEQUAL,decompile:,,
+param_unpacked_struct_array_default,default,CMP_EQUAL,,,equal
+param_unpacked_struct_array_default,testflags,CMP_EQUAL,,,equal
 param_unpacked_struct_array_default_pattern,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_unpacked_struct_array_default_pattern/dut.sv:26:44: error: assignment pattern does not cover all elements ,,
 param_unpacked_struct_array_default_pattern,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/param_unpacked_struct_array_default_pattern/dut.sv:26:44: error: assignment pattern does not cover all elements ,,
 param_x_default,default,CMP_EQUAL,,,equal

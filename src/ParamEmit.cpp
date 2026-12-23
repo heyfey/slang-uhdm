@@ -142,7 +142,11 @@ static void unpStructPatCloneChain721(UHDM::any* e, const std::string* keyName,
         // (cells N/n05 packed and N/n07 unpacked against N/n06, N/n08 where
         // the value is a literal; the definition keeps them at the
         // operation).
-        if (fixOn(721, "R11V721_TAGLEAF_OFF"))
+        // § readPatParamFlatInPlace811 takes its own elaborated clone (a
+        // `default:` or index key's parameter value) out of the walk: golden
+        // keeps those operands at the clone (cells S/s09, A/d03, S/s03).
+        if (fixOn(721, "R11V721_TAGLEAF_OFF") &&
+            !(elabPatClone811().count(p) && lawOn(811, "R11U811_PATSUBST_OFF")))
             if (auto* ops = ((UHDM::operation*)p)->Operands())
                 for (auto* o : *ops)
                     if (o && o->UhdmType() == UHDM::uhdmconstant && o->VpiParent() == p) {
@@ -30796,6 +30800,99 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 auto& uat8 =
                     ps.getType().getCanonicalType().as<FixedSizeUnpackedArrayType>();
                 const Type* uel8 = &uat8.elementType;
+                // § unpackedDefaultKeepsPattern811 (r11u811,
+                // R11U811_ELABDEFPAT_OFF; grid tools/probe/r11u811repro/cases/E)
+                // — the elaborated param_assign of a MODULE's own
+                // unpacked-array parameter given `'{default: v}` keeps the
+                // assignment-pattern operation unless the element is `int`:
+                // Surelog expands the default fill only for an `int` element
+                // (CompileHelper.cpp `baseType == uhdmint_typespec`, the rule
+                // § defaultFillImportIntOnly153v read for the import copies),
+                // and every other element (a packed struct, a vector, a byte)
+                // keeps the tagged pattern.  Pairs: e01 / e02 (`int` against
+                // `logic [31:0]`, the same literal default).
+                // § elabDefaultKeepForm811v (v11u811, R11V811_DEFFORM_OFF;
+                // grid tools/probe/v11u811repro/cases/K, E, S) — golden keeps
+                // the pattern for every default value, but writes the value
+                // REDUCED to a constant: the law keeps it only where ours
+                // writes that constant (an unsigned integer literal, or a
+                // bare parameter § keyedParamReadSubst811 /
+                // § readPatParamFlatInPlace811 substitute in the elaborated
+                // listing, or a package's parameter, which golden keeps as a
+                // reference), and only over an element the clone chain of pass
+                // 721 types (a packed struct or union typedef of the module
+                // whose target is no typedef).  Elsewhere it abstains (the
+                // base's fill; residues): an expression, a cast, a select, a
+                // member, an enum constant, a `$unit` parameter, a
+                // parameter whose value is no constant or that
+                // the struct arm does not substitute (K kb02-kb13, ke12,
+                // ke13, ke15, kh05; S sb05-sb09), a sized signed literal (E
+                // ea20 against ea21: an unparented int_typespec), a negated
+                // literal (ea24), an interface's struct element (ea26, sc06:
+                // the array typespec reference is lost), a typedef of a
+                // typedef (ea25, sb11: one more struct copy than golden).
+                // An OVERRIDDEN parameter whose tree here is the declaration's
+                // default (not the actual) abstains as well: golden's
+                // elaborated Rhs is the ACTUAL's pattern there, so the kept
+                // default is no nearer than the base's fill (v11u680
+                // landing e02 gl[*].l `.T(GT)`, v11u405 va04, v11u734 k02,
+                // v11u530 PD: one array_typespec more than golden).
+                auto keepForm811v = [&]() {
+                    if (!fixOn(811, "R11V811_DEFFORM_OFF"))
+                        return true;
+                    if (overridden && !elabOvMiseval9 && !ovArrAct529)
+                        return false;
+                    auto& ect = uel8->getCanonicalType();
+                    if (ect.kind == SymbolKind::PackedStructType ||
+                        ect.kind == SymbolKind::PackedUnionType) {
+                        if (!unpStructLocal721(ps))
+                            return false;
+                        const Type* t8 = &ps.getDeclaredType()->getType();
+                        while (t8->kind == SymbolKind::FixedSizeUnpackedArrayType)
+                            t8 = &t8->as<FixedSizeUnpackedArrayType>().elementType;
+                        if (t8->kind != SymbolKind::TypeAlias ||
+                            t8->as<TypeAliasType>().targetType.getType().kind ==
+                                SymbolKind::TypeAlias)
+                            return false;
+                    }
+                    auto& dv8 = stripImplicitConv(*dexp8);
+                    if (dv8.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral)
+                        return true;
+                    if (dv8.kind == ExpressionKind::IntegerLiteral) {
+                        // a SIZED signed literal (`8'sd5`, ea20 against
+                        // `8'd5`, ea21) abstains; an unsized decimal (E
+                        // e02, e03) keeps the pattern
+                        if (dv8.syntax &&
+                            dv8.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                            auto b8 = dv8.syntax->as<syntax::IntegerVectorExpressionSyntax>()
+                                          .base.rawText();
+                            if (b8.find_first_of("sS") != std::string_view::npos)
+                                return false;
+                        }
+                        return true;
+                    }
+                    if (dv8.kind == ExpressionKind::NamedValue) {
+                        // a package's parameter (`p::X`, an imported `X`):
+                        // golden's elaborated pattern keeps the reference,
+                        // as ours does (K kb06, kb07 against kb08 `$unit`)
+                        auto& ds8 = dv8.as<NamedValueExpression>().symbol;
+                        if (ds8.kind == SymbolKind::Parameter && ds8.getParentScope() &&
+                            ds8.getParentScope()->asSymbol().kind == SymbolKind::Package)
+                            return true;
+                        return keyedParamReadSubst811(dv8, prefix, true) != nullptr;
+                    }
+                    return false;
+                };
+                if (topView && !inPackage && !isImported && dexp8 &&
+                    uel8->getCanonicalType().isIntegral() &&
+                    !(uel8->getCanonicalType().isPredefinedInteger() &&
+                      uel8->getCanonicalType().as<PredefinedIntegerType>().integerKind ==
+                          PredefinedIntegerType::Int) &&
+                    lawOn(811, "R11U811_ELABDEFPAT_OFF") && keepForm811v()) {
+                    lawTrace(811, "§ unpackedDefaultKeepsPattern811", prefix + std::string(ps.name));
+                    elabKeptPat811().insert(&ps);
+                    dexp8 = nullptr;
+                }
                 if (dexp8 && uel8->getCanonicalType().isIntegral()) {
                     ASTContext dctx8(comp.getRoot(), LookupLocation::max);
                     ConstantValue dcv8 = tryEval557(dctx8, *dexp8);
@@ -42439,6 +42536,13 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // element-selects this array param can adopt its operand.
                     if (unpackedArrayOp)
                         elabArrayPatternOp[&ps] = opr;
+                    // § unpackedDefaultKeepsPattern811: the kept operation is
+                    // the definition's clone_tree, so the `default` key's
+                    // string_typespec hangs at the key's reference (golden
+                    // K/k07, E/e02).
+                    if (unpackedArrayOp && elabKeptPat811().count(&ps) &&
+                        !unpStructLocal721(ps))
+                        impCopyTagTsAtRef694(opr);
                     // § unpStructPatCloneChain721: a module's unpacked array
                     // of a struct or union typedef declared in the module.
                     // Its operation carries a reference to the parameter's
@@ -47004,6 +47108,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         // (r9psc rule 1).
         if (!topView && !inPackage && rhsConstForMap)
             defParamRhsConst[&member] = rhsConstForMap;
+        // § keyedParamReadSubst811 (ExprEmit.cpp): the def-view param_assign
+        // a later keyed pattern item that names this parameter reads.
+        if (!topView && !inPackage && !isImported)
+            defParamPa811()[(const void*)&member] = pa;
         // A DEGENERATE unbased fill ('x/'z) reaches its BIN Rhs constant via the
         // fallback emitExpr path (not the fold arm above), so it is recorded
         // here: Surelog shares this SAME object into the reading cont-assign.

@@ -1685,6 +1685,12 @@ private:
     // § ownPatParamSubst545 — a keyed-pattern value naming the module's own
     // parameter, substituted by a copy of its def-view Rhs (ExprEmit.cpp).
     UHDM::constant* ownPatParamSubst545(const slang::ast::Expression& v);
+    // § keyedParamReadSubst811 / § readPatParamFlatInPlace811 — the value of
+    // a `default:` or index key in a module parameter initializer that names
+    // a parameter of the module (ExprEmit.cpp).
+    UHDM::any* keyedParamReadSubst811(const slang::ast::Expression& v,
+                                      const std::string& prefix,
+                                      bool probe811v = false);
     // b.a[0].x / a[0].min_v -> hier_path threading bit_select elements through
     // selected members. Returns null (caller notes unsupported) if the chain
     // has a shape this doesn't handle yet (e.g. multi-select on one member).

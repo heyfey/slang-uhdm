@@ -31191,6 +31191,406 @@ UHDM::constant* UhdmExporter::ownPatParamSubst545(const Expression& v) {
     return cc;
 }
 
+// § keyedParamReadSubst811 (r11u811, R11U811_KEYEDSUBST_OFF; grid
+// tools/probe/r11u811repro/cases/K, cases under tests/probe/r11u811repro) —
+// in the DEFINITION view of a module parameter's initializer, the value of a
+// `default:` or INDEX key that is a bare reference to a parameter of the
+// same module is replaced by a copy of that parameter's def-view Rhs
+// constant, the copy RULE 1 (r9psc) already makes for a MEMBER key: its span,
+// encoding, typespec reference and parent (the read parameter's
+// param_assign).  Surelog v2.3 CompileExpression.cpp:4960-5020 (the keyed
+// item of compileAssignmentPattern, whatever the key) hands a bare ref_obj
+// value to getValue(name, Reduce::Yes) unless `ownParam` holds (the name is a
+// parameter of this component and the component has a `#(...)` list), and
+// getValue answers with clone_tree(param->Rhs()) re-parented at the
+// param_assign (:1185-1215).  Pairs: k01 / k02 (a `#(...)` list keeps the
+// reference), k03 / k04 (an index key substitutes, a positional element
+// does not), k01 / k05 (an expression value is not a bare reference).
+// Abstains: a package's parameter (k09: golden substitutes there too, with
+// the package's typespec reference), a reader declared in a generate block
+// (k08).  The ELABORATED listing (both laws): Surelog re-reads the item
+// through the instance, so a constant-valued parameter's value is a copy of
+// the instance's elaborated Rhs constant at the REFERENCE's span with no
+// typespec, parented at the tagged_pattern (k07, k03 against k04), and a
+// `#(...)` list is no boundary there (s02, c04).
+//
+// § readPatParamFlatInPlace811 (r11u811, R11U811_PATSUBST_OFF; grid
+// tools/probe/r11u811repro/cases/S) — the same read of a parameter whose
+// def-view Rhs is a STRUCT PATTERN (a packed struct typedef of the module):
+// getValue first runs expandPatternAssignment over that Rhs, whose
+// flattenPatternAssignments (UHDM ExprEval.cpp:1031-1265) rewrites a
+// member-keyed pattern IN PLACE (`param->Rhs(rhs)`): the operands become the
+// member values in the struct's field order, each parented at the operation,
+// the keys dropped, and the operation gains a ref_typespec with no parent
+// and no name bound to the typedef (ExprEval.cpp:1250-1253).  The reader's
+// item then holds a clone of the (rewritten) operation: parented at the read
+// parameter's param_assign, its ref_typespec parented at the clone, named by
+// the scope and bound to a deep copy of the struct (UHDM ref_typespec
+// DeepCopy under the elaborator, the copy § patParamAggCopyClone695 builds),
+// every operand a copy parented at the clone.  A positional pattern is not
+// rewritten and is cloned as written (s03).  Pairs: s01 / s02 (a `#(...)`
+// list keeps the reference and the Rhs), s01 / s15 (positional elements of
+// the reader neither substitute nor rewrite).  The elaborated listing holds
+// a copy of the instance's elaborated Rhs of the read parameter (flattened
+// and typed there whatever the definition did: s02), parented at the
+// tagged_pattern, its constant operands at the copy (§ tagPatLeafUnparented721v
+// skips it: s09), under a named index key named by the key (s06).
+// Abstains: a member value that is not a constant, a `default:` key in the
+// read pattern (s04), a member of enum or aggregate type, an unpacked struct
+// (s13), a MEMBER key's struct-pattern value (s05: an older fold writes a
+// constant there).
+UHDM::any* UhdmExporter::keyedParamReadSubst811(const Expression& v,
+                                                const std::string& prefix,
+                                                bool probe811v) {
+    // The ELABORATED listing of a module parameter's initializer reads the
+    // same item through the instance (getValue with the instance): the
+    // instance's Value carries no location, so CompileExpression.cpp:4995-4999
+    // places the constant at the item.  The caller parents the value at the
+    // tagged_pattern.
+    // § elabDefaultKeepForm811v: `probe811v` asks, from the elaborated
+    // param_assign of a module's own parameter (ParamEmit), whether the
+    // elaborated arm below would substitute this value; nothing is made.
+    const bool elab = probe811v ||
+                      (inParamInit && !paramInitDef && patSubstElab &&
+                       !paramInitPkg && !importedParamClone);
+    if (!elab &&
+        (!inParamInit || !paramInitDef || !paramRhsDefView || paramInitPkg ||
+         importedParamClone))
+        return nullptr;
+    auto& sv = stripImplicitConv(v);
+    if (sv.kind != ExpressionKind::NamedValue)
+        return nullptr;
+    auto& sym = sv.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter)
+        return nullptr;
+    auto* sc = sym.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return nullptr;
+    auto* syn = sc->asSymbol().as<InstanceBodySymbol>().getDefinition().getSyntax();
+    // a module's parameter; an interface's in its elaborated listing only
+    // (s17: the definition listing of an interface is not measured equal here
+    // and abstains)
+    if (!syn || (syn->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                 !(elab && syn->kind == syntax::SyntaxKind::InterfaceDeclaration)))
+        return nullptr;
+    // the `#(...)` list keeps the reference in the DEFINITION listing only
+    // (ownParam); the elaborated listing reads the instance's value either
+    // way (golden s02, k02's elaborated copy)
+    if (!elab && syn->as<syntax::ModuleDeclarationSyntax>().header->parameters)
+        return nullptr;
+    // the reader stands in a generate block: abstain (k08, s08)
+    for (const syntax::SyntaxNode* sn = v.syntax; sn; sn = sn->parent)
+        if (sn->kind == syntax::SyntaxKind::GenerateBlock ||
+            sn->kind == syntax::SyntaxKind::LoopGenerate ||
+            sn->kind == syntax::SyntaxKind::IfGenerate ||
+            sn->kind == syntax::SyntaxKind::CaseGenerate ||
+            sn->kind == syntax::SyntaxKind::GenerateRegion)
+            return nullptr;
+    std::string tsPfx = prefix;
+    if (tsPfx.size() >= 2 && tsPfx.compare(tsPfx.size() - 2, 2, "::") == 0)
+        tsPfx.resize(tsPfx.size() - 2);
+    auto plainConst = [](const UHDM::any* o) {
+        return o && o->UhdmType() == UHDM::uhdmconstant &&
+               !((const UHDM::constant*)o)->Typespec();
+    };
+    // A deep copy of a struct pattern's typespec reference (UHDM
+    // ref_typespec DeepCopy under the elaborator: § patParamAggCopyClone695's
+    // copy), parented at `owner`.
+    // The read parameter's type is a packed struct typedef of this module
+    // whose members are neither enums nor aggregates.
+    auto structOk = [&](const ParameterSymbol& ps811) {
+        auto& pt = ps811.getType();
+        if (pt.kind != SymbolKind::TypeAlias ||
+            pt.as<TypeAliasType>().getParentScope() != sc ||
+            pt.as<TypeAliasType>().targetType.getType().kind == SymbolKind::TypeAlias)
+            return false;
+        auto& ct = pt.getCanonicalType();
+        if (ct.kind != SymbolKind::PackedStructType)
+            return false;
+        for (auto& f : ct.as<PackedStructType>().membersOfType<FieldSymbol>()) {
+            auto& fct = f.getType().getCanonicalType();
+            if (fct.kind == SymbolKind::EnumType || fct.kind == SymbolKind::PackedStructType ||
+                fct.kind == SymbolKind::PackedUnionType)
+                return false;
+        }
+        return true;
+    };
+    // § flatLiteralGuard811v (v11u811, R11V811_FLATGUARD_OFF; grid
+    // tools/probe/v11u811repro/cases/S sd*) — golden rewrites a member-keyed
+    // read value to its positional form only when every member is at most 64
+    // bits wide and every member value is a literal whose first digit is a
+    // number: a 65-bit member (sd01 against sd02), a sized literal led by x,
+    // z or ? (sd03, sd06 against sd04 `8'hAx`), a unary minus (sd05) or an
+    // operation (sb07) as a member value, and a `default:` key in the read
+    // pattern (s04) keep the tagged form (a parameter reference as a member
+    // value is left to the checks below: sd12 converts, sb06 abstains),
+    // which golden then clones unflattened (residue, not written: the law
+    // abstains in both listings, the base's reference).  The bounds
+    // defaultFlattenLiteralNarrow624v and defaultFlattenDigitValue624v
+    // (pass 624's verifier) measured for the same rewrite
+    // (UHDM flattenPatternAssignments) from a process.  A positional read
+    // value is the implementer's path (s03).
+    auto flatGuard811v = [&](const ParameterSymbol& ps811) {
+        if (!fixOn(811, "R11V811_FLATGUARD_OFF"))
+            return true;
+        auto* ie = ps811.getInitializer();
+        if (!ie)
+            return true;
+        auto& si = stripImplicitConv(*ie);
+        if (si.kind != ExpressionKind::StructuredAssignmentPattern)
+            return true;
+        auto& sap = si.as<StructuredAssignmentPatternExpression>();
+        if (sap.defaultSetter || !sap.typeSetters.empty() || !sap.indexSetters.empty())
+            return false;
+        auto& ct = ps811.getType().getCanonicalType();
+        if (ct.kind == SymbolKind::PackedStructType)
+            for (auto& f : ct.as<PackedStructType>().membersOfType<FieldSymbol>())
+                if (f.getType().getBitWidth() > 64)
+                    return false;
+        for (auto& ms : sap.memberSetters) {
+            auto& me = stripImplicitConv(*ms.expr);
+            if (me.kind == ExpressionKind::IntegerLiteral) {
+                if (me.syntax && me.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                    auto t = me.syntax->as<syntax::IntegerVectorExpressionSyntax>().value.rawText();
+                    if (!t.empty() && std::string_view("xXzZ?").find(t[0]) != std::string_view::npos)
+                        return false;
+                }
+            }
+            else if (me.kind != ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                     me.kind != ExpressionKind::StringLiteral &&
+                     me.kind != ExpressionKind::NamedValue)
+                return false;
+        }
+        return true;
+    };
+    auto cloneStructRef = [&](const ParameterSymbol& ps811, UHDM::operation* owner)
+        -> UHDM::ref_typespec* {
+        if (!structOk(ps811))
+            return nullptr;
+        auto& pt = ps811.getType();
+        auto& ct = pt.getCanonicalType();
+        auto* nrt = s.MakeRef_typespec();
+        nrt->VpiParent(owner);
+        nrt->VpiFullName(tsPfx);
+        std::string al(pt.as<TypeAliasType>().name);
+        auto* agg = buildStructTs(ct.as<PackedStructType>(), true, tsPfx + "." + al, ".");
+        if (!agg)
+            return nullptr;
+        patAggClone695().insert(agg);
+        agg->VpiName(al);
+        if (auto* csyn = ct.getSyntax())
+            setLoc(agg, csyn->sourceRange());
+        agg->VpiParent(nrt);
+        if (auto* mems = agg->Members())
+            for (auto* tm : *mems)
+                if (auto* mr = tm->Typespec())
+                    if (auto* ma = mr->Actual_typespec(); ma && ma->VpiParent() == tm)
+                        ((UHDM::typespec*)ma)->VpiParent(mr);
+        nrt->Actual_typespec(agg);
+        return nrt;
+    };
+    // A copy of an operation over plain constants, every operand parented at
+    // the copy.
+    auto cloneConstOp = [&](const UHDM::operation* rop) {
+        auto* cl = s.MakeOperation();
+        cl->VpiOpType(vpiAssignmentPatternOp);
+        cl->VpiFile(rop->VpiFile());
+        cl->VpiLineNo(rop->VpiLineNo());
+        cl->VpiColumnNo(rop->VpiColumnNo());
+        cl->VpiEndLineNo(rop->VpiEndLineNo());
+        cl->VpiEndColumnNo(rop->VpiEndColumnNo());
+        auto* cops = s.MakeAnyVec();
+        for (auto* o : *rop->Operands()) {
+            auto* sc1 = (const UHDM::constant*)o;
+            auto* cc = s.MakeConstant();
+            cc->VpiValue(std::string(sc1->VpiValue()));
+            cc->VpiDecompile(std::string(sc1->VpiDecompile()));
+            cc->VpiSize(sc1->VpiSize());
+            cc->VpiConstType(sc1->VpiConstType());
+            cc->VpiFile(sc1->VpiFile());
+            cc->VpiLineNo(sc1->VpiLineNo());
+            cc->VpiColumnNo(sc1->VpiColumnNo());
+            cc->VpiEndLineNo(sc1->VpiEndLineNo());
+            cc->VpiEndColumnNo(sc1->VpiEndColumnNo());
+            cc->VpiParent(cl);
+            cops->push_back(cc);
+        }
+        cl->Operands(cops);
+        return cl;
+    };
+    if (elab) {
+        // the instance's own elaborated param_assign of the read parameter
+        auto eit = elabParamPa.find(&sym);
+        if (eit == elabParamPa.end() || !eit->second || !eit->second->Rhs())
+            return nullptr;
+        auto* erhs = eit->second->Rhs();
+        if (erhs->UhdmType() == UHDM::uhdmconstant) {
+            if (!lawOn(811, "R11U811_KEYEDSUBST_OFF"))
+                return nullptr;
+            if (probe811v)
+                return (UHDM::any*)erhs;
+            auto* sc1 = (const UHDM::constant*)erhs;
+            auto* cc = s.MakeConstant();
+            cc->VpiValue(std::string(sc1->VpiValue()));
+            cc->VpiDecompile(std::string(sc1->VpiDecompile()));
+            cc->VpiSize(sc1->VpiSize());
+            cc->VpiConstType(sc1->VpiConstType());
+            setLoc(cc, v.sourceRange);
+            lawTrace(811, "§ keyedParamReadSubst811", "elab " + std::string(sym.name));
+            return cc;
+        }
+        if (erhs->UhdmType() != UHDM::uhdmoperation ||
+            !lawOn(811, "R11U811_PATSUBST_OFF"))
+            return nullptr;
+        auto* eop = (const UHDM::operation*)erhs;
+        if (eop->VpiOpType() != vpiAssignmentPatternOp || !eop->Typespec() ||
+            !eop->Operands() || eop->Operands()->empty())
+            return nullptr;
+        for (auto* o : *eop->Operands())
+            if (!plainConst(o))
+                return nullptr;
+        if (!structOk(sym.as<ParameterSymbol>()))
+            return nullptr;
+        if (!flatGuard811v(sym.as<ParameterSymbol>()))
+            return nullptr;
+        if (probe811v)
+            return (UHDM::any*)erhs;
+        auto* cl = cloneConstOp(eop);
+        auto* nrt = cloneStructRef(sym.as<ParameterSymbol>(), cl);
+        if (!nrt)
+            return nullptr;
+        cl->Typespec(nrt);
+        elabPatClone811().insert(cl);
+        lawTrace(811, "§ readPatParamFlatInPlace811", "elab clone " + std::string(sym.name));
+        return cl;
+    }
+    // A constant-valued parameter: RULE 1's copy.
+    {
+        auto it = defParamRhsConst.find(&sym);
+        if (it != defParamRhsConst.end() && it->second) {
+            if (!lawOn(811, "R11U811_KEYEDSUBST_OFF"))
+                return nullptr;
+            auto* sc1 = it->second;
+            auto* cc = s.MakeConstant();
+            cc->VpiValue(std::string(sc1->VpiValue()));
+            cc->VpiDecompile(std::string(sc1->VpiDecompile()));
+            cc->VpiSize(sc1->VpiSize());
+            cc->VpiConstType(sc1->VpiConstType());
+            cc->VpiParent(sc1->VpiParent());
+            cc->VpiFile(sc1->VpiFile());
+            cc->VpiLineNo(sc1->VpiLineNo());
+            cc->VpiColumnNo(sc1->VpiColumnNo());
+            cc->VpiEndLineNo(sc1->VpiEndLineNo());
+            cc->VpiEndColumnNo(sc1->VpiEndColumnNo());
+            if (auto* srt = sc1->Typespec()) {
+                auto* nrt = s.MakeRef_typespec();
+                nrt->VpiFullName(std::string(srt->VpiFullName()));
+                nrt->VpiParent(cc);
+                nrt->Actual_typespec((UHDM::typespec*)srt->Actual_typespec());
+                cc->Typespec(nrt);
+                if (!srt->Actual_typespec())
+                    noSubstRefTs.emplace_back(nrt, srt);
+            }
+            lawTrace(811, "§ keyedParamReadSubst811", std::string(sym.name));
+            return cc;
+        }
+    }
+    // A struct-pattern-valued parameter.
+    if (!lawOn(811, "R11U811_PATSUBST_OFF"))
+        return nullptr;
+    auto pit = defParamPa811().find((const void*)&sym);
+    if (pit == defParamPa811().end() || !pit->second)
+        return nullptr;
+    auto* rpa = pit->second;
+    if (!rpa->Rhs() || rpa->Rhs()->UhdmType() != UHDM::uhdmoperation)
+        return nullptr;
+    auto* rop = (UHDM::operation*)rpa->Rhs();
+    if (rop->VpiOpType() != vpiAssignmentPatternOp || !rop->Operands() ||
+        rop->Operands()->empty())
+        return nullptr;
+    auto& pt = sym.as<ParameterSymbol>().getType();
+    if (pt.kind != SymbolKind::TypeAlias ||
+        pt.as<TypeAliasType>().getParentScope() != sc ||
+        pt.as<TypeAliasType>().targetType.getType().kind == SymbolKind::TypeAlias)
+        return nullptr;
+    auto& ct = pt.getCanonicalType();
+    if (ct.kind != SymbolKind::PackedStructType)
+        return nullptr;
+    auto& st = ct.as<PackedStructType>();
+    std::vector<const FieldSymbol*> fields;
+    for (auto& f : st.membersOfType<FieldSymbol>()) {
+        auto& fct = f.getType().getCanonicalType();
+        if (fct.kind == SymbolKind::EnumType || fct.kind == SymbolKind::PackedStructType ||
+            fct.kind == SymbolKind::PackedUnionType)
+            return nullptr;
+        fields.push_back(&f);
+    }
+    if (!flatGuard811v(sym.as<ParameterSymbol>()))
+        return nullptr;
+    auto tdIt = typedefTs.find(&pt.as<TypeAliasType>());
+    if (tdIt == typedefTs.end() || !tdIt->second)
+        return nullptr;
+    auto* tdTs = tdIt->second;
+    if (!flatDone811().count(rop)) {
+        bool allConst = true;
+        for (auto* o : *rop->Operands())
+            if (!plainConst(o))
+                allConst = false;
+        if (!allConst) {
+            // a member-keyed pattern, every member once, constant values
+            if (rop->Typespec() || rop->Operands()->size() != fields.size())
+                return nullptr;
+            std::vector<UHDM::any*> ordered(fields.size(), nullptr);
+            for (auto* o : *rop->Operands()) {
+                if (o->UhdmType() != UHDM::uhdmtagged_pattern)
+                    return nullptr;
+                auto* tp = (UHDM::tagged_pattern*)o;
+                auto* trt = tp->Typespec();
+                auto* tts = trt ? trt->Actual_typespec() : nullptr;
+                if (!tts || tts->UhdmType() != UHDM::uhdmstring_typespec ||
+                    !plainConst(tp->Pattern()))
+                    return nullptr;
+                bool hit = false;
+                for (size_t i = 0; i < fields.size(); i++)
+                    if (fields[i]->name == tts->VpiName() && !ordered[i]) {
+                        ordered[i] = (UHDM::any*)tp->Pattern();
+                        hit = true;
+                        break;
+                    }
+                if (!hit)
+                    return nullptr;
+            }
+            auto* nv = s.MakeAnyVec();
+            for (auto* c : ordered) {
+                ((UHDM::constant*)c)->VpiParent(rop);
+                nv->push_back(c);
+            }
+            rop->Operands(nv);
+            auto* frt = s.MakeRef_typespec();
+            frt->Actual_typespec(tdTs);
+            rop->Typespec(frt);
+            // § flatNoInPlaceStamp811v (ModuleEmit): the rewritten operation
+            flatRewrote811v().insert(rop);
+            lawTrace(811, "§ readPatParamFlatInPlace811", "flatten " + std::string(sym.name));
+        }
+        flatDone811().insert(rop);
+    }
+    for (auto* o : *rop->Operands())
+        if (!plainConst(o))
+            return nullptr;
+    // the clone of the read parameter's Rhs, parented at its param_assign
+    auto* cl = cloneConstOp(rop);
+    cl->VpiParent(rpa);
+    if (rop->Typespec()) {
+        auto* nrt = cloneStructRef(sym.as<ParameterSymbol>(), cl);
+        if (!nrt)
+            return nullptr;
+        cl->Typespec(nrt);
+    }
+    lawTrace(811, "§ readPatParamFlatInPlace811", "clone " + std::string(sym.name));
+    return cl;
+}
+
 // § typeOpEqualityFolds564 — Surelog's view of one operand of `type(x) ==
 // type(y)`: the kind of the typespec CompileHelper::compileTypespec gives it
 // (1 logic, 2 bit, else the predefined integer kind + 10), its signing and its
@@ -74091,7 +74491,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 bool sup0 = suppressConstParent, fcp0 = forceConstParent;
                 suppressConstParent = true;
                 forceConstParent = false;
-                if (auto* e = emitExpr(*setter.expr, op, prefix, netMap))
+                // § keyedParamReadSubst811 — an index key's bare parameter
+                // value (the law is at its definition)
+                UHDM::any* i811 = keyedParamReadSubst811(*setter.expr, prefix);
+                if (i811 && !paramInitDef)
+                    ((UHDM::expr*)i811)->VpiParent(tp);
+                if (auto* e = i811 ? i811 : emitExpr(*setter.expr, op, prefix, netMap))
                     tp->Pattern((UHDM::expr*)e);
                 suppressConstParent = sup0;
                 forceConstParent = fcp0;
@@ -74162,6 +74567,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (!tp->VpiName().empty() && lawOn(512, "R11U512_IDXKEYNAME_OFF"))
                         tsPfx8 += "." + std::string(tp->VpiName());
                     rt->VpiFullName(tsPfx8);
+                    // § readPatParamFlatInPlace811: the elaborated clone under
+                    // a NAMED index key takes the key's reference name, and
+                    // its struct copy's member references follow it (golden
+                    // S/s06: `work@dut.0`, `work@dut.0.s_t.a`)
+                    if (i811 && !paramInitDef && !tp->VpiName().empty() &&
+                        i811->UhdmType() == UHDM::uhdmoperation)
+                        if (auto* crt = ((UHDM::operation*)i811)->Typespec()) {
+                            crt->VpiFullName(tsPfx8);
+                            if (auto* cst = crt->Actual_typespec();
+                                cst && cst->UhdmType() == UHDM::uhdmstruct_typespec &&
+                                ((UHDM::struct_typespec*)cst)->Members())
+                                for (auto* tm : *((UHDM::struct_typespec*)cst)->Members())
+                                    if (auto* mr = tm->Typespec())
+                                        mr->VpiFullName(tsPfx8 + "." +
+                                                        std::string(cst->VpiName()) + "." +
+                                                        std::string(tm->VpiName()));
+                        }
                 }
                 rt->VpiParent(tp);
                 rt->Actual_typespec(its);
@@ -74201,6 +74623,14 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     UHDM::any* subst523 = pkgPatParamSubst523(*ap.defaultSetter, prefix, netMap);
                     if (!subst523)
                         subst523 = ownPatParamSubst545(*ap.defaultSetter);
+                    // § keyedParamReadSubst811 — a `default:` key's bare
+                    // parameter value in a parameter initializer
+                    if (!subst523) {
+                        subst523 = keyedParamReadSubst811(*ap.defaultSetter, prefix);
+                        if (subst523 && !paramInitDef &&
+                            subst523->UhdmType() == UHDM::uhdmoperation)
+                            ((UHDM::expr*)subst523)->VpiParent(tp);
+                    }
                     // § pkgDefaultEnumReduce730 (r11u730,
                     // R11U730_PKGDEFENUM_OFF) — the `default:` value of a
                     // pattern in a PACKAGE parameter's initializer (both

@@ -4050,4 +4050,40 @@ inline std::vector<HcBound809>& hcBound809() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 811
+// § keyedParamReadSubst811 / § readPatParamFlatInPlace811 (r11u811): the
+// DEFINITION-view param_assign of every module parameter (key: the
+// ParameterSymbol), recorded by ParamEmit when it is built, read by ExprEmit
+// when a later parameter's keyed pattern item names the parameter.
+inline std::unordered_map<const void*, UHDM::param_assign*>& defParamPa811() {
+    static std::unordered_map<const void*, UHDM::param_assign*> v;
+    return v;
+}
+// The def-view Rhs operations § readPatParamFlatInPlace811 already rewrote
+// (the rewrite runs once, at the first reader).
+inline std::unordered_set<const void*>& flatDone811() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+// The elaborated clones § readPatParamFlatInPlace811 hands a `default:` or
+// index key: clone_tree keeps their constant operands at the clone, which
+// § tagPatLeafUnparented721v's walk (measured on member keys) skips.
+// The parameters whose elaborated `'{default: v}` § unpackedDefaultKeepsPattern811
+// keeps as the pattern operation.
+inline std::unordered_set<const void*>& elabKeptPat811() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+inline std::unordered_set<const void*>& elabPatClone811() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+// § flatNoInPlaceStamp811v (v11u811): the definition-view Rhs operations
+// § readPatParamFlatInPlace811 rewrote to their positional form; the in-place
+// member stamp of pass 498 (ModuleEmit) leaves them alone.
+inline std::unordered_set<const void*>& flatRewrote811v() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

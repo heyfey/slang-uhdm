@@ -100245,6 +100245,18 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
             auto* op = (const UHDM::operation*)pa->Rhs();
             if (op->VpiOpType() != vpiAssignmentPatternOp || !op->Operands())
                 continue;
+            // § flatNoInPlaceStamp811v (v11u811, R11V811_NOSTAMP_OFF; cells
+            // tools/probe/v11u811repro/cases/S sa04, sa05) — a DEFINITION
+            // listing's Rhs that § readPatParamFlatInPlace811 rewrote to its
+            // positional form is not an instance's elaborated value: a
+            // parameter reading `D.a` types the instance's operand only
+            // (golden: no ref_typespec on the definition's operands; the
+            // stamp reached the definition's operation through the
+            // rewritten operation's struct reference).
+            if (flatRewrote811v().count(op) && fixOn(811, "R11V811_NOSTAMP_OFF")) {
+                lawTrace(811, "§ flatNoInPlaceStamp811v", ln);
+                continue;
+            }
             const UHDM::struct_typespec* st = nullptr;
             if (op->Typespec() && op->Typespec()->Actual_typespec())
                 st = any_cast<const UHDM::struct_typespec*>(op->Typespec()->Actual_typespec());
