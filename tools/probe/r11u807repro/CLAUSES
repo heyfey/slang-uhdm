@@ -1,0 +1,22 @@
+sizedFoldOverflowKeeps807 | B | the exact result of the +, - or * does not fit the wider operand's size (a result that fits folds) | tests/probe/r11u807repro/cases/O/o01_bin_add_ovf | tests/probe/r11u807repro/cases/O/o02_bin_add_fit
+sizedFoldOverflowKeeps807 | B | a negative exact result of a subtraction keeps the operation | tests/probe/r11u807repro/cases/O/o07_bin_sub_neg | tests/probe/r11u807repro/cases/O/o08_bin_sub_fit
+sizedFoldOverflowKeeps807 | B | a product is read the same way as a sum | tests/probe/r11u807repro/cases/O/o09_bin_mul_ovf | tests/probe/r11u807repro/cases/O/o10_bin_mul_fit
+sizedFoldOverflowKeeps807 | B | the width is the WIDER operand's size, not the narrower one's | tests/probe/r11u807repro/cases/O/o14_narrow_add_ovf | tests/probe/r11u807repro/cases/O/o13_mixw_add_fit
+sizedFoldOverflowKeeps807 | B | the operator is +, - or * (a shift that loses bits folds) | tests/probe/r11u807repro/cases/O/o01_bin_add_ovf | tests/probe/r11u807repro/cases/O/o47_bin_shl
+sizedFoldOverflowKeeps807 | B | a binary or octal operand qualifies, a hex one does not (its value string HEX: holds an X the x/z test reads) | tests/probe/r11u807repro/cases/O/o01_bin_add_ovf | tests/probe/r11u807repro/cases/O/o03_hex_add_ovf
+sizedFoldOverflowKeeps807 | B | an octal operand qualifies, a DEC one does not | tests/probe/r11u807repro/cases/O/o04_oct_add_ovf | tests/probe/r11u807repro/cases/O/o05_dec_add_ovf
+sizedFoldOverflowKeeps807 | B | every operand qualifies: one hex operand beside a binary one folds | tests/probe/r11u807repro/cases/O/o01_bin_add_ovf | tests/probe/r11u807repro/cases/O/o35_hex_bin
+sizedFoldOverflowKeeps807 | B | an operand narrower than 64 bits qualifies, a 64-bit one does not | tests/probe/r11u807repro/cases/O/o45_oct63_ovf | tests/probe/r11u807repro/cases/O/o46_oct64_ovf
+sizedFoldOverflowKeeps807 | B | a size cast operand is a UINT constant at the cast width (both casts kept on overflow) | tests/probe/r11u807repro/cases/C/c01_wcast_wcastp | tests/probe/r11u807repro/cases/C/c05_wcast_wcast
+sizedFoldOverflowKeeps807 | B | a literal-width cast of a signed parameter is an INT operand and folds | tests/probe/r11u807repro/cases/C/c09_uparam_cast | tests/probe/r11u807repro/cases/C/c08_sgnparam_cast
+sizedFoldOverflowKeeps807 | B | a parameter operand takes the constant type of its initializer literal (binary keeps, hex folds) | tests/probe/r11u807repro/cases/O/o16_param_add_ovf | tests/probe/r11u807repro/cases/O/o49_param_hex
+sizedFoldOverflowKeeps807 | B | an overridden parameter is read at the instance's value | tests/probe/r11u807repro/cases/O/o41_param_default | tests/probe/r11u807repro/cases/O/o42_param_override_fit
+sizedFoldOverflowKeeps807 | B | an overridden parameter takes the constant type of the override's literal (an 8'd1 override of the same value folds) | tests/probe/r11u807repro/cases/O/o41_param_default | tests/probe/r11u807repro/cases/O/o43_param_override_dec
+sizedFoldOverflowKeeps807 | B | a concatenation operand is a binary constant at its total width | tests/probe/r11u807repro/cases/O/o15_concat_add_ovf | tests/probe/r11u807repro/cases/O/o53_concat_add_fit
+sizedFoldOverflowKeeps807 | B | a bitwise negation operand is its operand's value negated and masked to the operand's size | tests/probe/r11u807repro/cases/O/o17_bneg_add_ovf | tests/probe/r11u807repro/cases/O/o38_bneg_add_fit
+sizedFoldOverflowKeeps807 | B | an overflowing node under another operator keeps the whole right side | tests/probe/r11u807repro/cases/O/o18_nested_or | tests/probe/r11u807repro/cases/O/o52_nested_or_fit
+sizedFoldOverflowKeeps807 | B | an overflowing node under an explicit cast keeps the whole right side | tests/probe/r11u807repro/cases/O/o31_cast_of_ovf | tests/probe/r11u807repro/cases/O/o51_cast_of_fit
+sizedFoldOverflowKeeps807 | B | an overflowing node inside a concatenation keeps the whole right side | tests/probe/r11u807repro/cases/O/o33_concat_operand | tests/probe/r11u807repro/cases/O/o50_concat_operand_fit
+sizedFoldOverflowKeeps807 | A | an overflow inside an operand of a conditional operator (golden installs the selected arm's kept operation) | tools/probe/r11u807repro/cases/O/o32_tern_arm
+sizedFoldOverflowKeeps807 | A | the continuous assignment of a generate scope (golden keeps the operation there too) | tools/probe/r11u807repro/cases/O/o20_genif | tools/probe/r11u807repro/cases/O/o21_genfor
+sizedFoldOverflowKeeps807 | A | a parameter initializer (golden keeps the operation in the param_assign) | tools/probe/r11u807repro/cases/O/o22_param_init

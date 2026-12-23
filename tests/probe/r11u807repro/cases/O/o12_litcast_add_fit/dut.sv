@@ -1,0 +1,3 @@
+module dut(output logic [7:0] o);
+  assign o = 8'(200) + 8'(50);
+endmodule

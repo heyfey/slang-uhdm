@@ -3919,7 +3919,7 @@ yosys_issue_6346_unsized_literal_bit31,default,CMP_EQUAL,,,equal
 yosys_issue_6346_unsized_literal_bit31,testflags,CMP_EQUAL,,,equal
 yosys_issue_6401_union_signed_cast,default,CMP_EQUAL,,,equal
 yosys_issue_6401_union_signed_cast,testflags,CMP_EQUAL,,,equal
-yosys_issue_6406_sv_casts,default,CMP_NOTEQUAL,decompile:,,
-yosys_issue_6406_sv_casts,testflags,CMP_NOTEQUAL,decompile:,,
+yosys_issue_6406_sv_casts,default,CMP_EQUAL,,,equal
+yosys_issue_6406_sv_casts,testflags,CMP_EQUAL,,,equal
 yosys_issue_647_hier_ref_internal_wire,default,CMP_EQUAL,,,equal
 yosys_issue_647_hier_ref_internal_wire,testflags,CMP_EQUAL,,,equal
