@@ -1,0 +1,26 @@
+# pass 804: one line per clause (law, B boundary or A abstention, clause, cases)
+lshiftSizedOperandWidth804 | B | an untyped parameter (the 64 arm): a typed parameter keeps its type width | tests/probe/r11u804repro/cases/S/a01_bin32_30 | tests/probe/r11u804repro/cases/S/a08_int
+lshiftSizedOperandWidth804 | B | not a ranged untyped parameter: it keeps its range width | tests/probe/r11u804repro/cases/S/a01_bin32_30 | tests/probe/r11u804repro/cases/S/a07_ranged
+lshiftSizedOperandWidth804 | B | not in a package listing (it keeps its 32) | tests/probe/r11u804repro/cases/S/p_mod | tests/probe/r11u804repro/cases/S/p_pkg
+lshiftSizedOperandWidth804 | B | the initializer is a left shift, not a right shift | tests/probe/r11u804repro/cases/S/a01_bin32_30 | tests/probe/r11u804repro/cases/S/a06_shr
+lshiftSizedOperandWidth804 | B | the arithmetic left shift alike | tests/probe/r11u804repro/cases/S/a05_ashl | tests/probe/r11u804repro/cases/S/a06_shr
+lshiftSizedOperandWidth804 | B | a sized literal left operand gives its width; an unsized one is 64 | tests/probe/r11u804repro/cases/S/a01_bin32_30 | tests/probe/r11u804repro/cases/S/a02_unsized
+lshiftSizedOperandWidth804 | B | the left size w0 is below 64 | tests/probe/r11u804repro/cases/S/a01_bin32_30 | tests/probe/r11u804repro/cases/S/a09_bin64
+lshiftSizedOperandWidth804 | B | the shift amount is below 64 - w0 (else 64) | tests/probe/r11u804repro/cases/S/a22_bin32_31 | tools/probe/r11u804repro/cases/S/a23_bin32_32
+lshiftSizedOperandWidth804 | B | a size cast left operand gives the cast width | tests/probe/r11u804repro/cases/S/b02_cast | tests/probe/r11u804repro/cases/S/b02w_cast16
+lshiftSizedOperandWidth804 | B | a concatenation left operand gives its width | tests/probe/r11u804repro/cases/S/b03_concat | tests/probe/r11u804repro/cases/S/b03w_concat12
+lshiftSizedOperandWidth804 | B | a nested left shift gives its own folded size | tests/probe/r11u804repro/cases/S/a14_nested | tests/probe/r11u804repro/cases/S/a14w_nested5
+lshiftSizedOperandWidth804 | B | a parameter of the same scope gives the vpiSize of its own elaborated constant | tests/probe/r11u804repro/cases/S/b04_ref_untyped_sized | tests/probe/r11u804repro/cases/S/b04w_ref_untyped12
+lshiftSizedOperandWidth804 | B | a parameter whose own constant was sized by this law gives that size, not its type width | tests/probe/r11u804repro/cases/S/c12_ref_shiftparam | tests/probe/r11u804repro/cases/S/c12w_ref_shiftparam5
+lshiftSizedOperandWidth804 | B | an untyped parameter of an unsized literal reads as its elaborated 32 | tests/probe/r11u804repro/cases/S/b13_ref_unsized | tests/probe/r11u804repro/cases/S/b04_ref_untyped_sized
+lshiftSizedOperandWidth804 | B | a parameter overridden by an instance actual is not read from its param_assign (golden takes the actual's own size: an unsized one 64) | tests/probe/r11u804repro/cases/S/h00_port_default | tests/probe/r11u804repro/cases/S/h03_port_override_unsized
+lshiftSizedOperandWidth804 | B | a parameter set by a defparam alike | tests/probe/r11u804repro/cases/S/h00_port_default | tools/probe/r11u804repro/cases/S/h02_defparam_unsized
+lshiftSizedOperandWidth804 | A | an overridden parameter whose actual is sized (golden 9 from `8'd5`) | tools/probe/r11u804repro/cases/S/h01_port_override_sized
+lshiftSizedOperandWidth804 | B | a negative left value keeps 64 | tests/probe/r11u804repro/cases/S/b05_ref_int | tools/probe/r11u804repro/cases/S/g01_ref_int_neg
+lshiftSizedOperandWidth804 | B | an addition gives the larger operand size when both are sized | tests/probe/r11u804repro/cases/S/b01_addop | tests/probe/r11u804repro/cases/S/c01_unsized_add
+lshiftSizedOperandWidth804 | B | an addition that overflows that size is not folded (64) | tests/probe/r11u804repro/cases/S/b01_addop | tests/probe/r11u804repro/cases/S/c04_ovf_add
+lshiftSizedOperandWidth804 | A | a ternary left operand (golden sizes it from the taken arm, 12) | tools/probe/r11u804repro/cases/S/c05_ternary
+lshiftSizedOperandWidth804 | A | a bitwise-not left operand (golden 12; ours also has the value wrong) | tools/probe/r11u804repro/cases/S/c06_not
+lshiftSizedOperandWidth804 | A | a parameter of another scope, a package parameter (golden 12) | tools/probe/r11u804repro/cases/S/e03_ref_pkg
+lshiftSizedOperandWidth804 | A | a signed literal with its top bit set (golden 12; ours also has the value wrong) | tools/probe/r11u804repro/cases/S/f01_signed_msb
+lshiftSizedOperandWidth804 | A | a parameter port actual of an instance (golden 12; ours writes another constant at another site) | tools/probe/r11u804repro/cases/S/a26_ovr

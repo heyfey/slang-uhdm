@@ -32218,6 +32218,258 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                       : pkgElabSizeCast9 ? 32
                                       : sizeCastVal ? (int32_t)scv.type->getBitWidth()
                                                     : 64);
+                    // § lshiftSizedOperandWidth804 (r11u804,
+                    // R11U804_LSHIFTWIDTH_OFF; grid tools/probe/r11u804repro/
+                    // cases/S, CLAUSES) -- Surelog v2.3's UHDM sizes a folded
+                    // LEFT SHIFT (`<<`, `<<<`) from its reduced left operand:
+                    // a constant of vpiSize w0, 0 < w0 < 64, whose value fits
+                    // w0 bits, shifted by s with 0 <= s < 64 - w0, folds to
+                    // vpiSize w0 + s; any other operand keeps 64
+                    // (third_party/Surelog/third_party/UHDM/templates/
+                    // ExprEval.cpp:5004-5016, UHDM f5eed07; v1.96 wrote 64
+                    // always).  Golden: `32'b1 << 30` 62 (a01), `8'd3 << 4`
+                    // 12 (a03), `1'b1 << 8` 9 (d01), `<<<` alike (a05),
+                    // `32'b1 << 31` 63 (a22), against `1 << 30` 64 (a02, an
+                    // unsized operand), `64'b1 << 30` 64 (a09), `32'b1 >> 30`
+                    // 64 (a06).  The left operand's size is UHDM's reduced
+                    // constant's: a sized literal's width, a size cast's
+                    // (b02), a concatenation's (b03), a nested left shift's
+                    // own fold (a14), the larger of a `+`'s operands when the
+                    // sum fits it (b01, against the unsized c01), and for a
+                    // parameter of the same scope the vpiSize of its own
+                    // elaborated constant as this listing already wrote it
+                    // (b04, b05, b13, b15, c12, c13); a negative left value
+                    // keeps 64 (g01 against b05).  Abstains (the base's
+                    // 64): any other left operand form (golden 12 on a
+                    // ternary c05 and on `~` c06; 64 on `*` c07, `>>` c08,
+                    // `$clog2` c03), a parameter of another scope (e03), a
+                    // signed literal with its top bit set (f01, golden 12),
+                    // and an `+` that overflows (c04, golden 64: UHDM #1272
+                    // keeps the operation).  The arm above is the untyped 64 one only:
+                    // a typed or ranged parameter keeps its width (a07, a08)
+                    // and a package listing its 32 (p_pkg).
+                    if (!concatFold && !boolInit9 && !inPackage && !typedParam &&
+                        !defUntypedImport && !rangedFold && !elabRefFold9 &&
+                        !bitsFoldInit && !castSizeFold && !rangedCast554 &&
+                        !pkgElabSizeCast9 && !sizeCastVal &&
+                        scv.kind == ExpressionKind::BinaryOp &&
+                        (scv.as<BinaryExpression>().op == BinaryOperator::LogicalShiftLeft ||
+                         scv.as<BinaryExpression>().op ==
+                             BinaryOperator::ArithmeticShiftLeft) &&
+                        // § lshiftOwnOverrideAbstains804v (v11u804,
+                        // R11V804_OWNOVERRIDE_OFF; cells tools/probe/
+                        // v11u804repro/cases/D) -- the parameter ITSELF set
+                        // by a defparam (`defparam u.P = 4'd1 << 3`) or an
+                        // instance actual: its Rhs is the override's value,
+                        // and golden sizes the override's own constant (7
+                        // for `4'd1 << 3`, 6 for `6'd3`, 67 for `1 << 3`),
+                        // while the guard above reads the DEFAULT's shape
+                        // (`8'd1 << 2`: 10).  Abstain (the base's 64).
+                        !(fixOn(804, "R11V804_OWNOVERRIDE_OFF") &&
+                          (overridden || ps.isOverridden() ||
+                           hopSetByDefparam755v(ps))) &&
+                        // § lshiftSigningKeywordInt804v (v11u804,
+                        // R11V804_SIGNING_OFF; cells tools/probe/v11u804repro/
+                        // cases/G g08, g12) -- an implicit type that writes
+                        // only its signing (`localparam signed P = 8'd3 <<
+                        // 4`, `unsigned`) is an int: golden 32 with the
+                        // int_typespec (§ signedImplicitRhsIntTs535 writes
+                        // it from the 64 this arm leaves), not the shift's
+                        // 12.  Abstain.
+                        !(fixOn(804, "R11V804_SIGNING_OFF") && implicitSigning102) &&
+                        lawOn(804, "R11U804_LSHIFTWIDTH_OFF")) {
+                        ASTContext cx804(body, LookupLocation::max);
+                        // § lshiftParamOperandReduce804v (v11u804,
+                        // R11V804_PARAMOPERAND_OFF; cells tools/probe/
+                        // v11u804repro/cases/U) -- what UHDM's reduce sees
+                        // for a PARAMETER operand X, where it differs from
+                        // the size of the param_assign constant this
+                        // listing writes: -1 (an unsized constant: the
+                        // shift does not fold, `if (c->VpiSize() == -1)
+                        // invalidValue = true`, ExprEval.cpp:4996) when X
+                        // is untyped and unranged and its initializer is
+                        // an unsized BASED literal (`'d3`, `'h3`, `'b11`,
+                        // `'sd3`; golden keeps the operation, our base
+                        // folds at 64) or reads such a parameter directly
+                        // (`B = A`), and when X is typed or ranged and its
+                        // initializer is an unsized DECIMAL based literal
+                        // (`int A = 'd3`, `[7:0] A = 'd3`: no fold, against
+                        // `'h3` / `'b11` / `'o3`: the type width, 36 / 12);
+                        // in a `+` the -1 side gives way to the other
+                        // (`(8'd1 + A) << 4`, `A = 'd3`: 12; `A = 'd255`:
+                        // 64).  An untyped X whose initializer reads an
+                        // OVERRIDDEN parameter anywhere (`B = A`, `B =
+                        // {A}`, `#(.A(5))`: golden 64, the actual's own
+                        // constant, ours 34) abstains; a typed or ranged X
+                        // keeps its type width there (`logic [9:0] B = A`:
+                        // 12 under every override).  0: the param_assign.
+                        std::function<std::optional<int32_t>(const ParameterSymbol&, int)>
+                            pop804v = [&](const ParameterSymbol& x,
+                                          int d) -> std::optional<int32_t> {
+                            if (d > 16 || x.isOverridden() || hopSetByDefparam755v(x))
+                                return std::nullopt;
+                            const bool typed804v =
+                                x.getDeclaredType() && x.getDeclaredType()->getTypeSyntax() &&
+                                x.getDeclaredType()->getTypeSyntax()->kind !=
+                                    syntax::SyntaxKind::ImplicitType;
+                            const bool untyped804v = !typed804v && !isRangedUntypedParam(x);
+                            auto* in804v = x.getInitializer();
+                            if (!in804v)
+                                return 0;
+                            auto& se804v = stripImplicitConv(*in804v);
+                            if (se804v.kind == ExpressionKind::IntegerLiteral &&
+                                se804v.as<IntegerLiteral>().isDeclaredUnsized) {
+                                std::string raw804v = rawTextLit(se804v);
+                                auto q804v = raw804v.find('\'');
+                                if (q804v == std::string::npos)
+                                    return 0;
+                                size_t b804v = q804v + 1;
+                                if (b804v < raw804v.size() &&
+                                    (raw804v[b804v] == 's' || raw804v[b804v] == 'S'))
+                                    b804v++;
+                                const char bc804v =
+                                    b804v < raw804v.size()
+                                        ? (char)tolower((unsigned char)raw804v[b804v])
+                                        : 0;
+                                if (untyped804v || bc804v == 'd')
+                                    return -1;
+                                return 0;
+                            }
+                            if (!untyped804v)
+                                return 0;
+                            if (se804v.kind == ExpressionKind::NamedValue &&
+                                se804v.as<NamedValueExpression>().symbol.kind ==
+                                    SymbolKind::Parameter)
+                                return pop804v(se804v.as<NamedValueExpression>()
+                                                   .symbol.as<ParameterSymbol>(),
+                                               d + 1);
+                            bool ov804v = false;
+                            se804v.visit(makeVisitor(
+                                [&](auto& v, const NamedValueExpression& n) {
+                                    if (n.symbol.kind == SymbolKind::Parameter &&
+                                        !pop804v(n.symbol.as<ParameterSymbol>(), d + 1))
+                                        ov804v = true;
+                                    v.visitDefault(n);
+                                }));
+                            if (ov804v)
+                                return std::nullopt;
+                            return 0;
+                        };
+                        auto u64v804 = [&](const Expression& e,
+                                           uint64_t& out) -> bool {
+                            ConstantValue cv = tryEval557(cx804, e);
+                            if (!cv || !cv.isInteger())
+                                return false;
+                            const slang::SVInt& iv = cv.integer();
+                            if (iv.hasUnknown() || (iv.isSigned() && iv.isNegative()))
+                                return false;
+                            auto o = iv.as<uint64_t>();
+                            if (!o)
+                                return false;
+                            out = *o;
+                            return true;
+                        };
+                        std::function<std::optional<int32_t>(const Expression&)> sz804 =
+                            [&](const Expression& e0) -> std::optional<int32_t> {
+                            auto& e = stripImplicitConv(e0);
+                            switch (e.kind) {
+                                case ExpressionKind::IntegerLiteral: {
+                                    auto& il = e.as<IntegerLiteral>();
+                                    if (il.isDeclaredUnsized)
+                                        return 64;
+                                    slang::SVInt v = il.getValue();
+                                    if (v.isSigned() && v.isNegative())
+                                        return std::nullopt;
+                                    return (int32_t)e.type->getBitWidth();
+                                }
+                                case ExpressionKind::Conversion:
+                                    if (e.syntax &&
+                                        e.syntax->kind == syntax::SyntaxKind::CastExpression &&
+                                        !isTypeSyntaxKind(e.syntax
+                                                              ->as<syntax::CastExpressionSyntax>()
+                                                              .left->kind))
+                                        return (int32_t)e.type->getBitWidth();
+                                    return std::nullopt;
+                                case ExpressionKind::Concatenation:
+                                    return (int32_t)e.type->getBitWidth();
+                                case ExpressionKind::NamedValue: {
+                                    auto& sy = e.as<NamedValueExpression>().symbol;
+                                    if (sy.kind != SymbolKind::Parameter ||
+                                        sy.getParentScope() != &body)
+                                        return std::nullopt;
+                                    // An OVERRIDDEN parameter (an instance
+                                    // actual or a defparam) reduces to the
+                                    // override's own constant, not to the
+                                    // copy its param_assign writes (golden
+                                    // h03 `#(.A(5))` and h02 `defparam u.A
+                                    // = 5`: 64, h01 `#(.A(8'd5))`: 9, against
+                                    // the default h00: 33).  Abstain.
+                                    if (sy.as<ParameterSymbol>().isOverridden() ||
+                                        hopSetByDefparam755v(sy.as<ParameterSymbol>()))
+                                        return std::nullopt;
+                                    if (fixOn(804, "R11V804_PARAMOPERAND_OFF")) {
+                                        auto r804v = pop804v(sy.as<ParameterSymbol>(), 0);
+                                        if (!r804v)
+                                            return std::nullopt;
+                                        if (*r804v == -1)
+                                            return -1;
+                                    }
+                                    for (auto* q : *passigns) {
+                                        auto* ql = q->Lhs();
+                                        auto* qr = q->Rhs();
+                                        if (!ql || !qr || ql->VpiName() != sy.name)
+                                            continue;
+                                        if (qr->UhdmType() != UHDM::uhdmconstant)
+                                            return std::nullopt;
+                                        int32_t w = ((const UHDM::constant*)qr)->VpiSize();
+                                        if (w <= 0)
+                                            return std::nullopt;
+                                        return w;
+                                    }
+                                    return std::nullopt;
+                                }
+                                case ExpressionKind::BinaryOp: {
+                                    auto& be = e.as<BinaryExpression>();
+                                    if (be.op == BinaryOperator::Add) {
+                                        auto l = sz804(be.left());
+                                        auto r = sz804(be.right());
+                                        if (!l || !r)
+                                            return std::nullopt;
+                                        int32_t w = *l > *r ? *l : *r;
+                                        if (w < 0)  // both sides -1 (§ lshiftParamOperandReduce804v)
+                                            return w;
+                                        if (w >= 64)
+                                            return w;
+                                        uint64_t a = 0, b = 0;
+                                        if (!u64v804(be.left(), a) || !u64v804(be.right(), b))
+                                            return std::nullopt;
+                                        if (((a + b) >> w) != 0 || a + b < a)
+                                            return std::nullopt;
+                                        return w;
+                                    }
+                                    if (be.op != BinaryOperator::LogicalShiftLeft &&
+                                        be.op != BinaryOperator::ArithmeticShiftLeft)
+                                        return std::nullopt;
+                                    auto w0 = sz804(be.left());
+                                    if (!w0 || *w0 < 0)  // -1: golden keeps the operation
+                                        return std::nullopt;
+                                    uint64_t v0 = 0, s = 0;
+                                    if (!u64v804(be.left(), v0) || !u64v804(be.right(), s))
+                                        return std::nullopt;
+                                    if (*w0 > 0 && *w0 < 64 && s < (uint64_t)(64 - *w0))
+                                        return *w0 + (int32_t)s;
+                                    return 64;
+                                }
+                                default:
+                                    return std::nullopt;
+                            }
+                        };
+                        if (auto w804 = sz804(scv); w804 && *w804 != 64) {
+                            lawTrace(804, "§ lshiftSizedOperandWidth804",
+                                     std::string(ps.name) + " " + std::to_string(*w804));
+                            ((UHDM::constant*)rhs)->VpiSize(*w804);
+                        }
+                    }
                     if (boolInit9) {
                         auto* cb9 = (UHDM::constant*)rhs;
                         std::string_view bv9 = cb9->VpiValue();

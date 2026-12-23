@@ -17,7 +17,7 @@ and updates this page. How the gate works is in
 | `golden_probe.csv` | one per probe case (the count is in the root README) |
 | `downstream_uhdm2rtlil.csv` | 1962: one downstream verdict per uhdm2rtlil test |
 
-The sv-tests baseline reads EQUAL 1795, STRICT_NOTEQUAL 156, DIFFERENT 8,
+The sv-tests baseline reads EQUAL 1796, STRICT_NOTEQUAL 156, DIFFERENT 7,
 SURELOG_ONLY 48, BOTH_REJECT 330, SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
 compile the UVM that Surelog bundles, 1800.2-2020.3.1. The per-mode counts
 of the two suites are the generated table of GOLDEN_EQUIVALENCE.md, section
@@ -26,23 +26,22 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-197 tests that both tools compile are not EQUAL, in both modes: 14 of the
-Surelog suite (S), 19 of uhdm2rtlil (U), 164 of sv-tests (V). They fail,
+194 tests that both tools compile are not EQUAL, in both modes: 12 of the
+Surelog suite (S), 19 of uhdm2rtlil (U), 163 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-172 of them are open rows, targets for the exporter. The move to slang
+169 of them are open rows, targets for the exporter. The move to slang
 v12.3 and Surelog v2.3 opened them:
 
-- S: `FuncStructVal`, `OverriddenTableSelect`, `Scr1SvTests` and
-  `YosysOldOpen` left EQUAL. `DefParamLocalparam`,
-  `ExplicitImportPrecedence` and `PatternPackedNonConst` are new tests.
+- S: `FuncStructVal` and `OverriddenTableSelect` left EQUAL.
+  `DefParamLocalparam`, `ExplicitImportPrecedence` and
+  `PatternPackedNonConst` are new tests.
 - U: `lrm_package_export` and `yosys_issue_6406_sv_casts` left EQUAL.
   `func_struct_member_select_write`, `param_real_distinct_instances`,
   `param_unpacked_struct_array_default`, `shift_fold_port_actual` and
   `shift_selfdet_concat` are new tests. `macro_double_token_paste` is a
   test slang v12.2 rejected and slang v12.3 compiles.
-- V: 156 tests differ only in end columns (`STRICT_NOTEQUAL`), and
-  `generated/scr1/scr1.sv` left EQUAL.
+- V: 156 tests differ only in end columns (`STRICT_NOTEQUAL`).
 
 One more test of the Surelog suite is an open row that is not compared:
 `Earlgrey_f49474bc` (`TIMEOUT`). slang-uhdm runs into the harness's time

@@ -1,0 +1,23 @@
+# verifier of pass 804: the clauses the verifier measured beside the implementer's (tools/probe/r11u804repro/CLAUSES), and the clauses of the verifier's three fixes
+lshiftSizedOperandWidth804 | B | a parameter operand: an unsized decimal initializer reads as its elaborated 32, where the literal itself is 64 | tests/probe/v11u804repro/cases/U/u12_p_dec | tests/probe/v11u804repro/cases/T/t07_dec
+lshiftSizedOperandWidth804 | B | a shift amount of 0 gives w0 | tests/probe/v11u804repro/cases/T/t102_s0 | tests/probe/v11u804repro/cases/T/t04_d8
+lshiftSizedOperandWidth804 | B | a left operand of value 0 still folds w0 + s | tests/probe/v11u804repro/cases/T/t16_zero | tests/probe/v11u804repro/cases/T/t04_d8
+lshiftSizedOperandWidth804 | B | a bitwise operator as the left operand: golden 64 (the law abstains, equal), where a sum gives the larger size | tests/probe/v11u804repro/cases/T/t54_xor | tests/probe/r11u804repro/cases/S/b01_addop
+lshiftSizedOperandWidth804 | B | an overridden shift amount keeps the rule | tests/probe/v11u804repro/cases/O/o21_s_ov_unsized | tests/probe/v11u804repro/cases/O/o20_s_default
+lshiftSizedOperandWidth804 | B | two instances, one with an overridden operand: each instance by its own value | tests/probe/v11u804repro/cases/O/o30b_two_inst_unsized | tests/probe/v11u804repro/cases/O/o34_two_inst_same
+lshiftSizedOperandWidth804 | A | a ternary as the whole initializer (golden 12 from the taken arm) | tools/probe/v11u804repro/cases/G/g09_ternary_top
+lshiftSizedOperandWidth804 | A | a signing cast and a shortint cast as the left operand (golden 12 and 20) | tools/probe/v11u804repro/cases/T/t24_signed | tools/probe/v11u804repro/cases/T/t27_shortint
+lshiftSizedOperandWidth804 | A | a replication and a string literal as the left operand (golden 12 and 20) | tools/probe/v11u804repro/cases/T/t33_repl | tools/probe/v11u804repro/cases/T/t35_str
+lshiftSizedOperandWidth804 | A | a comparison, a logical not, a reduction as the left operand (golden 5: one bit plus the shift) | tools/probe/v11u804repro/cases/T/t59_eq | tools/probe/v11u804repro/cases/T/t64_redor
+lshiftSizedOperandWidth804 | A | a parameter whose initializer is a folded addition (golden 12) | tools/probe/v11u804repro/cases/T/t7d_p_addfold
+lshiftSizedOperandWidth804 | A | an overridden left operand: golden reduces the actual's own constant (4'd5: 6, an unsized parent parameter: 34) | tools/probe/v11u804repro/cases/O/o12_a_ov_sized4 | tools/probe/v11u804repro/cases/O/o15_a_ov_parent_unsized
+lshiftOwnOverrideAbstains804v | A | the parameter itself set by a defparam or an instance actual abstains (golden sizes the override's own constant: 7 for 4'd1 << 3, 6 for 6'd3, 67 for 1 << 3) | tools/probe/v11u804repro/cases/D/d01_defparam_shift | tools/probe/v11u804repro/cases/D/d06_body_defparam
+lshiftSigningKeywordInt804v | B | an implicit type that writes only its signing is an int: golden 32, not the shift's size | tests/probe/v11u804repro/cases/G/g08_signed_implicit | tests/probe/v11u804repro/cases/T/t04_d8
+lshiftSigningKeywordInt804v | B | the unsigned keyword alike | tests/probe/v11u804repro/cases/G/g12_unsigned_kw | tests/probe/v11u804repro/cases/T/t04_d8
+lshiftParamOperandReduce804v | B | an untyped parameter operand of an unsized based literal does not fold (golden keeps the operation; ours abstains) | tests/probe/v11u804repro/cases/U/u12_p_dec | tools/probe/v11u804repro/cases/U/u01_p_ud
+lshiftParamOperandReduce804v | B | a typed parameter operand of an unsized based decimal literal does not fold, of a hex one gives the type width | tests/probe/v11u804repro/cases/W/w_int__h3 | tools/probe/v11u804repro/cases/W/w_int__d3
+lshiftParamOperandReduce804v | B | a ranged parameter operand alike | tests/probe/v11u804repro/cases/W/w__7_0___h3 | tools/probe/v11u804repro/cases/W/w__7_0___d3
+lshiftParamOperandReduce804v | B | in an addition the unsized side gives way to the other, and the sum must fit it | tests/probe/v11u804repro/cases/U/u09_add_p_ud | tests/probe/v11u804repro/cases/V/v11_add_ud_sized_ovf
+lshiftParamOperandReduce804v | B | an untyped operand that reads an overridden parameter abstains (golden takes the actual's constant: 64 for an unsized one) | tests/probe/v11u804repro/cases/C/o45_chain_default | tests/probe/v11u804repro/cases/C/o40_chain_ov_5
+lshiftParamOperandReduce804v | B | a typed operand that reads an overridden parameter keeps its type width | tests/probe/v11u804repro/cases/C/o44_typed_ov_5 | tests/probe/v11u804repro/cases/C/o40_chain_ov_5
+lshiftParamOperandReduce804v | A | the same with a sized actual (golden 6 from 4'd5, 10 from 8'd1) | tools/probe/v11u804repro/cases/C/o40_chain_ov_4_d5 | tools/probe/v11u804repro/cases/C/o40_chain_ov_8_d1
