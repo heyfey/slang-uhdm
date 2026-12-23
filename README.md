@@ -39,18 +39,18 @@ its tag.
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
 | Surelog suite | 1010 | 633 | 621 | 98.1% |
-| uhdm2rtlil | 1962 | 1610 | 1591 | 98.8% |
+| uhdm2rtlil | 1962 | 1610 | 1593 | 98.9% |
 | sv-tests | 2346 | 1959 | 1796 | 91.7% |
-| uhdm2rtlil downstream synthesis | 1962 | 1614 | 1610 | 99.8% |
-| probe cases, `uhdm-cmp` | 70245 | 70245 | 69749 | 99.3% |
-| probe cases, strict | 70245 | 70245 | 67669 | 96.3% |
+| uhdm2rtlil downstream synthesis | 1962 | 1614 | 1611 | 99.8% |
+| probe cases, `uhdm-cmp` | 70429 | 70429 | 69933 | 99.3% |
+| probe cases, strict | 70429 | 70429 | 67853 | 96.3% |
 
-- 194 tests of the three suites compile in both tools and are not equal.
-  In 25 the cause lies in slang or in Surelog. 169 are gaps of the exporter
+- 192 tests of the three suites compile in both tools and are not equal.
+  In 25 the cause lies in slang or in Surelog. 167 are gaps of the exporter
   that the move to these versions opened. 156 of them differ only in end
   columns.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
-- The 4 downstream tests that are not equivalent are among the 194.
+- The 3 downstream tests that are not equivalent are among the 192.
 - The probe cases are this project's own minimal sources, one rule of
   Surelog's output each.
 

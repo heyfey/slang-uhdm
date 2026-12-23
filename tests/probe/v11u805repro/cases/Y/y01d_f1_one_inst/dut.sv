@@ -1,0 +1,16 @@
+module y01 #(parameter int K = 1) (input logic [15:0] v, input logic [23:0] d, output logic [23:0] o1);
+  typedef struct packed { logic [7:0] a; logic [15:0] b; } s_t;
+  function automatic s_t f1(input logic [15:0] x, input s_t r);
+    s_t ret;
+    ret = r;
+    ret.a[3] = x[0];
+    ret.b[K*8 +: 8] = x[7:0];
+    ret.a[1:0] = x[2:1];
+    return ret;
+  endfunction
+  assign o1 = f1(v, s_t'(d));
+endmodule
+module top(input logic [15:0] v, input logic [23:0] d, output logic [23:0] a1);
+  y01 #(.K(0)) u0(v, d, a1);
+
+endmodule

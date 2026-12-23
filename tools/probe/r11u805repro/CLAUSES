@@ -1,0 +1,12 @@
+memberSelectLeaks805 | B | the LHS is a select (bit, part, indexed part, chained) of a member access of a named variable, not a select of the whole variable | tests/probe/r11u805repro/cases/S/s02_part | tests/probe/r11u805repro/cases/S/s10_var_part
+memberSelectLeaks805 | A | a bare formal rhs under a select LHS ends the run (golden stamps the formal's actual) | tools/probe/r11u805repro/cases/S/s24_part_formal_rhs | tools/probe/r11u805repro/cases/S/s27_member_formal_sel_actual
+wholeFormalAsgKeepsLeakRun805 | B | a whole-variable blocking assignment whose rhs is a bare formal keeps the run, an operation rhs ends it | tests/probe/r11u805repro/cases/S/s06_whole_member | tests/probe/r11u805repro/cases/S/s20_whole_op
+wholeFormalAsgKeepsLeakRun805 | B | the assignment stands in the statement list, not under an if | tests/probe/r11u805repro/cases/S/s06_whole_member | tests/probe/r11u805repro/cases/S/s11_if_whole
+wholeFormalAsgKeepsLeakRun805 | A | a whole-variable assignment of a literal or of a module-scope name ends the run (golden keeps it going) | tools/probe/r11u805repro/cases/S/s12_whole_lit | tools/probe/r11u805repro/cases/S/s28_whole_net_rhs
+wholeFormalAsgKeepsLeakRun805 | A | a later stamp whose rhs reads the variable so written ends the run (golden stamps the stored actual) | tools/probe/r11u805repro/cases/S/s23_whole_then_read
+elabRealCastOperandFolds805 | B | the cast operand is real-valued (an integral operand folds the whole cast) | tests/probe/r11u805repro/cases/R/r19_int_param_real_lit | tools/probe/r11u805repro/cases/R/r05_cast_int_ov
+elabRealCastOperandFolds805 | B | the parameter has a declared type, which types the kept cast; an untyped one keeps the cast's own typespec | tests/probe/r11u805repro/cases/R/r01_cast_mul_ov | tests/probe/r11u805repro/cases/R/r07_untyped_lp
+elabRealCastOperandFolds805 | B | a module-scope parameter, not a subroutine-local one | tests/probe/r11u805repro/cases/R/r01_cast_mul_ov | tests/probe/r11u805repro/cases/R/r24_func_local
+elabRealCastOperandFolds805 | A | the cast is the root of the initializer | tools/probe/r11u805repro/cases/R/r21_cast_not_root
+elabRealCastOperandFolds805 | A | the operand is a binary or prefix-unary operation, a name or a real literal (a conditional abstains) | tools/probe/r11u805repro/cases/R/r22_cond_operand
+elabRealCastOperandFolds805 | A | a module listing, not a package one | tools/probe/r11u805repro/cases/R/r23_package

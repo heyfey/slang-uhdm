@@ -1283,7 +1283,7 @@ param_packed_2d_elem_select_int_typespec,IDENTICAL,OK,OK,32,32,,
 param_packed_3d_elem_override,EQUIVALENT,OK,OK,8,8,nohier il,✅ Formal equivalence check PASSED for <work>/param_packed_3d_elem_override/equiv/param_packed_3d_elem_override
 param_packed_array_subst,IDENTICAL,OK,OK,1,1,,
 param_port_bare_type,IDENTICAL,OK,OK,32,32,,
-param_real_distinct_instances,STATUS_DIFF,OK,NO_GATES,131,0,,
+param_real_distinct_instances,IDENTICAL,OK,OK,131,131,,
 param_shadows_wildcard_import,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_string_default_inv,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_struct_field_bitsel,IDENTICAL,OK,OK,6,6,,

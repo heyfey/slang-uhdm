@@ -2110,6 +2110,40 @@ void UhdmExporter::buildMemberActualLeak() {
             if (reached.insert(c).second)
                 work.push_back(c);
     }
+    // § leakGapAbstains805v (v11u805, R11V805_LEAKGAP_OFF; cells
+    // tools/probe/v11u805repro/cases, README there) — a stamp that only pass
+    // 805 reaches (a select of the member, or any member write after a
+    // § wholeFormalAsgKeepsLeakRun805 skip) ends the run where golden stamps
+    // nothing or something else while the older memberActualLeak write in
+    // the same place is already wrong on the base: (a) a class method (A a31,
+    // U u03; golden bare, the base's member twin T t04 stamped), (b) a
+    // variable of an anonymous struct type (A a25, U u06; golden's variable
+    // is a logic_var with no member stamped), (c) a right side that reads a
+    // member access or a local variable of the subroutine (A a09, T t03 t08,
+    // U u01 u07: golden bare or the stored member value), (d) a right side
+    // that reads a formal some call passes a constant actual for (B b09, T
+    // t12, U u05: golden stamps the folded constant), (f) a subroutine of a
+    // package that another package imports (N n03 n05, tools/probe
+    // v11u265repro VB vb12: our importer listing clones the stamp; the
+    // older law's twin N n01 does so on the base), (g) a struct nested as a
+    // member in a function's return type (Y y01g, lc805 y01: our listing
+    // copies the struct under a ref_typespec; the older law's twin Y y01l
+    // does so on the base).  And (e) a member that
+    // two subroutines write keeps, in golden, the write of the LAST
+    // continuous assignment's call in source order, where our emission keeps
+    // the last subroutine emitted (B b02, T t15, U u04 against b01): only
+    // that subroutine's pass-805 stamps stay (below, after the runs).
+    const bool gap805v = fixOn(805, "R11V805_LEAKGAP_OFF");
+    // (assignment, member key, subroutine key) of every pass-805 stamp
+    std::vector<std::tuple<const Expression*, const void*, const void*>> reach805v;
+    std::map<const void*, std::set<const void*>> memSubs805v;   // member -> stamping subs
+    std::map<const void*, std::set<const void*>> baseSubs805v;  // member -> older-law subs
+    std::optional<std::map<const void*, std::vector<const slang::ast::CallExpression*>>>
+        calls805v;
+    std::optional<std::set<const Type*>> nested805v;  // (g) below
+    auto subKey805v = [](const SubroutineSymbol& s) -> const void* {
+        return s.getSyntax() ? (const void*)s.getSyntax() : (const void*)&s;
+    };
     // Prefix run of member-assignments in each reached body.
     for (auto* sub : reached) {
         // Unwrap to the statement list Surelog's evalBlock_ walks: the
@@ -2137,6 +2171,10 @@ void UhdmExporter::buildMemberActualLeak() {
             }
             break;
         }
+        // § wholeFormalAsgKeepsLeakRun805 state: the variables a skipped
+        // whole-variable assignment wrote (a later stamp that reads one ends
+        // the run: abstention, residue cases/S/s23_whole_then_read).
+        std::set<const Symbol*> whole805;
         for (auto* st : stmts) {
             // Declarations are the block's vpiVariables, not statements the
             // evaluator walks; they neither stamp nor stop the run.
@@ -2151,13 +2189,350 @@ void UhdmExporter::buildMemberActualLeak() {
             if (ae.isCompound() || ae.isNonBlocking())
                 break;
             const Expression* l = &stripImplicitConv(ae.left());
+            bool sel805v = false;  // § leakGapAbstains805v: a select reached it
+            // § wholeFormalAsgKeepsLeakRun805 (r11u805,
+            // R11U805_WHOLEFORMAL_OFF; cases tests/probe/r11u805repro/cases/S,
+            // residues and README tools/probe/r11u805repro)
+            // — a blocking assignment of a BARE FORMAL of this subroutine to
+            // a whole variable (`ret = r;`) does not end the run: evalStmt
+            // reduces the rhs to the formal's bound actual without
+            // invalidating, setValueInInstance stores it in param_assigns
+            // and returns the incoming flag (UHDM templates/ExprEval.cpp
+            // :8784-8794 and :8531-8535), so the member writes after it
+            // still stamp (golden s06 `r = z; r.a = ...` stamps, s20
+            // `r = ~z;` does not: the operation's reduce invalidates).  A
+            // later stamp whose rhs reads the variable so written ends the
+            // run (abstention: golden stamps the stored actual, s23).
+            if (l->kind == ExpressionKind::NamedValue &&
+                lawOn(805, "R11U805_WHOLEFORMAL_OFF")) {
+                const Expression& r805 = stripImplicitConv(ae.right());
+                const Symbol* f805 =
+                    r805.kind == ExpressionKind::NamedValue
+                        ? &r805.as<NamedValueExpression>().symbol
+                        : nullptr;
+                if (!f805 || f805->kind != SymbolKind::FormalArgument ||
+                    !f805->getParentScope() ||
+                    &f805->getParentScope()->asSymbol() != (const Symbol*)sub)
+                    break;
+                whole805.insert(&l->as<NamedValueExpression>().symbol);
+                lawTrace(805, "§ wholeFormalAsgKeepsLeakRun805",
+                         std::string(sub->name));
+                continue;
+            }
+            // § memberSelectLeaks805 (r11u805, R11U805_SELLEAK_OFF; cases
+            // tests/probe/r11u805repro/cases/S) — a bit, part or indexed
+            // part select of the member (`r.a[1] = ...`, `r.a[1:0]`,
+            // `r.a[k +: 2]`, `r.a[k -: 2]`, `r.a[1][0]`) stamps the MEMBER
+            // as a member write does: decodeHierPath(..., MEMBER) resolves
+            // the hier_path `r.a[...]` to the typespec_member and
+            // setValueInInstance stores the reduced rhs there (ExprEval.cpp
+            // :7961-7968 and :8429-8438).  Golden s02-s05 s18 stamp; a select
+            // of the whole variable (`r[1:0] = ...`, s10) stamps nothing.
+            if (lawOn(805, "R11U805_SELLEAK_OFF")) {
+                const Expression* p805 = l;
+                while (p805->kind == ExpressionKind::ElementSelect ||
+                       p805->kind == ExpressionKind::RangeSelect)
+                    p805 = &stripImplicitConv(
+                        p805->kind == ExpressionKind::ElementSelect
+                            ? p805->as<slang::ast::ElementSelectExpression>().value()
+                            : p805->as<slang::ast::RangeSelectExpression>().value());
+                if (p805 != l && p805->kind == ExpressionKind::MemberAccess) {
+                    // Abstention: a bare-formal rhs (`r.a[1:0] = k;`) keeps
+                    // the formal's ACTUAL in golden, which § memberLeakFormal
+                    // IsActual666 does not reach for every actual form (a
+                    // part-select actual: s24, and its member twin s27 in
+                    // the base); the run ends here.
+                    const Expression& r805 = stripImplicitConv(ae.right());
+                    if (r805.kind == ExpressionKind::NamedValue &&
+                        r805.as<NamedValueExpression>().symbol.kind ==
+                            SymbolKind::FormalArgument) {
+                        lawTrace(805, "§ memberSelectLeaks805 abstains formal rhs",
+                                 std::string(sub->name));
+                        break;
+                    }
+                    lawTrace(805, "§ memberSelectLeaks805", std::string(sub->name));
+                    l = p805;
+                    sel805v = true;
+                }
+            }
             if (l->kind != ExpressionKind::MemberAccess)
                 break;
+            if (!whole805.empty()) {
+                struct Rd805
+                    : slang::ast::ASTVisitor<Rd805, slang::ast::VisitFlags::Expressions> {
+                    const std::set<const Symbol*>& w;
+                    bool hit = false;
+                    explicit Rd805(const std::set<const Symbol*>& s) : w(s) {}
+                    void handle(const NamedValueExpression& nv) {
+                        if (w.count(&nv.symbol))
+                            hit = true;
+                    }
+                };
+                Rd805 rd805(whole805);
+                ae.right().visit(rd805);
+                if (rd805.hit) {
+                    lawTrace(805, "§ wholeFormalAsgKeepsLeakRun805 abstains",
+                             std::string(sub->name));
+                    break;
+                }
+            }
             const Expression* base =
                 &stripImplicitConv(l->as<MemberAccessExpression>().value());
             if (base->kind != ExpressionKind::NamedValue)
                 break;
+            // § leakGapAbstains805v: (a) to (d) end the run of a stamp only
+            // pass 805 reaches.
+            const bool via805v = gap805v && (sel805v || !whole805.empty());
+            if (via805v) {
+                const char* why805v = nullptr;
+                auto* ps805v = sub->getParentScope();
+                if (ps805v && ps805v->asSymbol().kind == SymbolKind::ClassType)
+                    why805v = "class method";
+                else if (ps805v && ps805v->asSymbol().kind == SymbolKind::Package) {
+                    // (f) a package another package imports: our listings
+                    // clone the stamp into the importer's copy of the member,
+                    // golden stamps one listing (N n03 n05 against n02; the
+                    // older law's member twin n01 does the same on the base)
+                    const std::string_view pn805v = ps805v->asSymbol().name;
+                    for (auto* pk805v : comp.getPackages()) {
+                        if ((const Symbol*)pk805v == &ps805v->asSymbol())
+                            continue;
+                        for (auto& m805v : pk805v->members())
+                            if ((m805v.kind == SymbolKind::WildcardImport &&
+                                 m805v.as<slang::ast::WildcardImportSymbol>().packageName ==
+                                     pn805v) ||
+                                (m805v.kind == SymbolKind::ExplicitImport &&
+                                 m805v.as<slang::ast::ExplicitImportSymbol>().packageName ==
+                                     pn805v))
+                                why805v = "package imported by a package";
+                    }
+                }
+                if (!why805v) {
+                    // (g) a struct nested as a member in the return type of a
+                    // function: a stamp of its member makes our listing copy
+                    // the struct under a ref_typespec, golden does not (lc805
+                    // y01, Y y01g; the older law's twin Y y01l does so on the
+                    // base; a nesting variable alone, Y y01f, does not)
+                    if (!nested805v) {
+                        nested805v.emplace();
+                        std::function<void(const Type&, bool)> walk805v = [&](const Type& t0,
+                                                                              bool inner) {
+                            const Type& ct = t0.getCanonicalType();
+                            if (!ct.isStruct())
+                                return;
+                            if (inner && !nested805v->insert(&ct).second)
+                                return;
+                            const Scope* sc = ct.kind == SymbolKind::PackedStructType
+                                                  ? (const Scope*)&ct.as<slang::ast::PackedStructType>()
+                                                  : (const Scope*)&ct.as<slang::ast::UnpackedStructType>();
+                            for (auto& fm : sc->membersOfType<slang::ast::FieldSymbol>())
+                                walk805v(fm.getType(), true);
+                        };
+                        struct Rt805v
+                            : slang::ast::ASTVisitor<Rt805v, slang::ast::VisitFlags::Symbols> {
+                            std::function<void(const Type&, bool)>& w;
+                            explicit Rt805v(std::function<void(const Type&, bool)>& w0) : w(w0) {}
+                            void handle(const SubroutineSymbol& s0) {
+                                w(s0.getReturnType(), false);
+                                visitDefault(s0);
+                            }
+                        };
+                        Rt805v rt805v(walk805v);
+                        comp.getRoot().visit(rt805v);
+                    }
+                    const Type* st805v = l->as<MemberAccessExpression>().value().type;
+                    if (st805v && nested805v->count(&st805v->getCanonicalType()))
+                        why805v = "struct nested in a function's return type";
+                }
+                if (why805v)
+                    ;
+                else if (!base->as<NamedValueExpression>().symbol.getType().isAlias())
+                    why805v = "anonymous type";
+                std::set<const Symbol*> rf805v;  // formals the rhs reads
+                if (!why805v) {
+                    struct Rd805v
+                        : slang::ast::ASTVisitor<Rd805v, slang::ast::VisitFlags::Expressions> {
+                        const SubroutineSymbol& s;
+                        std::set<const Symbol*>& f;
+                        bool hit = false;
+                        Rd805v(const SubroutineSymbol& s0, std::set<const Symbol*>& f0)
+                            : s(s0), f(f0) {}
+                        void handle(const MemberAccessExpression&) { hit = true; }
+                        void handle(const NamedValueExpression& nv) {
+                            auto& sy = nv.symbol;
+                            if (sy.kind == SymbolKind::FormalArgument)
+                                f.insert(&sy);
+                            else if (sy.kind == SymbolKind::Variable)
+                                for (auto* sc = sy.getParentScope(); sc;
+                                     sc = sc->asSymbol().getParentScope())
+                                    if (&sc->asSymbol() == (const Symbol*)&s) {
+                                        hit = true;
+                                        break;
+                                    }
+                        }
+                    };
+                    Rd805v rd805v(*sub, rf805v);
+                    ae.right().visit(rd805v);
+                    if (rd805v.hit)
+                        why805v = "rhs reads a member or a local";
+                }
+                if (!why805v && !rf805v.empty()) {
+                    if (!calls805v) {
+                        calls805v.emplace();
+                        struct Cs805v
+                            : slang::ast::ASTVisitor<Cs805v, slang::ast::VisitFlags::Statements |
+                                                                 slang::ast::VisitFlags::Expressions> {
+                            std::map<const void*, std::vector<const slang::ast::CallExpression*>>& m;
+                            explicit Cs805v(std::map<const void*,
+                                                     std::vector<const slang::ast::CallExpression*>>& m0)
+                                : m(m0) {}
+                            void handle(const slang::ast::CallExpression& ce) {
+                                if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine))
+                                    if (*sp)
+                                        m[(*sp)->getSyntax() ? (const void*)(*sp)->getSyntax()
+                                                             : (const void*)*sp]
+                                            .push_back(&ce);
+                                visitDefault(ce);
+                            }
+                        };
+                        Cs805v cs805v(*calls805v);
+                        comp.getRoot().visit(cs805v);
+                    }
+                    struct Nc805v
+                        : slang::ast::ASTVisitor<Nc805v, slang::ast::VisitFlags::Expressions> {
+                        bool var = false;
+                        void handle(const NamedValueExpression& nv) {
+                            auto k = nv.symbol.kind;
+                            if (k != SymbolKind::Parameter && k != SymbolKind::EnumValue)
+                                var = true;
+                        }
+                        void handle(const HierarchicalValueExpression& hv) {
+                            if (hv.symbol.kind != SymbolKind::Parameter)
+                                var = true;
+                        }
+                    };
+                    auto fa805v = sub->getArguments();
+                    if (auto it805v = calls805v->find(subKey805v(*sub)); it805v != calls805v->end())
+                        for (auto* ce805v : it805v->second) {
+                            auto args805v = ce805v->arguments();
+                            for (size_t i = 0; i < fa805v.size() && !why805v; i++) {
+                                if (!rf805v.count(fa805v[i]))
+                                    continue;
+                                if (i >= args805v.size() || !args805v[i]) {
+                                    why805v = "default actual";
+                                    break;
+                                }
+                                Nc805v nc805v;
+                                args805v[i]->visit(nc805v);
+                                if (!nc805v.var)
+                                    why805v = "constant actual";
+                            }
+                            if (why805v)
+                                break;
+                        }
+                }
+                if (why805v) {
+                    lawTrace(805, "§ leakGapAbstains805v",
+                             std::string(sub->name) + " " + why805v);
+                    break;
+                }
+            }
             memberLeakAsgs->insert(&e);
+            if (gap805v) {
+                auto& fm805v = l->as<MemberAccessExpression>().member;
+                const void* mk805v =
+                    fm805v.getSyntax() ? (const void*)fm805v.getSyntax() : (const void*)&fm805v;
+                memSubs805v[mk805v].insert(subKey805v(*sub));
+                if (via805v)
+                    reach805v.push_back({&e, mk805v, subKey805v(*sub)});
+                else
+                    baseSubs805v[mk805v].insert(subKey805v(*sub));
+            }
+        }
+    }
+    // § leakGapAbstains805v (e): a member two subroutines write holds the
+    // write of the subroutine called by the LAST continuous assignment in
+    // source order (golden b01 f2, b02 f1, t15 f2, the target's member b
+    // f_pos): the other subroutines' pass-805 stamps are dropped.  Where that
+    // order is not one scope's source order (a subroutine with no direct
+    // continuous-assignment call, calls in two scopes), or where another
+    // subroutine's older-law stamp of the member stands beside (its emission
+    // order would decide), every pass-805 stamp of the member is dropped.
+    if (gap805v && !reach805v.empty()) {
+        // the last direct continuous-assignment call of each subroutine:
+        // (scope syntax, source offset)
+        std::map<const void*, std::pair<const void*, uint64_t>> last805v;
+        std::set<const void*> multi805v;  // calls in two scopes
+        struct Ca805v
+            : slang::ast::ASTVisitor<Ca805v, slang::ast::VisitFlags::Symbols> {
+            std::map<const void*, std::pair<const void*, uint64_t>>& last;
+            std::set<const void*>& multi;
+            Ca805v(std::map<const void*, std::pair<const void*, uint64_t>>& l,
+                   std::set<const void*>& m)
+                : last(l), multi(m) {}
+            void handle(const slang::ast::ContinuousAssignSymbol& ca) {
+                auto& asn = ca.getAssignment();
+                if (asn.kind == ExpressionKind::Assignment) {
+                    const Expression* r =
+                        &stripImplicitConv(asn.as<AssignmentExpression>().right());
+                    if (r->kind == ExpressionKind::Call)
+                        if (auto* sp = std::get_if<const SubroutineSymbol*>(
+                                &r->as<CallExpression>().subroutine);
+                            sp && *sp) {
+                            const void* k = (*sp)->getSyntax() ? (const void*)(*sp)->getSyntax()
+                                                               : (const void*)*sp;
+                            auto* ps = ca.getParentScope();
+                            const void* sc = ps && ps->asSymbol().getSyntax()
+                                                 ? (const void*)ps->asSymbol().getSyntax()
+                                                 : (const void*)ps;
+                            uint64_t off = ca.location.offset();
+                            auto it = last.find(k);
+                            if (it == last.end())
+                                last[k] = {sc, off};
+                            else if (it->second.first != sc)
+                                multi.insert(k);
+                            else if (off > it->second.second)
+                                it->second.second = off;
+                        }
+                }
+                visitDefault(ca);
+            }
+        };
+        Ca805v ca805v(last805v, multi805v);
+        comp.getRoot().visit(ca805v);
+        for (auto& [e805v, mk805v, sk805v] : reach805v) {
+            auto& subs = memSubs805v[mk805v];
+            if (subs.size() < 2)
+                continue;
+            // the winner: the latest direct call, all in one scope
+            const void* win = nullptr;
+            const void* sc = nullptr;
+            uint64_t best = 0;
+            bool ok = true;
+            for (auto* sk : subs) {
+                auto it = last805v.find(sk);
+                if (it == last805v.end() || multi805v.count(sk) ||
+                    (sc && it->second.first != sc)) {
+                    ok = false;
+                    break;
+                }
+                sc = it->second.first;
+                if (!win || it->second.second > best) {
+                    win = sk;
+                    best = it->second.second;
+                }
+            }
+            // another subroutine's older-law stamp of the member
+            if (ok)
+                for (auto* sk : subs)
+                    if (sk != win && baseSubs805v[mk805v].count(sk))
+                        ok = false;
+            if (!ok || sk805v != win) {
+                memberLeakAsgs->erase(e805v);
+                lawTrace(805, "§ leakGapAbstains805v",
+                         ok ? "member written later by another subroutine"
+                            : "member written in two subroutines, order unknown");
+            }
         }
     }
 }

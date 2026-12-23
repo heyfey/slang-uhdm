@@ -44960,6 +44960,215 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 }
             }
         }
+        // § elabRealCastOperandFolds805 (r11u805, R11U805_REALCAST_OFF; cases
+        // tests/probe/r11u805repro/cases/R, residues and README
+        // tools/probe/r11u805repro) — the elaborated listing of a
+        // MODULE parameter whose initializer is a keyword cast of a REAL
+        // operand (`localparam int K = int'(G * 4.0)`) keeps the vpiCastOp
+        // but folds its operand: compileExpression reduces every recursion
+        // level (§ elabParamOpSubtreeFold86's decode), the real arithmetic
+        // mints a REAL constant (std::to_string, size 64, vpiRealConst, no
+        // typespec), and the cast arm of reduceExpr reads that constant
+        // with get_value, which fails for a real, and breaks with the
+        // operation standing (UHDM templates/ExprEval.cpp:6165-6200).  The
+        // constant sits where populateCoreMembers(child, ...) puts it: the
+        // left operand of a binary operand (r01 `G`, r10 `4.0`, r15
+        // `G * 4.0`), the operator of a unary one (r18 `-`), the leaf
+        // itself (r03 `G`); parentheses inside the cast are not a level
+        // (r11).  The kept cast is typed with the PARAMETER's typespec
+        // (r01 int at the declaration, r17 a `longint'` cast too), an untyped
+        // parameter keeps the cast's own (r07).  An integral operand folds
+        // the whole cast (r05, r08: not this law; abstention).
+        if (topView && !inPackage && !isImported && !funcScope && pa->Rhs() &&
+            pa->Rhs()->UhdmType() == UHDM::uhdmoperation &&
+            ((UHDM::operation*)pa->Rhs())->VpiOpType() == vpiCastOp &&
+            ((UHDM::operation*)pa->Rhs())->Operands() &&
+            ((UHDM::operation*)pa->Rhs())->Operands()->size() == 1 &&
+            ps.getInitializer() && lawOn(805, "R11U805_REALCAST_OFF")) {
+            auto* op805 = (UHDM::operation*)pa->Rhs();
+            const Expression& c805 = stripImplicitConv(*ps.getInitializer());
+            const syntax::SyntaxNode* rs805 = nullptr;
+            const Expression* od805 = nullptr;
+            if (c805.kind == ExpressionKind::Conversion &&
+                !c805.as<ConversionExpression>().isImplicit() && c805.syntax &&
+                c805.syntax->kind == syntax::SyntaxKind::CastExpression &&
+                isTypeSyntaxKind(
+                    c805.syntax->as<syntax::CastExpressionSyntax>().left->kind)) {
+                od805 = &stripImplicitConv(c805.as<ConversionExpression>().operand());
+                rs805 = c805.syntax->as<syntax::CastExpressionSyntax>().right;
+            }
+            while (rs805 && rs805->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                rs805 = rs805->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            // § realCastFoldNarrow805v (v11u805, R11V805_CASTFOLD_OFF; cells
+            // tools/probe/v11u805repro/cases D V W, README there) — golden's
+            // operand constant is the value Surelog's evaluator computes, one
+            // operation at a time on the six-decimal TEXT of each value
+            // (W w07 `G / 3.0 * 3.0` = 2.000001, w08 `G * 1.0e-7 * 1.0e7` =
+            // 0; a literal is read exactly, w09 w13; a parameter's value is
+            // read rounded, w01 w02 w11 w15 w20): reproduced per operation
+            // below; a computed parameter value that does not survive six
+            // decimals (cell x01), a negative value that rounds to zero (w06)
+            // or a value of 2^63 or more (w03 w04 w10 w16 w18, against w05
+            // 5e18) abstains, as does an operand holding
+            // a call (D d24 `$itor(N) * 1.5`: golden 0.0).  A unary plus keeps
+            // its operation in golden (d29: abstains; the minus folds, r18).
+            // A bare real literal keeps its own constant, text as written (d22
+            // `2.75`), only the cast's typespec moves.  A parameter whose
+            // value is not its initializer's (a defparam of the parameter
+            // itself, d63) abstains.
+            const bool fix805v = fixOn(805, "R11V805_CASTFOLD_OFF");
+            std::optional<SourceRange> at805;
+            if (od805 && od805->type && od805->type->isFloating() && rs805) {
+                if (syntax::BinaryExpressionSyntax::isKind(rs805->kind))
+                    at805 = rs805->as<syntax::BinaryExpressionSyntax>().left->sourceRange();
+                else if (syntax::PrefixUnaryExpressionSyntax::isKind(rs805->kind)) {
+                    if (!fix805v || rs805->as<syntax::PrefixUnaryExpressionSyntax>()
+                                            .operatorToken.kind == parsing::TokenKind::Minus)
+                        at805 = rs805->as<syntax::PrefixUnaryExpressionSyntax>()
+                                    .operatorToken.range();
+                }
+                else if (rs805->kind == syntax::SyntaxKind::IdentifierName ||
+                         rs805->kind == syntax::SyntaxKind::RealLiteralExpression)
+                    at805 = rs805->sourceRange();
+            }
+            if (at805 && (sm->isMacroLoc(at805->start()) || sm->isMacroLoc(at805->end())))
+                at805.reset();
+            ConstantValue v805;
+            if (at805 && ps.getParentScope()) {
+                ASTContext cx805(*ps.getParentScope(), LookupLocation::max);
+                v805 = tryEval557(cx805, *od805);
+                if (fix805v && v805.isReal()) {
+                    constexpr double big805v = 9223372036854775808.0;  // 2^63
+                    auto txt805v = [](double d) {
+                        return std::strtod(std::to_string(d).c_str(), nullptr);
+                    };
+                    std::function<std::optional<double>(const Expression&)> emu805v =
+                        [&](const Expression& x) -> std::optional<double> {
+                        if (x.kind == ExpressionKind::Conversion &&
+                            x.as<ConversionExpression>().isImplicit()) {
+                            auto& in = x.as<ConversionExpression>().operand();
+                            if (in.type && in.type->isIntegral()) {
+                                ConstantValue iv = tryEval557(cx805, in);
+                                if (!iv.isInteger())
+                                    return std::nullopt;
+                                ConstantValue rv = iv.convertToReal();
+                                if (!rv.isReal())
+                                    return std::nullopt;
+                                return (double)rv.real();
+                            }
+                            return emu805v(in);
+                        }
+                        if (!x.type || !x.type->isFloating())
+                            return std::nullopt;
+                        if (x.kind == ExpressionKind::RealLiteral)
+                            return x.as<RealLiteral>().getValue();
+                        if (x.kind == ExpressionKind::NamedValue &&
+                            x.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter) {
+                            ConstantValue pv = tryEval557(cx805, x);
+                            if (!pv.isReal())
+                                return std::nullopt;
+                            double d = pv.real();
+                            if (!(std::fabs(d) < big805v))
+                                return std::nullopt;
+                            // golden holds the value's six-decimal text: a
+                            // value written as a (negated) literal is read
+                            // rounded (w01 w02 w11 v03 v05 v08); a computed
+                            // value that does not survive six decimals, and
+                            // a negative value that rounds to zero (w06),
+                            // abstain.
+                            const std::string t = std::to_string(d);
+                            if (t == "-0.000000")
+                                return std::nullopt;
+                            const double r = txt805v(d);
+                            if (r != d) {
+                                auto* ini = x.as<NamedValueExpression>()
+                                                .symbol.as<slang::ast::ParameterSymbol>()
+                                                .getInitializer();
+                                const Expression* ie = ini ? &stripImplicitConv(*ini) : nullptr;
+                                if (ie && ie->kind == ExpressionKind::UnaryOp &&
+                                    ie->as<UnaryExpression>().op == UnaryOperator::Minus)
+                                    ie = &stripImplicitConv(ie->as<UnaryExpression>().operand());
+                                if (!ie || ie->kind != ExpressionKind::RealLiteral)
+                                    return std::nullopt;
+                            }
+                            return r;
+                        }
+                        if (x.kind == ExpressionKind::UnaryOp) {
+                            auto& u = x.as<UnaryExpression>();
+                            if (u.op != UnaryOperator::Minus)
+                                return std::nullopt;
+                            auto o = emu805v(u.operand());
+                            return o ? std::optional<double>(-*o) : std::nullopt;
+                        }
+                        if (x.kind == ExpressionKind::BinaryOp) {
+                            auto& b = x.as<BinaryExpression>();
+                            auto l = emu805v(b.left());
+                            auto r = l ? emu805v(b.right()) : std::nullopt;
+                            if (!l || !r)
+                                return std::nullopt;
+                            double v;
+                            switch (b.op) {
+                            case BinaryOperator::Add: v = *l + *r; break;
+                            case BinaryOperator::Subtract: v = *l - *r; break;
+                            case BinaryOperator::Multiply: v = *l * *r; break;
+                            case BinaryOperator::Divide:
+                                if (*r == 0.0)
+                                    return std::nullopt;
+                                v = *l / *r;
+                                break;
+                            case BinaryOperator::Power: v = std::pow(*l, *r); break;
+                            default: return std::nullopt;
+                            }
+                            if (!(std::fabs(v) < big805v))
+                                return std::nullopt;
+                            return txt805v(v);
+                        }
+                        return std::nullopt;
+                    };
+                    auto e805v = emu805v(*od805);
+                    // the parameter's value must be its initializer's
+                    ConstantValue c805v = tryEval557(cx805, *ps.getInitializer());
+                    if (!e805v || !(c805v == ps.getValue())) {
+                        lawTrace(805, "§ realCastFoldNarrow805v abstains",
+                                 std::string(ps.name));
+                        v805 = ConstantValue();
+                    }
+                    else
+                        v805 = ConstantValue(real_t(*e805v));
+                }
+            }
+            if (at805 && v805.isReal()) {
+                double d805 = v805.real();
+                // § realCastFoldNarrow805v: a bare real literal keeps its own
+                // constant (text as written).
+                const bool lit805v =
+                    fix805v && rs805->kind == syntax::SyntaxKind::RealLiteralExpression;
+                if (!lit805v) {
+                    auto* k805 = s.MakeConstant();
+                    k805->VpiValue("REAL:" + std::to_string(d805));
+                    k805->VpiDecompile(std::to_string(d805));
+                    k805->VpiSize(64);
+                    k805->VpiConstType(vpiRealConst);
+                    setLoc(k805, *at805);
+                    k805->VpiParent(op805);
+                    (*op805->Operands())[0] = k805;
+                }
+                else
+                    lawTrace(805, "§ realCastFoldNarrow805v literal kept", std::string(ps.name));
+                bool typed805 = true;
+                if (auto dt805 = ps.getDeclaredType())
+                    if (auto ty805 = dt805->getTypeSyntax();
+                        !ty805 || (ty805->kind == syntax::SyntaxKind::ImplicitType &&
+                                   ty805->as<syntax::ImplicitTypeSyntax>().dimensions.empty()))
+                        typed805 = false;
+                // the parameter's own elaborated typespec, bound when it is
+                // made (patchParamTypespecs) when it is not made yet
+                if (typed805 && op805->Typespec())
+                    bindOrParkParamTs(ps, op805->Typespec());
+                lawTrace(805, "§ elabRealCastOperandFolds805",
+                         std::string(ps.name) + (typed805 ? " typed" : " untyped"));
+            }
+        }
         auto* paRhs9 = pa->Rhs();
         bool via618 = false;  // § elabParamOpTsAnyType618 typed this operation
         if (topView && !inPackage && !isImported && !rhsRt && paRhs9 &&

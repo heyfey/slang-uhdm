@@ -34701,6 +34701,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // reduced rhs of `v.m = ...` on the STRUCT TYPESPEC's member.
                 if (currentSubSym && memberActualLeak(expr)) {
                     const Expression* l0 = &stripImplicitConv(ae.left());
+                    // § memberSelectLeaks805 (TaskFuncEmit.cpp): a select of
+                    // the member stamps the member itself.
+                    if (lawOn(805, "R11U805_SELLEAK_OFF"))
+                        while (l0->kind == ExpressionKind::ElementSelect ||
+                               l0->kind == ExpressionKind::RangeSelect)
+                            l0 = &stripImplicitConv(
+                                l0->kind == ExpressionKind::ElementSelect
+                                    ? l0->as<ElementSelectExpression>().value()
+                                    : l0->as<RangeSelectExpression>().value());
                     if (l0->kind == ExpressionKind::MemberAccess) {
                         auto& ma0 = l0->as<MemberAccessExpression>();
                         const Expression* b0 = &stripImplicitConv(ma0.value());

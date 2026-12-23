@@ -1,0 +1,18 @@
+leakGapAbstains805v | B | a member write in a class method stamps nothing (golden bare), a module function's does | tests/probe/v11u805repro/cases/Z/z05_module_fn_twin | tests/probe/v11u805repro/cases/A/a31_class_fn
+leakGapAbstains805v | B | a right side that reads a member access ends the run (golden bare) | tests/probe/v11u805repro/cases/T/t02_sel_rhs_formal_sel | tests/probe/v11u805repro/cases/A/a09_rhs_member
+leakGapAbstains805v | B | a member two subroutines write keeps only the stamps of the subroutine the last continuous assignment calls, in source order | tests/probe/v11u805repro/cases/B/b01_two_fns | tests/probe/v11u805repro/cases/B/b02_two_fns_rev
+leakGapAbstains805v | A | a right side that reads a local variable of the subroutine ends the run (golden stamps the stored member value) | tools/probe/v11u805repro/cases/T/t08_sel_rhs_member_of_local
+leakGapAbstains805v | A | a variable of an anonymous struct type ends the run (golden types the variable a logic_var) | tools/probe/v11u805repro/cases/A/a25_anon_struct
+leakGapAbstains805v | A | a right side that reads a formal some call gives a constant actual ends the run (golden stamps the folded constant) | tools/probe/v11u805repro/cases/T/t12_const_caller_only | tools/probe/v11u805repro/cases/U/u05_const_caller_whole
+leakGapAbstains805v | A | a subroutine of a package another package imports ends the run (golden stamps one listing) | tools/probe/v11u805repro/cases/N/n03_sel_only
+leakGapAbstains805v | A | a struct nested as a member in a function's return type ends the run (our listing copies the struct) | tools/probe/v11u805repro/cases/Y/y01g_f1_f2
+leakGapAbstains805v | A | an older-law stamp of the member in another subroutine drops every pass-805 stamp of it | tools/probe/v11u805repro/cases/B/b14_member_then_sel_two_fns
+realCastFoldNarrow805v | B | a parameter operand is read at six decimals, a literal operand exactly | tests/probe/v11u805repro/cases/Z/z01_param_operand | tests/probe/v11u805repro/cases/Z/z02_literal_operand
+realCastFoldNarrow805v | B | every operation's result is rounded to six decimals before the next operation | tests/probe/v11u805repro/cases/Z/z03_div_then_mul | tests/probe/v11u805repro/cases/Z/z04_mul_then_div
+realCastFoldNarrow805v | B | a bare real literal operand keeps its own constant with its text as written | tests/probe/v11u805repro/cases/D/d21_bare | tests/probe/v11u805repro/cases/D/d22_real_lit
+realCastFoldNarrow805v | A | an operand holding a call abstains (golden folds $itor to 0.0) | tools/probe/v11u805repro/cases/D/d24_itor
+realCastFoldNarrow805v | A | a unary plus abstains (golden keeps the operation) | tools/probe/v11u805repro/cases/D/d29_unary_plus
+realCastFoldNarrow805v | A | a parameter whose value is not its initializer's (a defparam of the parameter) abstains | tools/probe/v11u805repro/cases/D/d63_defparam
+realCastFoldNarrow805v | A | a negative parameter value that rounds to zero abstains (golden stores the integer 0) | tools/probe/v11u805repro/cases/W/w06_def_negsmall
+realCastFoldNarrow805v | A | a value of 2^63 or more abstains (golden goes through a 64-bit integer) | tools/probe/v11u805repro/cases/W/w04_def_1e19
+realCastFoldNarrow805v | A | a computed parameter value that does not survive six decimals abstains | tools/probe/v11u805repro/cases/W/x01_chain_round

@@ -1069,8 +1069,8 @@ func_struct_array_member_cond_write,default,CMP_EQUAL,,,equal
 func_struct_array_member_cond_write,testflags,CMP_EQUAL,,,equal
 func_struct_local_return_comb,default,CMP_EQUAL,,,equal
 func_struct_local_return_comb,testflags,CMP_EQUAL,,,equal
-func_struct_member_select_write,default,CMP_NOTEQUAL,decompile:,,
-func_struct_member_select_write,testflags,CMP_NOTEQUAL,decompile:,,
+func_struct_member_select_write,default,CMP_EQUAL,,,equal
+func_struct_member_select_write,testflags,CMP_EQUAL,,,equal
 func_struct_pattern_return_comb,default,CMP_EQUAL,,,equal
 func_struct_pattern_return_comb,testflags,CMP_EQUAL,,,equal
 func_struct_repro,default,CMP_EQUAL,,,equal
@@ -2567,8 +2567,8 @@ param_packed_array_subst,default,CMP_EQUAL,,,equal
 param_packed_array_subst,testflags,CMP_EQUAL,,,equal
 param_port_bare_type,default,CMP_EQUAL,,,equal
 param_port_bare_type,testflags,CMP_EQUAL,,,equal
-param_real_distinct_instances,default,CMP_NOTEQUAL,decompile:,,
-param_real_distinct_instances,testflags,CMP_NOTEQUAL,decompile:,,
+param_real_distinct_instances,default,CMP_EQUAL,,,equal
+param_real_distinct_instances,testflags,CMP_EQUAL,,,equal
 param_shadows_wildcard_import,default,CMP_EQUAL,,,equal
 param_shadows_wildcard_import,testflags,CMP_EQUAL,,,equal
 param_string_default_inv,default,CMP_EQUAL,,,equal
