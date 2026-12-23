@@ -84,7 +84,7 @@ prints it).
 
 | slang-uhdm | built on [slang](https://github.com/MikePopoloski/slang) | writes [UHDM](https://github.com/chipsalliance/UHDM) | same database as [Surelog](https://github.com/chipsalliance/Surelog) | verified with [uhdm2rtlil](https://github.com/chipsalliance/uhdm2rtlil) |
 |---|---|---|---|---|
-| `slang-v12.2-surelog-v1.96-uhdm-v1.96-uhdm2rtlil-v0.71.4` (not tagged yet) | v12.2 | v1.96 | v1.96 | v0.71.4 |
+| `slang-v12.2-surelog-v1.96-uhdm-v1.96-uhdm2rtlil-v0.71.4` | v12.2 | v1.96 | v1.96 | v0.71.4 |
 | `slang-v12.1-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68` | v12.1 | v1.87 | v1.87 | v0.68 |
 | `slang-v12.0-surelog-v1.87-uhdm-v1.87-uhdm2rtlil-v0.68` | v12.0 | v1.87 | v1.87 | v0.68 |
 
