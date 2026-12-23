@@ -421,8 +421,8 @@ DefParamIndex,default,CMP_EQUAL,,,equal
 DefParamIndex,testflags,CMP_EQUAL,,,equal
 DefParamLocalOverride,default,SLANG_REJECT,third_party/Surelog/tests/DefParamLocalOverride/dut.sv:20:12: error: 'P' is a localparam and so cannot be the target of a defparam,,
 DefParamLocalOverride,testflags,SLANG_REJECT,third_party/Surelog/tests/DefParamLocalOverride/dut.sv:20:12: error: 'P' is a localparam and so cannot be the target of a defparam,,
-DefParamLocalparam,default,CMP_NOTEQUAL,decompile:,,
-DefParamLocalparam,testflags,CMP_NOTEQUAL,decompile:,,
+DefParamLocalparam,default,CMP_EQUAL,,,equal
+DefParamLocalparam,testflags,CMP_EQUAL,,,equal
 Delay2Param,default,SLANG_REJECT,third_party/Surelog/tests/Delay2Param/dut.sv:1:44: error: port 'signedIn' has no I/O member declaration,,
 Delay2Param,testflags,SLANG_REJECT,third_party/Surelog/tests/Delay2Param/dut.sv:1:44: error: port 'signedIn' has no I/O member declaration,,
 DelayAssign,default,CMP_EQUAL,,,equal
@@ -529,8 +529,8 @@ Event,default,CMP_EQUAL,,,equal
 Event,testflags,CMP_EQUAL,,,equal
 ExpectStmt,default,CMP_EQUAL,,,equal
 ExpectStmt,testflags,CMP_EQUAL,,,equal
-ExplicitImportPrecedence,default,CMP_NOTEQUAL,decompile:,,
-ExplicitImportPrecedence,testflags,CMP_NOTEQUAL,decompile:,,
+ExplicitImportPrecedence,default,CMP_EQUAL,,,equal
+ExplicitImportPrecedence,testflags,CMP_EQUAL,,,equal
 ExplicitPort,default,CMP_EQUAL,,,equal
 ExplicitPort,testflags,CMP_EQUAL,,,equal
 ExplicitPortExpressions,default,CMP_EQUAL,,,equal
@@ -1379,8 +1379,8 @@ PatternIndexKeyArray,default,CMP_EQUAL,,,equal
 PatternIndexKeyArray,testflags,CMP_EQUAL,,,equal
 PatternOrder,default,CMP_EQUAL,,,equal
 PatternOrder,testflags,CMP_EQUAL,,,equal
-PatternPackedNonConst,default,CMP_NOTEQUAL,decompile:,,
-PatternPackedNonConst,testflags,CMP_NOTEQUAL,decompile:,,
+PatternPackedNonConst,default,CMP_EQUAL,,,equal
+PatternPackedNonConst,testflags,CMP_EQUAL,,,equal
 PkgConcatParamFold,default,CMP_EQUAL,,,equal
 PkgConcatParamFold,testflags,CMP_EQUAL,,,equal
 PkgImportFunc,default,SLANG_REJECT,third_party/Surelog/tests/PkgImportFunc/dut.sv:13:32: error: no member named 'get_5' in package 'lc_ctrl_state_pkg',,

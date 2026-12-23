@@ -31,6 +31,31 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § keptTagCloneChainName806: a reference's STORED full name, read without
+// the generated getter (which computes and freezes one); the explicit
+// instantiation r11u308 uses in ExprEmit.
+namespace {
+template <typename Tag, typename Tag::type M>
+struct Rob806 {
+    friend typename Tag::type get806(Tag) { return M; }
+};
+struct RobjFull806 {
+    typedef UHDM::SymbolId UHDM::ref_obj::*type;
+    friend type get806(RobjFull806);
+};
+struct RtsFull806 {
+    typedef UHDM::SymbolId UHDM::ref_typespec::*type;
+    friend type get806(RtsFull806);
+};
+} // namespace
+template struct Rob806<RobjFull806, &UHDM::ref_obj::vpiFullName_>;
+template struct Rob806<RtsFull806, &UHDM::ref_typespec::vpiFullName_>;
+static bool storedFullName806(const UHDM::ref_obj* r) {
+    return (bool)(r->*get806(RobjFull806()));
+}
+static bool storedFullName806(const UHDM::ref_typespec* r) {
+    return (bool)(r->*get806(RtsFull806()));
+}
 // § classSpecExprArgUnlocated202 (UhdmExporter.cpp), read by
 // § clsImpCopySpecPair760.
 void respanSpecArgs202(
@@ -75905,8 +75930,139 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 castPatKeepTags639() = true;
                 lawTrace(680, "unpackedCaPatternKeepsTags680", prefix);
             }
+            // § packedCaPatternKeepsTags806 (r11u806, R11U806_PACKEDPATTAGS_OFF;
+            // cases tests/probe/r11u806repro/cases/P, CLAUSES) — Surelog v2.3
+            // (da201d2b98, CompileHelper::expandPatternAssignment, v2.3
+            // CompileHelper.cpp:5940 and 6229) no longer folds a keyed
+            // pattern assigned to a packed VECTOR whose `default:` or an
+            // index-keyed value does not reduce to a constant: it returns
+            // the pattern as written, and UhdmWriter::writeCont_assign's
+            // clone_tree (UhdmWriter.cpp:2196-2232) is what the elaborated
+            // cont_assign holds — the tagged_patterns kept, each value
+            // parented at its tag, the key's typespec at the ref_typespec
+            // holding it (golden P p01 against p05, the constant pattern
+            // that still folds; v1.96 folded both to all zeros).  The re-emit
+            // stripped the tags to the bare values and stamped the first
+            // value's size.  The clone is the one § unpackedCaPatternKeepsTags680
+            // writes for an unpacked target, so its machinery is reused.
+            // Clauses: the elaborated module-scope cont_assign of a whole
+            // net or variable (a select Lhs shares the definition's object,
+            // p25 against p01); a keyed pattern (positional ones are not
+            // tagged, p09); a target of a packed integral type that is
+            // neither a struct nor a union nor an enum nor a predefined
+            // integer type (a packed struct is flattened, p15 against p01;
+            // `int` keeps its tags already, p28); the pattern does not
+            // evaluate to a constant (p05 against p03); no setter value is a
+            // NAME that evaluates to a constant (a parameter or an enum
+            // member: golden substitutes its constant inside the kept tag,
+            // p19, p22: abstention).  A cast's pattern is
+            // § castPatternUnderCastOp639's.  The `default:` value standing FIRST is
+            // resized as below.
+            bool keepTags806 = false;
+            if (topView && !ternArm92 && !keepTags680 && !castPatRhs639 &&
+                stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                stripImplicitConv(ae.right()).kind ==
+                    ExpressionKind::StructuredAssignmentPattern &&
+                ae.left().type && lawOn(806, "R11U806_PACKEDPATTAGS_OFF")) {
+                auto& lt806 = ae.left().type->getCanonicalType();
+                const bool vec806 = lt806.kind == SymbolKind::PackedArrayType ||
+                                    lt806.kind == SymbolKind::ScalarType;
+                auto& sp806 = stripImplicitConv(ae.right())
+                                  .as<StructuredAssignmentPatternExpression>();
+                ASTContext cx806(comp.getRoot(), LookupLocation::max);
+                bool folds806 = (bool)tryEval557(cx806, ae.right());
+                // a setter value that is a constant-valued NAME (parameter,
+                // enum member): golden substitutes its constant (abstain)
+                bool nameVal806 = false;
+                auto chk806 = [&](const Expression* x806) {
+                    if (!x806)
+                        return;
+                    auto& s806 = stripImplicitConv(*x806);
+                    if (s806.kind == ExpressionKind::NamedValue &&
+                        (s806.as<NamedValueExpression>().symbol.kind ==
+                             SymbolKind::Parameter ||
+                         s806.as<NamedValueExpression>().symbol.kind ==
+                             SymbolKind::EnumValue))
+                        nameVal806 = true;
+                };
+                chk806(sp806.defaultSetter);
+                for (auto& is806 : sp806.indexSetters)
+                    chk806(is806.expr);
+                // § patKeyFormAbstains806v (v11u806, R11V806_KEYFORM_OFF;
+                // cases tools/probe/v11u806repro/cases/A, CLAUSES) — golden
+                // writes the tag of a key by the key's FORM: an integer
+                // literal key `7:` a tag named 7 with an integer typespec
+                // (P p01, what the law writes), a parameter key `K:` a
+                // nameless tag with a string typespec named K (A a09), an
+                // operation key `-1:` a nameless tag with no typespec (A a10);
+                // and a value that is itself a pattern keeps its own tags
+                // (`1: '{0: a[0], ...}`, A a17, B b11) where the re-emit
+                // flattens it.  The law abstains (the base's bytes) unless
+                // every index key is an integer literal and no value is a
+                // pattern.
+                bool keyForm806v = false;
+                if (fixOn(806, "R11V806_KEYFORM_OFF")) {
+                    auto isPat806v = [](const Expression* x) {
+                        if (!x)
+                            return false;
+                        auto k = stripImplicitConv(*x).kind;
+                        return k == ExpressionKind::SimpleAssignmentPattern ||
+                               k == ExpressionKind::StructuredAssignmentPattern ||
+                               k == ExpressionKind::ReplicatedAssignmentPattern;
+                    };
+                    for (auto& is806 : sp806.indexSetters)
+                        if (stripImplicitConv(*is806.index).kind != ExpressionKind::IntegerLiteral ||
+                            isPat806v(is806.expr))
+                            keyForm806v = true;
+                    if (isPat806v(sp806.defaultSetter))
+                        keyForm806v = true;
+                }
+                if (vec806 && !folds806 && sp806.memberSetters.empty() &&
+                    sp806.typeSetters.empty()) {
+                    if (keyForm806v)
+                        lawTrace(806, "patKeyFormAbstains806v", "abstainKeyForm " + prefix);
+                    else if (nameVal806)
+                        lawTrace(806, "packedCaPatternKeepsTags806", "abstainName " + prefix);
+                    else {
+                        keepTags806 = true;
+                        keepTags680 = true;
+                        castPatKeepTags639() = true;
+                        lawTrace(806, "packedCaPatternKeepsTags806", prefix);
+                    }
+                }
+            }
             rhs = emitExpr(ternArm92 ? *ternArm92 : ae.right(), ca, prefix,
                            rhsMap);
+            // § packedCaPatternKeepsTags806 — the writer's
+            // defaultPatternAssignment against the vector's logic or bit
+            // typespec (CompileHelper.cpp, `ncsize = 1` for both): a
+            // constant `default:` value standing FIRST takes size 1, an
+            // unsized `'1` becoming UINT 1 (golden p29), `'0` and `0` keeping
+            // their value (p35, p30), a sized wider one cut to 1 with its
+            // value and decompile kept (p31, p32 a packed 2-D vector, p33
+            // bit); a value after an index key is left as written (p21
+            // against p03).  Done before the 680 resize, which then finds
+            // nothing to do.
+            if (keepTags806 && rhs && rhs->UhdmType() == UHDM::uhdmoperation)
+                if (auto* os806 = ((UHDM::operation*)rhs)->Operands();
+                    os806 && !os806->empty() &&
+                    (*os806)[0]->UhdmType() == UHDM::uhdmtagged_pattern) {
+                    auto* tp806 = (UHDM::tagged_pattern*)(*os806)[0];
+                    auto* rt806 = tp806->Typespec();
+                    auto* at806 = rt806 ? rt806->Actual_typespec() : nullptr;
+                    auto* pc806 = tp806->Pattern();
+                    if (at806 && at806->VpiName() == "default" && pc806 &&
+                        pc806->UhdmType() == UHDM::uhdmconstant) {
+                        auto* c806 = (UHDM::constant*)pc806;
+                        if (c806->VpiSize() == -1 && c806->VpiValue() == "BIN:1") {
+                            c806->VpiValue("UINT:1");
+                            c806->VpiDecompile("1");
+                            c806->VpiConstType(vpiUIntConst);
+                        }
+                        if (c806->VpiSize() == -1 || c806->VpiSize() > 1)
+                            c806->VpiSize(1);
+                    }
+                }
             if (keepTags680) {
                 castPatKeepTags639() = false;
                 // The writer's copy is a clone_tree: each kept tag's value is
@@ -76033,6 +76189,190 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                 if (auto* at680 = (UHDM::typespec*)rt680->Actual_typespec())
                                     at680->VpiParent((UHDM::any*)rt680);
                         }
+            }
+            // § keptTagHierPathParent806v (v11u806, R11V806_HPPARENT_OFF;
+            // cases tests/probe/v11u806repro/cases/B, CLAUSES) — the
+            // clone_tree parents every node of a kept tag's value, also the
+            // index of a select inside a hier_path (`7: s.f[2]`: golden's
+            // constant 2 under bit_select f, B b07, A a18); the parent walk
+            // of the kept tags does not enter a hier_path, which left that
+            // constant without a parent where the base had it.  Only on the
+            // tags this pass keeps.
+            if (keepTags806 && rhs && rhs->UhdmType() == UHDM::uhdmoperation &&
+                fixOn(806, "R11V806_HPPARENT_OFF")) {
+                std::function<void(UHDM::any*)> hp806v = [&](UHDM::any* n) {
+                    if (!n)
+                        return;
+                    auto kid = [&](UHDM::any* k, UHDM::any* p) {
+                        if (k && !k->VpiParent())
+                            k->VpiParent(p);
+                    };
+                    switch (n->UhdmType()) {
+                        case UHDM::uhdmtagged_pattern:
+                            hp806v((UHDM::any*)((UHDM::tagged_pattern*)n)->Pattern());
+                            return;
+                        case UHDM::uhdmoperation:
+                            if (auto* q = ((UHDM::operation*)n)->Operands())
+                                for (auto* o : *q)
+                                    hp806v(o);
+                            return;
+                        case UHDM::uhdmfunc_call:
+                        case UHDM::uhdmsys_func_call:
+                            if (auto* a = ((UHDM::tf_call*)n)->Tf_call_args())
+                                for (auto* o : *a)
+                                    hp806v(o);
+                            return;
+                        case UHDM::uhdmhier_path:
+                            if (auto* pe = ((UHDM::hier_path*)n)->Path_elems())
+                                for (auto* e : *pe) {
+                                    if (!e)
+                                        continue;
+                                    kid(e, n);
+                                    if (e->UhdmType() == UHDM::uhdmbit_select)
+                                        kid((UHDM::any*)((UHDM::bit_select*)e)->VpiIndex(), e);
+                                    else if (e->UhdmType() == UHDM::uhdmpart_select) {
+                                        kid((UHDM::any*)((UHDM::part_select*)e)->Left_range(), e);
+                                        kid((UHDM::any*)((UHDM::part_select*)e)->Right_range(), e);
+                                    }
+                                    else if (e->UhdmType() == UHDM::uhdmindexed_part_select) {
+                                        kid((UHDM::any*)((UHDM::indexed_part_select*)e)->Base_expr(), e);
+                                        kid((UHDM::any*)((UHDM::indexed_part_select*)e)->Width_expr(), e);
+                                    }
+                                }
+                            return;
+                        default:
+                            return;
+                    }
+                };
+                if (auto* q = ((UHDM::operation*)rhs)->Operands())
+                    for (auto* o : *q)
+                        if (o && o->UhdmType() == UHDM::uhdmtagged_pattern)
+                            hp806v(o);
+            }
+            // § keptTagCloneChainName806 (r11u806, R11U806_TAGCLONENAME_OFF;
+            // cases tests/probe/r11u806repro/cases/P, CLAUSES) — the
+            // writer's clone_tree of the elaborated cont_assign stores no
+            // full name on a cloned reference or select (UHDM's generated
+            // DeepClone copies none unless the elaborator binds the net,
+            // which it does not there), so the VpiFullName getter derives
+            // it from the clone's parent chain (BaseClass::ComputeFullName,
+            // UHDM BaseClass.cpp:100): a value under a NAMED tagged_pattern
+            // (`7: a[0]`, the key's name since § indexKeyNamesPattern512)
+            // reads `work@dut.7.a`, under the nameless `default:` tag
+            // `work@dut.a` (golden P p01, p06 a ref_obj, p07 inside an
+            // operation, p34 a function argument; p24 an unpacked target,
+            // § unpackedCaPatternKeepsTags680's; p28 an `int` target).  Ours
+            // wrote the instance-scoped `work@dut.a`.  Clauses: the
+            // elaborated module-scope cont_assign of a whole name whose
+            // elaborated Rhs is an assignment pattern holding tagged_patterns
+            // (a select Lhs shares the definition's object, p25; a generate
+            // scope's cont_assign is not cloned, golden `work@dut.g[0].a`,
+            // P p13, not this site); every reference and select at any depth
+            // under a named tag, named by the chain.
+            if (topView && !ternArm92 && rhs &&
+                rhs->UhdmType() == UHDM::uhdmoperation &&
+                ((UHDM::operation*)rhs)->VpiOpType() == vpiAssignmentPatternOp &&
+                stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                lawOn(806, "R11U806_TAGCLONENAME_OFF")) {
+                // § keptTagChainNameDeep806v (v11u806, R11V806_TAGCHAINDEEP_OFF;
+                // cases tests/probe/v11u806repro/cases/B, CLAUSES) — golden
+                // derives the name of EVERY reference of the clone from its
+                // parent chain, also the ref_typespec of a cast operation
+                // under a named tag (`7: 1'(b)`, golden `work@dut.7`, B b06,
+                // A a16) and the select inside a hier_path value
+                // (`7: s.f[2]`, golden `work@dut.7.s.f[2].f`, B b07, A a18);
+                // the walk stopped at the operation's operands and did not
+                // enter a hier_path.
+                const bool deep806v = fixOn(806, "R11V806_TAGCHAINDEEP_OFF");
+                std::function<void(UHDM::any*, bool)> nm806 = [&](UHDM::any* n806,
+                                                                 bool named806) {
+                    if (!n806)
+                        return;
+                    switch (n806->UhdmType()) {
+                        case UHDM::uhdmtagged_pattern:
+                            nm806((UHDM::any*)((UHDM::tagged_pattern*)n806)->Pattern(),
+                                  named806 || !n806->VpiName().empty());
+                            return;
+                        case UHDM::uhdmoperation:
+                            if (auto* q806 = ((UHDM::operation*)n806)->Operands())
+                                for (auto* o806 : *q806)
+                                    nm806(o806, named806);
+                            if (deep806v && named806)
+                                if (auto* rt806v = (UHDM::ref_typespec*)((UHDM::operation*)n806)->Typespec();
+                                    rt806v && rt806v->VpiParent() == n806 &&
+                                    storedFullName806(rt806v)) {
+                                    std::string r806v = chainFullName284(rt806v);
+                                    if (!r806v.empty() && r806v != rt806v->VpiFullName()) {
+                                        lawTrace(806, "keptTagChainNameDeep806v",
+                                                 std::string(rt806v->VpiFullName()) + " -> " + r806v);
+                                        rt806v->VpiFullName(r806v);
+                                    }
+                                }
+                            return;
+                        case UHDM::uhdmhier_path:
+                            if (deep806v)
+                                if (auto* pe806v = ((UHDM::hier_path*)n806)->Path_elems())
+                                    for (auto* e806v : *pe806v)
+                                        // the path's head reference `s`
+                                        // has no full name in golden
+                                        // (A a18, B b07): selects only
+                                        if (e806v && e806v->UhdmType() != UHDM::uhdmref_obj)
+                                            nm806(e806v, named806);
+                            return;
+                        case UHDM::uhdmfunc_call:
+                        case UHDM::uhdmsys_func_call:
+                            if (auto* a806 = ((UHDM::tf_call*)n806)->Tf_call_args())
+                                for (auto* o806 : *a806)
+                                    nm806(o806, named806);
+                            return;
+                        case UHDM::uhdmref_obj:
+                        case UHDM::uhdmbit_select:
+                        case UHDM::uhdmpart_select:
+                        case UHDM::uhdmindexed_part_select: {
+                            if (named806) {
+                                auto* e806 = (UHDM::ref_obj*)n806;
+                                if (storedFullName806(e806)) {
+                                    std::string c806 = chainFullName284(e806);
+                                    if (!c806.empty() && c806 != e806->VpiFullName()) {
+                                        lawTrace(806, "keptTagCloneChainName806",
+                                                 std::string(e806->VpiFullName()) + " -> " + c806);
+                                        e806->VpiFullName(c806);
+                                    }
+                                }
+                                // ...and the reference's own ref_typespec
+                                // (a function argument's, golden p34
+                                // `work@dut.7.a`)
+                                if (auto* rt806 = (UHDM::ref_typespec*)e806->Typespec();
+                                    rt806 && rt806->VpiParent() == e806 &&
+                                    storedFullName806(rt806)) {
+                                    std::string r806 = chainFullName284(rt806);
+                                    if (!r806.empty() && r806 != rt806->VpiFullName()) {
+                                        lawTrace(806, "keptTagCloneChainName806",
+                                                 std::string(rt806->VpiFullName()) + " -> " + r806);
+                                        rt806->VpiFullName(r806);
+                                    }
+                                }
+                            }
+                            if (n806->UhdmType() == UHDM::uhdmbit_select)
+                                nm806((UHDM::any*)((UHDM::bit_select*)n806)->VpiIndex(), named806);
+                            else if (n806->UhdmType() == UHDM::uhdmpart_select) {
+                                nm806((UHDM::any*)((UHDM::part_select*)n806)->Left_range(), named806);
+                                nm806((UHDM::any*)((UHDM::part_select*)n806)->Right_range(), named806);
+                            }
+                            else if (n806->UhdmType() == UHDM::uhdmindexed_part_select) {
+                                nm806((UHDM::any*)((UHDM::indexed_part_select*)n806)->Base_expr(), named806);
+                                nm806((UHDM::any*)((UHDM::indexed_part_select*)n806)->Width_expr(), named806);
+                            }
+                            return;
+                        }
+                        default:
+                            return;
+                    }
+                };
+                if (auto* q806 = ((UHDM::operation*)rhs)->Operands())
+                    for (auto* o806 : *q806)
+                        if (o806 && o806->UhdmType() == UHDM::uhdmtagged_pattern)
+                            nm806(o806, false);
             }
             // § letElabCloneActualParent574 (r11u574, Surelog LetFormalSubst
             // default mode) — in the ELABORATED view, UhdmWriter::

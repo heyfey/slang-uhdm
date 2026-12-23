@@ -26,16 +26,14 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-192 tests that both tools compile are not EQUAL, in both modes: 12 of the
+189 tests that both tools compile are not EQUAL, in both modes: 9 of the
 Surelog suite (S), 17 of uhdm2rtlil (U), 163 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-167 of them are open rows, targets for the exporter. The move to slang
+164 of them are open rows, targets for the exporter. The move to slang
 v12.3 and Surelog v2.3 opened them:
 
 - S: `FuncStructVal` and `OverriddenTableSelect` left EQUAL.
-  `DefParamLocalparam`, `ExplicitImportPrecedence` and
-  `PatternPackedNonConst` are new tests.
 - U: `lrm_package_export` and `yosys_issue_6406_sv_casts` left EQUAL.
   `param_unpacked_struct_array_default`, `shift_fold_port_actual` and
   `shift_selfdet_concat` are new tests. `macro_double_token_paste` is a

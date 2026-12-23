@@ -16755,6 +16755,15 @@ struct ImpOcc9 {
 // occurrence records keep their layout and nothing is allocated where the law
 // does not fire (struct_param_func_config's unreferenced typespec parents
 // follow the allocation pattern).
+// § defparamIsOverride806: the body is an instance another scope writes
+// (not a top module, whose instance stands in the root)
+static bool instantiated806(const InstanceBodySymbol& ib) {
+    auto* pi = ib.parentInstance;
+    if (!pi || !pi->getParentScope())
+        return false;
+    return pi->getParentScope()->asSymbol().kind != SymbolKind::Root;
+}
+
 static void collectImportedParams(
     const Scope& body, std::vector<ImpOcc9>& occOut,
     const std::function<bool(SourceLocation, SourceLocation)>& locLess,
@@ -16852,6 +16861,11 @@ static void collectImportedParams(
         };
     std::vector<ImpOcc9> occ;
     size_t item9 = 0;
+    // § explicitImportShadowsWildcard806: the explicit parameter imports'
+    // names and items, and the export items (kept as they are)
+    std::set<std::string> xName806;
+    std::set<size_t> xItem806, xpItem806;
+    std::set<const Symbol*> dropped806;
     // § modUnitImportParamsTwice196 — THE IMPORT ITEMS THIS SCOPE
     // MATERIALIZES, IN SURELOG'S OWN ORDER.  Until this law the list was
     // `body.members()` alone, which is the MODULE-BODY import items only.
@@ -16942,6 +16956,8 @@ static void collectImportedParams(
     for (const PkgItem471& it9 : items9) {
         if (!it9.mem && it9.xp) {
             explicitSyms.insert(it9.xp);
+            xpItem806.insert(item9);  // § explicitImportShadowsWildcard806
+            xName806.insert(std::string(it9.xp->name));
             occ.push_back({it9.xp, item9, (size_t)0, {}});
             item9++;
             continue;
@@ -17080,11 +17096,62 @@ static void collectImportedParams(
         else if (m.kind == SymbolKind::ExplicitImport) {
             if (auto* imp = m.as<ExplicitImportSymbol>().importedSymbol()) {
                 explicitSyms.insert(imp);
-                if (imp->kind == SymbolKind::Parameter)
+                if (imp->kind == SymbolKind::Parameter) {
+                    xName806.insert(std::string(imp->name));  // § explicitImportShadowsWildcard806
+                    xItem806.insert(item9);
                     occ.push_back({&imp->as<ParameterSymbol>(), item9,
                                    (size_t)0, {}});
+                }
                 item9++;
             }
+        }
+    }
+    // § explicitImportShadowsWildcard806 (r11u806, R11U806_XIMPSHADOW_OFF;
+    // cases tests/probe/r11u806repro/cases/X, CLAUSES) — Surelog v2.3
+    // (2483785048, CompileHelper::importPackage, v2.3 CompileHelper.cpp:210-
+    // 290, DesignComponent::dropImportedParameter / dropImportedParamAssign):
+    // an EXPLICIT `import p::N;` of a parameter shadows the clone a WILDCARD
+    // import of another package leaves for the same name, in either order
+    // (LRM 26.3): a wildcard item after it skips N, and the explicit item
+    // after a wildcard one drops the wildcard's clone from the scope's
+    // parameters and param_assigns before it lists its own at its own item
+    // (golden X x01 wildcard first, x02 explicit first, ExplicitImport-
+    // Precedence).  v1.96 kept both clones and ours listed both.  Every
+    // explicit item drops the earlier imported clone of its name, so of
+    // several explicit items of one name (a file-scope item, which the
+    // module materializes twice, x12; an export item after the import,
+    // x14, r11u471 EX ex01) only the LAST stays, at its own position (x13:
+    // pc lists M, N, R).  A name no explicit item names is kept (x03:
+    // `M` beside the explicit `N`).
+    if (!xName806.empty() && lawOn(806, "R11U806_XIMPSHADOW_OFF")) {
+        std::vector<ImpOcc9> kept806;
+        std::vector<size_t> remap806(occ.size(), (size_t)-1);
+        std::map<std::string, size_t> lastX806;
+        for (size_t i = 0; i < occ.size(); i++)
+            if (xItem806.count(occ[i].item) || xpItem806.count(occ[i].item))
+                lastX806[std::string(occ[i].sym->name)] = i;
+        for (size_t i = 0; i < occ.size(); i++) {
+            auto lx806 = lastX806.find(std::string(occ[i].sym->name));
+            if (lx806 != lastX806.end() && lx806->second != i) {
+                lawTrace(806, "explicitImportShadowsWildcard806",
+                         std::string(body.asSymbol().name) + " drops " +
+                             std::string(occ[i].sym->getParentScope()->asSymbol().name) +
+                             "::" + std::string(occ[i].sym->name));
+                dropped806.insert(occ[i].sym);
+                continue;
+            }
+            remap806[i] = kept806.size();
+            kept806.push_back(occ[i]);
+        }
+        if (kept806.size() != occ.size()) {
+            if (assignOnly451) {
+                std::vector<size_t> a806;
+                for (size_t ix : *assignOnly451)
+                    if (ix < remap806.size() && remap806[ix] != (size_t)-1)
+                        a806.push_back(remap806[ix]);
+                *assignOnly451 = a806;
+            }
+            occ = kept806;
         }
     }
     if (wildcardPkgs.empty() && explicitSyms.empty())
@@ -17098,6 +17165,11 @@ static void collectImportedParams(
     std::set<const Symbol*> seen;
     for (auto& o : occ)
         seen.insert(o.sym);
+    // § explicitImportShadowsWildcard806: a dropped clone is not brought
+    // back by the reference passes either (a wildcard package's typedef
+    // reading it, ExplicitImportPrecedence's reg_pkg::narrow_t)
+    for (auto* d806 : dropped806)
+        seen.insert(d806);
     std::vector<const ParameterSymbol*> found;
     auto v = makeVisitor([&](auto& vis, const NamedValueExpression& nv) {
         if (nv.symbol.kind == SymbolKind::Parameter) {
@@ -50204,6 +50276,207 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 return nullptr;
             return c;
         };
+        // § dpWriterAbove806v (v11u806, R11V806_DPWRITER_OFF; cases
+        // tools/probe/v11u806repro/cases/D, CLAUSES) — golden applies a
+        // defparam as an override only when it is written in the definition
+        // of an ANCESTOR of the instance (a parent, d01; a grandparent,
+        // d07, D e13; the top by an absolute path, d11): one written in a
+        // sibling's module (`defparam dut.u.W = 6;` in module s, D e16)
+        // leaves the parameter and its dependents at their defaults in
+        // golden, so § defparamIsOverride806 abstains there (the base's
+        // bytes: the dependent keeps the pre-defparam value).
+        auto dpWriterAbove806v = [&](const InstanceBodySymbol& ibx,
+                                     const syntax::SyntaxNode* dps) -> bool {
+            const syntax::SyntaxNode* own = dps;
+            while (own && own->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                   own->kind != syntax::SyntaxKind::InterfaceDeclaration &&
+                   own->kind != syntax::SyntaxKind::ProgramDeclaration)
+                own = own->parent;
+            if (!own)
+                return false;
+            const Scope* s = ibx.parentInstance ? ibx.parentInstance->getParentScope() : nullptr;
+            for (int k = 0; s && k < 256; k++) {
+                auto& sym = s->asSymbol();
+                if (sym.kind == SymbolKind::InstanceBody) {
+                    auto& b = sym.as<InstanceBodySymbol>();
+                    if (b.getDefinition().getSyntax() == own)
+                        return true;
+                    s = b.parentInstance ? b.parentInstance->getParentScope() : nullptr;
+                }
+                else
+                    s = sym.getParentScope();
+            }
+            return false;
+        };
+        // § dpTwiceAbstains806v (v11u806, R11V806_DPTWICE_OFF; cases
+        // tools/probe/v11u806repro/cases/D, CLAUSES) — two defparams of one
+        // name in one module (`defparam u.A = 6; defparam u.A = 7;`, v11u487
+        // VD vd20): golden's A is the LAST one's 7 and its dependent 8,
+        // slang's override the first one's 6, so following slang's value
+        // wrote a dependent 7 neither golden nor the base has.  The law
+        // abstains (the base's bytes) when the writing module holds another
+        // defparam assignment of the same name text.
+        auto dpTwice806v = [&](const syntax::SyntaxNode* dps) -> bool {
+            if (!dps || dps->kind != syntax::SyntaxKind::DefParamAssignment)
+                return false;
+            const syntax::SyntaxNode* own = dps;
+            while (own && own->kind != syntax::SyntaxKind::ModuleDeclaration &&
+                   own->kind != syntax::SyntaxKind::InterfaceDeclaration &&
+                   own->kind != syntax::SyntaxKind::ProgramDeclaration)
+                own = own->parent;
+            if (!own)
+                return false;
+            auto key = [](const syntax::SyntaxNode& n) {
+                std::string s, t = n.as<syntax::DefParamAssignmentSyntax>().name->toString();
+                for (char ch : t)
+                    if (!isspace((unsigned char)ch))
+                        s += ch;
+                return s;
+            };
+            const std::string mine = key(*dps);
+            bool other = false;
+            std::function<void(const syntax::SyntaxNode&)> walk = [&](const syntax::SyntaxNode& n) {
+                if (other)
+                    return;
+                if (n.kind == syntax::SyntaxKind::DefParamAssignment) {
+                    if (&n != dps && key(n) == mine)
+                        other = true;
+                    return;
+                }
+                for (size_t i = 0, c = n.getChildCount(); i < c; i++)
+                    if (auto* ch = n.childNode(i))
+                        walk(*ch);
+            };
+            walk(*own);
+            return other;
+        };
+        // § dpValueFormAbstains806v (v11u806, R11V806_DPFORM_OFF; cases
+        // tests/probe/v11u806repro/cases/D and E, tools/probe/v11u806repro/
+        // cases/D and E, CLAUSES) — what golden writes for a bare copy
+        // `S = W` of a defparam'd W depends on the FORM of the defparam's
+        // value, and outside the forms measured golden's constant is another
+        // object (an INT shared with the cont_assign, a HEX, another size:
+        // `'d6` D e07, `Z = 3 * 2` D e26 and E f02, `Z = 8'd6` D e21,
+        // `Z = 'h6` D e22, `Z = -(3)` D e27, an overridden parameter d15, a
+        // sized parameter d17).  Where the law wrote the NEW value with the
+        // OLD size or form there, an object neither golden nor the base has,
+        // it now abstains whole: neither the value nor the size moves.  The
+        // forms measured (the size of the bare copy: > 0 written, -1 the
+        // base's 32 stands, 0 abstain): an unsized decimal 64 (d01, D e01);
+        // a sized literal its width (d10, D e11, e28); `a + b` and `a * b`
+        // of unsized decimals and names 64 (D e09, E f08, d16 a genvar;
+        // sized operands abstain, E f09; a subtraction abstains, E f11,
+        // f12); `-6` the base's size
+        // (D e08); a name of an untyped, not overridden parameter of the
+        // writing scope by its own initializer: an unsized decimal 32 (d03,
+        // d13), a `+` as above 64 (d02, d14, E f01, f06), a name of the
+        // same kind (E f03); any other form 0.
+        auto dpForm806v = [&](const syntax::SyntaxNode* dps,
+                              const InstanceBodySymbol& ibx) -> int {
+            if (!dps || dps->kind != syntax::SyntaxKind::DefParamAssignment)
+                return 0;
+            // the scope a name of the value is read in: the instantiating
+            // scope, when the defparam is written in its own definition
+            const Scope* ws = ibx.parentInstance ? ibx.parentInstance->getParentScope() : nullptr;
+            {
+                const syntax::SyntaxNode* own = dps;
+                while (own && own->kind != syntax::SyntaxKind::ModuleDeclaration)
+                    own = own->parent;
+                const Scope* b = ws;
+                while (b && b->asSymbol().kind != SymbolKind::InstanceBody)
+                    b = b->asSymbol().getParentScope();
+                if (!own || !b ||
+                    b->asSymbol().as<InstanceBodySymbol>().getDefinition().getSyntax() != own)
+                    ws = nullptr;
+            }
+            auto strip = [](const syntax::ExpressionSyntax* e) {
+                while (e && e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                    e = e->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                return e;
+            };
+            // a name: an untyped, not overridden parameter (or a genvar
+            // when `genvarOk`) of the scope
+            auto param = [&](const Scope* sc, const syntax::ExpressionSyntax* e,
+                             bool genvarOk) -> const ParameterSymbol* {
+                if (!sc || !e || e->kind != syntax::SyntaxKind::IdentifierName)
+                    return nullptr;
+                auto* r = Lookup::unqualified(
+                    *sc, e->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                if (!r || r->kind != SymbolKind::Parameter)
+                    return nullptr;
+                auto& p = r->as<ParameterSymbol>();
+                if (p.isFromGenvar())
+                    return genvarOk ? &p : nullptr;
+                if (isOverriddenParam(p) || !untyped487(p))
+                    return nullptr;
+                return &p;
+            };
+            std::function<int(const syntax::ExpressionSyntax*, const Scope*, int)> form =
+                [&](const syntax::ExpressionSyntax* e, const Scope* sc, int depth) -> int {
+                e = strip(e);
+                if (!e || depth > 2)
+                    return 0;
+                switch (e->kind) {
+                    case syntax::SyntaxKind::IntegerLiteralExpression:
+                        return depth == 0 ? 64 : -1;
+                    case syntax::SyntaxKind::IntegerVectorExpression: {
+                        if (depth != 0)
+                            return 0;
+                        auto& iv = e->as<syntax::IntegerVectorExpressionSyntax>();
+                        if (iv.size.kind != parsing::TokenKind::IntegerLiteral)
+                            return 0;
+                        auto w = iv.size.intValue();
+                        if (w.getBitWidth() > 32 || !w.as<uint32_t>() || *w.as<uint32_t>() < 1 ||
+                            *w.as<uint32_t>() > 64)
+                            return 0;
+                        return (int)*w.as<uint32_t>();
+                    }
+                    case syntax::SyntaxKind::MultiplyExpression:
+                        // as the defparam's own value only: `2 * 3` 64
+                        // (E f08); a name initialised by `3 * 2` is an INT
+                        // golden shares (D e26).  A subtraction abstains:
+                        // `3 - 9` is golden's 64-bit wrap, slang's value
+                        // the 32-bit one (E f12; `9 - 3` E f11)
+                        if (depth != 0)
+                            return 0;
+                        [[fallthrough]];
+                    case syntax::SyntaxKind::AddExpression: {
+                        auto& be = e->as<syntax::BinaryExpressionSyntax>();
+                        for (auto* o : {strip(be.left), strip(be.right)}) {
+                            if (!o)
+                                return 0;
+                            if (o->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                                continue;
+                            auto* p = param(sc, o, true);
+                            if (!p)
+                                return 0;
+                            if (!p->isFromGenvar()) {
+                                auto* pi = strip(paramDefaultSyn(*p));
+                                if (!pi || pi->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                                    return 0;
+                            }
+                        }
+                        return 64;
+                    }
+                    case syntax::SyntaxKind::UnaryMinusExpression: {
+                        if (depth != 0)
+                            return 0;
+                        auto* o = strip(e->as<syntax::PrefixUnaryExpressionSyntax>().operand);
+                        return o && o->kind == syntax::SyntaxKind::IntegerLiteralExpression ? -1 : 0;
+                    }
+                    case syntax::SyntaxKind::IdentifierName: {
+                        auto* p = param(sc, e, false);
+                        if (!p)
+                            return 0;
+                        int r = form(paramDefaultSyn(*p), p->getParentScope(), depth + 1);
+                        return r == 64 || r == -1 ? r : 0;
+                    }
+                    default:
+                        return 0;
+                }
+            };
+            return form(dps->as<syntax::DefParamAssignmentSyntax>().setter->expr, ws, 0);
+        };
         // § bareOvRefUint64_487
         if (lawOn(487, "R11U487_BAREOVREF64_OFF")) {
             for (auto* psB : paramSyms) {
@@ -50216,6 +50489,132 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 if (sa.kind != SymbolKind::Parameter || sa.getParentScope() != &body)
                     continue;
                 auto* ovAct487 = instOvActual487(ib487, sa.as<ParameterSymbol>());
+                // § defparamIsOverride806 — the SIZE of the bare copy `S = W`
+                // of a parameter a defparam overrides (and the instantiation
+                // does not): Surelog copies the override's value, whose size
+                // is the defparam value's — an unsized decimal literal 64
+                // (golden D d01, d07 hierarchical, d11 absolute path, d12 in a
+                // generate), a sized literal its own width (d10 `8'd6`: 8), a
+                // bare name of a parameter of the scope writing the defparam
+                // the size of that parameter's constant: 32 for an unsized
+                // decimal initializer, which pristine already writes (d03,
+                // d13 a localparam), 64 for a binary-operator initializer
+                // (d02 a localparam, d14 a parameter).  Any other value form
+                // or name abstains.
+                if (!ovAct487 && lawOn(806, "R11U806_DPOVERRIDE_OFF") && ib487.hierarchyOverrideNode &&
+                    sa.getSyntax() && instantiated806(ib487)) {
+                    // § dpChainSize806v (v11u806, R11V806_DPCHAIN_OFF; cases
+                    // tests/probe/v11u806repro/cases/D, CLAUSES) — a bare
+                    // copy of a bare copy (`S = W; T = S;`) takes the same
+                    // size as the first copy: golden T 64 under `6` (D e04,
+                    // E f05 parameters), 8 under `8'd6` (E f04), where the
+                    // law resized S only and left T at 32.  The chain is
+                    // followed through untyped, not overridden parameters of
+                    // the body to the defparam'd one, which no instantiation
+                    // actual overrides.
+                    const Symbol* sr806v = &sa;
+                    if (fixOn(806, "R11V806_DPCHAIN_OFF"))
+                        for (int k806v = 0; k806v < 8; k806v++) {
+                            auto f806v = ib487.hierarchyOverrideNode->paramOverrides.find(
+                                sr806v->getSyntax());
+                            if (f806v != ib487.hierarchyOverrideNode->paramOverrides.end() &&
+                                f806v->second.defparam)
+                                break;
+                            auto& q806v = sr806v->as<ParameterSymbol>();
+                            if (!untyped487(q806v) || isOverriddenParam(q806v) || !q806v.getInitializer())
+                                break;
+                            auto& i806v = stripImplicitConv(*q806v.getInitializer());
+                            if (i806v.kind != ExpressionKind::NamedValue)
+                                break;
+                            auto& n806v = i806v.as<NamedValueExpression>().symbol;
+                            if (n806v.kind != SymbolKind::Parameter || n806v.getParentScope() != &body ||
+                                !n806v.getSyntax() ||
+                                instOvActual487(ib487, n806v.as<ParameterSymbol>()))
+                                break;
+                            sr806v = &n806v;
+                        }
+                    auto dIt806 = ib487.hierarchyOverrideNode->paramOverrides.find(sr806v->getSyntax());
+                    if (dIt806 == ib487.hierarchyOverrideNode->paramOverrides.end() ||
+                        !dIt806->second.defparam ||
+                        dIt806->second.defparam->kind != syntax::SyntaxKind::DefParamAssignment)
+                        continue;
+                    const syntax::SyntaxNode* dps806 = dIt806->second.defparam;
+                    const syntax::ExpressionSyntax* dv806 =
+                        dps806->as<syntax::DefParamAssignmentSyntax>().setter->expr;
+                    while (dv806 && dv806->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                        dv806 = dv806->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                    int sz806 = 0;
+                    if (dv806 && dv806->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                        sz806 = 64;
+                    else if (dv806 && dv806->kind == syntax::SyntaxKind::IntegerVectorExpression &&
+                             // an unsized based literal `'d6` has no size
+                             // token (intValue() on it crashed, v11u806 D e07)
+                             dv806->as<syntax::IntegerVectorExpressionSyntax>().size.kind ==
+                                 parsing::TokenKind::IntegerLiteral) {
+                        auto& iv806 = dv806->as<syntax::IntegerVectorExpressionSyntax>();
+                        auto sv806 = iv806.size.intValue();
+                        if (!iv806.size.rawText().empty() && sv806.getBitWidth() <= 32 &&
+                            sv806.as<uint32_t>() && *sv806.as<uint32_t>() >= 1 &&
+                            *sv806.as<uint32_t>() <= 64)
+                            sz806 = (int)*sv806.as<uint32_t>();
+                    }
+                    else if (dv806 && dv806->kind == syntax::SyntaxKind::IdentifierName &&
+                             ib487.parentInstance && ib487.parentInstance->getParentScope()) {
+                        // the name is resolved where the defparam is
+                        // written: only a defparam of the instantiating
+                        // scope's own definition
+                        const Scope* ps806 = ib487.parentInstance->getParentScope();
+                        const syntax::SyntaxNode* own806 = dps806;
+                        while (own806 && own806->kind != syntax::SyntaxKind::ModuleDeclaration)
+                            own806 = own806->parent;
+                        const Symbol* sc806 = &ps806->asSymbol();
+                        const syntax::SyntaxNode* scs806 = nullptr;
+                        if (sc806->kind == SymbolKind::InstanceBody)
+                            scs806 = sc806->as<InstanceBodySymbol>().getDefinition().getSyntax();
+                        const Symbol* rs806 = (own806 && own806 == scs806)
+                            ? Lookup::unqualified(*ps806,
+                                  dv806->as<syntax::IdentifierNameSyntax>().identifier.valueText())
+                            : nullptr;
+                        if (rs806 && rs806->kind == SymbolKind::Parameter &&
+                            !rs806->as<ParameterSymbol>().isFromGenvar() &&
+                            !isOverriddenParam(*rs806) && untyped487(rs806->as<ParameterSymbol>())) {
+                            const syntax::ExpressionSyntax* ri806 =
+                                paramDefaultSyn(rs806->as<ParameterSymbol>());
+                            while (ri806 && ri806->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                ri806 = ri806->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                            if (ri806 && ri806->kind == syntax::SyntaxKind::IntegerLiteralExpression)
+                                sz806 = -1;  // pristine's 32 stands
+                            else if (ri806 && syntax::BinaryExpressionSyntax::isKind(ri806->kind))
+                                sz806 = 64;
+                        }
+                    }
+                    // § dpValueFormAbstains806v / § dpWriterAbove806v: the
+                    // verifier's table and the writer's place (below)
+                    if (fixOn(806, "R11V806_DPFORM_OFF"))
+                        sz806 = dpForm806v(dps806, ib487);
+                    if (sz806 != 0 && fixOn(806, "R11V806_DPWRITER_OFF") &&
+                        !dpWriterAbove806v(ib487, dps806))
+                        sz806 = 0;
+                    if (sz806 != 0 && fixOn(806, "R11V806_DPTWICE_OFF") && dpTwice806v(dps806))
+                        sz806 = 0;
+                    if (sz806 <= 0) {
+                        if (sz806 == 0)
+                            lawTrace(806, "defparamIsOverride806", "abstainSize " + prefix + " " +
+                                                                       std::string(psB->name));
+                        continue;
+                    }
+                    auto* paB806 = paOf487(psB->name);
+                    bool uB806 = false;
+                    auto* cB806 = paB806 ? simpleConst487(paB806->Rhs(), uB806) : nullptr;
+                    auto* paA806 = paOf487(sa.name);
+                    if (!cB806 || !uB806 || cB806->VpiSize() == sz806 ||
+                        (paA806 && paA806->Rhs() == cB806))
+                        continue;
+                    cB806->VpiSize(sz806);
+                    lawTrace(806, "defparamIsOverride806",
+                             "size " + prefix + " " + std::string(psB->name) + " " + std::to_string(sz806));
+                    continue;
+                }
                 if (!ovAct487)
                     continue;
                 // § bareOvRefParamActual487v (v11u487, R11V487_OVREFNAME_OFF;
@@ -50363,9 +50762,54 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 if (it == hon487->paramOverrides.end() || !it->second.defparam)
                     continue;
                 const syntax::ExpressionSyntax* src = instOvActual487(ib487, *ps);
+                // § defparamIsOverride806 (r11u806, R11U806_DPOVERRIDE_OFF;
+                // cases tests/probe/r11u806repro/cases/D, CLAUSES) — Surelog
+                // v2.3 (79b2e9367d, DesignElaboration::collectParams_)
+                // applies a defparam on THIS instance as an override, like
+                // `#(...)`, BEFORE the default assignments fold, unless the
+                // instantiation overrides the parameter itself (the
+                // `overridenParams` skip): a dependent `S = W` or
+                // `B = A + 1` follows the defparam'd value (golden D d01,
+                // d05, DefParamLocalparam), where v1.96 kept the
+                // pre-defparam value § dpDepPreDefparamValue487 writes.  With
+                // an instantiation actual the old order stands (d04 against
+                // d01).  The walk then values the dependents from the
+                // defparam's own value (slang's, the override's constant),
+                // which is the value slang already gives them, so only the
+                // unmasked arithmetic of § dpDepUnboundedEval489 still
+                // re-values (d09).
+                // A defparam on a TOP module's own parameter (`defparam
+                // top.A = 6` written in top) is not an instance override:
+                // golden keeps the pre-defparam dependent there (v11u487 VD
+                // vd09 against d11 `defparam top.c.W`), so the law reads
+                // instantiated bodies only.
+                std::optional<SVInt> dpv806;
+                if (!src && it->second.cv.isInteger() && !it->second.cv.integer().hasUnknown() &&
+                    instantiated806(ib487) && lawOn(806, "R11U806_DPOVERRIDE_OFF")) {
+                    dpv806 = it->second.cv.integer();
+                    lawTrace(806, "defparamIsOverride806", prefix + " " + std::string(ps->name));
+                }
+                // § dpWriterAbove806v, § dpValueFormAbstains806v (above): a
+                // defparam not written above the instance, or a value form
+                // whose bare copy golden writes as another object, keeps the
+                // base's pre-defparam dependents whole
+                if (dpv806 && fixOn(806, "R11V806_DPWRITER_OFF") &&
+                    !dpWriterAbove806v(ib487, it->second.defparam)) {
+                    dpv806.reset();
+                    lawTrace(806, "dpWriterAbove806v", "abstain " + prefix + " " + std::string(ps->name));
+                }
+                if (dpv806 && fixOn(806, "R11V806_DPTWICE_OFF") && dpTwice806v(it->second.defparam)) {
+                    dpv806.reset();
+                    lawTrace(806, "dpTwiceAbstains806v", "abstain " + prefix + " " + std::string(ps->name));
+                }
+                if (dpv806 && fixOn(806, "R11V806_DPFORM_OFF") &&
+                    dpForm806v(it->second.defparam, ib487) == 0) {
+                    dpv806.reset();
+                    lawTrace(806, "dpValueFormAbstains806v", "abstain " + prefix + " " + std::string(ps->name));
+                }
                 if (!src)
                     src = paramDefaultSyn(*ps);
-                auto v = lit487(src);
+                auto v = dpv806 ? dpv806 : lit487(src);
                 if (!v) {
                     bad.insert(ps);
                     lawTrace(487, "dpDepPreDefparamValue487", "abstainSrc " + prefix + " " + std::string(ps->name));
