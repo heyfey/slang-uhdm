@@ -6878,6 +6878,80 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                 }
                                 break;
                             }
+                    // § instMemberTsForeachLocal818 (r11u818,
+                    // R11U818_INSTMEMBERTS_OFF) — the member that wins is
+                    // bound: in a subroutine of a module, interface or
+                    // program (the walk out of the local reaches the instance
+                    // body through statement blocks and the subroutine only),
+                    // the iterated reference of a foreach over a local whose
+                    // name a VARIABLE or NET of that body declares binds that
+                    // member's own typespec, not the local's array_typespec
+                    // the deferred drain reads (Surelog CompileStmt.cpp
+                    // paFOREACH compiles the name with compileVariable
+                    // against the enclosing DesignComponent, whose signal of
+                    // the name hands its typespec).  An UNPACKED ARRAY member
+                    // gives its array_typespec, read in the deferred drain
+                    // (the member may be emitted after the subroutine, as in
+                    // an interface); any other member its declaration's
+                    // typespec, read here.  Golden pairs
+                    // tests/probe/v11u238repro/cases/B b07_module_shadow (the
+                    // module's `int vals[4]`: its location-less
+                    // array_typespec) against b06_module_noshadow (the
+                    // local's); tests/probe/r11u818repro/cases/B
+                    // c06_member_packed (`logic [3:0] vals`: its
+                    // logic_typespec).  Abstains where the member
+                    // has no array_typespec or no typespec reference (a
+                    // packed-struct array Surelog lists as an array_net, c18:
+                    // golden keeps the local's), for an unpacked array NET
+                    // (c19 `wire [3:0] vals [2]`: golden keeps the local's
+                    // against c06's packed member), for a parameter (v11u238
+                    // b13_modparam: golden mints a valued int_typespec ours
+                    // has nowhere), in a subroutine of a generate block (c26)
+                    // and in a class method.  CLAUSES of the pass hold the
+                    // pairs (tools/probe/r11u818repro).
+                    UHDM::ref_typespec* mem818 = nullptr;
+                    const Symbol* memArr818 = nullptr;
+                    if (pkgWins238 && arrSym && tfLocalArr20)
+                        for (const Scope* ib818 = arrSym->getParentScope(); ib818;
+                             ib818 = ib818->asSymbol().getParentScope()) {
+                            auto k818 = ib818->asSymbol().kind;
+                            if (k818 == SymbolKind::InstanceBody) {
+                                auto* ms818 = ib818->find(arrSym->name);
+                                if (ms818 && ms818->kind == SymbolKind::Variable &&
+                                    ms818->getDeclaredType() &&
+                                    ms818->getDeclaredType()
+                                        ->getType()
+                                        .getCanonicalType()
+                                        .isUnpackedArray())
+                                    memArr818 = ms818;
+                                else if (ms818 && (ms818->kind == SymbolKind::Variable ||
+                                                   ms818->kind == SymbolKind::Net) &&
+                                         ms818->getDeclaredType() &&
+                                         !ms818->getDeclaredType()
+                                              ->getType()
+                                              .getCanonicalType()
+                                              .isUnpackedArray())
+                                    if (auto mm818 = netMap.find(ms818);
+                                        mm818 != netMap.end() && mm818->second) {
+                                        UHDM::any* mo818 = mm818->second;
+                                        if (auto* mv818 = any_cast<UHDM::variables*>(mo818))
+                                            mem818 = mv818->Typespec();
+                                        else if (auto* mn818 = any_cast<UHDM::net*>(mo818))
+                                            mem818 = mn818->Typespec();
+                                    }
+                                break;
+                            }
+                            if (k818 != SymbolKind::StatementBlock &&
+                                k818 != SymbolKind::Subroutine)
+                                break;
+                        }
+                    if ((mem818 || memArr818) && !lawOn(818, "R11U818_INSTMEMBERTS_OFF")) {
+                        mem818 = nullptr;
+                        memArr818 = nullptr;
+                    }
+                    if (mem818 || memArr818)
+                        lawTrace(818, "instMemberTsForeachLocal818",
+                                 std::string(arrSym->name) + (memArr818 ? " array" : " decl"));
                     // § foreachElabDeclTs587 (r11u587, R11U587_FEELABDECL_OFF)
                     // — THE ITERATED REFERENCE OF A FOREACH IN A MODULE'S
                     // ALWAYS / INITIAL PROCESS OVER A MEMBER OF THAT MODULE
@@ -7131,6 +7205,10 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                             }
                     if (flat238)
                         art->Actual_typespec(flat238);
+                    else if (mem818 && mem818->Actual_typespec())
+                        art->Actual_typespec(mem818->Actual_typespec());
+                    else if (mem818)
+                        pendingLoopVarTs9.push_back({art, mem818});
                     else if (ioRt9 && ioRt9->Actual_typespec())
                         art->Actual_typespec(ioRt9->Actual_typespec());
                     else if (ioRt9)
@@ -7188,6 +7266,8 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         if (feElabDecl587(arrSym))
                             foreachElabDeclRefs587()[art] =
                                 foreachPackedDeclRt443(arrSym, netMap);
+                        if (memArr818)  // § instMemberTsForeachLocal818
+                            instMemberArr818()[art] = memArr818;
                         pendingForeachArrayTs.push_back(
                             {art, arrSym, implicitNetModule});
                     }

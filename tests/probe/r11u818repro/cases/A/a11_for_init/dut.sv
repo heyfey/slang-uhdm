@@ -1,0 +1,4 @@
+package pk;
+function automatic int f(); int arr[4]; int s; for (int i = 0; i < 1; i++) foreach (arr[i]) s = s + i; return s; endfunction
+endpackage
+module top; int x = pk::f(); endmodule

@@ -4116,4 +4116,15 @@ inline std::unordered_map<const void*, std::vector<UHDM::any*>>& clsOrdered817()
     return v;
 }
 
+// ---------------------------------------------------------------- pass 818
+// § instMemberTsForeachLocal818: the iterated reference (ref_typespec) of a
+// foreach over a subroutine local whose name an UNPACKED ARRAY variable of
+// the enclosing instance body declares -> that member's symbol; the
+// pendingForeachArrayTs drain (UhdmExporter) binds the member's
+// array_typespec when the member has one, else the local's as before.
+inline std::unordered_map<const void*, const slang::ast::Symbol*>& instMemberArr818() {
+    static std::unordered_map<const void*, const slang::ast::Symbol*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

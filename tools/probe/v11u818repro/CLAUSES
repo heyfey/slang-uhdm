@@ -1,0 +1,12 @@
+pkgForeachLoopVarReadUnbound818 | B | a formal, subroutine local or block local of the loop variable's name is found (none: the read binds the loop variable) | tests/probe/v11u818repro/cases/L/sh_body | tests/probe/v11u818repro/cases/L/sh_none
+pkgForeachLoopVarReadUnbound818 | B | the read is of the shadowed loop variable (the unshadowed one of a two-name foreach keeps its binding) | tests/probe/v11u818repro/cases/L/lp_2d_one | tests/probe/v11u818repro/cases/L/lp_2d_other
+pkgForeachLoopVarReadUnbound818 | A | a package variable of the loop variable's name and nothing local (golden keeps the loop variable a ref_var and the read bare) | tools/probe/v11u818repro/cases/L/sh_pkgvar
+instMemberTsForeachLocal818 | B | an unpacked array VARIABLE member gives its own array_typespec, an unpacked array NET member keeps the local's | tests/probe/v11u818repro/cases/M/m_uvar_logic | tests/probe/v11u818repro/cases/M/m_unet
+instMemberTsForeachLocal818 | B | the local is a subroutine local (a formal of the member's name is not this law) | tests/probe/v11u818repro/cases/M/l_same | tools/probe/v11u818repro/cases/M/l_formal
+instMemberTsForeachLocal818 | A | a formal of the member's name in place of the local (golden binds the member's array_typespec) | tools/probe/v11u818repro/cases/M/l_formal
+instMemberTsForeachLocal818 | A | a member of the generate block that holds the subroutine (golden binds that member's typespec) | tools/probe/v11u818repro/cases/G/g_both | tools/probe/v11u818repro/cases/G/g_both_packed
+oobLawCCalleeShares818 | B | the caller is an out-of-body method (an in-class body keeps the call) | tests/probe/v11u818repro/cases/C/a_var | tests/probe/v11u818repro/cases/C/m_inbody
+oobLawCCalleeShares818 | B | the call is unqualified (a this. call keeps the method call) | tests/probe/v11u818repro/cases/C/a_var | tests/probe/v11u818repro/cases/C/m_this
+oobLawCCalleeShares818 | A | the free subroutine takes as many arguments as the method (golden shares a free one with fewer formals and through a defaulted formal on either side) | tools/probe/v11u818repro/cases/C/f_arity_less | tools/probe/v11u818repro/cases/C/f_dflt_meth
+oobLawCCalleeShares818 | A | an inherited method of a class of the caller's own package (golden shares, the law fires and the share writes nothing new) | tools/probe/v11u818repro/cases/C/m_inh1
+oobLawCCalleeShares818 | A | the free subroutine reached through a named import (golden shares) | tools/probe/v11u818repro/cases/C/f_named_import

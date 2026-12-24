@@ -1,0 +1,11 @@
+module top;
+  int vals[4];
+  function automatic int f;
+    int vals[3];
+    int n;
+    foreach (vals[i]) n += vals[i];
+    return n;
+  endfunction
+  int r;
+  initial r = f();
+endmodule

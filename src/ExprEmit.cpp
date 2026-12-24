@@ -387,6 +387,19 @@ static bool loopVarInPkgSub445(const slang::ast::Symbol& it) {
     }
     return false;
 }
+// § pkgForeachLoopVarReadUnbound818 (r11u818) — true when the iterator is a
+// foreach loop variable: slang lists those as members of the foreach's block
+// (LoopStatements.cpp), an array method's `with` iterator is a member of no
+// scope (CallExpression.cpp).
+static bool foreachLoopVarMember818(const slang::ast::Symbol& it) {
+    const slang::ast::Scope* sc = it.getParentScope();
+    if (!sc || sc->asSymbol().kind != slang::ast::SymbolKind::StatementBlock)
+        return false;
+    for (auto& m : sc->membersOfType<slang::ast::IteratorSymbol>())
+        if (&m == &it)
+            return true;
+    return false;
+}
 // § uninstProgIncDecBinds439v (v11u439) — the depth of the operand of a
 // STATEMENT-position increment or decrement (the § incDecStmtOperandBinds21
 // token: outside a control body, through a begin, a named begin or a fork),
@@ -47068,6 +47081,29 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // SK/sk01 `int i;` beside `foreach (arr[i]) s = s + i;`
                     // in `function automatic int f()` of `package pk`: the
                     // read binds int_var pk::f::i in both views).
+                    // § pkgForeachLoopVarReadUnbound818 (r11u818,
+                    // R11U818_PKGFEREAD_OFF) — decides before
+                    // § pkgSubLoopVarReadBindsDecl445: when the iterator is a
+                    // FOREACH loop variable (a member of the foreach's
+                    // block; an array method's `with` iterator is not), the
+                    // read stays bare in both package listings.  Surelog
+                    // UhdmWriter.cpp lateBinding, the foreach_stmt arm
+                    // (~3617-3632): a same-named loop variable that is still
+                    // a ref_var (lateTypedefBinding found the declaration, or
+                    // did not run: the definition listing) sets
+                    // foreachLoopVar and the walk stops unbound before it
+                    // reaches the formal or local.  Golden pair
+                    // tests/probe/r11u818repro/cases/A a03_foreach_local (bare)
+                    // against a02_with_local (the `with` read binds the
+                    // local); r11u445 SK/sk01 (bare) against SK/sk08 (no
+                    // declaration: the swapped loop variable binds in the
+                    // top listing, foreachLoopVarObjs9 above).
+                    else if (!implicitNetModule && !elabIfaceProc443() &&
+                             !elabProgProc443() && loopVarInPkgSub445(nv.symbol) &&
+                             foreachLoopVarMember818(nv.symbol) &&
+                             lawOn(818, "R11U818_PKGFEREAD_OFF"))
+                        lawTrace(818, "pkgForeachLoopVarReadUnbound818",
+                                 std::string(nv.symbol.name));
                     else if (!implicitNetModule && !elabIfaceProc443() &&
                              !elabProgProc443() && loopVarInPkgSub445(nv.symbol) &&
                              lawOn(445, "R11U445_PKGLVDECL_OFF"))
@@ -53909,6 +53945,49 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         clonePkg457 = oobOwnPkg455(currentSubSym);
                 }
                 const bool clone457 = clonePkg457 != nullptr;
+                // § oobLawCCalleeShares818 (r11u818, R11U818_LAWCSHARE_OFF) —
+                // the callee the share reads is SURELOG'S callee.  In an
+                // out-of-body method an unqualified call that slang resolves
+                // to a method of the class (its own, oc10, or an inherited
+                // one, oc01) is bound by Surelog to the free subroutine of
+                // that name its package reaches (LAW C,
+                // § inheritedNameBindsPkgFn72's pkgFreeSubForName72: the body
+                // is compiled in the package's scope, CompileHelper::
+                // getTaskFunc scans the package listing first), and EvalFunc
+                // runs on THAT function: golden r11u455 OC/oc01 and oc10
+                // (`return f(v);`, p::f = `$display(a); return a;`, a method
+                // f in the class) return the actual `v` itself in the class
+                // copy of q's top listing exactly as oc02 (no method f) does,
+                // which the share below already writes for oc02.  The share
+                // reads the free function when both take the same number of
+                // arguments; the in-class method h (Reduce::No) and a
+                // qualified or `this.` call are not this law.
+                const SubroutineSymbol& subOuter818 = sub;
+                const SubroutineSymbol* lawC818 = nullptr;
+                if (cls457 && currentSubSym && !call.thisClass() &&
+                    sub.getParentScope() &&
+                    sub.getParentScope()->asSymbol().kind == SymbolKind::ClassType) {
+                    bool qual818 = false;
+                    if (auto* cs818 = expr.syntax) {
+                        if (auto* iv818 =
+                                cs818->as_if<syntax::InvocationExpressionSyntax>())
+                            cs818 = iv818->left;
+                        qual818 = cs818 && cs818->kind == syntax::SyntaxKind::ScopedName;
+                    }
+                    if (!qual818)
+                        if (auto* fb818 = pkgFreeSubForName72(currentSubSym, sub.name);
+                            fb818 && fb818->kind == SymbolKind::Subroutine &&
+                            fb818->as<SubroutineSymbol>().getArguments().size() ==
+                                sub.getArguments().size() &&
+                            lawOn(818, "R11U818_LAWCSHARE_OFF")) {
+                            lawC818 = &fb818->as<SubroutineSymbol>();
+                            lawTrace(818, "oobLawCCalleeShares818",
+                                     std::string(currentSubSym->name) + "->" +
+                                         std::string(sub.name));
+                        }
+                }
+                {
+                const SubroutineSymbol& sub = lawC818 ? *lawC818 : subOuter818;
                 if (pkgRetTopExpr8 && (home300 || cls457 || clone457) &&
                     pkgScopeInst && currentSubSym &&
                     !call.thisClass() && parent &&
@@ -54413,6 +54492,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                      at300 + " " + (vfold300 ? "v-" + vwhy300 : why300));
                     }
                 }
+                }  // § oobLawCCalleeShares818: the share's callee
                 // § rootCallEatsTheChain150 — a call whose RECEIVER IS ITSELF A
                 // CALL renders as THE RECEIVER CALL ALONE.  Surelog's
                 // `compileComplexFuncCall` dispatches once on the FIRST node of

@@ -26767,6 +26767,13 @@ UHDM::design* UhdmExporter::exportDesign() {
         if (pf.rt->Actual_typespec())
             continue;
         UHDM::typespec* act = nullptr;
+        // § instMemberTsForeachLocal818 (the predicate and the measurement
+        // are at the StmtEmit site): the instance body's same-named unpacked
+        // array member's array_typespec, when it has one.
+        if (auto m818 = instMemberArr818().find(pf.rt); m818 != instMemberArr818().end())
+            if (auto ait = arrayVarArrayTs.find(m818->second); ait != arrayVarArrayTs.end())
+                act = ait->second;
+        if (!act)
         if (auto ait = arrayVarArrayTs.find(pf.sym); ait != arrayVarArrayTs.end())
             act = ait->second;
         if (!act && pf.mod && instGetPorts(pf.mod))
