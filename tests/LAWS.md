@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5390. Cases in the gate: 72408, tied to one law 66615, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4666;
+Laws with a commit on this branch: 4676;
 laws with cases in the gate: 4291.
 
 ## 1. Laws
@@ -7329,7 +7329,7 @@ laws with cases in the gate: 4291.
 - also mentioned by: r11u452repro
 
 ### `clsBitsEnclosingName823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF R11U823_OFF R11U823_UNSZBINONE_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/TypeEmit.cpp(1)
@@ -7337,7 +7337,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): v11u823repro/cases/B/b_enum/dut.sv v11u823repro/cases/B/b_modW/dut.sv v11u823repro/cases/B/b_pkgcls/dut.sv v11u823repro/cases/B/b_unit/dut.sv v11u823repro/cases/D/d_def_sb1/dut.sv? v11u823repro/cases/M/m_l2x4_b0u/dut.sv? v11u823repro/cases/M/m_l2x4_sb1/dut.sv? v11u823repro/cases/P/p_imp_int_sb1/dut.sv? v11u823repro/cases/P/p_lp_b0/dut.sv? v11u823repro/cases/R/r_pkref_b01/dut.sv? v11u823repro/cases/R/r_pkref_sb0/dut.sv? v11u823repro/cases/S/a1/dut.sv? v11u823repro/cases/S/a2/dut.sv? v11u823repro/cases/S/a3/dut.sv? v11u823repro/cases/S/a4/dut.sv? v11u823repro/cases/S/a5/dut.sv? v11u823repro/cases/S/v1/dut.sv? v11u823repro/cases/S/v2/dut.sv? v11u823repro/cases/S/v3/dut.sv? v11u823repro/cases/T/t_B1u_l8/dut.sv? v11u823repro/cases/T/t_b0u_l8/dut.sv? v11u823repro/cases/T/t_b1uu_byte/dut.sv? v11u823repro/cases/V/v_ifc_b1/dut.sv? v11u823repro/cases/V/v_ifc_sb1/dut.sv? v11u823repro/cases/X/x_chain1/dut.sv? v11u823repro/landing/z01/dut.sv? v11u823repro/landing/z02/dut.sv?
 
 ### `clsBitsKwPackedDims823`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: r11u823repro (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF
 - source: src/TypeEmit.cpp(3)
@@ -45177,7 +45177,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): r11u423repro/cases/US/us06/dut.sv r11u423repro/evidence/residue_cases/ci04/dut.sv? r11u423repro/evidence/residue_cases/ci05/dut.sv? r11u423repro/evidence/residue_cases/ci09/dut.sv? r11u423repro/evidence/residue_cases/ci15/dut.sv? r11u423repro/evidence/residue_cases/ci16/dut.sv? r11u423repro/evidence/residue_cases/ci17/dut.sv? r11u423repro/evidence/residue_cases/g1a/dut.sv? r11u423repro/evidence/residue_cases/g1b/dut.sv? r11u423repro/evidence/residue_cases/g1c/dut.sv? r11u423repro/evidence/residue_cases/gb01/dut.sv? r11u423repro/evidence/residue_cases/gb03/dut.sv? r11u423repro/evidence/residue_cases/gb04/dut.sv? r11u423repro/evidence/residue_cases/nd05/dut.sv? r11u423repro/evidence/residue_cases/nd08/dut.sv? r11u423repro/evidence/residue_cases/nd10/dut.sv? r11u423repro/evidence/residue_cases/ud04/dut.sv? r11u423repro/evidence/residue_cases/us05/dut.sv? v11u423repro/cases/VS/vs05/dut.sv v11u423repro/cases/VS/vs06/dut.sv v11u423repro/cases/VS/vs07/dut.sv v11u423repro/cases/VS/vs08/dut.sv v11u423repro/cases/VS/vs09/dut.sv v11u423repro/cases/VS/vs10/dut.sv v11u423repro/cases/VS/vs14/dut.sv v11u423repro/cases/VS/vs15/dut.sv v11u423repro/cases/VS/vs17/dut.sv
 
 ### `unszBinDefparamKeeps823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/ParamEmit.cpp(1)
@@ -45185,7 +45185,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): v11u823repro/cases/D/d_def1_b01/dut.sv v11u823repro/cases/D/d_def_b1/dut.sv v11u823repro/cases/D/d_def_sb1/dut.sv? v11u823repro/cases/M/m_l2x4_b0u/dut.sv? v11u823repro/cases/M/m_l2x4_sb1/dut.sv? v11u823repro/cases/P/p_imp_int_sb1/dut.sv? v11u823repro/cases/P/p_lp_b0/dut.sv? v11u823repro/cases/R/r_pkref_b01/dut.sv? v11u823repro/cases/R/r_pkref_sb0/dut.sv? v11u823repro/cases/S/a1/dut.sv? v11u823repro/cases/S/a2/dut.sv? v11u823repro/cases/S/a3/dut.sv? v11u823repro/cases/S/a4/dut.sv? v11u823repro/cases/S/a5/dut.sv? v11u823repro/cases/S/v1/dut.sv? v11u823repro/cases/S/v2/dut.sv? v11u823repro/cases/S/v3/dut.sv? v11u823repro/cases/T/t_B1u_l8/dut.sv? v11u823repro/cases/T/t_b0u_l8/dut.sv? v11u823repro/cases/T/t_b1uu_byte/dut.sv? v11u823repro/cases/V/v_ifc_b1/dut.sv? v11u823repro/cases/V/v_ifc_sb1/dut.sv? v11u823repro/cases/X/x_chain1/dut.sv? v11u823repro/landing/z01/dut.sv? v11u823repro/landing/z02/dut.sv?
 
 ### `unszBinMultiDimZero823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF R11U823_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/ParamEmit.cpp(1)
@@ -45202,7 +45202,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): r11u425repro/cases/UP/up68/dut.sv
 
 ### `unszBinOneElabRespell823`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: r11u823repro (verified by v11u823repro)
 - switches: R11U823_UNSZBINONE_OFF
 - source: src/ParamEmit.cpp(3)
@@ -45210,7 +45210,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): r11u823repro/cases/C/c07/dut.sv r11u823repro/cases/C/c10/dut.sv r11u823repro/cases/R/r01/dut.sv? r11u823repro/cases/R/r02/dut.sv? r11u823repro/cases/R/r03/dut.sv? r11u823repro/cases/U/u16/dut.sv r11u823repro/cases/U/u20/dut.sv r11u823repro/cases/U/u22/dut.sv r11u823repro/cases/U/u24/dut.sv r11u823repro/cases/U/u25/dut.sv r11u823repro/cases/U/u28/dut.sv r11u823repro/cases/U/u32/dut.sv r11u823repro/cases/U/u34/dut.sv r11u823repro/cases/U/u36/dut.sv r11u823repro/cases/U/u37/dut.sv r11u823repro/cases/U/u38/dut.sv r11u823repro/cases/U/u39/dut.sv v11u823repro/cases/D/d_def_sb1/dut.sv? v11u823repro/cases/M/m_l2x4_b0u/dut.sv? v11u823repro/cases/M/m_l2x4_sb1/dut.sv? v11u823repro/cases/P/p_imp_int_sb1/dut.sv? v11u823repro/cases/P/p_lp_b0/dut.sv? v11u823repro/cases/R/r_pkref_b01/dut.sv? v11u823repro/cases/R/r_pkref_sb0/dut.sv? v11u823repro/cases/S/a1/dut.sv? v11u823repro/cases/S/a2/dut.sv? v11u823repro/cases/S/a3/dut.sv? v11u823repro/cases/S/a4/dut.sv? v11u823repro/cases/S/a5/dut.sv? v11u823repro/cases/S/v1/dut.sv? v11u823repro/cases/S/v2/dut.sv? v11u823repro/cases/S/v3/dut.sv? v11u823repro/cases/T/t_B1u_l8/dut.sv? v11u823repro/cases/T/t_b0u_l8/dut.sv? v11u823repro/cases/T/t_b1uu_byte/dut.sv? v11u823repro/cases/V/v_ifc_b1/dut.sv? v11u823repro/cases/V/v_ifc_sb1/dut.sv? v11u823repro/cases/X/x_chain1/dut.sv? v11u823repro/landing/z01/dut.sv? v11u823repro/landing/z02/dut.sv?
 
 ### `unszBinPkgCopyWidth823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF R11U823_OFF R11U823_UNSZBINONE_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/ParamEmit.cpp(1)
@@ -45218,7 +45218,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): v11u823repro/cases/D/d_def_sb1/dut.sv? v11u823repro/cases/M/m_l2x4_b0u/dut.sv? v11u823repro/cases/M/m_l2x4_sb1/dut.sv? v11u823repro/cases/P/p_imp_int_sb1/dut.sv? v11u823repro/cases/P/p_lp_b0/dut.sv? v11u823repro/cases/R/r_pkref_b01/dut.sv? v11u823repro/cases/R/r_pkref_sb0/dut.sv? v11u823repro/cases/S/a1/dut.sv? v11u823repro/cases/S/a2/dut.sv? v11u823repro/cases/S/a3/dut.sv? v11u823repro/cases/S/a4/dut.sv? v11u823repro/cases/S/a5/dut.sv? v11u823repro/cases/S/v1/dut.sv? v11u823repro/cases/S/v2/dut.sv? v11u823repro/cases/S/v3/dut.sv? v11u823repro/cases/T/t_B1u_l8/dut.sv? v11u823repro/cases/T/t_b0u_l8/dut.sv? v11u823repro/cases/T/t_b1uu_byte/dut.sv? v11u823repro/cases/V/v_ifc_b1/dut.sv? v11u823repro/cases/V/v_ifc_sb1/dut.sv? v11u823repro/cases/X/x_chain1/dut.sv? v11u823repro/landing/z01/dut.sv? v11u823repro/landing/z02/dut.sv?
 
 ### `unszBinPortViewKeeps823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF R11U823_OFF R11U823_UNSZBINONE_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/ParamEmit.cpp(1)
@@ -45226,7 +45226,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): v11u823repro/cases/D/d_def_sb1/dut.sv? v11u823repro/cases/M/m_l2x4_b0u/dut.sv? v11u823repro/cases/M/m_l2x4_sb1/dut.sv? v11u823repro/cases/P/p_imp_int_sb1/dut.sv? v11u823repro/cases/P/p_lp_b0/dut.sv? v11u823repro/cases/R/r_pkref_b01/dut.sv? v11u823repro/cases/R/r_pkref_sb0/dut.sv? v11u823repro/cases/S/a1/dut.sv? v11u823repro/cases/S/a2/dut.sv? v11u823repro/cases/S/a3/dut.sv? v11u823repro/cases/S/a4/dut.sv? v11u823repro/cases/S/a5/dut.sv? v11u823repro/cases/S/v1/dut.sv? v11u823repro/cases/S/v2/dut.sv? v11u823repro/cases/S/v3/dut.sv? v11u823repro/cases/T/t_B1u_l8/dut.sv? v11u823repro/cases/T/t_b0u_l8/dut.sv? v11u823repro/cases/T/t_b1uu_byte/dut.sv? v11u823repro/cases/V/v_ifc1_b01/dut.sv v11u823repro/cases/V/v_ifc_b01/dut.sv v11u823repro/cases/V/v_ifc_b1/dut.sv? v11u823repro/cases/V/v_ifc_sb1/dut.sv? v11u823repro/cases/X/x_chain1/dut.sv? v11u823repro/landing/z01/dut.sv? v11u823repro/landing/z02/dut.sv?
 
 ### `unszBinRefInitKeeps823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF R11U823_OFF R11U823_UNSZBINONE_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/ParamEmit.cpp(1)
@@ -45234,7 +45234,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): v11u823repro/cases/D/d_def_sb1/dut.sv? v11u823repro/cases/M/m_l2x4_b0u/dut.sv? v11u823repro/cases/M/m_l2x4_sb1/dut.sv? v11u823repro/cases/P/p_imp_int_sb1/dut.sv? v11u823repro/cases/P/p_lp_b0/dut.sv? v11u823repro/cases/R/r_pkref_b01/dut.sv? v11u823repro/cases/R/r_pkref_b1/dut.sv v11u823repro/cases/R/r_pkref_sb0/dut.sv? v11u823repro/cases/R/r_pkref_sb1/dut.sv v11u823repro/cases/S/a1/dut.sv? v11u823repro/cases/S/a2/dut.sv? v11u823repro/cases/S/a3/dut.sv? v11u823repro/cases/S/a4/dut.sv? v11u823repro/cases/S/a5/dut.sv? v11u823repro/cases/S/v1/dut.sv? v11u823repro/cases/S/v2/dut.sv? v11u823repro/cases/S/v3/dut.sv? v11u823repro/cases/T/t_B1u_l8/dut.sv? v11u823repro/cases/T/t_b0u_l8/dut.sv? v11u823repro/cases/T/t_b1uu_byte/dut.sv? v11u823repro/cases/V/v_ifc_b1/dut.sv? v11u823repro/cases/V/v_ifc_sb1/dut.sv? v11u823repro/cases/X/x_chain1/dut.sv? v11u823repro/landing/z01/dut.sv? v11u823repro/landing/z02/dut.sv?
 
 ### `unszBinTokenText823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF R11U823_UNSZBINONE_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/ParamEmit.cpp(1)
@@ -45242,7 +45242,7 @@ laws with cases in the gate: 4291.
 - cases in the evidence (tools/probe/): v11u823repro/cases/D/d_def_sb1/dut.sv? v11u823repro/cases/M/m_l2x4_b0u/dut.sv? v11u823repro/cases/M/m_l2x4_sb1/dut.sv? v11u823repro/cases/P/p_imp_int_sb1/dut.sv? v11u823repro/cases/P/p_lp_b0/dut.sv? v11u823repro/cases/R/r_pkref_b01/dut.sv? v11u823repro/cases/R/r_pkref_sb0/dut.sv? v11u823repro/cases/S/a1/dut.sv? v11u823repro/cases/S/a2/dut.sv? v11u823repro/cases/S/a3/dut.sv? v11u823repro/cases/S/a4/dut.sv? v11u823repro/cases/S/a5/dut.sv? v11u823repro/cases/S/v1/dut.sv? v11u823repro/cases/S/v2/dut.sv? v11u823repro/cases/S/v3/dut.sv? v11u823repro/cases/T/t_B1u_l8/dut.sv? v11u823repro/cases/T/t_b0u/dut.sv v11u823repro/cases/T/t_b0u_l8/dut.sv? v11u823repro/cases/T/t_b1u/dut.sv v11u823repro/cases/T/t_b1uu_byte/dut.sv? v11u823repro/cases/V/v_ifc_b1/dut.sv? v11u823repro/cases/V/v_ifc_sb1/dut.sv? v11u823repro/cases/X/x_chain1/dut.sv? v11u823repro/landing/z01/dut.sv? v11u823repro/landing/z02/dut.sv?
 
 ### `unszBinWideMask823v`
-- commits: none on this branch
+- commits: 1c17f7cf0
 - pass: - (verified by v11u823repro)
 - switches: R11U823_CLSBITSDIMS_OFF R11U823_OFF R11U823_UNSZBINONE_OFF R11V823_DEFPARAM_OFF R11V823_ENCLBOUND_OFF R11V823_MULTIDIM_OFF R11V823_OFF R11V823_PKGCOPY_OFF R11V823_PORTVIEW_OFF R11V823_REFINIT_OFF R11V823_TOKTEXT_OFF R11V823_WIDEMASK_OFF
 - source: src/ParamEmit.cpp(2)
