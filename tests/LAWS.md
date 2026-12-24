@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5369. Cases in the gate: 71934, tied to one law 66141, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4652;
+Laws with a commit on this branch: 4655;
 laws with cases in the gate: 4276.
 
 ## 1. Laws
@@ -22642,7 +22642,7 @@ laws with cases in the gate: 4276.
 - cases in the evidence (tools/probe/): r11u514repro/cases/CF/f07_implicit/dut.sv? r11u514repro/cases/FT/f08_pkg_fwd_after/dut.sv? r11u514repro/cases/GA/g10_int_group/dut.sv? r11u514repro/cases/PF/c05_unimported_first/dut.sv? r11u514repro/cases/PU/u01_bitsel_use/dut.sv? r11u514repro/cases/RM/r05_norand_arr/dut.sv? v11u514repro/cases/VC/c03_gen_scope/dut.sv? v11u514repro/cases/VC/c04_struct_ret/dut.sv? v11u514repro/cases/VC/c06_nested_call_expr/dut.sv? v11u514repro/cases/VC/c08_bit_ret/dut.sv? v11u514repro/cases/VC/c09_signed_logic_ret/dut.sv? v11u514repro/cases/VF/f01_two_types_after/dut.sv? v11u514repro/cases/VF/f02_fwd_after_bit/dut.sv? v11u514repro/cases/VI/i05_real_udp/dut.sv? v11u514repro/cases/VI/i08_mixed_conn/dut.sv? v11u514repro/cases/VK/k04_iface/dut.sv? v11u514repro/cases/VL/l01_default/dut.sv? v11u514repro/cases/VL/l02_nested/dut.sv? v11u514repro/cases/VL/l15_gen_block/dut.sv? v11u514repro/cases/VL/l16_default_override/dut.sv? v11u514repro/cases/VL/l17_default_named/dut.sv? v11u514repro/cases/VN/n04_expr_assign/dut.sv? v11u514repro/cases/VP/p01_two_pkgs_imported_second/dut.sv? v11u514repro/cases/VR/r03_rand_packed_struct/dut.sv?
 
 ### `instMemberTsForeachLocal818`
-- commits: none on this branch
+- commits: 377fad294
 - pass: r11u818repro (verified by v11u818repro)
 - switches: R11U818_INSTMEMBERTS_OFF
 - source: src/StmtEmit.cpp(2) src/UhdmExporter.cpp(1)
@@ -27947,7 +27947,7 @@ laws with cases in the gate: 4276.
 - also mentioned by: r11u460repro r11u818repro
 
 ### `oobLawCCalleeShares818`
-- commits: none on this branch
+- commits: 377fad294
 - pass: r11u818repro (verified by v11u818repro)
 - switches: R11U818_LAWCSHARE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -31530,7 +31530,7 @@ laws with cases in the gate: 4276.
 - cases in the evidence (tools/probe/): r11v42repro/grid42v/v1/dut.sv r11v42repro/grid42v/v10/dut.sv r11v42repro/grid42v/v2/dut.sv r11v42repro/grid42v/v3/dut.sv r11v42repro/grid42v/v4/dut.sv r11v42repro/grid42v/v5/dut.sv r11v42repro/grid42v/v7/dut.sv r11v42repro/grid42v/v8/dut.sv r11v42repro/grid42v/v9/dut.sv
 
 ### `pkgForeachLoopVarReadUnbound818`
-- commits: none on this branch
+- commits: 377fad294
 - pass: r11u818repro (verified by v11u818repro)
 - switches: R11U818_OFF R11U818_PKGFEREAD_OFF
 - source: src/ExprEmit.cpp(2)
@@ -33235,7 +33235,7 @@ laws with cases in the gate: 4276.
 - also mentioned by: r10earl_repro
 
 ### `pkgSubLoopVarReadBindsDecl445`
-- commits: 34893117a
+- commits: 377fad294 34893117a
 - pass: r11u445repro (verified by v11u445repro)
 - switches: R11U445_IFACELVDECL_OFF R11U445_OFF R11U445_PARAMNOSHADOW_OFF R11U445_PKGLVDECL_OFF
 - source: src/ExprEmit.cpp(3)
