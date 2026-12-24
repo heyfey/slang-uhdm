@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5363. Cases in the gate: 71758, tied to one law 65965, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4647;
+Laws with a commit on this branch: 4649;
 laws with cases in the gate: 4270.
 
 ## 1. Laws
@@ -10502,7 +10502,7 @@ laws with cases in the gate: 4270.
 - cases in the evidence (tools/probe/): v11u624repro/cases/D/d04_assign/dut.sv? v11u624repro/cases/D/d05_varinit/dut.sv? v11u624repro/cases/D/d06_positional/dut.sv? v11u624repro/cases/D/d13_child_once/dut.sv? v11u624repro/cases/D/d14_child_twice/dut.sv? v11u624repro/cases/D/d18_nested_member/dut.sv? v11u624repro/cases/D/d20_wide_member/dut.sv? v11u624repro/cases/D/d21_signed_member/dut.sv? v11u624repro/cases/D/d22_derived/dut.sv? v11u624repro/cases/D/d23_in_function/dut.sv? v11u624repro/cases/D/d24_gen_block/dut.sv? v11u624repro/cases/D/d25_expr_operand/dut.sv? v11u624repro/cases/E/e04_signed_neg/dut.sv? v11u624repro/cases/E/e05_param_ref/dut.sv? v11u624repro/cases/E/e064_w65/dut.sv? v11u624repro/cases/E/e06_unsigned_neg/dut.sv? v11u624repro/cases/E/e08_add_lits/dut.sv? v11u624repro/cases/E/e10_w65_unsized/dut.sv? v11u624repro/cases/G/g01_case_gen/dut.sv? v11u624repro/cases/G/g02_for_gen_two_inst/dut.sv? v11u624repro/cases/G/g03_member_logic/dut.sv? v11u624repro/cases/G/g04_lit_unsized_default/dut.sv? v11u624repro/cases/G/g06_nested_gen/dut.sv? v11u624repro/cases/G/g07_wire_decl/dut.sv? v11u624repro/cases/G/g08_localparam_K/dut.sv? v11u624repro/cases/G/g09_two_members_one_ca/dut.sv? v11u624repro/cases/G/g10_param_mix/dut.sv? v11u624repro/cases/I/i02_size_form/dut.sv? v11u624repro/cases/I/i04_logic_member/dut.sv? v11u624repro/cases/I/i05_override/dut.sv? v11u624repro/cases/I/i07_two_inst/dut.sv? v11u624repro/cases/I/i09_read_in_always/dut.sv? v11u624repro/cases/I/i12_net_array/dut.sv? v11u624repro/cases/I/i15_same_member_twice_dims/dut.sv? v11u624repro/cases/K/k05_genblk/dut.sv? v11u624repro/cases/K/k07_concat_lit/dut.sv? v11u624repro/cases/K/k09_qualified/dut.sv? v11u624repro/cases/K/k13_two_reads/dut.sv? v11u624repro/cases/K/k14_ternary/dut.sv? v11u624repro/cases/K/k15_netdecl/dut.sv? v11u624repro/cases/K/k17_2d_acc_only/dut.sv? v11u624repro/cases/K/k18_st_only/dut.sv? v11u624repro/cases/L/l03_unit_enum/dut.sv? v11u624repro/cases/L/l07_nested/dut.sv? v11u624repro/cases/L/l14_gen_typedef/dut.sv? v11u624repro/cases/L/l15_unit_struct/dut.sv? v11u624repro/cases/L/l17_alias_chain/dut.sv? v11u624repro/cases/L/l19_param_hdr/dut.sv? v11u624repro/cases/L/l20_unpacked/dut.sv? v11u624repro/cases/L/l21_enum_default_val/dut.sv? v11u624repro/cases/L/l23_func_ret/dut.sv? v11u624repro/cases/L/l25_var_twin/dut.sv? v11u624repro/cases/QA/a08_q_select/dut.sv? v11u624repro/cases/QA/a10_u_and_q_diff/dut.sv? v11u624repro/cases/QA/a11_q_select_noimp/dut.sv? v11u624repro/cases/QB/b02_x_z/dut.sv? v11u624repro/cases/QB/b03_x_one/dut.sv? v11u624repro/cases/QB/b04_z_one/dut.sv? v11u624repro/cases/QB/b05_q/dut.sv? v11u624repro/cases/QB/b06_fill_x/dut.sv? v11u624repro/cases/QB/b07_fill_z/dut.sv? v11u624repro/cases/QB/b10_bit_x/dut.sv? v11u624repro/cases/QB/b11_hex_x/dut.sv? v11u624repro/cases/QB/b12_dec_x/dut.sv? v11u624repro/cases/QB/b17_real/dut.sv? v11u624repro/cases/QB/b18_string/dut.sv? v11u624repro/cases/QB/b19_time/dut.sv? v11u624repro/cases/QB/b20_unpacked_ctl/dut.sv? v11u624repro/cases/QB/b22_upper_X/dut.sv? v11u624repro/cases/QB/b23_hex_x_lead/dut.sv? v11u624repro/cases/QB/b25_oct_x_lead/dut.sv? v11u624repro/cases/QB/b26_dec_q/dut.sv? v11u624repro/cases/QB/b27_x_second_key/dut.sv? v11u624repro/cases/QB/b28_time_packed/dut.sv? v11u624repro/cases/QB/b29_real_packed/dut.sv? v11u624repro/landing/m01_bit_members/dut.sv? v11u624repro/landing/m13_xz_literal/dut.sv? v11u624repro/landing/n04_no_base/dut.sv? v11u624repro/landing/o01_minus/dut.sv? v11u624repro/landing/o07_concat/dut.sv? v11u624repro/landing/o12_nested_op/dut.sv? v11u624repro/landing/p02_size/dut.sv? v11u624repro/landing/p03_minus_one/dut.sv? v11u624repro/landing/p04_narrow_member/dut.sv? v11u624repro/landing/q02_op/dut.sv? v11u624repro/landing/q03_second_member_op/dut.sv? v11u624repro/landing/r10_qualified_no_import/dut.sv? v11u624repro/landing/s06_one_bit_x/dut.sv? v11u624repro/landing/s09_one_key_x/dut.sv? v11u624repro/landing/s12_cont_assign/dut.sv?
 
 ### `defaultParamPatternClone624`
-- commits: b5843a3fd
+- commits: 14d253493 b5843a3fd
 - pass: r11u624repro (verified by v11u624repro)
 - switches: R11U624_DEFAULTPARAM_OFF R11U624_LOCALENUMCLONE_OFF
 - source: src/ModuleEmit.cpp(6) src/UhdmExporter.cpp(2)
@@ -14126,7 +14126,7 @@ laws with cases in the gate: 4270.
 - cases in the evidence (tools/probe/): none
 
 ### `flattenKeyTsOwnedByRef816`
-- commits: none on this branch
+- commits: 14d253493
 - pass: r11u816repro (verified by v11u816repro)
 - switches: R11U134_TDPARENT_OFF R11U523_OFF R11U624_DEFAULTPARAM_OFF R11U694_OFF R11U816_KEYTSREF_OFF R11U816_OFF R11V816_RONAME_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -21280,7 +21280,7 @@ laws with cases in the gate: 4270.
 - also mentioned by: r10uvm199repro r10uvm200repro r10uvm201repro r10uvm203repro r10uvm206repro r10uvm210repro
 
 ### `impCopyTagTsAtRef694`
-- commits: 5a7a794c2
+- commits: 14d253493 5a7a794c2
 - pass: r11u694repro (verified by v11u694repro)
 - switches: R11U694_IMPCOPYTAGREF_OFF R11U694_OFF
 - source: src/ParamEmit.cpp(4)
@@ -37377,7 +37377,7 @@ laws with cases in the gate: 4270.
 - also mentioned by: r11u538repro v11u804repro
 
 ### `siteRefNameBeforeErase816v`
-- commits: none on this branch
+- commits: 14d253493
 - pass: - (verified by v11u816repro)
 - switches: R11U816_KEYTSREF_OFF R11U816_OFF R11V816_RONAME_OFF
 - source: src/ModuleEmit.cpp(2)
