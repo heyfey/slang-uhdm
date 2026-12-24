@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5372. Cases in the gate: 72202, tied to one law 66409, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4655;
+Laws with a commit on this branch: 4658;
 laws with cases in the gate: 4279.
 
 ## 1. Laws
@@ -19913,7 +19913,7 @@ laws with cases in the gate: 4279.
 - also mentioned by: r10uvm226repro r10v225repro
 
 ### `ifaceDefSizeFormKeeps64819v`
-- commits: none on this branch
+- commits: ba6e0fc46
 - pass: -
 - source: src/TypeEmit.cpp(2)
 - cases in the gate (tests/probe/): v11u819repro/cases/K/modsub v11u819repro/cases/K/modwire v11u819repro/cases/K/topwire
@@ -37358,7 +37358,7 @@ laws with cases in the gate: 4279.
 - also mentioned by: r11u254repro r11u255repro r11u257repro r11u259repro v11u255repro v11u257repro v11u259repro v11u300repro
 
 ### `shlFoldSumWidth819`
-- commits: none on this branch
+- commits: ba6e0fc46
 - pass: r11u819repro (verified by v11u819repro)
 - switches: R11U819_OFF R11U819_SHLWIDTH_OFF R11V819_IFACEDEF_OFF R11V819_LEFTVAL_OFF R11V819_OFF
 - source: src/EmitHelpers.h(1) src/ExprEmit.cpp(2) src/ModuleEmit.cpp(2) src/TypeEmit.cpp(6)
@@ -37366,7 +37366,7 @@ laws with cases in the gate: 4279.
 - cases in the evidence (tools/probe/): r11u819repro/cases/E/e04_pkg_enum_nested/dut.sv r11u819repro/cases/F/f01_genfor_genvar/dut.sv r11u819repro/cases/F/f04_genfor_unsized/dut.sv r11u819repro/cases/G/g10_signed_lit/dut.sv r11u819repro/cases/G/g14_unsized_hex/dut.sv r11u819repro/cases/G/g16_xz_left/dut.sv r11u819repro/cases/G/g17_in_concat/dut.sv r11u819repro/cases/G/g19_under_not/dut.sv r11u819repro/cases/G/g21_enum_left/dut.sv r11u819repro/cases/G/g22_amount64/dut.sv r11u819repro/cases/G/g28_xz_amount/dut.sv r11u819repro/cases/P/p09_pkg_td/dut.sv
 
 ### `shlOperandSurelogVal819v`
-- commits: none on this branch
+- commits: ba6e0fc46
 - pass: - (verified by v11u819repro)
 - switches: R11U819_OFF R11U819_SHLWIDTH_OFF R11V819_IFACEDEF_OFF R11V819_LEFTVAL_OFF R11V819_OFF
 - source: src/EmitHelpers.h(3) src/ModuleEmit.cpp(1) src/TypeEmit.cpp(2)
