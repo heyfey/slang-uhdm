@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5361. Cases in the gate: 71748, tied to one law 65955, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4642;
+Laws with a commit on this branch: 4647;
 laws with cases in the gate: 4268.
 
 ## 1. Laws
@@ -11136,7 +11136,7 @@ laws with cases in the gate: 4268.
 - also mentioned by: r11u580repro
 
 ### `dpAddUintForm815`
-- commits: none on this branch
+- commits: 40b67d997
 - pass: r11u815repro (verified by v11u815repro)
 - switches: R11U815_ADDFORM_OFF R11U815_BITNEG_OFF R11U815_SIZELEAF_OFF R11V815_ADDWIDE_OFF R11V815_BITNEGFORM_OFF
 - source: src/ParamEmit.cpp(4)
@@ -11144,7 +11144,7 @@ laws with cases in the gate: 4268.
 - cases in the evidence (tools/probe/): v11u815repro/cases/C/aBig_u6/dut.sv? v11u815repro/cases/C/aP_u6/dut.sv v11u815repro/cases/C/aa_s6/dut.sv v11u815repro/cases/C/aaa_s6/dut.sv v11u815repro/cases/C/ahex_u6/dut.sv v11u815repro/cases/C/gvbd_u/dut.sv? v11u815repro/cases/C/gvss_u/dut.sv? v11u815repro/cases/C/lg_bare_w/dut.sv? v11u815repro/cases/C/lg_neg_n/dut.sv? v11u815repro/cases/C/sg_add1_u6/dut.sv? v11u815repro/cases/C/sz_add1_nm/dut.sv? v11u815repro/cases/C/sz_add1_w/dut.sv? v11u815repro/cases/C/sz_bare_u6/dut.sv? v11u815repro/cases/C/sz_neg_ex/dut.sv? v11u815repro/cases/C/sz_useovr_u6/dut.sv? v11u815repro/cases/C/us_neg_e2/dut.sv? v11u815repro/cases/C/us_neg_ex/dut.sv? v11u815repro/cases/C/us_useovr_u6/dut.sv? v11u815repro/cases/C/vm_in/dut.sv? v11u815repro/cases/C/vm_past/dut.sv? v11u815repro/cases/R/aP_u6/dut.sv v11u815repro/cases/R/aa_s6/dut.sv v11u815repro/cases/R/aaa_s6/dut.sv v11u815repro/cases/R/ahex_u6/dut.sv v11u815repro/cases/R/gvbd_u/dut.sv? v11u815repro/cases/R/lg_bare_w/dut.sv? v11u815repro/cases/R/lg_neg_n/dut.sv? v11u815repro/cases/R/sg_add1_u6/dut.sv? v11u815repro/cases/R/sz_add1_nm/dut.sv? v11u815repro/cases/R/sz_add1_w/dut.sv? v11u815repro/cases/R/sz_bare_u6/dut.sv? v11u815repro/cases/R/sz_useovr_u6/dut.sv? v11u815repro/cases/R/us_useovr_u6/dut.sv? v11u815repro/cases/V/vm_in/dut.sv? v11u815repro/cases/V/vm_noov/dut.sv? v11u815repro/cases/V/vm_past/dut.sv? v11u815repro/cases/X/aBig7/dut.sv? v11u815repro/cases/X/aBig_u6/dut.sv? v11u815repro/cases/X/gvss_u/dut.sv? v11u815repro/cases/X/sz_neg_ex/dut.sv? v11u815repro/cases/X/us_neg_e2/dut.sv? v11u815repro/cases/X/us_neg_ex/dut.sv? v11u815repro/landing/z01/dut.sv? v11u815repro/landing/z02/dut.sv?
 
 ### `dpAddWideAbstains815v`
-- commits: none on this branch
+- commits: 40b67d997
 - pass: - (verified by v11u815repro)
 - switches: R11U815_ADDFORM_OFF R11U815_BITNEG_OFF R11U815_OFF R11U815_SIZELEAF_OFF R11V815_ADDWIDE_OFF R11V815_BITNEGFORM_OFF
 - source: src/ParamEmit.cpp(1)
@@ -11152,7 +11152,7 @@ laws with cases in the gate: 4268.
 - cases in the evidence (tools/probe/): v11u815repro/cases/C/aBig_u6/dut.sv? v11u815repro/cases/C/gvbd_u/dut.sv? v11u815repro/cases/C/gvss_u/dut.sv? v11u815repro/cases/C/lg_bare_w/dut.sv? v11u815repro/cases/C/lg_neg_n/dut.sv? v11u815repro/cases/C/sg_add1_u6/dut.sv? v11u815repro/cases/C/sz_add1_nm/dut.sv? v11u815repro/cases/C/sz_add1_w/dut.sv? v11u815repro/cases/C/sz_bare_u6/dut.sv? v11u815repro/cases/C/sz_neg_ex/dut.sv? v11u815repro/cases/C/sz_useovr_u6/dut.sv? v11u815repro/cases/C/us_neg_e2/dut.sv? v11u815repro/cases/C/us_neg_ex/dut.sv? v11u815repro/cases/C/us_useovr_u6/dut.sv? v11u815repro/cases/C/vm_in/dut.sv? v11u815repro/cases/C/vm_past/dut.sv? v11u815repro/cases/R/gvbd_u/dut.sv? v11u815repro/cases/R/lg_bare_w/dut.sv? v11u815repro/cases/R/lg_neg_n/dut.sv? v11u815repro/cases/R/sg_add1_u6/dut.sv? v11u815repro/cases/R/sz_add1_nm/dut.sv? v11u815repro/cases/R/sz_add1_w/dut.sv? v11u815repro/cases/R/sz_bare_u6/dut.sv? v11u815repro/cases/R/sz_useovr_u6/dut.sv? v11u815repro/cases/R/us_useovr_u6/dut.sv? v11u815repro/cases/V/vm_in/dut.sv? v11u815repro/cases/V/vm_noov/dut.sv? v11u815repro/cases/V/vm_past/dut.sv? v11u815repro/cases/X/aBig7/dut.sv? v11u815repro/cases/X/aBig_u6/dut.sv? v11u815repro/cases/X/gvss_u/dut.sv? v11u815repro/cases/X/sz_neg_ex/dut.sv? v11u815repro/cases/X/us_neg_e2/dut.sv? v11u815repro/cases/X/us_neg_ex/dut.sv? v11u815repro/landing/z01/dut.sv? v11u815repro/landing/z02/dut.sv?
 
 ### `dpBitNegReadsDefparam815`
-- commits: none on this branch
+- commits: 40b67d997
 - pass: r11u815repro (verified by v11u815repro)
 - switches: R11U815_ADDFORM_OFF R11U815_BITNEG_OFF R11U815_SIZELEAF_OFF R11V815_ADDWIDE_OFF R11V815_BITNEGFORM_OFF
 - source: src/ParamEmit.cpp(2)
@@ -11160,7 +11160,7 @@ laws with cases in the gate: 4268.
 - cases in the evidence (tools/probe/): v11u815repro/cases/C/aBig_u6/dut.sv? v11u815repro/cases/C/gvbd_u/dut.sv? v11u815repro/cases/C/gvss_u/dut.sv? v11u815repro/cases/C/lg_bare_w/dut.sv? v11u815repro/cases/C/lg_neg_n/dut.sv? v11u815repro/cases/C/sg_add1_u6/dut.sv? v11u815repro/cases/C/sz_add1_nm/dut.sv? v11u815repro/cases/C/sz_add1_w/dut.sv? v11u815repro/cases/C/sz_bare_u6/dut.sv? v11u815repro/cases/C/sz_neg_ex/dut.sv? v11u815repro/cases/C/sz_useovr_u6/dut.sv? v11u815repro/cases/C/us_neg_e2/dut.sv? v11u815repro/cases/C/us_neg_ex/dut.sv? v11u815repro/cases/C/us_useovr_u6/dut.sv? v11u815repro/cases/C/vm_in/dut.sv? v11u815repro/cases/C/vm_past/dut.sv? v11u815repro/cases/R/gvbd_u/dut.sv? v11u815repro/cases/R/lg_bare_w/dut.sv? v11u815repro/cases/R/lg_neg_n/dut.sv? v11u815repro/cases/R/sg_add1_u6/dut.sv? v11u815repro/cases/R/sz_add1_nm/dut.sv? v11u815repro/cases/R/sz_add1_w/dut.sv? v11u815repro/cases/R/sz_bare_u6/dut.sv? v11u815repro/cases/R/sz_useovr_u6/dut.sv? v11u815repro/cases/R/us_useovr_u6/dut.sv? v11u815repro/cases/V/vm_in/dut.sv? v11u815repro/cases/V/vm_noov/dut.sv? v11u815repro/cases/V/vm_past/dut.sv? v11u815repro/cases/X/aBig7/dut.sv? v11u815repro/cases/X/aBig_u6/dut.sv? v11u815repro/cases/X/gvss_u/dut.sv? v11u815repro/cases/X/sz_neg_ex/dut.sv? v11u815repro/cases/X/us_neg_e2/dut.sv? v11u815repro/cases/X/us_neg_ex/dut.sv? v11u815repro/landing/z01/dut.sv? v11u815repro/landing/z02/dut.sv?
 
 ### `dpBitNegValueForm815v`
-- commits: none on this branch
+- commits: 40b67d997
 - pass: - (verified by v11u815repro)
 - switches: R11U815_ADDFORM_OFF R11U815_BITNEG_OFF R11U815_SIZELEAF_OFF R11V815_ADDWIDE_OFF R11V815_BITNEGFORM_OFF
 - source: src/ParamEmit.cpp(1)
@@ -11215,7 +11215,7 @@ laws with cases in the gate: 4268.
 - cases in the evidence (tools/probe/): none
 
 ### `dpLeafSizeReadsDefparam815`
-- commits: none on this branch
+- commits: 40b67d997
 - pass: r11u815repro (verified by v11u815repro)
 - switches: R11U815_ADDFORM_OFF R11U815_BITNEG_OFF R11U815_OFF R11U815_SIZELEAF_OFF R11V815_ADDWIDE_OFF R11V815_BITNEGFORM_OFF
 - source: src/ParamEmit.cpp(2)
