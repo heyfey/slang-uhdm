@@ -102417,12 +102417,32 @@ void defaultParamPatternClone624(UHDM::Serializer& s, UHDM::design* d,
                                             ((const UHDM::operation*)po)->Operands())
                 for (auto* x : *((const UHDM::operation*)po)->Operands())
                     listed = listed || x == ro;
-            if (!listed && (ro->VpiParent() == tp || ro->VpiParent() == tp->VpiParent()))
+            // § siteRefNameBeforeErase816v (v11u816, R11V816_RONAME_OFF) —
+            // THE SITE'S NAME IS READ BEFORE ITS REFERENCE IS FREED.  The
+            // reference erased just below was read three times after the
+            // erase (this trace, findPa, the flatten's trace): a use of a
+            // freed object on every cell the clone runs on, hidden by the
+            // allocator (the read is in UHDM's ref_obj::VpiName, outside an
+            // instrumented build).  Measured: an address-sanitizer build
+            // with freed memory filled (free_fill_byte=255) dies here on
+            // tests/probe/r11u816repro/cases/C/c06_own_localparam, base and
+            // pass alike; the release binary died here on
+            // tools/probe/r11u816repro/cases/C/c05_import_assign (elaborated
+            // view) once a trace variable moved the heap.  The name is the
+            // same string, so every database keeps its bytes.  Switch set:
+            // the base's reads after the erase come back.
+            static const bool roName816v = fixOn(816, "R11V816_RONAME_OFF");
+            const std::string roName816(ro->VpiName());
+            if (!listed && (ro->VpiParent() == tp || ro->VpiParent() == tp->VpiParent())) {
+                if (roName816v)
+                    lawTrace(816, "§ siteRefNameBeforeErase816v", roName816);
                 s.Erase(ro);
+            }
+            const std::string_view roN816 = roName816v ? std::string_view(roName816) : ro->VpiName();
             lawTrace(624, "§ defaultParamPatternClone624",
-                     "clone " + std::string(top->VpiName()) + " " + std::string(ro->VpiName()));
+                     "clone " + std::string(top->VpiName()) + " " + std::string(roN816));
             // the definition's value, flattened in place once
-            auto* dpa = findPa(def, ro->VpiName());
+            auto* dpa = findPa(def, roN816);
             if (!dpa || !isPatOp(dpa->Rhs()) || !flattened.insert(dpa).second)
                 continue;
             auto* dop = (UHDM::operation*)dpa->Rhs();
@@ -102439,10 +102459,34 @@ void defaultParamPatternClone624(UHDM::Serializer& s, UHDM::design* d,
                 if (x->UhdmType() != UHDM::uhdmtagged_pattern || x->VpiParent() != dop)
                     continue;
                 auto* otp = (UHDM::tagged_pattern*)x;
+                // § flattenKeyTsOwnedByRef816 (r11u816, R11U816_KEYTSREF_OFF)
+                // — THE KEY'S TYPESPEC GOES WITH THE REFERENCE THAT OWNS IT.
+                // The cause of a segfault on `'{default: D}` where `D` is a
+                // package struct parameter the top imports (`import p::*;`):
+                // the definition's `D` is then the module's imported copy
+                // (`vpiImported:p`), a deep clone in which each key's
+                // string_typespec is parented at the CLONED ref_typespec of
+                // its tagged_pattern, not at the tagged_pattern as in a
+                // module's own parameter.  The test below erased the key only
+                // when parented at the tagged_pattern, so it freed the
+                // reference and kept the key alive with a dangling parent;
+                // the next walk over every live object up its parent chain
+                // (typedefParentModel134's inUnelabPkg over s.AllObjects())
+                // called through the freed reference.  The key has no other
+                // holder (the reference's actual only): erase it with the
+                // reference it hangs on, as § defaultFlattenEraseConstTs624v
+                // erases a constant's typed reference with its actual.  Grid
+                // tools/probe/r11u816repro (cases C).  With the switch set the
+                // base's erase (and its crash) comes back.
+                static const bool keyRef816 = lawOn(816, "R11U816_KEYTSREF_OFF");
                 if (auto* rt = otp->Typespec(); rt && rt->VpiParent() == otp) {
                     if (auto* st = rt->Actual_typespec();
-                        st && st->UhdmType() == UHDM::uhdmstring_typespec && st->VpiParent() == otp)
+                        st && st->UhdmType() == UHDM::uhdmstring_typespec &&
+                        (st->VpiParent() == otp || (keyRef816 && st->VpiParent() == rt))) {
+                        if (st->VpiParent() == rt)
+                            lawTrace(816, "§ flattenKeyTsOwnedByRef816", std::string(st->VpiName()));
                         s.Erase(st);
+                    }
                     s.Erase(rt);
                 }
                 // § defaultFlattenEraseOpParented624v (v11u624,
@@ -102481,7 +102525,7 @@ void defaultParamPatternClone624(UHDM::Serializer& s, UHDM::design* d,
             rt->Actual_typespec(const_cast<UHDM::typespec*>(dts));
             dop->Typespec(rt);
             lawTrace(624, "§ defaultParamPatternClone624",
-                     "flatten " + std::string(def->VpiName()) + " " + std::string(ro->VpiName()));
+                     "flatten " + std::string(def->VpiName()) + " " + std::string(roN816));
         }
     }
 }

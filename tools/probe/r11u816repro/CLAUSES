@@ -1,0 +1,1 @@
+flattenKeyTsOwnedByRef816 | B | the key's string_typespec is parented at the tagged_pattern's ref_typespec (a module's import copy of a package parameter, golden's parent by impCopyTagTsAtRef694's pair) and not at the tagged_pattern (a parameter the module declares itself) | tools/probe/r11u816repro/cases/C/c01_import_initial | tests/probe/r11u816repro/cases/C/c06_own_localparam

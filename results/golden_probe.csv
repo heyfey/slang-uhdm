@@ -35315,6 +35315,12 @@ r11u815repro/cases/O/wm02,EQUAL,,equal
 r11u815repro/cases/O/wm08,EQUAL,,equal
 r11u815repro/cases/O/wm09,EQUAL,,equal
 r11u815repro/cases/O/wm10,EQUAL,,equal
+r11u816repro/cases/C/c06_own_localparam,EQUAL,,equal
+r11u816repro/cases/C/c08_import_genblk,EQUAL,,equal
+r11u816repro/cases/C/c12_scoped_no_import,EQUAL,,equal
+r11u816repro/cases/C/c13_import_positional,EQUAL,,equal
+r11u816repro/cases/C/c15_own_parameter_named,EQUAL,,equal
+r11u816repro/cases/R/r01_import_plain_read,EQUAL,,equal
 r11u82repro/grid/c1_order,EQUAL,,equal
 r11u82repro/grid/c3_expimp,EQUAL,,equal
 r11u82repro/grid/s1_modform,EQUAL,,equal
@@ -71679,6 +71685,10 @@ v11u815repro/cases/H/h7c_u,EQUAL,,equal
 v11u815repro/cases/H/h9_s,EQUAL,,equal
 v11u815repro/cases/H/h9_u,EQUAL,,equal
 v11u815repro/cases/H/vm_past_neg,EQUAL,,equal
+v11u816repro/cases/G/g01_own_param_initial,EQUAL,,equal
+v11u816repro/cases/G/g07_genfor,EQUAL,,equal
+v11u816repro/cases/G/g19_default_inner,EQUAL,,equal
+v11u816repro/cases/G/g26_own_localparam_positional,EQUAL,,equal
 v11u93b107repro/brk/p01_multidecl,EQUAL,,equal
 v11u93b107repro/brk/p02_nested_member_dim,EQUAL,,equal
 v11u93b107repro/brk/p03_func_ret,EQUAL,,equal
