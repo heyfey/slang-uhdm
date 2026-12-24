@@ -32,8 +32,10 @@ Corpora:
   uhdm2rtlil  third_party/uhdm2rtlil/test -- `dut.sv`/`dut.v` per dir, or a
               `project.f` filelist naming several sources plus directives.
 
-Statuses: CMP_EQUAL, STRICT_NOTEQUAL, CMP_NOTEQUAL, SLANG_REJECT,
+Statuses: CMP_EQUAL, STRICT_NOTEQUAL, CMP_NOTEQUAL, SLANG_REJECT, SLANG_CRASH,
 SURELOG_FAIL, NO_UHDM, UNTRANSLATABLE, NO_DATABASE, TIMEOUT, DEFERRED.
+SLANG_CRASH is a run of slang-uhdm that a signal ended (detail `signal <n>`):
+never a rejection, and a regression whatever the baseline says.
 Since the strict flip (2026-09-24) a row is CMP_EQUAL only when uhdm-cmp reads
 the pair equal AND uhdm-strictcmp reads it STRICT_EQUAL; a pair uhdm-cmp reads
 equal that the strict comparator does not is STRICT_NOTEQUAL, with the strict
@@ -821,6 +823,13 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
                             timeout=max(timeout, OURS_TIMEOUT))
     except subprocess.TimeoutExpired:
         return (name, mode, 'TIMEOUT', 'slang timeout', '', '')
+    # A run that a signal ended is not a rejection: slang rejects a source by
+    # exiting. A segmentation fault is a crash of the exporter, and a kill
+    # (the kernel's out-of-memory killer) is a run that measured nothing. Both
+    # read SLANG_CRASH, which compare_results.py takes as a regression; before
+    # this, a killed run with no database read `SLANG_REJECT rc=-9`.
+    if su.returncode < 0:
+        return (name, mode, 'SLANG_CRASH', f'signal {-su.returncode}', '', '')
     if not os.path.exists(slang_out):
         tail = (su.stderr or su.stdout or '').strip().splitlines()
         # The detail is the smallest error line, not the first: slang reads the

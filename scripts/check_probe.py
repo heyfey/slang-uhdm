@@ -117,6 +117,10 @@ def check(rel, workdir, timeout):
                             capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return rel, 'TIMEOUT', 'slang-uhdm', '', built
+    # As in verify_golden.py: a run a signal ended is a crash, not a failure
+    # of slang to accept the source.
+    if su.returncode < 0:
+        return rel, 'SLANG_CRASH', f'signal {-su.returncode}', '', built
     # As in verify_golden.py: a rejection is the ABSENCE of the database. An
     # "unsupported constructs" exit (4) with a written database is judged.
     if not os.path.isfile(out) or os.path.getsize(out) == 0:
