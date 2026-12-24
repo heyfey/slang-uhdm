@@ -48,6 +48,8 @@ its tag.
 - 26 tests of the three suites compile in both tools and are not equal.
   In 25 the cause lies in slang or in Surelog. 1 is a gap of the exporter,
   the largest design of the Surelog suite.
+- 3 more tests of uhdm2rtlil compile in slang only with the test's own
+  flags, and there the exporter crashes. They are open rows.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
 - The 2 downstream tests that are not equivalent are among the 26.
 - The probe cases are this project's own minimal sources, one rule of

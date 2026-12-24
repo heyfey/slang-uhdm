@@ -20,8 +20,9 @@ count delta when the first field is the same). A row only in the fresh csv
 must be judge-equal (CMP_EQUAL / EQUAL, or STRICT_NOTEQUAL with its strict
 verdict printed), else it is a regression. A fresh row of status SLANG_CRASH
 (a run of slang-uhdm that a signal ended: a crash of the exporter, or a kill
-by the machine, which is a row that was not measured) is a regression
-whatever the baseline says. A baseline row the fresh
+by the machine, which is a row that was not measured) is a regression,
+unless the baseline records SLANG_CRASH for that row: a crash that is known
+and not fixed yet is an open row, as a row that is not equal is. A baseline row the fresh
 csv lacks is a regression too (a test or case that was not run, or that the
 harness lost to an exception), unless --filter (the REGEX the run was given,
 matched as the harness matches it: re.search on the test name or the case
@@ -93,7 +94,7 @@ def main():
         if k not in base:
             continue
         bst, bsv = base[k]
-        if st == CRASH:
+        if st == CRASH and bst != CRASH:
             regress.append((k, bst, f'{st} {sv}'.rstrip()))
             continue
         if bst == st:

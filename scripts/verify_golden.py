@@ -35,7 +35,8 @@ Corpora:
 Statuses: CMP_EQUAL, STRICT_NOTEQUAL, CMP_NOTEQUAL, SLANG_REJECT, SLANG_CRASH,
 SURELOG_FAIL, NO_UHDM, UNTRANSLATABLE, NO_DATABASE, TIMEOUT, DEFERRED.
 SLANG_CRASH is a run of slang-uhdm that a signal ended (detail `signal <n>`):
-never a rejection, and a regression whatever the baseline says.
+never a rejection, and a regression unless the baseline records the crash
+(an open row).
 Since the strict flip (2026-09-24) a row is CMP_EQUAL only when uhdm-cmp reads
 the pair equal AND uhdm-strictcmp reads it STRICT_EQUAL; a pair uhdm-cmp reads
 equal that the strict comparator does not is STRICT_NOTEQUAL, with the strict
@@ -826,7 +827,8 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     # A run that a signal ended is not a rejection: slang rejects a source by
     # exiting. A segmentation fault is a crash of the exporter, and a kill
     # (the kernel's out-of-memory killer) is a run that measured nothing. Both
-    # read SLANG_CRASH, which compare_results.py takes as a regression; before
+    # read SLANG_CRASH, which compare_results.py takes as a regression (unless
+    # the baseline records the crash as an open row); before
     # this, a killed run with no database read `SLANG_REJECT rc=-9`.
     if su.returncode < 0:
         return (name, mode, 'SLANG_CRASH', f'signal {-su.returncode}', '', '')

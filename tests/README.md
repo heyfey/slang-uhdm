@@ -46,7 +46,7 @@ The statuses, best first:
 | `STRICT_NOTEQUAL` | uhdm-cmp equal, not strict-equal; the strict verdict is in `detail` and `strict` |
 | `CMP_NOTEQUAL` (probe: `NOT_EQUAL`) | uhdm-cmp reads a difference |
 | `SLANG_REJECT`, `SURELOG_FAIL`, `NO_UHDM`, `NO_DATABASE`, `UNTRANSLATABLE`, `TIMEOUT`, `DEFERRED` (probe: `SLANG_FAIL`, `SURELOG_FAIL`, `TIMEOUT`) | no comparison |
-| `SLANG_CRASH` | a signal ended slang-uhdm's run (`signal 11`: a crash of the exporter; `signal 9`: a kill by the machine, a row that was not measured). Never a rejection, and a regression whatever the baseline says |
+| `SLANG_CRASH` | a signal ended slang-uhdm's run (`signal 11`: a crash of the exporter; `signal 9`: a kill by the machine, a row that was not measured). Never a rejection. A regression, unless the baseline records the crash: a known crash is an open row until it is fixed |
 
 The `STRICT_NOTEQUAL` rows of the baselines are the explicit residue of the
 strict gate: the fail list of `tools/probe/r11u132map` (`fail_list.csv`,

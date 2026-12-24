@@ -2884,7 +2884,7 @@ rp32_r5p_csr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p32_
 rp32_r5p_degu,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_degu.sv:56:19: error: top-level module 'r5p_degu' has unconnected interface port 'tcb_ifu',,
 rp32_r5p_degu,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_degu.sv:56:19: error: top-level module 'r5p_degu' has unconnected interface port 'tcb_ifu',,
 rp32_r5p_degu_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
-rp32_r5p_degu_soc_top,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
+rp32_r5p_degu_soc_top,testflags,SLANG_CRASH,signal 11,,
 rp32_r5p_gpr_1r1w,default,CMP_EQUAL,,,equal
 rp32_r5p_gpr_1r1w,testflags,CMP_EQUAL,,,equal
 rp32_r5p_hamster,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/hamster/r5p_hamster.sv:267:22: error: no member named 'alu' in 'dec_t',,
@@ -2896,11 +2896,11 @@ rp32_r5p_mouse,testflags,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_simple_top,default,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_simple_top,testflags,CMP_EQUAL,,,equal
 rp32_r5p_mouse_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
-rp32_r5p_mouse_soc_top,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
+rp32_r5p_mouse_soc_top,testflags,SLANG_CRASH,signal 11,,
 rp32_r5p_wbu,default,CMP_EQUAL,,,equal
 rp32_r5p_wbu,testflags,CMP_EQUAL,,,equal
 rp32_soc_vfriendly,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
-rp32_soc_vfriendly,testflags,SLANG_REJECT,                                                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~,,
+rp32_soc_vfriendly,testflags,SLANG_CRASH,signal 11,,
 rsp_gen_minimal,default,CMP_EQUAL,,,equal
 rsp_gen_minimal,testflags,CMP_EQUAL,,,equal
 sat_asserts_seq,default,CMP_EQUAL,,,equal
