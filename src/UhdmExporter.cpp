@@ -19684,6 +19684,17 @@ static void repairSpecPairs468(UHDM::class_typespec* cts) {
                 continue;
             size_t j = pos - n;
             auto* nf = lst[j];
+            // § specArgPairsOrderedList817 (ModuleEmit): the j-th entry of
+            // Surelog's ordered list where a drop made it differ
+            if (auto o817 = clsOrdered817().find((const void*)cd);
+                o817 != clsOrdered817().end() && j < o817->second.size() &&
+                o817->second[j]) {
+                if (o817->second[j] != nf)
+                    lawTrace(817, "§ specArgPairsOrderedList817",
+                             std::string(cd->VpiName()) + " @" + std::to_string(j) + " " +
+                                 std::string(o817->second[j]->VpiName()));
+                nf = o817->second[j];
+            }
             if (!nf || nf == pa->Lhs())
                 continue;
             const std::string oldName(tp->VpiName());
@@ -22948,15 +22959,67 @@ UHDM::design* UhdmExporter::exportDesign() {
         // once per `paPackage_import_item`, so a package imported twice is
         // listed twice (grid arm D, and the three-fold micro-arm: golden 3
         // entries, the symbol-driven enumeration gave 1).
+        // § unitExplicitImportOneCopy817 (r11u817, R11U817_UNITXIMP_OFF;
+        // cases tests/probe/r11u817repro/cases/D, residues
+        // tools/probe/r11u817repro/cases/D and M, CLAUSES) — Surelog v2.3
+        // (2483785048, CompileHelper::importPackage, v2.3 CompileHelper.cpp:
+        // 210-290; DesignComponent::dropImportedParameter /
+        // dropImportedParamAssign, DesignComponent.cpp:251-300): the same
+        // decision as § explicitImportShadowsWildcard806 (a module's
+        // listing), at the FILE's own scope, whose clones the design
+        // listing holds.  An EXPLICIT item `import p::N;` of a parameter
+        // first drops every import clone of N the file's earlier items left
+        // (parameters and param_assigns), then lists its own at its own
+        // item: of several explicit items of one name only the last copy
+        // stays (D d04), and a wildcard before it loses N (D d02, the type
+        // parameter too: D d10).  Once an explicit item listed a VALUE
+        // parameter N (it has a param_assign, where addExplicitImport is
+        // called), a later wildcard item skips N (D d01, U u11): a TYPE
+        // parameter has none, so a wildcard after it lists it again (D d07,
+        // golden two copies).  The set is the FILE's (Surelog's scope is the
+        // FileContent): an explicit item of one file does not shadow a
+        // wildcard of another (M m01, golden K K L).  v1.96 appended every
+        // clone and ours listed them all.
+        const bool on817 = lawOn(817, "R11U817_UNITXIMP_OFF");
         for (auto& tree146 : comp.getSyntaxTrees()) {
             auto& root146 = tree146->root();
             if (root146.kind != syntax::SyntaxKind::CompilationUnit)
                 continue;
+            // § unitExplicitImportOneCopy817 — the names and clones of a FILE.
+            // § unitExplicitImportFileKey817v (v11u817, R11V817_UNITFILE_OFF;
+            // cases tools/probe/v11u817repro/cases/M) — keyed by the ROOT file
+            // of the item (Surelog's FileContent: an `include folds into the
+            // including file), not by the syntax tree: with --single-unit
+            // (the gate's setting for a suite row of several files) slang
+            // gives ONE tree for all files, and the tree key let `import p::K;`
+            // of one file drop and shadow another file's clones (M m09, the
+            // implementer's m01 in the gate's mode: golden K K L, ours K L).
+            const bool file817v = on817 && fixOn(817, "R11V817_UNITFILE_OFF");
+            std::map<uint32_t, std::set<std::string>> x817m;
+            std::map<uint32_t, std::set<const UHDM::any*>> imp817m;
             for (auto* m146 :
                  root146.as<syntax::CompilationUnitSyntax>().members) {
                 if (!m146 ||
                     m146->kind != syntax::SyntaxKind::PackageImportDeclaration)
                     continue;
+                uint32_t f817 = 0;
+                if (file817v) {
+                    SourceLocation l817 = m146->sourceRange().start();
+                    if (l817 != SourceLocation::NoLocation) {
+                        if (sm->isMacroLoc(l817))
+                            l817 = sm->getFullyOriginalLoc(l817);
+                        slang::BufferID b817 = l817.buffer();
+                        for (int g817 = 0; g817 < 64; g817++) {
+                            auto up817 = sm->getIncludedFrom(b817);
+                            if (!up817.valid())
+                                break;
+                            b817 = up817.buffer();
+                        }
+                        f817 = b817.getId();
+                    }
+                }
+                auto& x817 = x817m[f817];
+                auto& imp817 = imp817m[f817];
                 for (auto* i146 :
                      m146->as<syntax::PackageImportDeclarationSyntax>().items) {
                     if (!i146)
@@ -22976,6 +23039,60 @@ UHDM::design* UhdmExporter::exportDesign() {
                         continue;
                     auto* tpk146 = tit146->second;
                     const std::string pkgName146(ipk->name);
+                    // § unitExplicitImportOneCopy817 — the explicit item's
+                    // drop, before it lists its own copy.
+                    if (on817 && !only146.empty()) {
+                        bool par817 = false, pa817 = false;
+                        if (tpk146->Parameters())
+                            for (auto* p817 : *tpk146->Parameters())
+                                if (p817 && p817->VpiName() == only146 &&
+                                    (p817->UhdmType() == UHDM::uhdmparameter ||
+                                     p817->UhdmType() == UHDM::uhdmtype_parameter))
+                                    par817 = true;
+                        if (tpk146->Param_assigns())
+                            for (auto* q817 : *tpk146->Param_assigns())
+                                if (q817 && q817->Lhs() &&
+                                    q817->Lhs()->VpiName() == only146)
+                                    pa817 = true;
+                        if (par817 || pa817) {
+                            size_t n817 = 0;
+                            for (auto it = uparams->begin(); it != uparams->end();)
+                                if (imp817.count(*it) && (*it)->VpiName() == only146) {
+                                    // the binding target is the first copy
+                                    // that is still listed
+                                    if (auto b817 = designImportParam146.find(only146);
+                                        b817 != designImportParam146.end() &&
+                                        (const UHDM::any*)b817->second == *it)
+                                        designImportParam146.erase(b817);
+                                    it = uparams->erase(it);
+                                    n817++;
+                                } else
+                                    ++it;
+                            for (auto it = upassigns->begin(); it != upassigns->end();)
+                                if (imp817.count(*it) && (*it)->Lhs() &&
+                                    (*it)->Lhs()->VpiName() == only146) {
+                                    it = upassigns->erase(it);
+                                    n817++;
+                                } else
+                                    ++it;
+                            if (n817 && !designImportParam146.count(only146))
+                                for (auto* r817 : *uparams)
+                                    if (r817 && r817->VpiName() == only146 &&
+                                        r817->UhdmType() == UHDM::uhdmparameter &&
+                                        !((UHDM::parameter*)r817)->VpiImported().empty()) {
+                                        designImportParam146.emplace(
+                                            only146, (UHDM::parameter*)r817);
+                                        break;
+                                    }
+                            if (n817) {
+                                lawTrace(817, "§ unitExplicitImportOneCopy817",
+                                         "design drops " + std::to_string(n817) +
+                                             " " + only146);
+                            }
+                        }
+                        if (pa817)
+                            x817.insert(only146);
+                    }
                     // (a) `vpiParameter` — ASCII NAME ORDER
                     // (`getParameterMap()` is a std::map), value parameters and
                     // TYPE parameters in the SAME sorted vector.
@@ -22985,8 +23102,18 @@ UHDM::design* UhdmExporter::exportDesign() {
                             if (p146 &&
                                 (p146->UhdmType() == UHDM::uhdmparameter ||
                                  p146->UhdmType() == UHDM::uhdmtype_parameter) &&
-                                (only146.empty() || p146->VpiName() == only146))
+                                (only146.empty() || p146->VpiName() == only146)) {
+                                // § unitExplicitImportOneCopy817: a wildcard
+                                // skips a name an explicit item listed
+                                if (on817 && only146.empty() &&
+                                    x817.count(std::string(p146->VpiName()))) {
+                                    lawTrace(817, "§ unitExplicitImportOneCopy817",
+                                             "design wildcard skips " +
+                                                 std::string(p146->VpiName()));
+                                    continue;
+                                }
                                 srcs146.push_back(p146);
+                            }
                     // § unitImportHoistsPkgParams146v — THE MAP DEDUPES, THE
                     // VECTOR DOES NOT.  `importPackage` reads
                     // `def->getParameterMap()`, and that map is filled by
@@ -23030,6 +23157,8 @@ UHDM::design* UhdmExporter::exportDesign() {
                         if (!cp146)
                             continue;
                         uparams->push_back(cp146);
+                        if (on817)
+                            imp817.insert(cp146);  // § unitExplicitImportOneCopy817
                         // lateBinding scans `design->Parameters()` in order and
                         // takes the FIRST name match, so a name listed twice
                         // (the same package imported twice) binds through its
@@ -23051,9 +23180,16 @@ UHDM::design* UhdmExporter::exportDesign() {
                             if (!only146.empty() &&
                                 pa146->Lhs()->VpiName() != only146)
                                 continue;
+                            // § unitExplicitImportOneCopy817: the wildcard skip
+                            if (on817 && only146.empty() &&
+                                x817.count(std::string(pa146->Lhs()->VpiName())))
+                                continue;
                             if (auto* cpa146 = designImportPaCopy146(
-                                    s, pa146, d, pkgName146))
+                                    s, pa146, d, pkgName146)) {
                                 upassigns->push_back(cpa146);
+                                if (on817)
+                                    imp817.insert(cpa146);  // § unitExplicitImportOneCopy817
+                            }
                         }
                 }
             }

@@ -22830,6 +22830,38 @@ void UhdmExporter::classInheritsContainerImports23() {
         // § classImportParamStamped82 — the stamp every inherited parameter
         // copy carries, and the owner chain its vpiFullName is rewritten onto.
         const std::string cdFull82(cd->VpiFullName());
+        // § unitExplicitImportOneCopy817 (r11u817, R11U817_CLSXIMP_OFF; cases
+        // tests/probe/r11u817repro/cases/C, CLAUSES) — Surelog v2.3
+        // (2483785048, CompileHelper::importPackage, v2.3 CompileHelper.cpp:
+        // 210-290; DesignComponent::dropImportedParameter /
+        // dropImportedParamAssign): the decision of the design listing's
+        // site (UhdmExporter) and of § explicitImportShadowsWildcard806, on
+        // the CLASS's item list, where a file-scope item counts twice.  An
+        // explicit item of a parameter N first drops every import clone of N
+        // the class's earlier items left in its parameters and
+        // param_assigns, then lists its own: so `import p::K;` at file scope
+        // leaves ONE copy, not two (C c01, vc11; against the wildcard C c02,
+        // which keeps both), and four for a class in a module that file
+        // reaches (C c12), one; a wildcard item before it loses N (C c04).
+        // Once an explicit item listed a VALUE parameter (it has a
+        // param_assign), a later wildcard item skips N (C c05).  Items that
+        // name no parameter (a typedef C c07, an enum member c16, a
+        // subroutine c17, a variable c18) drop nothing.  v1.96 appended
+        // every clone, and ours listed them all.
+        const bool on817 = lawOn(817, "R11U817_CLSXIMP_OFF");
+        std::set<std::string> x817;
+        // § specArgPairsOrderedList817 — Surelog's m_orderedParameters next
+        // to the listing: dropImportedParameter erases only the map's entry
+        // for the name (the FIRST clone inserted, DesignComponent::
+        // insertParameter emplaces) from it, while dropImportedUhdmParameter
+        // erases every clone of the name from the listing.  So after
+        // `import p::*;` twice and `import p::PA;` twice (a file-scope item
+        // counts twice) the listing reads PB PB PA and the ordered list
+        // PB PA' PB PA, PA' a clone no listing holds (unparented in golden:
+        // `parameter PA ^-`, S s02).
+        std::vector<UHDM::any*> ord817;
+        std::map<std::string, UHDM::any*> ordMap817;
+        bool ordDiff817 = false;
         for (auto& [p23, only23] : items) {
             std::string on23 = only23 ? std::string(only23->name) : std::string();
             const std::string impName82(p23->name);
@@ -22843,6 +22875,52 @@ void UhdmExporter::classInheritsContainerImports23() {
                 pv23 = id23->second;
             if (!pv23)
                 continue;
+            // § unitExplicitImportOneCopy817 — the explicit item's drop
+            // (every entry of pars23 / pas23 here is an import clone: the
+            // class's own members are appended after the items).
+            if (on817 && only23) {
+                bool par817 = false, pa817 = false;
+                if (auto* v817 = pv23->Parameters())
+                    for (auto* x817p : *v817)
+                        if (x817p && x817p->VpiName() == on23 &&
+                            (x817p->UhdmType() == UHDM::uhdmparameter ||
+                             x817p->UhdmType() == UHDM::uhdmtype_parameter))
+                            par817 = true;
+                if (auto* v817 = pv23->Param_assigns())
+                    for (auto* x817a : *v817)
+                        if (x817a && x817a->Lhs() && x817a->Lhs()->VpiName() == on23)
+                            pa817 = true;
+                if (par817 || pa817) {
+                    size_t n817 = 0;
+                    if (par817)
+                        if (auto om817 = ordMap817.find(on23); om817 != ordMap817.end()) {
+                            ord817.erase(std::remove(ord817.begin(), ord817.end(),
+                                                     om817->second),
+                                         ord817.end());
+                            ordMap817.erase(om817);
+                        }
+                    for (auto it = pars23->begin(); it != pars23->end();)
+                        if ((*it)->VpiName() == on23) {
+                            if (std::find(ord817.begin(), ord817.end(), *it) != ord817.end())
+                                ordDiff817 = true;  // § specArgPairsOrderedList817
+                            it = pars23->erase(it);
+                            n817++;
+                        } else
+                            ++it;
+                    for (auto it = pas23->begin(); it != pas23->end();)
+                        if ((*it)->Lhs() && (*it)->Lhs()->VpiName() == on23) {
+                            it = pas23->erase(it);
+                            n817++;
+                        } else
+                            ++it;
+                    if (n817)
+                        lawTrace(817, "§ unitExplicitImportOneCopy817",
+                                 std::string(cd->VpiFullName()) + " drops " +
+                                     std::to_string(n817) + " " + on23);
+                }
+                if (pa817)
+                    x817.insert(on23);
+            }
             // § importPublishesPackageClasses24 — the CLASS arm.  The very
             // same importPackage call that fills the class's task_func /
             // variable / parameter listings inserts the imported package's
@@ -22987,6 +23065,9 @@ void UhdmExporter::classInheritsContainerImports23() {
                 const bool on452 = lawOn(452, "R11U452_CLSIMPPARONCE_OFF");
                 for (auto* x23 : *v23)
                     if (x23 && (!only23 || x23->VpiName() == on23)) {
+                        // § unitExplicitImportOneCopy817: the wildcard skip
+                        if (on817 && !only23 && x817.count(std::string(x23->VpiName())))
+                            continue;
                         if (on452 && !once452.insert(std::string(x23->VpiName())).second) {
                             lawTrace(452, "clsImpParamOncePerName452",
                                      std::string(cd->VpiFullName()) + " " +
@@ -23001,13 +23082,21 @@ void UhdmExporter::classInheritsContainerImports23() {
                                  });
                 // § classImportParamStamped82 — the entries are the CLASS's own
                 // objects, stamped with the immediately-imported package.
-                for (auto* x23 : sorted23)
+                for (auto* x23 : sorted23) {
                     pars23->push_back(
                         importParamCopy82(s, x23, cd, impName82, cdFull82));
+                    // § specArgPairsOrderedList817: the ordered list's push
+                    ord817.push_back(pars23->back());
+                    ordMap817.emplace(std::string(pars23->back()->VpiName()),
+                                      pars23->back());
+                }
             }
             if (auto* v23 = pv23->Param_assigns())
                 for (auto* x23 : *v23)
-                    if (x23 && (!only23 || (x23->Lhs() && x23->Lhs()->VpiName() == on23)))
+                    if (x23 && (!only23 || (x23->Lhs() && x23->Lhs()->VpiName() == on23)) &&
+                        // § unitExplicitImportOneCopy817: the wildcard skip
+                        !(on817 && !only23 && x23->Lhs() &&
+                          x817.count(std::string(x23->Lhs()->VpiName()))))
                         pas23->push_back(
                             importPaCopy82(s, x23, cd, impName82, cdFull82));
         }
@@ -23028,11 +23117,42 @@ void UhdmExporter::classInheritsContainerImports23() {
             for (auto* x23 : *v23)
                 vars23->push_back(x23);
         if (auto* v23 = cd->Parameters())
-            for (auto* x23 : *v23)
+            for (auto* x23 : *v23) {
                 pars23->push_back(x23);
+                ord817.push_back(x23);  // § specArgPairsOrderedList817
+            }
         if (auto* v23 = cd->Param_assigns())
             for (auto* x23 : *v23)
                 pas23->push_back(x23);
+        // § specArgPairsOrderedList817 (r11u817, R11U817_SPECORD_OFF; cases
+        // tests/probe/r11u817repro/cases/S, CLAUSES) — a specialization pairs
+        // its j-th argument with m_orderedParameters' entry j
+        // (§ specArgPairsImportedFormal468), so where a drop made that list
+        // differ from the listing the pairing reads the ordered list: golden
+        // S s02 pairs `C #(item, byte)`'s `byte` with the unlisted PA' (its
+        // type_parameter PA, 3:17), the listing would give PB.  A clone the
+        // drop left out of the listing keeps no parent (golden
+        // `parameter PA ^-`).  Where no drop removed an ordered entry
+        // (S s04: one argument, the pairing reads PB either way; every class
+        // without an explicit item) nothing is recorded.
+        if (ordDiff817 && lawOn(817, "R11U817_SPECORD_OFF")) {
+            std::set<const UHDM::any*> listed817(pars23->begin(), pars23->end());
+            for (auto* o817 : ord817)
+                if (o817 && !listed817.count(o817) &&
+                    o817->UhdmType() == UHDM::uhdmparameter && o817->VpiParent() == cd) {
+                    // no owner chain: no full name, its reference's the bare
+                    // name (golden S s03 `parameter PA` / `ref_typespec PA`)
+                    auto* pp817 = (UHDM::parameter*)o817;
+                    pp817->VpiParent(nullptr);
+                    pp817->VpiFullName("");
+                    if (auto* rt817 = (UHDM::ref_typespec*)pp817->Typespec();
+                        rt817 && rt817->VpiParent() == pp817)
+                        rt817->VpiFullName(std::string(pp817->VpiName()));
+                }
+            clsOrdered817()[(const void*)cd] = ord817;
+            lawTrace(817, "§ specArgPairsOrderedList817",
+                     std::string(cd->VpiFullName()) + " " + std::to_string(ord817.size()));
+        }
         if (!tfs23->empty())
             cd->Task_funcs(tfs23);
         if (!tsm23.empty() || !tsUnnamed23.empty()) {

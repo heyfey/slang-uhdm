@@ -4106,4 +4106,14 @@ inline int pkgCompileCmp813(const std::string& a, const std::string& b) {
     return ia->second < ib->second ? -1 : 1;
 }
 
+// ---------------------------------------------------------------- pass 817
+// § specArgPairsOrderedList817 (r11u817): per class_defn, Surelog's
+// m_orderedParameters as § unitExplicitImportOneCopy817's drops leave it
+// (the class's own formals at its end), recorded only for a class where a
+// drop made it differ from the class's vpiParameter listing.
+inline std::unordered_map<const void*, std::vector<UHDM::any*>>& clsOrdered817() {
+    static std::unordered_map<const void*, std::vector<UHDM::any*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
