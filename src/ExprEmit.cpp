@@ -206,6 +206,9 @@ namespace slang_uhdm {
 bool pkgInitRealConv619v(const slang::ast::ParameterSymbol& p);
 // § caOpDelayElabFolds682v (v11u682) — defined in src/ModuleEmit.cpp.
 bool caReducedOpDelay682v(const slang::syntax::SyntaxNode* n);
+// § defaultInstIfaceRootParent824 — defined in src/ModuleEmit.cpp.
+bool defHasIfacePortSyntax824(const slang::ast::Compilation& comp,
+                              const slang::ast::DefinitionSymbol& d);
 // § wildCastReadIsImage659 (r11u659) — defined in src/ParamEmit.cpp: law
 // 526's binary image of a size cast over a literal with x / z / ? digits.
 bool unkBinCastImage659(const slang::ast::Expression& init,
@@ -31939,6 +31942,16 @@ bool typeOpEqFold564(Compilation& comp, const syntax::SyntaxNode& cond, const Sc
                 it = defaults564
                          .emplace(&def, &InstanceSymbol::createDefault(comp, def).body)
                          .first;
+            // § defaultInstIfaceRootParent824 (R11U824_DEFINSTPARENT_OFF; the
+            // block comment in UhdmExporter.cpp's exportDesign).
+            if (auto* di824 = it->second->parentInstance;
+                di824 && !di824->getParentScope() &&
+                lawOn(824, "R11U824_DEFINSTPARENT_OFF") &&
+                defHasIfacePortSyntax824(comp, def)) {
+                const_cast<InstanceSymbol*>(di824)->setParent(comp.getRoot());
+                lawTrace(824, "§ defaultInstIfaceRootParent824",
+                         "typeop " + std::string(def.name));
+            }
             scope = it->second;
             lawTrace(564, "§ typeOpEqualityFolds564", "default instance");
         }

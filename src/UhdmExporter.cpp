@@ -68,6 +68,12 @@ bool ifaceTdThroughPort402(const slang::ast::Compilation& comp,
                            const slang::ast::DefinitionSymbol& d9);
 bool ifaceHasIfacePort536(const slang::ast::Compilation& comp,
                           const slang::ast::DefinitionSymbol& d9);
+// § defaultInstIfaceBound824 / § defaultInstIfaceRootParent824 (ModuleEmit.cpp).
+bool defHasIfacePortSyntax824(const slang::ast::Compilation& comp,
+                              const slang::ast::DefinitionSymbol& d);
+// § defaultInstRoadsRootParent824v (ModuleEmit.cpp).
+bool rootParentDefault824v(slang::ast::Compilation& comp, const slang::ast::InstanceSymbol& inst,
+                           const slang::ast::DefinitionSymbol& d, const char* road);
 
 // § unitAssocTdMultiDim406 (TypeEmit.cpp) — an elaborated variable's copy of
 // a $unit multi-dimension array listing folds every size-form range: each
@@ -20186,6 +20192,181 @@ UHDM::design* UhdmExporter::exportDesign() {
             ovr404 = &node;
         }
         const InstanceSymbol* uinstP = &InstanceSymbol::createDefault(comp, udef, ovr404);
+        // Whether a port of the interface-ported definition's interface has an
+        // interface port of its own (§ unrefIfaceDefaultConn532's abstention;
+        // read by § defaultInstIfaceBound824 below as well).
+        auto nestedIf532For = [&](const InstanceSymbol& ui532) {
+            for (auto pb : ui532.body.getPortList()) {
+                if (pb->kind != SymbolKind::InterfacePort)
+                    continue;
+                auto* idef = pb->as<InterfacePortSymbol>().interfaceDef;
+                if (!idef)
+                    continue;
+                auto* isyn = idef->getSyntax();
+                if (!isyn || !syntax::ModuleDeclarationSyntax::isKind(isyn->kind))
+                    return true;
+                auto* ports = isyn->as<syntax::ModuleDeclarationSyntax>().header->ports;
+                if (!ports)
+                    continue;
+                if (ports->kind != syntax::SyntaxKind::AnsiPortList)
+                    return true;
+                for (auto* ap : ports->as<syntax::AnsiPortListSyntax>().ports) {
+                    if (ap->kind != syntax::SyntaxKind::ImplicitAnsiPort)
+                        return true;
+                    auto hd = ap->as<syntax::ImplicitAnsiPortSyntax>().header;
+                    if (hd->kind == syntax::SyntaxKind::InterfacePortHeader)
+                        return true;
+                    const syntax::DataTypeSyntax* dt = nullptr;
+                    if (hd->kind == syntax::SyntaxKind::VariablePortHeader)
+                        dt = hd->as<syntax::VariablePortHeaderSyntax>().dataType;
+                    if (dt && dt->kind == syntax::SyntaxKind::NamedType) {
+                        auto nm = dt->as<syntax::NamedTypeSyntax>().name;
+                        if (nm->kind == syntax::SyntaxKind::IdentifierName) {
+                            auto lk = comp.tryGetDefinition(
+                                nm->as<syntax::IdentifierNameSyntax>().identifier.valueText(),
+                                comp.getRoot());
+                            if (lk.definition &&
+                                lk.definition->kind == SymbolKind::Definition &&
+                                lk.definition->as<DefinitionSymbol>().definitionKind ==
+                                    DefinitionKind::Interface)
+                                return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        };
+        // § defaultInstIfaceBound824 (r11u824, R11U824_DEFIFACEBIND_OFF;
+        // cases tests/probe/r11u824repro/cases/B; uhdm2rtlil
+        // rp32_r5p_degu_soc_top, rp32_r5p_mouse_soc_top, rp32_soc_vfriendly
+        // under their flags) — a never-instantiated definition with an
+        // interface port is a parsed module for Surelog, listed in
+        // uhdmallModules with its body, whether its parameters have a default
+        // or not (golden pair b01_undef / b01_def: the two databases differ in
+        // the parameter's value and its param_assign's right side alone; the
+        // read through the port is `hier_path (m.v)` on both sides).  The
+        // base read the default instance BEFORE giving it a parent and its
+        // interface ports a connection (§ unrefIfacePortedDefListed527 and
+        // § unrefIfaceDefaultConn532 do that only afterwards): the placeholder
+        // body's walk (the Bad404 judgement below, a parameter with no
+        // default) and, on either road, the port list asked to find the
+        // interface port (its port types elaborate, `output logic [m.W-1:0]
+        // o`).  The first read through an interface port then asked slang for
+        // the connection of an instance with no scope
+        // (InstanceSymbol::resolvePortConnections, a null dereference, exit
+        // 139: rp32's tcb_lite_lib_arbiter, `parameter ... PRI [IFN-1:0]`,
+        // `assign tcb_vld[i] = mon[i].vld`).  With the law a definition whose
+        // SYNTAX declares an interface port has every default instance (the
+        // first build and each placeholder retry of passes 440 and 444)
+        // parented at the root and its interface ports connected the way pass
+        // 532 connects them, before anything reads it; the definition is then
+        // judged and listed by the same rules as before.  With pass 527's
+        // switch set no interface-ported definition is listed, so it is
+        // declined before any read; with pass 532's switch set or a nested
+        // interface port (532's abstention) the ports stay unconnected and a
+        // read through them is unbound (the definition unlisted, as the
+        // defaulted twin is on the base).
+        const bool ported824 =
+            lawOn(824, "R11U824_DEFIFACEBIND_OFF") && defHasIfacePortSyntax824(comp, udef);
+        if (ported824 && !lawOn(527, "R11U527_UNREFIFACEDEF_OFF")) {
+            lawTrace(824, "§ defaultInstIfaceBound824", "decline-527off " + std::string(udef.name));
+            return;
+        }
+        // 532's nested-port abstention read from the syntax: the port list is
+        // not asked before the connections exist (its port types would read
+        // through the unconnected ports and keep that unbound type).
+        auto nestedSyn824 = [&]() {
+            auto* md = udef.getSyntax() ? udef.getSyntax()->as_if<syntax::ModuleDeclarationSyntax>()
+                                        : nullptr;
+            if (!md || !md->header || !md->header->ports)
+                return true;
+            std::vector<std::string_view> ifNames;
+            auto addHeader = [&](const syntax::PortHeaderSyntax& hd) {
+                if (auto* ih = hd.as_if<syntax::InterfacePortHeaderSyntax>()) {
+                    if (ih->nameOrKeyword.kind == parsing::TokenKind::Identifier)
+                        ifNames.push_back(ih->nameOrKeyword.valueText());
+                }
+                else if (auto* vh = hd.as_if<syntax::VariablePortHeaderSyntax>();
+                         vh && vh->dataType && vh->dataType->kind == syntax::SyntaxKind::NamedType)
+                    if (auto* nm = vh->dataType->as<syntax::NamedTypeSyntax>()
+                                       .name->as_if<syntax::IdentifierNameSyntax>())
+                        ifNames.push_back(nm->identifier.valueText());
+            };
+            if (auto* ap = md->header->ports->as_if<syntax::AnsiPortListSyntax>()) {
+                for (auto* p : ap->ports)
+                    if (auto* ip = p->as_if<syntax::ImplicitAnsiPortSyntax>())
+                        addHeader(*ip->header);
+            }
+            else {
+                for (auto* mem : md->members) {
+                    if (auto* pd = mem->as_if<syntax::PortDeclarationSyntax>())
+                        addHeader(*pd->header);
+                    else if (auto* dd = mem->as_if<syntax::DataDeclarationSyntax>();
+                             dd && dd->type && dd->type->kind == syntax::SyntaxKind::NamedType)
+                        if (auto* nm = dd->type->as<syntax::NamedTypeSyntax>()
+                                           .name->as_if<syntax::IdentifierNameSyntax>())
+                            ifNames.push_back(nm->identifier.valueText());
+                }
+            }
+            for (auto nm : ifNames) {
+                auto lk = comp.tryGetDefinition(nm, *udef.getParentScope());
+                if (!lk.definition || lk.definition->kind != SymbolKind::Definition)
+                    continue;
+                auto& idef = lk.definition->as<DefinitionSymbol>();
+                if (idef.definitionKind != DefinitionKind::Interface)
+                    continue;
+                auto* isyn = idef.getSyntax();
+                if (!isyn || !syntax::ModuleDeclarationSyntax::isKind(isyn->kind))
+                    return true;
+                auto* ports = isyn->as<syntax::ModuleDeclarationSyntax>().header->ports;
+                if (!ports)
+                    continue;
+                if (ports->kind != syntax::SyntaxKind::AnsiPortList)
+                    return true;
+                for (auto* ap : ports->as<syntax::AnsiPortListSyntax>().ports) {
+                    if (ap->kind != syntax::SyntaxKind::ImplicitAnsiPort)
+                        return true;
+                    auto hd = ap->as<syntax::ImplicitAnsiPortSyntax>().header;
+                    if (hd->kind == syntax::SyntaxKind::InterfacePortHeader)
+                        return true;
+                    const syntax::DataTypeSyntax* dt = nullptr;
+                    if (hd->kind == syntax::SyntaxKind::VariablePortHeader)
+                        dt = hd->as<syntax::VariablePortHeaderSyntax>().dataType;
+                    if (dt && dt->kind == syntax::SyntaxKind::NamedType) {
+                        auto inm = dt->as<syntax::NamedTypeSyntax>().name;
+                        if (inm->kind == syntax::SyntaxKind::IdentifierName) {
+                            auto lk2 = comp.tryGetDefinition(
+                                inm->as<syntax::IdentifierNameSyntax>().identifier.valueText(),
+                                comp.getRoot());
+                            if (lk2.definition && lk2.definition->kind == SymbolKind::Definition &&
+                                lk2.definition->as<DefinitionSymbol>().definitionKind ==
+                                    DefinitionKind::Interface)
+                                return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        };
+        const bool nested824 = ported824 && nestedSyn824();
+        auto bind824 = [&](const InstanceSymbol& i824) {
+            if (!ported824 || i824.getParentScope())
+                return;
+            const_cast<InstanceSymbol&>(i824).setParent(comp.getRoot());
+            if (!lawOn(532, "R11U532_IFACEDEFCONN_OFF") || nested824) {
+                lawTrace(824, "§ defaultInstIfaceBound824", "parent-only " + std::string(udef.name));
+                return;
+            }
+            auto& opts824 = const_cast<CompilationOptions&>(comp.getOptions());
+            bool had824 = opts824.flags.has(CompilationFlags::AllowTopLevelIfacePorts);
+            opts824.flags |= CompilationFlags::AllowTopLevelIfacePorts;
+            (void)i824.getPortConnections();
+            if (!had824)
+                opts824.flags &= ~bitmask<CompilationFlags>(
+                    CompilationFlags::AllowTopLevelIfacePorts);
+            lawTrace(824, "§ defaultInstIfaceBound824", "bound " + std::string(udef.name));
+        };
+        bind824(*uinstP);
         // ...abstaining when the placeholder body holds an expression slang
         // could not bind at all (an undeclared name read in the
         // uninstantiated body, bsg_scheduler_dataflow's `bypass_lo`): the
@@ -20398,6 +20579,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             // listing: control_slave, ascii_writer and dff_en_segmented).
             bool on448 = false;
             auto isBad404 = [&](const InstanceSymbol& i404) {
+                bind824(i404);
                 Bad404 b404;
                 b404.body448 = &i404.body;
                 b404.on448 = on448;
@@ -20596,48 +20778,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             // that nested port's connection from the default interface
             // instance before it is parented (connectDefaultIfacePorts ->
             // getModport -> resolvePortConnections, a null scope).
-            auto nestedIf532 = [&]() {
-                for (auto pb : uinst.body.getPortList()) {
-                    if (pb->kind != SymbolKind::InterfacePort)
-                        continue;
-                    auto* idef = pb->as<InterfacePortSymbol>().interfaceDef;
-                    if (!idef)
-                        continue;
-                    auto* isyn = idef->getSyntax();
-                    if (!isyn || !syntax::ModuleDeclarationSyntax::isKind(isyn->kind))
-                        return true;
-                    auto* ports = isyn->as<syntax::ModuleDeclarationSyntax>().header->ports;
-                    if (!ports)
-                        continue;
-                    if (ports->kind != syntax::SyntaxKind::AnsiPortList)
-                        return true;
-                    for (auto* ap : ports->as<syntax::AnsiPortListSyntax>().ports) {
-                        if (ap->kind != syntax::SyntaxKind::ImplicitAnsiPort)
-                            return true;
-                        auto hd = ap->as<syntax::ImplicitAnsiPortSyntax>().header;
-                        if (hd->kind == syntax::SyntaxKind::InterfacePortHeader)
-                            return true;
-                        const syntax::DataTypeSyntax* dt = nullptr;
-                        if (hd->kind == syntax::SyntaxKind::VariablePortHeader)
-                            dt = hd->as<syntax::VariablePortHeaderSyntax>().dataType;
-                        if (dt && dt->kind == syntax::SyntaxKind::NamedType) {
-                            auto nm = dt->as<syntax::NamedTypeSyntax>().name;
-                            if (nm->kind == syntax::SyntaxKind::IdentifierName) {
-                                auto lk = comp.tryGetDefinition(
-                                    nm->as<syntax::IdentifierNameSyntax>().identifier.valueText(),
-                                    comp.getRoot());
-                                if (lk.definition &&
-                                    lk.definition->kind == SymbolKind::Definition &&
-                                    lk.definition->as<DefinitionSymbol>().definitionKind ==
-                                        DefinitionKind::Interface)
-                                    return true;
-                            }
-                        }
-                    }
-                }
-                return false;
-            };
-            bool nested532 = nestedIf532();
+            bool nested532 = nestedIf532For(uinst);
             if (nested532)
                 lawTrace(532, "unrefIfaceDefaultConn532", "abstain-nested " + std::string(udef.name));
             if (!nested532 && lawOn(532, "R11U532_IFACEDEFCONN_OFF")) {
@@ -20873,6 +21014,7 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (defSym.definitionKind != DefinitionKind::Module)
                 continue;
             auto& inv = InstanceSymbol::createInvalid(comp, defSym);
+            rootParentDefault824v(comp, inv, defSym, "notop");  // § defaultInstRoadsRootParent824v
             defs.emplace(std::string(defSym.name), &inv);
         }
     }
@@ -21001,6 +21143,10 @@ UHDM::design* UhdmExporter::exportDesign() {
         // the body, so there the port list is asked (port elaboration reads
         // no connection).
         bool ported536 = ifaceHasIfacePort536(comp, d9);
+        // § defaultInstRoadsRootParent824v (ModuleEmit.cpp): parented before
+        // the NON-ANSI port list below is asked.
+        if (!ported536)
+            rootParentDefault824v(comp, di9, d9, "iface536");
         if (!ported536 && d9.getSyntax())
             if (auto* md536 = d9.getSyntax()->as_if<syntax::ModuleDeclarationSyntax>();
                 md536 && md536->header && md536->header->ports &&
@@ -21213,6 +21359,9 @@ UHDM::design* UhdmExporter::exportDesign() {
             const InstanceSymbol* ui = nullptr;
             if (admit) {
                 ui = &InstanceSymbol::createDefault(comp, nd);
+                // § defaultInstRoadsRootParent824v (ModuleEmit.cpp): parented
+                // before the port list is asked.
+                rootParentDefault824v(comp, *ui, nd, "nest101");
                 for (auto pb : ui->body.getPortList())
                     if (pb->kind == SymbolKind::InterfacePort) {
                         admit = false;
@@ -21467,6 +21616,38 @@ UHDM::design* UhdmExporter::exportDesign() {
             if (ifaceKeyOff105())
                 continue;
             auto& di105 = InstanceSymbol::createDefault(comp, idf);
+            // § defaultInstIfaceRootParent824 (r11u824,
+            // R11U824_DEFINSTPARENT_OFF; cases tests/probe/r11u824repro/cases/P)
+            // — a DEFAULT INSTANCE the exporter builds (InstanceSymbol::
+            // createDefault) is left out of every scope by slang, and the first
+            // read through one of its interface ports resolves the instance's
+            // port connections, which reads its parent scope: a null
+            // dereference, exit 139 (InstanceSymbol::resolvePortConnections).
+            // Slang's own elaboration never asks that of a default instance,
+            // the exporter's walks do: here (an interface whose name a nested
+            // module shares, emitted as its def view: `assign d = t.q`), the
+            // interface port-view fold scope (ModuleEmit's
+            // ifacePortViewFoldScope: `localparam int W = $bits(t.q)`) and the
+            // type-operator fold of a parameterized module (ExprEmit
+            // § typeOpEqualityFolds564: `if (type(m.v) == type(logic))`).  The
+            // law parents each such default instance at the root when its
+            // definition's syntax declares an interface port, the shape
+            // § uninstIfacePortedRootParent536 and
+            // § pvTdThroughPortFoldsDefault696 give theirs: with no instance
+            // syntax every interface port reads unconnected, so a read through
+            // it is unbound and each reader abstains as it does for an
+            // unbound expression.  Measured (pass README, cases P): each cell
+            // has the object keys of its nearest variant that does not crash
+            // on the base (the same source without the read through the port),
+            // apart from p01's port-view value, which golden keeps as the
+            // unfolded `$bits(t.q)` and ours writes as the connected
+            // instance's folded constant.
+            if (!di105.getParentScope() && lawOn(824, "R11U824_DEFINSTPARENT_OFF") &&
+                defHasIfacePortSyntax824(comp, idf)) {
+                const_cast<InstanceSymbol&>(di105).setParent(comp.getRoot());
+                lawTrace(824, "§ defaultInstIfaceRootParent824",
+                         "nestname " + std::string(idf.name));
+            }
             defs.emplace(std::string(idf.name), &di105);
         }
         // The same collision on the DEFINITION-ONLY roads.  A file-scope

@@ -21,6 +21,9 @@
 #include "slang/ast/ASTVisitor.h"
 
 namespace slang_uhdm {
+// § defaultInstRoadsRootParent824v (ModuleEmit.cpp).
+bool rootParentDefault824v(slang::ast::Compilation& comp, const slang::ast::InstanceSymbol& inst,
+                           const slang::ast::DefinitionSymbol& d, const char* road);
 // § opIdxSpelled647v (v11u647, R11V647_SPELL_OFF; the definition-view half,
 // § defGenCfcMidOpIdxSel647) — an index written with `+ - * /` over names
 // and integer literals, without parentheses: the forms the path's text
@@ -11263,6 +11266,12 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                                                         comp,
                                                                         pdef))
                                                             .first;
+                                                // § defaultInstRoadsRootParent824v
+                                                // (ModuleEmit.cpp): before the
+                                                // body is read.
+                                                rootParentDefault824v(
+                                                    comp, *dfIt->second, pdef,
+                                                    "pbfold");
                                                 if (auto* dsym =
                                                         dfIt->second->body.find(
                                                             std::string(

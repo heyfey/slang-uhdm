@@ -42,10 +42,11 @@ and the counts of the root README count them as failing.
 - U: `rp32_r5p_degu_soc_top`, `rp32_r5p_mouse_soc_top` and
   `rp32_soc_vfriendly`. Without the test's flags slang rejects their
   sources (the counts of the root README are taken in that mode). With
-  the test's flags slang compiles them and slang-uhdm dies of a
-  segmentation fault before it writes a database: the baseline records
-  `SLANG_CRASH`. The harness read these rows as `SLANG_REJECT` as long
-  as it did not tell a signal from a rejection.
+  the test's flags slang compiles them and the databases are not equal:
+  a gap of the exporter. The first difference is a package parameter's
+  value inside an assignment pattern, which Surelog writes as an
+  operation. The downstream stage runs with the test's flags and reads
+  the three as `STATUS_DIFF`.
 
 For the other 25 the cause is known and lies in slang or in Surelog, not
 in the exporter, so no pass takes them as a target, and the baselines keep
