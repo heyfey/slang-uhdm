@@ -3285,6 +3285,153 @@ static bool unreducedOp612Walk(const Expression& e, int depth,
         }));
     return found && !blocked;
 }
+// § wideNameCastKeepsOp822 (r11u822, R11U822_WIDECASTOP_OFF;
+// tools/probe/r11u822repro/README.md, CLAUSES) — A SIZE CAST WHOSE WIDTH IS
+// WRITTEN AS A NAME AND IS WIDER THAN 64 BITS REDUCES TO A BINARY CONSTANT
+// THAT AN ENCLOSING SHIFT OR ADD CANNOT READ, SO THE OPERATION STAYS.
+// UHDM ExprEval's vpiCastOp arm (third_party/Surelog/third_party/UHDM/
+// templates/ExprEval.cpp:6451, `cast_to > 64`) re-encodes such a cast as a
+// `BIN:` constant of the cast's width (decompile: the digits alone), and
+// get_value refuses a binary constant wider than 64 bits (:2619), so `<<`
+// and `+` over it keep their operation (:4990, the add arm), with the
+// reduced operands as they came back: the BIN constant and an unsized
+// decimal literal as UINT, size 64.  A `|` over two such leaves folds
+// bitwise, a `|` over a kept operation stays.  A sized based literal wider
+// than 64 bits is the same kind of leaf, kept as written.  Golden pairs
+// (cases G under tests/probe/r11u822repro, clause table in
+// tools/probe/r11u822repro/CLAUSES): g19 `D'(1'b1) << 7` (D = 128, kept)
+// against g20 (D = 64, folds) and g11 `128'(1'b1) << 7` (a written width:
+// folds); g26 `128'h1 << 7` against g27 `64'h1 << 7`; g22 `+`, g32 the
+// literal first, g21 GCMIPoly's `|` of four shifts (Surelog
+// Earlgrey_f49474bc aes_pkg::GCMIPoly).  The views: the package's
+// elaborated listing, the importing module's two listings and a module's
+// elaborated instance; only there, for a parameter of the module's own
+// (g24, g37, g39), the operation takes the folded constant's typespec
+// reference.  Abstains for an overridden parameter, a unary operator, a cast
+// of anything but a literal, a parenthesised operand; a generate block's
+// localparam is not reached (golden folds there, g38).  A reading
+// continuous assignment is left as the base writes it (residue g08).
+// Kinds: 0 not modelled (abstain), 1 a wide leaf, 2 an unsized decimal
+// literal, 3 a kept operation.
+// A sized based literal wider than 64 bits (golden g10 `128'h1`): Surelog
+// keeps it as written (decompile the literal's text, value the base's prefix
+// and the digits); only lowercase digits without `_`, x or z are modelled.
+// Returns the value prefix and its constant type, or nothing.
+static std::optional<std::pair<std::string, int>> wideCast822Based(const Expression& e) {
+    if (!e.syntax || e.syntax->kind != syntax::SyntaxKind::IntegerVectorExpression || !e.type ||
+        e.type->getBitWidth() <= 64)
+        return std::nullopt;
+    auto& sy = e.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+    std::string_view b = sy.base.rawText(), v = sy.value.rawText();
+    if (sy.size.rawText().empty() || b.size() != 2 || b[0] != '\'' || v.empty())
+        return std::nullopt;
+    std::string_view digits;
+    std::pair<std::string, int> r;
+    switch (b[1]) {
+        case 'h': digits = "0123456789abcdef"; r = {"HEX:", vpiHexConst}; break;
+        case 'b': digits = "01"; r = {"BIN:", vpiBinaryConst}; break;
+        case 'o': digits = "01234567"; r = {"OCT:", vpiOctConst}; break;
+        default: return std::nullopt;
+    }
+    for (char ch : v)
+        if (digits.find(ch) == std::string_view::npos)
+            return std::nullopt;
+    return r;
+}
+static int wideCast822Kind(const Expression& e0, int depth) {
+    if (depth > 32)
+        return 0;
+    auto& e = stripImplicitConv(e0);
+    if (e.syntax && e.syntax->parent &&
+        e.syntax->parent->kind == syntax::SyntaxKind::ParenthesizedExpression &&
+        e.kind != ExpressionKind::Conversion)
+        return 0;  // a parenthesised operand: its span is not measured
+    switch (e.kind) {
+        case ExpressionKind::Conversion: {
+            auto& cv = e.as<ConversionExpression>();
+            if (cv.isImplicit() || !e.syntax ||
+                e.syntax->kind != syntax::SyntaxKind::CastExpression)
+                return 0;
+            if (e.syntax->parent &&
+                e.syntax->parent->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                return 0;
+            auto lk = e.syntax->as<syntax::CastExpressionSyntax>().left->kind;
+            if (lk != syntax::SyntaxKind::IdentifierName &&
+                lk != syntax::SyntaxKind::ScopedName)
+                return 0;
+            // § scopedWidthFolds822v (v11u822, R11V822_SCOPEDWIDTH_OFF;
+            // tools/probe/v11u822repro/README.md) — a width written as a
+            // scoped name (`q_pkg::D'(1'b1) << 7`) folds in golden like a
+            // written number: golden pairs X/x00 against x01, x03 against x02,
+            // x05 against x04 (the `pkg::` prefix alone differs).
+            if (lk == syntax::SyntaxKind::ScopedName && fixOn(822, "R11V822_SCOPEDWIDTH_OFF"))
+                return 0;
+            if (!e.type || e.type->isAlias() || !e.type->isIntegral() ||
+                e.type->getBitWidth() <= 64)
+                return 0;
+            auto& opnd = stripImplicitConv(cv.operand());
+            if (opnd.kind != ExpressionKind::IntegerLiteral)
+                return 0;
+            // § wideOperandKeepsCast822v (v11u822, R11V822_WIDEOPND_OFF) — a
+            // cast whose operand is a binary, octal or hexadecimal literal
+            // wider than 64 bits is not reduced (golden keeps the cast
+            // operation over the literal as written): golden pair X/x06
+            // `D'(65'h1)` against x07 `D'(64'h1)`; a sized decimal operand
+            // (x08 `D'(70'd5)`) is reduced and stays a leaf.  The law abstains.
+            // So it does when the operand as written is not a literal (Y/y18
+            // `D'(D'(1'b1)) << 7`, where slang drops the inner cast of the
+            // same type: golden keeps the outer cast over the reduced BIN
+            // constant; pair against W/w128).
+            if (fixOn(822, "R11V822_WIDEOPND_OFF")) {
+                auto* in = e.syntax->as<syntax::CastExpressionSyntax>().right->expression.get();
+                if (in->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+                    in->kind != syntax::SyntaxKind::IntegerVectorExpression)
+                    return 0;
+                if (in->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                    auto& iv = in->as<syntax::IntegerVectorExpressionSyntax>();
+                    std::string_view ob = iv.base.rawText();
+                    char bl = ob.empty() ? 0 : (char)std::tolower((unsigned char)ob.back());
+                    uint64_t sz = 0;
+                    for (char ch : iv.size.rawText())
+                        if (ch >= '0' && ch <= '9')
+                            sz = sz * 10 + (uint64_t)(ch - '0');
+                    if (sz > 64 && (bl == 'h' || bl == 'b' || bl == 'o'))
+                        return 0;
+                }
+            }
+            return 1;
+        }
+        case ExpressionKind::IntegerLiteral: {
+            if (e.syntax && e.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression)
+                return wideCast822Based(e) ? 1 : 0;
+            if (!e.syntax || e.syntax->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                return 0;
+            SVInt v = e.as<IntegerLiteral>().getValue();
+            if (v.hasUnknown() || v.getActiveBits() > 64)
+                return 0;
+            return 2;
+        }
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            if (b.op != BinaryOperator::LogicalShiftLeft && b.op != BinaryOperator::Add &&
+                b.op != BinaryOperator::BinaryOr)
+                return 0;
+            int kl = wideCast822Kind(b.left(), depth + 1);
+            int kr = wideCast822Kind(b.right(), depth + 1);
+            if (!kl || !kr)
+                return 0;
+            if (b.op == BinaryOperator::BinaryOr)
+                return (kl == 3 || kr == 3) ? 3 : 0;
+            return (kl == 3 || kl == 1 || kr == 3 || kr == 1) ? 3 : 0;
+        }
+        default:
+            return 0;
+    }
+}
+bool wideCast822Keeps(const Expression& init) {
+    return wideCast822Kind(init, 0) == 3;
+}
+
 bool unreducedOp612(const Expression& e, const Scope* sc) {
     if (!lawOn(612, "R11U612_UNREDOP_OFF"))
         return false;
@@ -44026,6 +44173,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         }
                     }
                 }
+                // § wideNameCastKeepsOp822: the folded value of an initializer
+                // Surelog leaves an operation, in the elaborated listings and
+                // the definition listing of an importing module; replaced
+                // after every listing is built (wideNameCastKeepsOp822()).
+                if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+                    (topView || isImported) && !overridden &&
+                    init0 == ps.getInitializer() &&
+                    lawOn(822, "R11U822_WIDECASTOP_OFF") && wideCast822Keeps(*init0))
+                    wideCast822().push_back({pa, (UHDM::constant*)rhs, init0,
+                                             topView && !inPackage && !isImported});
                 pa->Rhs(rhs);
                 paramRhsObj[&member] = rhs;
                 // § nestedParamActualTs6 VIEW GUARD.  paramRhsObj is keyed by
@@ -78004,6 +78161,104 @@ void UhdmExporter::drainGenCondElem745() {
             }
         }
     }
+}
+
+// § wideNameCastKeepsOp822 (the law's text: wideCast822Kind above) — the
+// recorded folded values become the operation ExprEval leaves: the wide cast
+// a BIN constant of its width (decompile the digits), an unsized decimal a
+// UINT constant of size 64, each operation over its operands at its own span;
+// the parameter itself keeps no value (golden g08: no UINT on P in any
+// listing).  In an elaborated instance's listing the operation takes the
+// folded constant's typespec reference (golden g08, g24).
+void UhdmExporter::wideNameCastKeepsOp822() {
+    auto& recs = wideCast822();
+    if (recs.empty())
+        return;
+    ASTContext xc(comp.getRoot(), LookupLocation::max);
+    std::function<UHDM::expr*(const Expression&, UHDM::any*)> build =
+        [&](const Expression& e0, UHDM::any* parent) -> UHDM::expr* {
+        auto& e = stripImplicitConv(e0);
+        if (e.kind == ExpressionKind::Conversion) {
+            ConstantValue v = tryEval557(xc, e);
+            if (!v || !v.isInteger() || v.integer().hasUnknown())
+                return nullptr;
+            const SVInt& iv = v.integer();
+            uint32_t w = iv.getBitWidth();
+            std::string bits;
+            bits.reserve(w);
+            for (int32_t i = (int32_t)w - 1; i >= 0; i--)
+                bits += iv[i].value ? '1' : '0';
+            auto* c = s.MakeConstant();
+            setLoc(c, e.sourceRange);
+            c->VpiParent(parent);
+            c->VpiDecompile(bits);
+            c->VpiSize((int)w);
+            c->VpiValue("BIN:" + bits);
+            c->VpiConstType(vpiBinaryConst);
+            return c;
+        }
+        if (auto bs = wideCast822Based(e)) {
+            auto& sy = e.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+            auto* c = s.MakeConstant();
+            setLoc(c, e.sourceRange);
+            c->VpiParent(parent);
+            c->VpiDecompile(std::string(sy.size.rawText()) + std::string(sy.base.rawText()) +
+                            std::string(sy.value.rawText()));
+            c->VpiSize((int)e.type->getBitWidth());
+            c->VpiValue(bs->first + std::string(sy.value.rawText()));
+            c->VpiConstType(bs->second);
+            return c;
+        }
+        if (e.kind == ExpressionKind::IntegerLiteral) {
+            SVInt iv = e.as<IntegerLiteral>().getValue();
+            auto u = iv.as<uint64_t>();
+            if (!u)
+                return nullptr;
+            auto* c = s.MakeConstant();
+            setLoc(c, e.sourceRange);
+            c->VpiParent(parent);
+            c->VpiDecompile(std::to_string(*u));
+            c->VpiSize(64);
+            c->VpiValue("UINT:" + std::to_string(*u));
+            c->VpiConstType(vpiUIntConst);
+            return c;
+        }
+        if (e.kind != ExpressionKind::BinaryOp)
+            return nullptr;
+        auto& b = e.as<BinaryExpression>();
+        auto* op = s.MakeOperation();
+        setLoc(op, e.sourceRange);
+        op->VpiParent(parent);
+        op->VpiOpType(mapBinaryOp(b.op));
+        auto* l = build(b.left(), op);
+        auto* r = l ? build(b.right(), op) : nullptr;
+        if (!l || !r)
+            return nullptr;
+        auto* ops = s.MakeAnyVec();
+        ops->push_back(l);
+        ops->push_back(r);
+        op->Operands(ops);
+        return op;
+    };
+    for (auto& r : recs) {
+        if (!r.pa || !r.c || r.pa->Rhs() != r.c)
+            continue;
+        auto* op = build(*(const Expression*)r.init, r.pa);
+        if (!op || op->UhdmType() != UHDM::uhdmoperation)
+            continue;
+        if (r.keepTs)
+            if (auto* rt = r.c->Typespec()) {
+                ((UHDM::ref_typespec*)rt)->VpiParent(op);
+                ((UHDM::operation*)op)->Typespec((UHDM::ref_typespec*)rt);
+                r.c->Typespec(nullptr);
+            }
+        r.pa->Rhs(op);
+        if (auto* lhs = r.pa->Lhs(); lhs && lhs->UhdmType() == UHDM::uhdmparameter)
+            ((UHDM::parameter*)lhs)->VpiValue("");
+        lawTrace(822, "§ wideNameCastKeepsOp822",
+                 std::string(r.keepTs ? "inst " : "") + std::string(r.pa->Lhs() ? r.pa->Lhs()->VpiName() : ""));
+    }
+    recs.clear();
 }
 
 } // namespace slang_uhdm

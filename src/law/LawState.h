@@ -4127,4 +4127,21 @@ inline std::unordered_map<const void*, const slang::ast::Symbol*>& instMemberArr
     return v;
 }
 
+// ---------------------------------------------------------------- pass 822
+// § wideNameCastKeepsOp822 (r11u822): a param_assign whose folded constant
+// the post-pass (UhdmExporter::wideNameCastKeepsOp822) replaces with the
+// operation Surelog keeps.  `init` is the slang initializer (an Expression),
+// `keepTs` whether the operation takes the constant's typespec reference (the
+// elaborated instance's listing).
+struct WideCast822 {
+    UHDM::param_assign* pa = nullptr;
+    UHDM::constant* c = nullptr;
+    const void* init = nullptr;
+    bool keepTs = false;
+};
+inline std::vector<WideCast822>& wideCast822() {
+    static std::vector<WideCast822> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

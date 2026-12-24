@@ -27737,6 +27737,9 @@ UHDM::design* UhdmExporter::exportDesign() {
     // § evalFuncLocalLitTs497 — the v1.88 ExprEval typespec on the literal
     // a call evaluation stores as a subroutine local's value.
     stampEvalFuncLocals497(d);
+    // § wideNameCastKeepsOp822 (r11u822): the folded values Surelog keeps as
+    // an operation.
+    wideNameCastKeepsOp822();
     // § caCopyCallValueTs651 (r11u651, R11U651_CACALLTS_OFF) — a typed
     // parameter whose whole initializer is a user-function CALL, read as the
     // whole right side of an elaborated continuous assignment: the copy

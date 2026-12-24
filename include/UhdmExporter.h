@@ -2723,6 +2723,10 @@ private:
     // the value of a subroutine local while evaluating a call (see
     // TaskFuncEmit.cpp).  Runs after every listing is built.
     void stampEvalFuncLocals497(UHDM::design* d);
+    // § wideNameCastKeepsOp822 (r11u822; ParamEmit.cpp holds the law's
+    // text) — the folded parameter values recorded in wideCast822() become
+    // the operation Surelog keeps.  Runs after every listing is built.
+    void wideNameCastKeepsOp822();
     // § patMemberReadTs498 (r11u498) — the member typespec v1.88's
     // ExprEval::hierarchicalSelector attaches to a struct-pattern parameter's
     // member value read by an elaborated continuous assignment (ModuleEmit.cpp).
