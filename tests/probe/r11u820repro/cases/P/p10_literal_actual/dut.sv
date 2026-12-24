@@ -1,0 +1,11 @@
+package prim_util_pkg;
+  function automatic integer vbits(integer value);
+    return (value == 1) ? 1 : $clog2(value);
+  endfunction
+endpackage
+package top_racl_pkg;
+  parameter int unsigned L = prim_util_pkg::vbits(1);
+endpackage
+module top (output logic [7:0] o);
+  assign o = 8'(top_racl_pkg::L);
+endmodule

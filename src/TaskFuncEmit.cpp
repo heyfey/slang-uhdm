@@ -17271,6 +17271,10 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // the typed parameters (declaration key, scope path) whose call returned
     // a body literal: § typedParamRetLitSize646's typespec clause
     std::set<std::pair<Key, std::string>> litT646;
+    // § pkgParamSharesBodyLit820: body literal -> the PACKAGE parameters whose
+    // call returned it uncopied
+    std::map<Key, std::set<const slang::ast::ParameterSymbol*>> pkgLit820;
+    std::map<Key, std::string> pkgLitHome820;  // the callee's own package
     // R11V521_IMPCLONE_OFF: package name -> the packages it wildcard-imports
     std::map<std::string, std::set<std::string>> wildImports521;
     for (auto* pk : comp.getPackages())
@@ -17542,8 +17546,36 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     // the literal object itself, moved under the param_assign
                     // (residue RL/rl11_pkg), a form not written here
                     if (auto* psc646 = ps->getParentScope();
-                        !psc646 || psc646->asSymbol().kind == SymbolKind::Package)
+                        !psc646 || psc646->asSymbol().kind == SymbolKind::Package) {
+                        // § pkgParamSharesBodyLit820 records that literal
+                        // (the logic-return clause below holds there too)
+                        static const bool on820 = lawOn(820, "R11U820_PKGPARAMLIT_OFF");
+                        auto* sp820 = std::get_if<const SubroutineSymbol*>(&ce->subroutine);
+                        if (on820 && psc646 && sp820 && *sp820 &&
+                            ((*sp820)->getReturnType().isPredefinedInteger() ||
+                             !(*sp820)->getReturnType().isFourState())) {
+                            std::string f820;
+                            uint32_t k820[4];
+                            locKey497(l646.sourceRange, f820, k820);
+                            auto* home820 = (*sp820)->getParentScope();
+                            // a callee of another package named through an
+                            // import (p09: the importing package's clone)
+                            // abstains
+                            const bool scoped820 =
+                                ce->syntax &&
+                                ce->syntax->kind == slang::syntax::SyntaxKind::InvocationExpression &&
+                                ce->syntax->as<slang::syntax::InvocationExpressionSyntax>()
+                                        .left->kind == slang::syntax::SyntaxKind::ScopedName;
+                            if (k820[0] && home820 &&
+                                home820->asSymbol().kind == SymbolKind::Package &&
+                                (scoped820 || home820 == psc646)) {
+                                Key key820{f820, k820[0], k820[1], k820[2], k820[3]};
+                                pkgLit820[key820].insert(ps);
+                                pkgLitHome820[key820] = std::string(home820->asSymbol().name);
+                            }
+                        }
                         continue;
+                    }
                     // a logic_typespec return (`logic`, `reg`, an implicit
                     // `function [7:0]`) is cloned by evalFunc before it is
                     // handed back (ExprEval.cpp:9150-9156): the literal stays
@@ -18628,6 +18660,128 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     // the compilation unit's own subroutines (golden v11u425 VQ/vq32, r11u224
     // SP/sp23)
     listTfs(d->Task_funcs());
+    // § pkgParamSharesBodyLit820 (r11u820, R11U820_PKGPARAMLIT_OFF;
+    // tools/probe/r11u820repro/README.md, CLAUSES) — A TYPED PACKAGE
+    // PARAMETER'S VALUE IS THE BODY LITERAL ITS CALL RETURNED, MOVED UNDER
+    // THE PARAM_ASSIGN.  evalFunc hands back the constant the return
+    // variable holds without a copy (§ typedParamRetLitSize646's reading,
+    // UHDM templates/ExprEval.cpp), and for a package parameter Surelog
+    // keeps that very object as the value: golden writes the ELABORATED
+    // callee listing's literal (span, decompile) with the param_assign as
+    // its parent, sized to the parameter (adjustSize) and typed with the
+    // parameter's typespec through a reference named after the package
+    // (cases tests/probe/r11u820repro/cases/P: p01 a `?:` arm reached
+    // through a parameter actual, p10 a literal actual, p04 the `$clog2`
+    // arm: no literal, the base's bytes; Surelog Earlgrey_f49474bc
+    // top_racl_pkg::RaclPolicySelLen = prim_util_pkg::vbits(1)).  The base
+    // wrote a fresh constant at the call's span; its value and reference
+    // are the ones golden's object carries, so they are moved onto the body
+    // literal.  Only a literal § typedParamRetLitSize646's replay records
+    // (emu.retLit646: `return 1;` p02 and an `if` arm p03 are not recorded
+    // and abstain, golden shares there too); abstains when two parameters
+    // take one literal (p06: golden one object under the LAST
+    // param_assign), when the callee's own package's elaborated listing
+    // holds the literal more than once, for an untyped parameter (p07) and
+    // when the param_assign's value is not one constant of the base.  The
+    // literal is the one of the callee's OWN package listing: a clone an
+    // importing package lists is not golden's object (p12: another package
+    // imports the function, golden still shares prim_util_pkg's literal;
+    // p09 the parameter's own package imports it: abstains, the call there
+    // binds the clone).
+    std::map<Key, std::set<UHDM::constant*>> lits820;
+    if (!pkgLit820.empty() && d->TopPackages())
+        for (auto* p : *d->TopPackages()) {
+            if (!p->Task_funcs())
+                continue;
+            std::string pn820(!p->VpiDefName().empty() ? p->VpiDefName() : p->VpiName());
+            if (pn820.rfind("work@", 0) == 0)
+                pn820.erase(0, 5);
+            for (auto* tf : *p->Task_funcs()) {
+                W w820;  // the subroutine's own tree only
+                w820.root = tf;
+                w820.any = [&](const UHDM::any* o) {
+                    if (o->UhdmType() != UHDM::uhdmconstant)
+                        return;
+                    auto k = keyOf(o);
+                    auto hit = pkgLitHome820.find(k);
+                    if (hit != pkgLitHome820.end() && hit->second == pn820)
+                        lits820[k].insert((UHDM::constant*)o);
+                };
+                w820.listenAny(tf);
+            }
+        }
+    for (auto& [k820, ps820] : pkgLit820) {
+        if (ps820.size() != 1 || !d->TopPackages())
+            continue;
+        auto* ps = *ps820.begin();
+        auto lit820 = lits820.find(k820);
+        if (lit820 == lits820.end() || lit820->second.size() != 1)
+            continue;
+        std::vector<UHDM::constant*> lits(lit820->second.begin(), lit820->second.end());
+        UHDM::param_assign* pa = nullptr;
+        int npa = 0;
+        const std::string pkgName(ps->getParentScope()->asSymbol().name);
+        for (auto* p : *d->TopPackages()) {
+            std::string pn(!p->VpiDefName().empty() ? p->VpiDefName() : p->VpiName());
+            if (pn.rfind("work@", 0) == 0)
+                pn.erase(0, 5);
+            if (pn != pkgName || !p->Param_assigns())
+                continue;
+            for (auto* a : *p->Param_assigns())
+                if (a->Lhs() && a->Lhs()->VpiName() == ps->name) {
+                    pa = a;
+                    ++npa;
+                }
+        }
+        if (npa != 1 || !pa->Rhs() || pa->Rhs()->UhdmType() != UHDM::uhdmconstant)
+            continue;
+        auto* old = (UHDM::constant*)pa->Rhs();
+        auto* lit = lits.front();
+        if (old == lit || !old->Typespec())
+            continue;
+        // adjustSize: the parameter's width, a UINT value masked to it
+        // (p08 `logic [7:0]`: golden 8 where the base wrote 32)
+        const int w820 = (int)ps->getType().getBitWidth();
+        std::string v820(old->VpiValue());
+        // § pkgParamLitOwnForm820v (v11u820, R11V820_LITFORM_OFF;
+        // tools/probe/v11u820repro/README.md, CLAUSES) — adjustSize re-sizes
+        // the shared literal; it keeps the literal's own value form and
+        // constant type.  Under a SIGNED parameter (`int`, `integer`, `byte`,
+        // `shortint`, `longint`, `logic signed [7:0]`) golden's object reads
+        // UINT:<v>, vpiConstType 9 (tools/probe/v11u820repro/cases/L3 t01_int
+        // against p01's `int unsigned`; v11u537 T t15) where the base's minted
+        // constant, whose value the law moved onto the literal, read
+        // INT:<v>, 7: the callee listing's own object left golden's form.
+        static const bool form820v = fixOn(820, "R11V820_LITFORM_OFF");
+        const bool own820v = form820v && v820.rfind("INT:", 0) == 0 &&
+                             std::string_view(lit->VpiValue()).rfind("UINT:", 0) == 0;
+        if (own820v) {
+            v820 = std::string(lit->VpiValue());
+            lawTrace(820, "§ pkgParamLitOwnForm820v", std::string(ps->name));
+        }
+        if (v820.rfind("UINT:", 0) == 0 && w820 > 0 && w820 <= 64) {
+            uint64_t uv = std::strtoull(v820.substr(5).c_str(), nullptr, 10);
+            if (w820 < 64)
+                uv &= ((uint64_t)1 << w820) - 1;
+            v820 = "UINT:" + std::to_string(uv);
+            lit->VpiSize(w820);
+            lit->VpiDecompile(std::to_string(uv));
+        }
+        else {
+            lit->VpiSize(old->VpiSize());
+            lit->VpiDecompile(old->VpiDecompile());
+        }
+        lit->VpiValue(v820);
+        if (!own820v)
+            lit->VpiConstType(old->VpiConstType());
+        auto* rt = (UHDM::ref_typespec*)old->Typespec();
+        rt->VpiParent(lit);
+        lit->Typespec(rt);
+        old->Typespec(nullptr);
+        lit->VpiParent(pa);
+        pa->Rhs(lit);
+        lawTrace(820, "§ pkgParamSharesBodyLit820", pkgName + "::" + std::string(ps->name));
+    }
     // § evalFuncPatElemTs537 — a pattern ACTUAL of a module's continuous
     // assignment: the definition listing's func_call argument (golden D d02
     // d11; uhdm2rtlil PatternAsFunctionArgument), typed by the callee's
@@ -18635,15 +18789,96 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
     if (!keys537.empty() && d->AllModules()) {
         struct C537 final : public UHDM::UhdmListener {
             std::function<void(const UHDM::constant*)> on;
-            void enterConstant(const UHDM::constant* const o) override { on(o); }
+            bool viaTf820 = false;  // § patActualStaysInAssign820
+            void enterConstant(const UHDM::constant* const o) override {
+                viaTf820 = isOnCallstack({UHDM::uhdmfunction, UHDM::uhdmtask});
+                on(o);
+            }
         };
+        // § patActualStaysInAssign820 (r11u820, R11U820_PATACTWALK_OFF;
+        // tools/probe/r11u820repro/README.md, CLAUSES) — THE STAMP OF A
+        // PATTERN ACTUAL LANDS ONLY IN THE CONTINUOUS ASSIGNMENT ITSELF.  The
+        // listener started at a cont_assign follows the references of its
+        // tree (a func_call's vpiFunction, a ref_obj's actual) into other
+        // objects; a module that IMPORTS a package function lists it, so the
+        // walk reached that function's definition-view body (the allPackages
+        // listing) and typed the arm literal a run stored there with the
+        // return typespec.  Golden types a run's body literal in the
+        // ELABORATED package listing only (§ evalFuncLocalLitTs497; Surelog
+        // Earlgrey_f49474bc prim_util_pkg::vbits 44:27): cases
+        // tools/probe/r11u820repro/cases/W w01 (wildcard import, the
+        // allPackages body literal bare) against w05 (the same without the
+        // import: bare on the base too), and the pattern actual that stands
+        // in the assignment stays typed (tests/probe/r11u820repro/cases/W
+        // w03, r11u537 D/d02).  A constant the
+        // walk reaches through a function or task (on the listener's call
+        // stack) is not stamped.
+        static const bool walk820 = lawOn(820, "R11U820_PATACTWALK_OFF");
         for (auto* m : *d->AllModules()) {
             if (!m->Cont_assigns() || !m->Task_funcs())
                 continue;
             C537 l;
+            // § patActualNotFold820v: the keys of the `?:` arms in the
+            // module's own subroutines
+            std::set<Key> armK820;
+            if (walk820 && lawOn(820, "R11U820_TERNARMLOC_OFF"))
+                for (auto* tf : *m->Task_funcs()) {
+                    W wa820;
+                    wa820.root = tf;
+                    wa820.any = [&](const UHDM::any* o) {
+                        if (o->UhdmType() != UHDM::uhdmoperation)
+                            return;
+                        auto* op = (const UHDM::operation*)o;
+                        if (op->VpiOpType() != vpiConditionOp || !op->Operands() ||
+                            op->Operands()->size() != 3)
+                            return;
+                        for (size_t i = 1; i < 3; i++)
+                            if (auto* x = (*op->Operands())[i];
+                                x && x->UhdmType() == UHDM::uhdmconstant)
+                                armK820.insert(keyOf(x));
+                    };
+                    wa820.listenAny(tf);
+                }
             l.on = [&](const UHDM::constant* c) {
                 if (c->Typespec())
                     return;
+                if (walk820) {
+                    if (l.viaTf820) {
+                        if (keys537.count(keyOf(c)))
+                            lawTrace(820, "§ patActualStaysInAssign820",
+                                     std::string(c->VpiFile()) + ":" +
+                                         std::to_string(c->VpiLineNo()) + ":" +
+                                         std::to_string(c->VpiColumnNo()));
+                        return;
+                    }
+                    // § patActualNotFold820v (v11u820, R11V820_FOLDSTAMP_OFF;
+                    // tools/probe/v11u820repro/README.md, CLAUSES) — a
+                    // continuous assignment's whole right side standing at a
+                    // conditional operator's arm is a fold located in the
+                    // callee's body at a `?:` ARM of one of the module's
+                    // subroutines (armK820), never an actual written in the
+                    // assignment: § ternArmFoldLocated820 puts the elaborated
+                    // fold at the arm's span, which is a key of this walk, and
+                    // the walk reached it and typed it with the declared
+                    // return typespec, so § evalFuncFoldRetTs497 no longer
+                    // gave it its clone (tests/probe/r11u820repro/cases/T t01:
+                    // golden's fold reference binds an integer_typespec clone
+                    // parented at the ref_typespec; the law's bound the
+                    // function's own).  A fold at a pattern element (r11u537 D
+                    // d02, v11u537 P p12, a local's initializer in the body) is
+                    // the walk's own ground and stays.
+                    static const bool fold820v = fixOn(820, "R11V820_FOLDSTAMP_OFF");
+                    const auto* pca820 = c->VpiParent() &&
+                                                 c->VpiParent()->UhdmType() == UHDM::uhdmcont_assign
+                                             ? (const UHDM::cont_assign*)c->VpiParent()
+                                             : nullptr;
+                    if (fold820v && pca820 && pca820->Rhs() == c &&
+                        armK820.count(keyOf(c))) {
+                        lawTrace(820, "§ patActualNotFold820v",
+                                 std::string(c->VpiFile()) + ":" + std::to_string(c->VpiLineNo()));
+                        return;
+                    }
+                }
                 auto k = keyOf(c);
                 if (!keys537.count(k))
                     return;

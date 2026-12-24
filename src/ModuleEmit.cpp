@@ -3697,6 +3697,43 @@ void retLitShareDrain273(UHDM::Serializer& s) {
             if (auto* c = ((UHDM::return_stmt*)o)->VpiCondition())
                 if (c->UhdmType() == UHDM::uhdmconstant)
                     byLoc[key(c)].push_back((UHDM::constant*)c);
+    // § ternArmSharedUntyped820v (v11u820, R11V820_ARMSHARE_OFF;
+    // tools/probe/v11u820repro/README.md, CLAUSES) — the fold
+    // § ternArmFoldLocated820 locates at a returned `?:`'s taken arm is
+    // reduceExpr's handing back of that ARM's own constant (the selected
+    // operand, not a copy), so under a left side with no typespec golden
+    // lists the body's arm object itself, re-parented at the (last)
+    // assignment, as it does for a returned literal (tools/probe/v11u820repro
+    // cases G g07 two `o[0]`/`o[1]` assignments, g01 g02 L2 s09 a generate
+    // loop, g05 two generate-if scopes: golden one constant 3:23 under the
+    // last cont_assign; the law wrote a located copy per assignment).  The
+    // arms of a returned conditional operator (nested arms too) are indexed
+    // beside the return statements' constants; the typed side is the law's
+    // copy as before (the `same` test below).
+    std::map<const UHDM::constant*, const UHDM::return_stmt*> armRet820;
+    if (lawOn(820, "R11U820_TERNARMLOC_OFF") && fixOn(820, "R11V820_ARMSHARE_OFF")) {
+        std::function<void(const UHDM::any*, const UHDM::return_stmt*, int)> arms =
+            [&](const UHDM::any* e, const UHDM::return_stmt* rs, int depth) {
+                if (!e || depth > 16 || e->UhdmType() != UHDM::uhdmoperation)
+                    return;
+                auto* op = (const UHDM::operation*)e;
+                if (op->VpiOpType() != vpiConditionOp || !op->Operands() ||
+                    op->Operands()->size() != 3)
+                    return;
+                for (size_t i = 1; i < 3; i++) {
+                    auto* x = (*op->Operands())[i];
+                    if (x && x->UhdmType() == UHDM::uhdmconstant) {
+                        byLoc[key(x)].push_back((UHDM::constant*)x);
+                        armRet820[(const UHDM::constant*)x] = rs;
+                    }
+                    else
+                        arms(x, rs, depth + 1);
+                }
+            };
+        for (auto* o : all)
+            if (o->UhdmType() == UHDM::uhdmreturn_stmt)
+                arms(((UHDM::return_stmt*)o)->VpiCondition(), (UHDM::return_stmt*)o, 0);
+    }
     for (auto& r : retShare273) {
         if (!r.ca || r.ca->Rhs() != r.fresh)
             continue;
@@ -3716,6 +3753,13 @@ void retLitShareDrain273(UHDM::Serializer& s) {
                 fn = (const UHDM::function*)a;
                 break;
             }
+        if (!fn) {
+            // § ternArmSharedUntyped820v: an arm climbs from its return
+            if (auto ar = armRet820.find(d); ar != armRet820.end())
+                for (const UHDM::BaseClass* a = ar->second; a && !fn; a = a->VpiParent())
+                    if (a->UhdmType() == UHDM::uhdmfunction)
+                        fn = (const UHDM::function*)a;
+        }
         if (!fn) {
             // Ours leaves the constant unparented: climb from its statement.
             for (auto* o : all)
@@ -80076,8 +80120,137 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
     std::unique_ptr<EvalContext> ctx795;
     bool frameOk795 = false, decided795 = false, fired795 = false;
     std::vector<SourceRange> decidedRanges795; // § condArmLitForm795v
+    // § ternArmFoldLocated820 (r11u820, R11U820_TERNARMLOC_OFF;
+    // tools/probe/r11u820repro/README.md, CLAUSES) — A RETURNED `?:` WHOSE
+    // CONDITION THE RUN DECIDES HANDS BACK THE TAKEN ARM'S LITERAL.  evalFunc
+    // reduces the returned expression; reduceExpr's vpiConditionOp arm
+    // (UHDM templates/ExprEval.cpp, the condition reduced, then only the
+    // selected operand) returns that operand itself, so the elaborated
+    // continuous assignment's fold is the copy of the arm's literal at the
+    // ARM's span, as for the executed `if` arm of § condArmExecutedRet795
+    // (golden: tests/probe/r11u820repro/cases/T t01 the true arm 3:23, t02
+    // the false arm 3:27, t05 the `f = c ? 1 : 2;` form; the base wrote the
+    // fold without a span).  Only every actual a literal (§
+    // condArmExecutedRet795's replay, whose package-callee abstention
+    // § condArmPkgCallee795v holds here too: tools/probe/r11u820repro/cases/T
+    // t03 golden a located copy, t16 golden the body's object), a condition
+    // that reads nothing but the call's formals the body never writes and
+    // literals (t10 a parameter: the base's bytes), a non-negative value, and
+    // an UNSIZED decimal arm (a sized arm, tools/probe t07 `4'd1`, golden
+    // hands back the body's own object: abstains); a nested `?:` arm is
+    // decided the same way (t04).
+    std::unique_ptr<EvalContext> ctx820;
+    int frame820 = 0;  // 0 not made, 1 made, -1 refused
+    static const bool tern820on = lawOn(820, "R11U820_TERNARMLOC_OFF");
+    std::function<const Expression*(const Expression&)> tern820 =
+        [&](const Expression& x) -> const Expression* {
+        auto& l = stripImplicitConv(x);
+        if (l.kind == ExpressionKind::IntegerLiteral) {
+            if (!l.syntax || l.syntax->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+                return nullptr;
+            // § ternArmFitsRet820v (v11u820, R11V820_ARMFIT_OFF;
+            // tools/probe/v11u820repro/README.md, CLAUSES) — the fold is the
+            // CALL's value: evalFunc masks the returned constant to the
+            // return type, and golden's located copy carries that value
+            // (tools/probe/v11u820repro/cases/L2/r03_logic2_trunc `logic
+            // [1:0]` returning `5`: golden UINT:1, the law wrote the arm's 5).
+            // An arm whose value the return type does not hold as it is, or a
+            // return type that is not integral, abstains (the base's fold).
+            static const bool fit820v = fixOn(820, "R11V820_ARMFIT_OFF");
+            if (fit820v) {
+                auto& rt = (*subp)->getReturnType();
+                if (!rt.isIntegral())
+                    return nullptr;
+                auto av = l.as<IntegerLiteral>().getValue().as<uint64_t>();
+                const uint32_t w = rt.getBitWidth();
+                if (!av || w == 0)
+                    return nullptr;
+                const uint32_t vb = rt.isSigned() ? w - 1 : w;
+                if (vb < 64 && *av >= ((uint64_t)1 << vb)) {
+                    lawTrace(820, "§ ternArmFitsRet820v", "arm value outside the return type");
+                    return nullptr;
+                }
+            }
+            return &l;
+        }
+        if (l.kind != ExpressionKind::ConditionalOp)
+            return nullptr;
+        auto& ce = l.as<ConditionalExpression>();
+        if (ce.conditions.size() != 1 || ce.conditions[0].pattern)
+            return nullptr;
+        auto& cond = *ce.conditions[0].expr;
+        bool ok = true;
+        cond.visit(makeVisitor(
+            [&](auto& v, const NamedValueExpression& n) {
+                if (!formalSet795.count(&n.symbol) || writtenFormals795.count(&n.symbol))
+                    ok = false;
+                v.visitDefault(n);
+            },
+            [&](auto&, const CallExpression&) { ok = false; },
+            [&](auto&, const HierarchicalValueExpression&) { ok = false; }));
+        if (!ok)
+            return nullptr;
+        if (frame820 == 0) {
+            frame820 = -1;
+            ctx820 = std::make_unique<EvalContext>(**subp);
+            auto fs = (*subp)->getArguments();
+            auto as = call.arguments();
+            std::vector<ConstantValue> vals;
+            bool okf = fs.size() == as.size();
+            for (size_t i = 0; okf && i < as.size(); i++) {
+                ConstantValue v = as[i] ? as[i]->eval(*ctx820) : ConstantValue();
+                if (!v)
+                    okf = false;
+                vals.emplace_back(std::move(v));
+            }
+            okf = okf && ctx820->pushFrame(**subp, call.sourceRange.start(), LookupLocation::max);
+            if (okf) {
+                for (size_t i = 0; i < fs.size(); i++)
+                    ctx820->createLocal(fs[i], vals[i]);
+                frame820 = 1;
+            }
+        }
+        if (frame820 != 1)
+            return nullptr;
+        ConstantValue cv = cond.eval(*ctx820);
+        if (!cv.isInteger() || cv.integer().hasUnknown())
+            return nullptr;
+        auto& iv = cv.integer();
+        bool taken = false;
+        if (iv.isSigned()) {
+            auto s = iv.as<int64_t>();
+            if (!s || *s < 0)
+                return nullptr;
+            taken = *s > 0;
+        }
+        else {
+            auto u = iv.as<uint64_t>();
+            if (!u)
+                return nullptr;
+            taken = *u > 0;
+        }
+        const Expression* r = tern820(taken ? ce.left() : ce.right());
+        if (r)
+            lawTrace(820, "§ ternArmFoldLocated820", taken ? "true arm" : "false arm");
+        return r;
+    };
     auto resolve = [&](const Expression& e) -> CallFold {
         auto& l = stripImplicitConv(e);
+        // § ternArmClassCallee820v (v11u820, R11V820_CLASSCALLEE_OFF) — a
+        // class's static method abstains: golden lists no elaborated
+        // continuous assignment for `assign o = C::f(1);` at all
+        // (tools/probe/v11u820repro/cases/L2/h03_class), and the law located
+        // a constant there golden does not hold.
+        static const bool cls820v = fixOn(820, "R11V820_CLASSCALLEE_OFF");
+        if (l.kind == ExpressionKind::ConditionalOp && allLitActuals795 && tern820on &&
+            !(cls820v && (*subp)->getParentScope() &&
+              (*subp)->getParentScope()->asSymbol().kind == SymbolKind::ClassType)) {
+            if (auto* a820 = tern820(l)) {
+                CallFold f;
+                f.lit = a820;
+                return f;
+            }
+        }
         if (l.kind == ExpressionKind::NamedValue) {
             auto it = env.find(&l.as<NamedValueExpression>().symbol);
             if (it != env.end())
