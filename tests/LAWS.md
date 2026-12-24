@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5403. Cases in the gate: 72600, tied to one law 66807, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4683;
+Laws with a commit on this branch: 4688;
 laws with cases in the gate: 4300.
 
 ## 1. Laws
@@ -14346,7 +14346,7 @@ laws with cases in the gate: 4300.
 - cases in the evidence (tools/probe/): none
 
 ### `forInitConcatLhs825v`
-- commits: none on this branch
+- commits: cbbb21a1a
 - pass: - (verified by v11u825repro)
 - switches: R11U825_OFF R11V825_FORINITCONCAT_OFF R11V825_LINETEXT_OFF R11V825_OFF R11V825_WHOLETYPE_OFF
 - source: src/StmtEmit.cpp(1)
@@ -14362,7 +14362,7 @@ laws with cases in the gate: 4300.
 - cases in the evidence (tools/probe/): r11u519repro/cases/FD/d04_logic_vec/dut.sv? r11u519repro/cases/R/r02_pkg_nested_ret_wider/dut.sv? r11u519repro/cases/T/t07_under_op/dut.sv? r11u519repro/cases/T/t11_genscope/dut.sv? v11u519repro/cases/AB/b06_label_attr/dut.sv? v11u519repro/cases/FD/e01_byte_two/dut.sv? v11u519repro/cases/FD/e08_bit_vec_two/dut.sv? v11u519repro/cases/FD/e09_func_three_const/dut.sv? v11u519repro/cases/FD/e10_longint_initial/dut.sv? v11u519repro/cases/R/q02_two_levels_types/dut.sv? v11u519repro/cases/R/q03_cross_pkg_same_name/dut.sv? v11u519repro/cases/R/q06_pkg_int_byte/dut.sv? v11u519repro/cases/R/q07_param_nested/dut.sv? v11u519repro/cases/R/q08_logic_bit/dut.sv? v11u519repro/cases/R/q09_cross_pkg_shadow_name/dut.sv? v11u519repro/cases/R/q10_cross_pkg_no_shadow/dut.sv? v11u519repro/cases/R/q11_import_callee/dut.sv? v11u519repro/cases/TS/u02_unpacked_dim/dut.sv? v11u519repro/cases/TS/u06_pkg_func/dut.sv?
 
 ### `forInitPathBaseLhs825`
-- commits: none on this branch
+- commits: cbbb21a1a
 - pass: r11u825repro (verified by v11u825repro)
 - switches: R11U825_FORINITPATH_OFF R11U825_OFF R11V825_FORINITCONCAT_OFF R11V825_LINETEXT_OFF R11V825_OFF R11V825_WHOLETYPE_OFF
 - source: src/StmtEmit.cpp(6)
@@ -39088,7 +39088,7 @@ laws with cases in the gate: 4300.
 - cases in the evidence (tools/probe/): v11u270repro/cases/VT/vt01_module_contexts/dut.sv
 
 ### `sysCallTypeArgLineText825v`
-- commits: none on this branch
+- commits: cbbb21a1a
 - pass: - (verified by v11u825repro)
 - switches: R11U825_OFF R11V825_FORINITCONCAT_OFF R11V825_LINETEXT_OFF R11V825_OFF R11V825_WHOLETYPE_OFF
 - source: src/ExprEmit.cpp(1)
@@ -39096,7 +39096,7 @@ laws with cases in the gate: 4300.
 - cases in the evidence (tools/probe/): v11u825repro/cases/C/c01_return/dut.sv? v11u825repro/cases/C/c02_fname_assign/dut.sv? v11u825repro/cases/C/c03_local_init/dut.sv? v11u825repro/cases/C/c04_return_operand/dut.sv? v11u825repro/cases/C/c05_return_const/dut.sv? v11u825repro/cases/C/c06_assign_const/dut.sv? v11u825repro/cases/C/c12_return_ternary/dut.sv? v11u825repro/cases/C/c13_return_high/dut.sv? v11u825repro/cases/C/c14_assign_high/dut.sv? v11u825repro/cases/D/d11_two_calls/dut.sv? v11u825repro/cases/E/e1_this_st/dut.sv? v11u825repro/cases/H/h_dimensions/dut.sv? v11u825repro/cases/H/h_high/dut.sv? v11u825repro/cases/H/h_increment/dut.sv? v11u825repro/cases/H/h_left/dut.sv? v11u825repro/cases/H/h_low/dut.sv? v11u825repro/cases/H/h_right/dut.sv? v11u825repro/cases/W/w01_typename_string/dut.sv? v11u825repro/cases/W/w02_typename_class/dut.sv? v11u825repro/cases/W/w03_typename_real/dut.sv? v11u825repro/cases/W/w04_typename_vec/dut.sv? v11u825repro/cases/X/x01_return_typedef/dut.sv? v11u825repro/cases/X/x02_return_int/dut.sv? v11u825repro/cases/Y/y02m_high_untyped/dut.sv? v11u825repro/landing/z01/dut.sv? v11u825repro/landing/z02/dut.sv?
 
 ### `sysCallTypeArgOtherAbstain825v`
-- commits: none on this branch
+- commits: cbbb21a1a
 - pass: - (verified by v11u825repro)
 - switches: R11U825_OFF R11V825_FORINITCONCAT_OFF R11V825_LINETEXT_OFF R11V825_OFF R11V825_WHOLETYPE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -39114,7 +39114,7 @@ laws with cases in the gate: 4300.
 - also mentioned by: r11u229verify
 
 ### `sysCallTypeArgUnsupported825`
-- commits: none on this branch
+- commits: cbbb21a1a
 - pass: r11u825repro (verified by v11u825repro)
 - switches: R11U825_OFF R11U825_TYPEARGUNSUP_OFF R11V825_OFF
 - source: src/ExprEmit.cpp(6)
