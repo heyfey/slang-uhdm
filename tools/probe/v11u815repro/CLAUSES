@@ -1,0 +1,4 @@
+# Pass 815, verifier: clauses of the verifier's fixes (law | B pair or A abstention | clause | cases)
+dpBitNegValueForm815v | A | an expression as the defparam's value (`2 + 4`, `P + 1`): golden negates the folded value at 64 (UINT:2^64-7, a clone 249); read as the operand it fell to an INT:-7 shared with the reader, so the law abstains at the base's bytes | tools/probe/v11u815repro/cases/X/us_neg_e2 | tools/probe/v11u815repro/cases/X/us_neg_ex
+dpBitNegValueForm815v | A | a signed sized value (`4'sd6`): the same INT shared with the reader; the law abstains at the base's bytes | tools/probe/v11u815repro/cases/X/gvss_u
+dpAddWideAbstains815v | A | a sized defparam value wider than 32 bits (`64'h7FFFFFFFFFFFFFFF`, `64'hFFFFFFFFFFFFFFFF`): golden folds the 64-bit sum (UINT:2^63, UINT:0), the walk's digits are slang's 16 of the default's type; the law abstains at the base's bytes | tools/probe/v11u815repro/cases/X/aBig7 | tools/probe/v11u815repro/cases/X/aBig_u6

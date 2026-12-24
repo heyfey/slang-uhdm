@@ -50993,6 +50993,61 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             };
             return form(dps->as<syntax::DefParamAssignmentSyntax>().setter->expr, ws, 0);
         };
+        // § dpLeafSizeReadsDefparam815, § dpBitNegReadsDefparam815,
+        // § dpAddUintForm815 (r11u815; tools/probe/r11u815repro README and
+        // CLAUSES) — THE DEFPARAM IS THE INSTANCE'S OVERRIDE ACTUAL.  Surelog
+        // v2.3 (79b2e9367d, DesignElaboration::collectParams_) applies a
+        // defparam on THIS instance like `#(...)` before the dependents fold,
+        // so golden for `m u(o); defparam u.A = 6;` is golden for
+        // `m #(.A(6)) u(o);` line for line in the dependents (cases/O against
+        // the targets).  The laws of 489 and 491 that read "the
+        // instantiation's actual, else the default" read the defparam's value
+        // in its place where the defparam is applied that way: the parameter
+        // has no instantiation actual (Surelog's `overridenParams` skip, G
+        // g21, N n09), the instance is not a top module (instantiated806),
+        // the defparam is written in an ancestor's definition (G g20, N n08)
+        // and no second defparam of the name stands beside it (G g26, N n11).
+        // Returns the defparam's written value, or nullptr.
+        auto dpAct815 = [&](const ParameterSymbol& p) -> const syntax::ExpressionSyntax* {
+            const auto* hon = ib487.hierarchyOverrideNode;
+            if (!hon || !p.getSyntax() || p.getParentScope() != &body || !instantiated806(ib487) ||
+                instOvActual487(ib487, p))
+                return nullptr;
+            auto it = hon->paramOverrides.find(p.getSyntax());
+            if (it == hon->paramOverrides.end() || !it->second.defparam ||
+                it->second.defparam->kind != syntax::SyntaxKind::DefParamAssignment ||
+                !dpWriterAbove806v(ib487, it->second.defparam) || dpTwice806v(it->second.defparam))
+                return nullptr;
+            const syntax::ExpressionSyntax* e = it->second.defparam->as<syntax::DefParamAssignmentSyntax>().setter->expr;
+            // an unsized BASED value (`'d6`, `'h6`) takes another road in
+            // golden: A's constant an INT, `A + 4'd1` of size 4 (G g40),
+            // `~A` UINT:0 at 64 (N n18, n06), neither the override's reading
+            // nor the default's: abstain
+            const syntax::ExpressionSyntax* x = e;
+            while (x && x->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                x = x->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            if (x && x->kind == syntax::SyntaxKind::IntegerVectorExpression &&
+                x->as<syntax::IntegerVectorExpressionSyntax>().size.kind != parsing::TokenKind::IntegerLiteral)
+                return nullptr;
+            return e;
+        };
+        // the defparam is written in the instantiating scope's own
+        // definition: a name in its value is read there (N n14, G g28)
+        auto dpInParent815 = [&](const ParameterSymbol& p) -> bool {
+            const auto* hon = ib487.hierarchyOverrideNode;
+            if (!hon || !ib487.parentInstance || !ib487.parentInstance->getParentScope())
+                return false;
+            auto it = hon->paramOverrides.find(p.getSyntax());
+            if (it == hon->paramOverrides.end() || !it->second.defparam)
+                return false;
+            const syntax::SyntaxNode* own = it->second.defparam;
+            while (own && own->kind != syntax::SyntaxKind::ModuleDeclaration)
+                own = own->parent;
+            const Scope* b = ib487.parentInstance->getParentScope();
+            while (b && b->asSymbol().kind != SymbolKind::InstanceBody)
+                b = b->asSymbol().getParentScope();
+            return own && b && b->asSymbol().as<InstanceBodySymbol>().getDefinition().getSyntax() == own;
+        };
         // § bareOvRefUint64_487
         if (lawOn(487, "R11U487_BAREOVREF64_OFF")) {
             for (auto* psB : paramSyms) {
@@ -51205,6 +51260,47 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         return false;
                     auto& pp = sy.as<ParameterSymbol>();
                     const syntax::ExpressionSyntax* sx = instOvActual487(ib487, pp);
+                    // § dpLeafSizeReadsDefparam815 (r11u815,
+                    // R11U815_SIZELEAF_OFF; cases tests/probe/r11u815repro,
+                    // CLAUSES) — a leaf parameter a defparam overrides the
+                    // v2.3 way (dpAct815) is sized by the defparam's value,
+                    // as an instantiation actual is: `A = 4'd15; B = A +
+                    // 4'd1; defparam u.A = 6` is golden INT:7 of size 64
+                    // (r11u489 WM/wm10, DS/ds02, WM/wm09; the control
+                    // `#(.A(6))` cases/O), where the default made it 4.  The
+                    // law only unsizes: a SIZED defparam value keeps the
+                    // base's reading (`4'd6`, G g31, golden 4), since the size
+                    // written is slang's width of the initializer, which
+                    // follows the default's type, not the defparam's width
+                    // (`S = W` under `defparam c.W = 8'd6` over `W = 32` is
+                    // golden 8 where slang's width is 32: r11u806 D
+                    // d10_sized_bare, v11u806 D e11, e28, e29, E f04, v11u499
+                    // VA va12_defparam)
+                    if (!sx && lawOn(815, "R11U815_SIZELEAF_OFF"))
+                        if (auto* d815 = dpAct815(pp)) {
+                            const syntax::ExpressionSyntax* x815 = d815;
+                            while (x815 && x815->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                x815 = x815->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                            // the unsized forms measured: `6` (wm10), `-2`
+                            // (G g45, INT:-1 size 64), `2 + 4` (G g47); a
+                            // name is its parameter's size in golden (G g46,
+                            // INT:7 size 32 under P = 6): abstains
+                            auto unsz815 = [](const syntax::ExpressionSyntax* y) {
+                                while (y && y->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                    y = y->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                                return y && y->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+                            };
+                            bool un815 = unsz815(x815);
+                            if (!un815 && x815 && x815->kind == syntax::SyntaxKind::UnaryMinusExpression)
+                                un815 = unsz815(x815->as<syntax::PrefixUnaryExpressionSyntax>().operand);
+                            if (!un815 && x815 && x815->kind == syntax::SyntaxKind::AddExpression)
+                                un815 = unsz815(x815->as<syntax::BinaryExpressionSyntax>().left) &&
+                                        unsz815(x815->as<syntax::BinaryExpressionSyntax>().right);
+                            if (un815) {
+                                lawTrace(815, "dpLeafSizeReadsDefparam815", prefix + " " + std::string(pp.name));
+                                return false;
+                            }
+                        }
                     if (!sx)
                         sx = paramDefaultSyn(pp);
                     while (sx && sx->kind == syntax::SyntaxKind::ParenthesizedExpression)
@@ -51271,6 +51367,79 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // 64-bit arithmetic, for untyped dependents
             static const bool unb489 = lawOn(489, "R11U489_UNBOUNDED_OFF");
             std::map<const Symbol*, int64_t> subU;
+            // § dpAddUintForm815 (below): the UINT operands and their sizes.
+            // The defparam's value as Surelog holds it (its elaborated
+            // constant, golden): an unsized decimal `6` UINT 64 (wm02), a
+            // sized decimal `4'd6` or hex `4'h6` UINT of its width (G g08,
+            // g39), `2 + 4` of
+            // unsized decimals UINT 64 (G g29), a name of an untyped, not
+            // overridden parameter of the writing scope initialised by an
+            // unsized decimal UINT 32 (G g28); any other form (`-2` an INT,
+            // G g19; a based unsized `'h6` an INT, N n06) is no UINT operand.
+            static const bool form815 = lawOn(815, "R11U815_ADDFORM_OFF");
+            std::map<const Symbol*, int> uintOp815;
+            auto dpUintSize815 = [&](const ParameterSymbol& p) -> int {
+                const syntax::ExpressionSyntax* e = dpAct815(p);
+                auto strip = [](const syntax::ExpressionSyntax* x) {
+                    while (x && x->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                        x = x->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                    return x;
+                };
+                e = strip(e);
+                if (!e)
+                    return 0;
+                switch (e->kind) {
+                    case syntax::SyntaxKind::IntegerLiteralExpression:
+                        return 64;
+                    case syntax::SyntaxKind::IntegerVectorExpression: {
+                        auto& iv = e->as<syntax::IntegerVectorExpressionSyntax>();
+                        auto b = iv.base.rawText();
+                        // a sized decimal (G g08) or hex (G g39): unsigned
+                        // constants in Surelog; binary and octal unmeasured
+                        if (iv.size.kind != parsing::TokenKind::IntegerLiteral || b.size() != 2 ||
+                            (b[1] != 'd' && b[1] != 'D' && b[1] != 'h' && b[1] != 'H'))
+                            return 0;
+                        auto w = iv.size.intValue();
+                        if (w.getBitWidth() > 32 || !w.as<uint32_t>() || *w.as<uint32_t>() < 1 ||
+                            *w.as<uint32_t>() > 64)
+                            return 0;
+                        // § dpAddWideAbstains815v (v11u815, R11V815_ADDWIDE_OFF;
+                        // tools/probe/v11u815repro README and CLAUSES) — a
+                        // sized value wider than 32 bits: the walk's digits
+                        // are not the 64-bit sum golden folds (`64'h7FFF...`
+                        // + 1 is golden UINT:2^63, the walk keeps slang's
+                        // 16 of the default's type), so the UINT form would
+                        // carry a value golden does not write: abstain
+                        if (*w.as<uint32_t>() > 32 && fixOn(815, "R11V815_ADDWIDE_OFF"))
+                            return 0;
+                        return (int)*w.as<uint32_t>();
+                    }
+                    case syntax::SyntaxKind::AddExpression: {
+                        auto& be = e->as<syntax::BinaryExpressionSyntax>();
+                        auto* l = strip(be.left);
+                        auto* r = strip(be.right);
+                        return l && r && l->kind == syntax::SyntaxKind::IntegerLiteralExpression &&
+                                       r->kind == syntax::SyntaxKind::IntegerLiteralExpression
+                                   ? 64
+                                   : 0;
+                    }
+                    case syntax::SyntaxKind::IdentifierName: {
+                        if (!dpInParent815(p))
+                            return 0;
+                        auto* r = Lookup::unqualified(*ib487.parentInstance->getParentScope(),
+                                                      e->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                        if (!r || r->kind != SymbolKind::Parameter)
+                            return 0;
+                        auto& q = r->as<ParameterSymbol>();
+                        if (q.isFromGenvar() || isOverriddenParam(q) || !untyped487(q))
+                            return 0;
+                        auto* qi = strip(paramDefaultSyn(q));
+                        return qi && qi->kind == syntax::SyntaxKind::IntegerLiteralExpression ? 32 : 0;
+                    }
+                    default:
+                        return 0;
+                }
+            };
             for (auto* ps : paramSyms) {
                 if (!ps || !ps->getSyntax() || ps->getParentScope() != &body)
                     continue;
@@ -51323,6 +51492,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     dpv806.reset();
                     lawTrace(806, "dpValueFormAbstains806v", "abstain " + prefix + " " + std::string(ps->name));
                 }
+                // § dpAddUintForm815: the size of the UINT Value Surelog holds
+                // for a parameter whose dependents follow its defparam
+                if (dpv806 && form815 && dpAct815(*ps))
+                    if (int sz815 = dpUintSize815(*ps))
+                        uintOp815[ps] = sz815;
                 if (!src)
                     src = paramDefaultSyn(*ps);
                 auto v = dpv806 ? dpv806 : lit487(src);
@@ -51493,6 +51667,76 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     dpReval487().insert(c);
                     if (dgU489 || untyped487(*ps))
                         applySize489(*ps, c);
+                    // § dpAddUintForm815 (r11u815, R11U815_ADDFORM_OFF; cases
+                    // tests/probe/r11u815repro, CLAUSES) — Surelog v2.3 folds
+                    // the dependent over the defparam'd parameter's override
+                    // Value, and UHDM's ExprEval vpiAddOp (ExprEval.cpp:5025)
+                    // is an UNSIGNED operation when no operand is an INT, DEC,
+                    // STRING or REAL constant: a UINT of the larger operand
+                    // size.  An unsized decimal literal is a UINT of size 64,
+                    // the defparam'd parameter the UINT dpUintSize815 gives,
+                    // a dependent this law made UINT a UINT of 64.  So
+                    // `A = 4'd15; B = A + 1; defparam u.A = 6` is golden
+                    // UINT:7 size 64 (r11u489 WM/wm02, wm08 `A + A`, v11u489
+                    // VD/vd13 a typed A; the control `#(.A(6))` cases/O)
+                    // where slang typed A by its sized default and the
+                    // constant stayed an INT, shared with the reading
+                    // continuous assignment; as a UINT ModuleEmit's reuse
+                    // gate declines and the cont_assign takes its clone at
+                    // the left side's width (§ caFoldValueFollowsPa487), as
+                    // golden.  A sized decimal operand is an INT (`A + 4'd1`
+                    // stays INT, G g10, wm10), a subtraction is Surelog's INT
+                    // (G g02), and only an INT constant with a non-negative
+                    // value whose leaves include a size-64 one moves (a bare
+                    // copy `B = A` is § defparamIsOverride806's: G g07, g44
+                    // keep the base's INT, a residue).
+                    if (form815 && !u && untyped487(*ps) && dg[0] != '-') {
+                        bool ok815 = true, any64 = false;
+                        std::function<void(const Expression&)> leaf815 = [&](const Expression& x) {
+                            if (!ok815)
+                                return;
+                            auto& y = stripImplicitConv(x);
+                            if (y.kind == ExpressionKind::BinaryOp &&
+                                y.as<BinaryExpression>().op == BinaryOperator::Add) {
+                                leaf815(y.as<BinaryExpression>().left());
+                                leaf815(y.as<BinaryExpression>().right());
+                                return;
+                            }
+                            if (y.kind == ExpressionKind::IntegerLiteral && y.syntax &&
+                                y.syntax->kind == syntax::SyntaxKind::IntegerLiteralExpression) {
+                                any64 = true;
+                                return;
+                            }
+                            if (y.kind == ExpressionKind::NamedValue) {
+                                auto f = uintOp815.find(&y.as<NamedValueExpression>().symbol);
+                                if (f != uintOp815.end()) {
+                                    any64 = any64 || f->second == 64;
+                                    return;
+                                }
+                            }
+                            ok815 = false;
+                        };
+                        auto& top815 = stripImplicitConv(*ps->getInitializer());
+                        if (top815.kind == ExpressionKind::BinaryOp &&
+                            top815.as<BinaryExpression>().op == BinaryOperator::Add)
+                            leaf815(top815);
+                        else
+                            ok815 = false;
+                        // never the operand's own constant object (a bare
+                        // copy can share it)
+                        for (auto& [q815, s815] : uintOp815)
+                            if (auto* pq815 = paOf487(q815->name); pq815 && pq815->Rhs() == c)
+                                ok815 = false;
+                        if (ok815 && any64) {
+                            uintOp815[ps] = 64;
+                            c->VpiValue("UINT:" + dg);
+                            c->VpiDecompile(dg);
+                            c->VpiConstType(vpiUIntConst);
+                            c->VpiSize(64);
+                            lawTrace(815, "dpAddUintForm815", prefix + " " + std::string(ps->name) + " UINT:" + dg);
+                            continue;
+                        }
+                    }
                     if (nv == std::string(c->VpiValue()))
                         continue;
                     c->VpiValue(nv);
@@ -51635,6 +51879,72 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 }
                 const syntax::ExpressionSyntax* src = instOvActual487(ib487, psA);
                 bool isAct = src != nullptr;
+                // § dpBitNegReadsDefparam815 (r11u815, R11U815_BITNEG_OFF;
+                // cases tests/probe/r11u815repro, CLAUSES) — the operand of
+                // `B = ~A` that a defparam overrides the v2.3 way (dpAct815)
+                // is valued and sized by the defparam's value as by an
+                // instantiation actual: `defparam u.A = 6` reads UINT:2^64-7
+                // at 64 (r11u487 DD/dd31, r11u489 NB/nb05, v11u489 VN/vn13,
+                // vn25; the control `#(.A(6))` cases/O), `4'd6` UINT:9 at 4
+                // (v11u491 VT/vt53, N n02), a bare name of the writing
+                // scope's parameter that name's own size (N n14) — where the
+                // law read the pre-defparam default (v1.96's order).  A name
+                // in a defparam written above the instantiating scope
+                // abstains (it is read in another scope).
+                if (!src && lawOn(815, "R11U815_BITNEG_OFF"))
+                    if (auto* d815 = dpAct815(psA)) {
+                        const syntax::ExpressionSyntax* x815 = d815;
+                        while (x815 && x815->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                            x815 = x815->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                        // § dpBitNegValueForm815v (v11u815, R11V815_BITNEGFORM_OFF;
+                        // tools/probe/v11u815repro README and CLAUSES) — the
+                        // value forms golden was measured on: an unsized
+                        // decimal, an unsigned sized literal, a negated
+                        // unsized decimal, a name.  An expression (`2 + 4`,
+                        // `P + 1`) or a signed sized literal (`4'sd6`) is
+                        // read by § dpDepBitNegUint489 as no constant: the
+                        // operand fell to an INT shared with the reader,
+                        // a value neither golden (~6 at 64) nor the base
+                        // writes (v11u815 cases X); abstain
+                        bool form815v = true;
+                        if (x815 && fixOn(815, "R11V815_BITNEGFORM_OFF")) {
+                            auto strip815v = [](const syntax::ExpressionSyntax* y) {
+                                while (y && y->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                    y = y->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                                return y;
+                            };
+                            switch (x815->kind) {
+                                case syntax::SyntaxKind::IntegerLiteralExpression:
+                                case syntax::SyntaxKind::IdentifierName:
+                                    break;
+                                case syntax::SyntaxKind::IntegerVectorExpression: {
+                                    auto b815v = x815->as<syntax::IntegerVectorExpressionSyntax>().base.rawText();
+                                    if (b815v.find('s') != std::string_view::npos ||
+                                        b815v.find('S') != std::string_view::npos)
+                                        form815v = false;
+                                    break;
+                                }
+                                case syntax::SyntaxKind::UnaryMinusExpression: {
+                                    auto* o815v = strip815v(x815->as<syntax::PrefixUnaryExpressionSyntax>().operand);
+                                    form815v = o815v && o815v->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+                                    break;
+                                }
+                                default:
+                                    form815v = false;
+                            }
+                            if (!form815v)
+                                lawTrace(815, "dpBitNegValueForm815v", "abstain " + prefix + " " + std::string(psB->name));
+                        }
+                        if (x815 && form815v &&
+                            (x815->kind != syntax::SyntaxKind::IdentifierName || dpInParent815(psA))) {
+                            src = d815;
+                            isAct = true;
+                            lawTrace(815, "dpBitNegReadsDefparam815", prefix + " " + std::string(psB->name));
+                        }
+                        else
+                            lawTrace(815, "dpBitNegReadsDefparam815", "abstainName " + prefix + " " +
+                                                                          std::string(psB->name));
+                    }
                 if (!src)
                     src = paramDefaultSyn(psA);
                 const syntax::ExpressionSyntax* sx = src;
