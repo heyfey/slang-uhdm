@@ -172,7 +172,10 @@ SURELOG_FAIL (no reference). Every test must be IDENTICAL or the verdict
 a recorded SLANG_REJECT): a row that leaves IDENTICAL for SLANG_REJECT fails,
 since the downstream command line (`-DSYNTHESIS`) can reach a rejection the
 corpus stages never see, and so does a baseline test the run did not produce
-(within `--filter`).
+(within `--filter`). A test the baseline records as SLANG_REJECT that
+has a database now (a crash that was fixed, a source slang accepts now) had
+no verdict before: its first verdict is printed as `CHANGE` and recorded by
+the landing, as the corpus stage records the same row.
 
 **EQUIVALENT is not proof of the same design.** uhdm2rtlil's equivalence
 script (`equiv_make`, `equiv_simple`, `equiv_induct`, `equiv_status -assert`)

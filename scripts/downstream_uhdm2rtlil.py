@@ -24,6 +24,8 @@ Exit 1 when any row is not IDENTICAL, unless --baseline names a CSV whose row
 for that test carries the same verdict (a reviewed exception); SLANG_REJECT
 is excused for a test the baseline does not name (or with no baseline). With
 --baseline, a baseline test the run did not produce (within --filter) fails.
+A test the baseline records as SLANG_REJECT that has a database now is
+printed as CHANGE with its first verdict and does not fail.
 
     downstream_uhdm2rtlil.py --out CSV [--jobs N] [--filter RE] [--workdir DIR]
                              [--baseline results/downstream_uhdm2rtlil.csv]
@@ -386,6 +388,14 @@ def main():
         # landing records the new verdict in the baseline).
         if not ok and r['verdict'] == 'EQUIVALENT' and base.get(r['name']) in ('DIVERGENT', 'STATUS_DIFF'):
             print(f"IMPROVED {r['name']} {base[r['name']]} -> EQUIVALENT")
+            ok = True
+        # A row the baseline records as SLANG_REJECT had no database of ours:
+        # no verdict could move away. When slang-uhdm writes one now (a crash
+        # that was fixed, a source slang accepts now) the row's verdict is its
+        # first measurement: printed and passed, as the corpus stage passes
+        # the same row's CHANGE, and the landing records it in the baseline.
+        if not ok and base.get(r['name']) == 'SLANG_REJECT':
+            print(f"CHANGE {r['name']} SLANG_REJECT -> {r['verdict']}")
             ok = True
         if not ok:
             bad.append(r)

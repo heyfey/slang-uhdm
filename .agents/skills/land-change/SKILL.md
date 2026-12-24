@@ -153,8 +153,9 @@ uhdm2rtlil row and in Tnoc; this scan found them, the gate could not.)
   `results/golden_*.csv` (`CMP_EQUAL`, empty detail, strict `equal`). An open
   row that moved toward equal without reaching it (`CMP_NOTEQUAL` to
   `STRICT_NOTEQUAL`, or a changed strict verdict) takes the sweep's row.
-- Downstream: a row the gate printed as IMPROVED, or that reached IDENTICAL,
-  takes the sweep's row in `results/downstream_uhdm2rtlil.csv`.
+- Downstream: a row the gate printed as IMPROVED or as CHANGE (a row that
+  had no database of ours before), or that reached IDENTICAL, takes the
+  sweep's row in `results/downstream_uhdm2rtlil.csv`.
 - Probe: `cp /tmp/int<N>/probe.csv results/golden_probe.csv` (the baseline is
   in the harness's order, so the diff is the promoted rows alone; a diff that
   reorders rows means the copy came from a filtered or different run: stop);
