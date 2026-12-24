@@ -1,0 +1,15 @@
+# v11u819repro: the verifier's fixes (law, B boundary or A abstention, clause, cases)
+shlOperandSurelogVal819v | B | a sized literal operand reads its WRITTEN digits: digits past its size do not fit w0 (golden 64 for 2'd7 << 3, w0 + s for 2'd3 << 3) | tests/probe/v11u819repro/cases/A/dig3 | tools/probe/v11u819repro/cases/A/dig7
+shlOperandSurelogVal819v | B | the same at a range bound | tools/probe/v11u819repro/cases/C/dig3 | tools/probe/v11u819repro/cases/C/dig7
+shlOperandSurelogVal819v | B | the same at a port range bound | tools/probe/v11u819repro/cases/P/dig3 | tools/probe/v11u819repro/cases/P/dig7
+shlOperandSurelogVal819v | B | the same for hex digits (2'hF against 2'h3) | tests/probe/v11u819repro/cases/A/hex3 | tools/probe/v11u819repro/cases/A/hexF
+shlOperandSurelogVal819v | B | the same for binary digits (2'b111 against 2'b11) | tests/probe/v11u819repro/cases/A/bin3 | tools/probe/v11u819repro/cases/A/bin7
+shlOperandSurelogVal819v | B | the same at an enum member | tests/probe/v11u819repro/cases/E/dig3 | tools/probe/v11u819repro/cases/E/dig7
+shlOperandSurelogVal819v | B | an amount reads its written digits (4'd1 << 2'd7 golden size 11, 4'd1 << 2'd3 size 7) | tests/probe/v11u819repro/cases/A/amt3 | tools/probe/v11u819repro/cases/A/amt7
+shlOperandSurelogVal819v | B | the same amount at a range bound and a port range bound | tests/probe/v11u819repro/cases/P/amt3 | tools/probe/v11u819repro/cases/P/amt7
+shlOperandSurelogVal819v | B | a unary minus of a nonzero constant is negative (golden 64 for (-4'd1) << 1), of zero not (golden 5 for (-4'd0) << 1) | tests/probe/v11u819repro/cases/C/min0 | tools/probe/v11u819repro/cases/C/min1
+shlOperandSurelogVal819v | B | a minus of a minus is positive (golden 5 for (-(-4'd1)) << 1) | tests/probe/v11u819repro/cases/C/minmin | tools/probe/v11u819repro/cases/C/min1
+shlOperandSurelogVal819v | B | the same at a port range bound | tests/probe/v11u819repro/cases/P/min0 | tools/probe/v11u819repro/cases/P/min1
+shlOperandSurelogVal819v | A | the select-Lhs reducer (gcApply433) reads its own leaf values and is right on these forms without the fix (B/dig7, B/min1 equal on both binaries); the minus at the generate-scope fold never reaches the law (A/min1 equal on both) | tests/probe/v11u819repro/cases/B/dig7 | tests/probe/v11u819repro/cases/B/min1 | tests/probe/v11u819repro/cases/A/min1
+ifaceDefSizeFormKeeps64819v | A | an interface definition's array_net size-form dimension: golden keeps the operation (any operator), ours folds on both binaries (older); the law keeps the base's 64 there, the instance's copy and a module's definition are sized | tools/probe/v11u819repro/cases/K/ifn | tools/probe/v11u819repro/cases/K/ifp | tools/probe/v11u819repro/cases/K/ifwire
+ifaceDefSizeFormKeeps64819v | B | the definition is an interface's (base bytes) and not a module's (a module's definition is sized: golden folds there) | tools/probe/v11u819repro/cases/K/ifn | tests/probe/v11u819repro/cases/K/modsub

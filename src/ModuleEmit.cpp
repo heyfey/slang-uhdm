@@ -43792,11 +43792,38 @@ bool UhdmExporter::caFoldEnc27(const Expression& e0, int depth, int32_t& ct,
                     ct = vpiUIntConst;
                     size = 64;
                     return true;
+                case BinaryOperator::LogicalShiftLeft:
+                case BinaryOperator::ArithmeticShiftLeft:
+                    ct = vpiUIntConst;
+                    size = 64;
+                    // § shlFoldSumWidth819 (EmitHelpers.h) — the generate-scope
+                    // cont_assign fold (§ caNonTernFoldEnc27, § genTernArmReduced626
+                    // and every other caller of this encoder): w0 is the left
+                    // operand's reduced size this encoder just read (lsz27).
+                    if (shlFoldWidthOn819()) {
+                        ASTContext cx819(comp.getRoot(), LookupLocation::max);
+                        auto& l819 = stripImplicitConv(b27.left());
+                        int64_t v819 = 0, s819 = 0;
+                        if (shlOperandVal819(tryEval557(cx819, l819),
+                                             l819.kind == ExpressionKind::IntegerLiteral,
+                                             v819) &&
+                            shlOperandVal819(tryEval557(cx819, b27.right()),
+                                             stripImplicitConv(b27.right()).kind ==
+                                                 ExpressionKind::IntegerLiteral,
+                                             s819) &&
+                            // § shlOperandSurelogVal819v (EmitHelpers.h)
+                            shlOperandSurelogVal819v(cx819, l819, v819) &&
+                            shlOperandSurelogVal819v(cx819, b27.right(), s819)) {
+                            size = shlFoldSize819(lsz27, v819, s819);
+                            if (size != 64)
+                                lawTrace(819, "§ shlFoldSumWidth819",
+                                         "enc27 " + std::to_string(size));
+                        }
+                    }
+                    return true;
                 case BinaryOperator::BinaryAnd:
                 case BinaryOperator::BinaryOr:
-                case BinaryOperator::LogicalShiftLeft:
                 case BinaryOperator::LogicalShiftRight:
-                case BinaryOperator::ArithmeticShiftLeft:
                 case BinaryOperator::ArithmeticShiftRight:
                     ct = vpiUIntConst;
                     size = 64;

@@ -97,6 +97,124 @@ inline ConstantValue tryEval557(const ASTContext& cx, const Expression& e) {
     return e.eval(ec);
 }
 
+// § shlFoldSumWidth819 (r11u819, R11U819_SHLWIDTH_OFF; tools/probe/r11u819repro,
+// CLAUSES) — the size of a FOLDED LEFT SHIFT (`<<` and `<<<`).  UHDM v2.3's
+// `ExprEval::reduceExpr` `vpiLShiftOp` / `vpiArithLShiftOp` arm
+// (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp:4989-5016)
+// mints `UINT:<v0 << s>` at `w0 + s` when the REDUCED left operand is a
+// constant of vpiSize w0 with 0 < w0 < 64, its value v0 >= 0 fits w0 bits,
+// and the amount s satisfies 0 <= s < 64 - w0; at 64 otherwise (v1.96 wrote
+// 64 always).  The value is never cut: it fits w0 + s by construction.
+// Golden pairs in tools/probe/r11u819repro: `4'd1 << 3` 7 against `4'd1 >> 3`
+// 64; `4'd1 << 59` 63 against `<< 60` 64; `1 << 3` (an unsized decimal, w0
+// 64) 64; `S << 3` with `int S = -2` 64.  Each fold site gives w0 from its
+// own model of the reduced operand; this helper is the one rule.
+inline bool shlFoldWidthOn819() {
+    static const bool on = lawOn(819, "R11U819_SHLWIDTH_OFF");
+    return on;
+}
+inline int32_t shlFoldSize819(int32_t w0, int64_t v0, int64_t s) {
+    if (w0 > 0 && w0 < 64 && v0 >= 0 && (v0 >> w0) == 0 && s >= 0 && s < 64 - w0)
+        return w0 + (int32_t)s;
+    return 64;
+}
+// The value `reduceExpr`'s `get_value` reads off a reduced operand, from
+// slang's constant: a literal's own digits unsigned (`4'sb1111` is BIN:1111,
+// 15), anything else its signed value when signed (`int S = -2` is INT:-2).
+// False (the caller keeps 64) on an unknown bit, a value past 64 bits, or no
+// constant.
+inline bool shlOperandVal819(const ConstantValue& cv, bool literal, int64_t& out) {
+    if (!cv || !cv.isInteger())
+        return false;
+    const SVInt& iv = cv.integer();
+    if (iv.hasUnknown())
+        return false;
+    if (!literal && iv.isSigned() && iv.isNegative()) {
+        auto o = iv.as<int64_t>();
+        if (!o)
+            return false;
+        out = *o;
+        return true;
+    }
+    SVInt u = iv;
+    u.setSigned(false);
+    auto o = u.as<uint64_t>();
+    if (!o)
+        return false;
+    out = (int64_t)*o;
+    return true;
+}
+inline const Expression& stripImplicitConv(const Expression& e);
+// § shlOperandSurelogVal819v (v11u819, R11V819_LEFTVAL_OFF; tools/probe/v11u819repro,
+// CLAUSES) — the value `reduceExpr` reads off a shift operand is SURELOG's
+// constant, which differs from slang's in two forms:
+// (1) a sized literal keeps its WRITTEN digits: `2'd7` is `DEC:7` at size 2
+//     (slang truncates it to 3), so v0 does not fit w0 and golden writes 64
+//     (v11u819 A/dig7 `2'd7 << 3` 64 against A/dig3 `2'd3 << 3` 5; a range
+//     bound C/dig7 against C/dig3 alike); an amount keeps its digits too
+//     (A/amt7 `4'd1 << 2'd7` golden 11 against A/amt3 7);
+// (2) a unary minus of a constant x is the INT -x: `(-4'd1) << 1` is golden
+//     `UINT:18446744073709551614` at 64 (slang: the unsigned 4'b1111), so a
+//     minus of a nonzero value is negative (C/min1 64 against C/min0
+//     `(-4'd0) << 1` 5).
+// `v` holds slang's value (shlOperandVal819) and is replaced by Surelog's;
+// false: a digit string past 64 bits (the caller keeps 64).
+inline bool shlOperandSurelogVal819v(const ASTContext& cx, const Expression& e0, int64_t& v) {
+    static const bool on = fixOn(819, "R11V819_LEFTVAL_OFF");
+    if (!on)
+        return true;
+    const Expression& e = stripImplicitConv(e0);
+    if (e.kind == ExpressionKind::UnaryOp &&
+        e.as<UnaryExpression>().op == UnaryOperator::Minus) {
+        auto& op = e.as<UnaryExpression>().operand();
+        int64_t x = 0;
+        if (!shlOperandVal819(tryEval557(cx, op), stripImplicitConv(op).kind ==
+                                                      ExpressionKind::IntegerLiteral, x) ||
+            !shlOperandSurelogVal819v(cx, op, x))
+            return false;
+        if (x != v)
+            lawTrace(819, "§ shlOperandSurelogVal819v", "minus " + std::to_string(-x));
+        v = -x;
+        return true;
+    }
+    if (e.kind != ExpressionKind::IntegerLiteral || !e.syntax ||
+        e.syntax->kind != syntax::SyntaxKind::IntegerVectorExpression || !e.type)
+        return true;
+    auto& iv = e.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+    if (iv.size.rawText().empty())
+        return true;
+    std::string_view b = iv.base.rawText();
+    if (b.empty())
+        return true;
+    char bc = (char)std::tolower((unsigned char)b.back());
+    unsigned radix = bc == 'b' ? 2 : bc == 'o' ? 8 : bc == 'h' ? 16 : bc == 'd' ? 10 : 0;
+    if (!radix)
+        return true;
+    unsigned __int128 d = 0;
+    for (char ch : iv.value.rawText()) {
+        if (ch == '_')
+            continue;
+        unsigned dv;
+        if (ch >= '0' && ch <= '9')
+            dv = (unsigned)(ch - '0');
+        else if (std::tolower((unsigned char)ch) >= 'a' && std::tolower((unsigned char)ch) <= 'f')
+            dv = 10u + (unsigned)(std::tolower((unsigned char)ch) - 'a');
+        else
+            return true;  // an x, z or ? digit: shlOperandVal819 already abstained
+        if (dv >= radix)
+            return true;
+        d = d * radix + dv;
+        if (d >> 64)
+            return false;
+    }
+    if (d >> 63)
+        return false;
+    if ((int64_t)d != v)
+        lawTrace(819, "§ shlOperandSurelogVal819v", "digits " + std::to_string((int64_t)d));
+    v = (int64_t)d;
+    return true;
+}
+
 // § repStructPatRebuild557 (r11u557, R11U557_REPSTRUCT_OFF) — Surelog compiles
 // a replicated pattern `'{N{a, b}}` from its text, whatever the target type:
 // vpiMultiAssignmentPatternOp over the count and a concat of ONE replica's

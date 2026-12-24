@@ -12918,7 +12918,15 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             // only arm whose answer can differ, so it is the
                             // only arm that asks.
                             int32_t bct33 = 0, bsz33 = 0;
-                            if (bop->kind == syntax::SyntaxKind::AddExpression &&
+                            // § shlFoldSumWidth819 (EmitHelpers.h) — a LEFT
+                            // SHIFT's answer differs from the 64 above too
+                            // (`logic [N<<1:0]`, `int N`: golden 33), so the
+                            // shift asks as well.
+                            const bool shl819 =
+                                (bop->kind == syntax::SyntaxKind::LogicalShiftLeftExpression ||
+                                 bop->kind == syntax::SyntaxKind::ArithmeticShiftLeftExpression) &&
+                                shlFoldWidthOn819();
+                            if ((bop->kind == syntax::SyntaxKind::AddExpression || shl819) &&
                                 boundReduceEnc33(*bop,
                                                  declSymbol.getParentScope(),
                                                  (int64_t)value, bct33, bsz33)) {
@@ -18335,6 +18343,43 @@ UHDM::enum_typespec* UhdmExporter::buildEnumTs(const EnumType& et,
                                         ? 64
                                     : a188.size == 0 ? -1
                                                      : a188.size);
+                        // § shlFoldSumWidth819 (EmitHelpers.h) — the folded
+                        // listing of a member whose whole initializer is ONE
+                        // left shift of two integer literals: w0 is the left
+                        // literal's written width (an unsized one is 64).  A
+                        // shift deeper in the tree keeps 64 (abstention).
+                        if (a188.anyShift && !a188.anySubMulDiv && shlFoldWidthOn819()) {
+                            auto& sh819 = stripImplicitConv(*evInit);
+                            if (sh819.kind == ExpressionKind::BinaryOp &&
+                                (sh819.as<BinaryExpression>().op ==
+                                     BinaryOperator::LogicalShiftLeft ||
+                                 sh819.as<BinaryExpression>().op ==
+                                     BinaryOperator::ArithmeticShiftLeft)) {
+                                auto& l819 = stripImplicitConv(sh819.as<BinaryExpression>().left());
+                                auto& r819 = stripImplicitConv(sh819.as<BinaryExpression>().right());
+                                int64_t v819 = 0, s819 = 0;
+                                if (l819.kind == ExpressionKind::IntegerLiteral &&
+                                    r819.kind == ExpressionKind::IntegerLiteral &&
+                                    !l819.as<IntegerLiteral>().isDeclaredUnsized && l819.type &&
+                                    shlOperandVal819(ConstantValue(l819.as<IntegerLiteral>().getValue()),
+                                                     true, v819) &&
+                                    shlOperandVal819(ConstantValue(r819.as<IntegerLiteral>().getValue()),
+                                                     true, s819) &&
+                                    // § shlOperandSurelogVal819v (EmitHelpers.h)
+                                    shlOperandSurelogVal819v(
+                                        ASTContext(comp.getRoot(), LookupLocation::max), l819, v819) &&
+                                    shlOperandSurelogVal819v(
+                                        ASTContext(comp.getRoot(), LookupLocation::max), r819, s819)) {
+                                    int32_t z819 = shlFoldSize819(
+                                        (int32_t)l819.type->getBitWidth(), v819, s819);
+                                    ec->VpiSize(z819);
+                                    if (z819 != 64)
+                                        lawTrace(819, "§ shlFoldSumWidth819",
+                                                 "enum426 " + std::string(ev.name) + " " +
+                                                     std::to_string(z819));
+                                }
+                            }
+                        }
                         ec->VpiValue(
                             (a188.anySubMulDiv ? "INT:" : "UINT:") + digits);
                     }
@@ -42213,6 +42258,43 @@ int32_t UhdmExporter::dimRedSzP33(const slang::syntax::ExpressionSyntax& e0,
             return dimRedSzP33(
                 *e->as<sx::PrefixUnaryExpressionSyntax>().operand, scope,
                 depth + 1);
+        // § shlFoldSumWidth819 (EmitHelpers.h) — a range bound's folded left
+        // shift (§ rangeBoundReduceEnc33's callers: § tdElemPortDimFolds638,
+        // § pkgAggArrBoundReduce658 and the keyword-type range listings): w0
+        // is the left operand's reduced size by this function, the values
+        // are the operands bound in the declaring scope.  An operand whose
+        // size or value is not known keeps 64.
+        case SK::LogicalShiftLeftExpression:
+        case SK::ArithmeticShiftLeftExpression: {
+            if (!shlFoldWidthOn819() || !scope)
+                return dimRedSz79(*e, depth);
+            auto& b819 = e->as<sx::BinaryExpressionSyntax>();
+            int32_t w819 = dimRedSzP33(*b819.left, scope, depth + 1);
+            if (w819 <= 0 || w819 >= 64)
+                return 64;
+            ASTContext cx819(*scope, LookupLocation::max);
+            auto val819 = [&](const sx::ExpressionSyntax& x, int64_t& out) {
+                const sx::ExpressionSyntax* p = &x;
+                while (p->kind == SK::ParenthesizedExpression)
+                    p = p->as<sx::ParenthesizedExpressionSyntax>().expression;
+                auto& bx = Expression::bind(*const_cast<sx::ExpressionSyntax*>(p), cx819);
+                if (bx.bad())
+                    return false;
+                return shlOperandVal819(tryEval557(cx819, bx),
+                                        stripImplicitConv(bx).kind ==
+                                            ExpressionKind::IntegerLiteral,
+                                        out) &&
+                       // § shlOperandSurelogVal819v (EmitHelpers.h)
+                       shlOperandSurelogVal819v(cx819, bx, out);
+            };
+            int64_t v819 = 0, s819 = 0;
+            if (!val819(*b819.left, v819) || !val819(*b819.right, s819))
+                return 64;
+            int32_t r819 = shlFoldSize819(w819, v819, s819);
+            if (r819 != 64)
+                lawTrace(819, "§ shlFoldSumWidth819", "bound33 " + std::to_string(r819));
+            return r819;
+        }
         // Every other arm is § dimExprBoundFold79's unchanged — the literals
         // and the arms that hardcode 64.
         default:
@@ -43615,6 +43697,31 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                                     ? 64
                                     : (ovrNarrow26 ? chainW26
                                                    : (wide26 ? 64 : w0)));
+                    // § shlFoldSumWidth819 (EmitHelpers.h) — a size-form `[E]`
+                    // whose E is a left shift: the fold is the shift's own
+                    // (`[4'd1 << 1]`: golden 5).
+                    // § ifaceDefSizeFormKeeps64819v (v11u819,
+                    // R11V819_IFACEDEF_OFF) — an INTERFACE definition's
+                    // array_net (makeIfaceDefArrayNet225's flag): golden keeps
+                    // the dimension's OPERATION there (the definition is never
+                    // reduced; v11u819 K/ifn and K/ifp, and K/ifwire with
+                    // `+`), where ours folds on both binaries (older); the law
+                    // does not re-size that surplus fold (base bytes); the
+                    // instance's copy (array_var) is sized, as a module's
+                    // definition is (K/modsub, K/modwire).
+                    const bool ifDef819v = ifaceDefArrNet436() &&
+                                           parent->UhdmType() == UHDM::uhdmarray_net &&
+                                           fixOn(819, "R11V819_IFACEDEF_OFF");
+                    if (ifDef819v)
+                        lawTrace(819, "§ ifaceDefSizeFormKeeps64819v", std::string(sym.name));
+                    if (exprCt79 && shlFoldWidthOn819() && !ifDef819v) {
+                        const syntax::ExpressionSyntax* sh819 = sizeSyn;
+                        while (sh819->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                            sh819 = sh819->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                        if (sh819->kind == syntax::SyntaxKind::LogicalShiftLeftExpression ||
+                            sh819->kind == syntax::SyntaxKind::ArithmeticShiftLeftExpression)
+                            sc->VpiSize(dimRedSzP33(*sh819, sym.getParentScope(), 0));
+                    }
                     sc->VpiValue(
                         exprCt79 ? (std::string(exprCt79 == vpiIntConst ? "INT:"
                                                                        : "UINT:") +

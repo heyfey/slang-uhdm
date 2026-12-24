@@ -30138,7 +30138,12 @@ bool gcApply433(int t, const std::vector<GcVal433>& a, GcVal433& out) {
     case vpiArithLShiftOp:
         if ((uint64_t)r >= 64)
             return false;
-        out = {(int64_t)((uint64_t)l << (uint64_t)r), 64, vpiUIntConst};
+        // § shlFoldSumWidth819 (EmitHelpers.h) — the elaborated
+        // generate-scope cont_assign reducer: w0 is the left leaf's size.
+        out = {(int64_t)((uint64_t)l << (uint64_t)r),
+               shlFoldWidthOn819() ? shlFoldSize819(a[0].size, l, r) : 64, vpiUIntConst};
+        if (out.size != 64)
+            lawTrace(819, "§ shlFoldSumWidth819", "gc433 " + std::to_string(out.size));
         return true;
     case vpiRShiftOp:
     case vpiArithRShiftOp:
