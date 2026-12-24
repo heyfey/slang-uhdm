@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5366. Cases in the gate: 71808, tied to one law 66015, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4649;
+Laws with a commit on this branch: 4652;
 laws with cases in the gate: 4273.
 
 ## 1. Laws
@@ -13754,7 +13754,7 @@ laws with cases in the gate: 4273.
 - cases in the evidence (tools/probe/): r11u787repro/cases/R/i02_ifc_item_typedef_typed_var/dut.sv? r11u787repro/cases/R/i03_ifc_item_enum_constant/dut.sv? r11u787repro/cases/R/i10_ifc_item_beside_other_wildcard/dut.sv? r11u787repro/cases/R/k11_item_class_scope_this_type/dut.sv? r11u787repro/cases/R/n04_unsized_literal_part_select/dut.sv? r11u787repro/cases/R/s12_unit_item_class/dut.sv? v11u787repro/cases/R/c01_lift_genblk/dut.sv? v11u787repro/cases/R/c02_lift_func/dut.sv? v11u787repro/cases/R/c07_lift_task/dut.sv? v11u787repro/cases/R/c09_lift_func_transitive/dut.sv? v11u787repro/cases/R/c10_lift_func_begin/dut.sv? v11u787repro/cases/R/g01_unit_before_ifc_der/dut.sv? v11u787repro/cases/R/g16_ifc_der_func_wild/dut.sv? v11u787repro/cases/R/l06_ps_sb1/dut.sv? v11u787repro/cases/R/l14_ps_b1_operand/dut.sv? v11u787repro/cases/R/l22_ifc_ps_b1/dut.sv? v11u787repro/cases/R/w08_implicit_net_block_item_process/dut.sv? v11u787repro/cases/R/w09_declared_net_block_item_process/dut.sv? v11u787repro/landing/z01/dut.sv? v11u787repro/landing/z02/dut.sv?
 
 ### `explicitImportShadowsWildcard806`
-- commits: 254deb927
+- commits: 4bbaad43d 254deb927
 - pass: r11u806repro (verified by v11u806repro)
 - switches: R11U806_DPOVERRIDE_OFF R11U806_XIMPSHADOW_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(6) src/UhdmExporter.cpp(1)
@@ -37650,7 +37650,7 @@ laws with cases in the gate: 4273.
 - also mentioned by: r11u470repro r11u474repro r11u562repro r11u817repro
 
 ### `specArgPairsOrderedList817`
-- commits: none on this branch
+- commits: 4bbaad43d
 - pass: r11u817repro (verified by v11u817repro)
 - switches: R11U817_CLSXIMP_OFF R11U817_OFF R11U817_SPECORD_OFF R11U817_UNITXIMP_OFF R11V817_UNITFILE_OFF
 - source: src/ModuleEmit.cpp(6) src/UhdmExporter.cpp(2)
@@ -43489,7 +43489,7 @@ laws with cases in the gate: 4273.
 - cases in the evidence (tools/probe/): r11u442repro/cases/CE/ce05/dut.sv v11u442repro/cases/VE/ve05/dut.sv
 
 ### `unitExplicitImportFileKey817v`
-- commits: none on this branch
+- commits: 4bbaad43d
 - pass: - (verified by v11u817repro)
 - switches: R11U817_CLSXIMP_OFF R11U817_SPECORD_OFF R11U817_UNITXIMP_OFF R11V817_UNITFILE_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -43497,7 +43497,7 @@ laws with cases in the gate: 4273.
 - cases in the evidence (tools/probe/): v11u817repro/cases/A/a01_xw_one_decl/dut.sv? v11u817repro/cases/A/a02_wx_one_decl/dut.sv? v11u817repro/cases/A/a03_x_x_w/dut.sv? v11u817repro/cases/A/a04_w_x_w/dut.sv? v11u817repro/cases/A/a06_xk_xl_w/dut.sv? v11u817repro/cases/A/a07_w_xk_xl/dut.sv? v11u817repro/cases/A/a08_wq_xp/dut.sv? v11u817repro/cases/A/a09_xq_wp/dut.sv? v11u817repro/cases/A/a10_wp_wq_xp/dut.sv? v11u817repro/cases/A/a13_w_only_reader/dut.sv? v11u817repro/cases/B/b01_mod_header_x_file_w/dut.sv? v11u817repro/cases/B/b02_mod_body_x_file_w/dut.sv? v11u817repro/cases/B/b03_interface/dut.sv? v11u817repro/cases/B/b04_program/dut.sv? v11u817repro/cases/B/b05_reexport/dut.sv? v11u817repro/cases/B/b06_pkg_items/dut.sv? v11u817repro/cases/B/b07_pkg_items_xw/dut.sv? v11u817repro/cases/B/b08_func_import/dut.sv? v11u817repro/cases/B/b09_mod_body_w_x/dut.sv? v11u817repro/cases/B/b10_mod_body_x_w/dut.sv? v11u817repro/cases/B/b11_file_x_mod_w/dut.sv? v11u817repro/cases/B/b12_gen_block/dut.sv? v11u817repro/cases/K/k01_unsized_xw/dut.sv? v11u817repro/cases/K/k02_typed_td_xw/dut.sv? v11u817repro/cases/K/k03_struct_xw/dut.sv? v11u817repro/cases/K/k04_string_xw/dut.sv? v11u817repro/cases/K/k05_unpacked_xw/dut.sv? v11u817repro/cases/K/k06_localparam_wx/dut.sv? v11u817repro/cases/K/k07_typeparam_wx/dut.sv? v11u817repro/cases/K/k08_enumval_xw/dut.sv? v11u817repro/cases/K/k09_class_xw/dut.sv? v11u817repro/cases/K/k10_func_wx/dut.sv? v11u817repro/cases/K/k11_typedef_wx/dut.sv? v11u817repro/cases/K/k12_struct_wx/dut.sv? v11u817repro/cases/K/k13_unsized_wx/dut.sv? v11u817repro/cases/M/m02_aw_bx_ab/a.sv? v11u817repro/cases/M/m02_aw_bx_ab/b.sv? v11u817repro/cases/M/m02_aw_bx_ab/pk.sv? v11u817repro/cases/M/m03_aw_bx_ba/a.sv? v11u817repro/cases/M/m03_aw_bx_ba/b.sv? v11u817repro/cases/M/m03_aw_bx_ba/pk.sv? v11u817repro/cases/M/m04_ax_bw_ab/a.sv? v11u817repro/cases/M/m04_ax_bw_ab/b.sv? v11u817repro/cases/M/m04_ax_bw_ab/pk.sv? v11u817repro/cases/M/m05_ax_bw_ba/a.sv? v11u817repro/cases/M/m05_ax_bw_ba/b.sv? v11u817repro/cases/M/m05_ax_bw_ba/pk.sv? v11u817repro/cases/M/m06_ax_bx_ab/a.sv? v11u817repro/cases/M/m06_ax_bx_ab/b.sv? v11u817repro/cases/M/m06_ax_bx_ab/pk.sv? v11u817repro/cases/M/m07_axw_bw_ab/a.sv? v11u817repro/cases/M/m07_axw_bw_ab/b.sv? v11u817repro/cases/M/m07_axw_bw_ab/pk.sv? v11u817repro/cases/M/m08_axw_bw_ba/a.sv? v11u817repro/cases/M/m08_axw_bw_ba/b.sv? v11u817repro/cases/M/m08_axw_bw_ba/pk.sv? v11u817repro/cases/M/m09_m01_ab/a.sv? v11u817repro/cases/M/m09_m01_ab/b.sv? v11u817repro/cases/O/o01_cls_localparam_same/dut.sv? v11u817repro/cases/O/o02_cls_formal_same/dut.sv? v11u817repro/cases/O/o03_cls_localparam_same_wx/dut.sv? v11u817repro/cases/O/o04_mod_localparam_same/dut.sv? v11u817repro/cases/O/o05_extends/dut.sv? v11u817repro/cases/O/o06_nested_class/dut.sv? v11u817repro/cases/S/s25_wxw/dut.sv? v11u817repro/landing/z01/dut.sv? v11u817repro/landing/z02/dut.sv?
 
 ### `unitExplicitImportOneCopy817`
-- commits: none on this branch
+- commits: 4bbaad43d
 - pass: r11u817repro (verified by v11u817repro)
 - switches: R11U817_CLSXIMP_OFF R11U817_SPECORD_OFF R11U817_UNITXIMP_OFF R11V817_UNITFILE_OFF
 - source: src/ModuleEmit.cpp(5) src/UhdmExporter.cpp(9)
