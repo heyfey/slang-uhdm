@@ -38814,6 +38814,152 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // § connTernConstArm710: the reduced name arm is unbound
                         if (tern710 && h->UhdmType() == UHDM::uhdmref_obj)
                             ((UHDM::ref_obj*)h)->Actual_group(nullptr);
+                        // § hcConcatReducesWhole814 (r11u814,
+                        // R11U814_HCCATFOLD_OFF; cases
+                        // tests/probe/r11u814repro/cases/P, CLAUSES) — AN
+                        // ELABORATED CHILD'S PORT ACTUAL THAT IS A
+                        // CONCATENATION OF CONSTANTS IS ONE BINARY CONSTANT.
+                        // high_conn_ compiles the actual with Reduce::Yes
+                        // (NetlistElaboration.cpp) and UHDM v2.3's vpiConcatOp
+                        // arm joins the operands' bits when every one reduces
+                        // to a constant that is not a 64-bit integer, a direct
+                        // left shift cut to its left operand's width
+                        // (templates/ExprEval.cpp:5850-6100, shiftAtLeftWidth
+                        // :243-277).  Golden: BIN of the joined bits (x and z
+                        // kept), vpiSize the total, no decompile, at the
+                        // concatenation's span, parent the port: `{2'b10,
+                        // 1'b0}` BIN:100 (p02), hex and decimal literals (p21,
+                        // p27), x/z digits (p23), `{1'b1 << P, 1'b0}` BIN:00 for
+                        // P = 8 and BIN:10 for P = 0 (p01, p15), a literal
+                        // amount (p09, p10), one operand (p13), a replication
+                        // (p04) and a nested concatenation (p05) of constants,
+                        // named (p18), two instances (p14), a generate-for
+                        // (p19), the top module (p26).  Keeps the
+                        // concatenation for an unsized literal (p07), a net
+                        // (p08), a net amount (p29), an unsized shift (p17:
+                        // the shift alone folds, hcConstShiftFolds809's
+                        // abstention).  Modelled operands: sized literals, a
+                        // left shift of a sized literal by a constant below
+                        // 64, a replication by a constant count and a nested
+                        // concatenation of those.  Abstains (the base's
+                        // bytes): a parameter operand (p03, p22: golden keeps
+                        // the concatenation with the parameter as a 64-bit
+                        // constant; p24: a localparam left operand, golden
+                        // folds), a cast (p06), a unary operator (p20), an
+                        // amount of 64 or more (p28), a concatenation under an
+                        // operator (p25: golden folds the operator).
+                        if (expr && h && h->UhdmType() == UHDM::uhdmoperation &&
+                            ((UHDM::operation*)h)->VpiOpType() == vpiConcatOp &&
+                            stripImplicitConv(*expr).kind ==
+                                ExpressionKind::Concatenation &&
+                            lawOn(814, "R11U814_HCCATFOLD_OFF")) {
+                            const InstanceBodySymbol* enc814 = enclosingInstBody(inst);
+                            std::optional<ASTContext> cx814;
+                            if (enc814)
+                                cx814.emplace(*enc814, LookupLocation::max);
+                            const bool vXz814v = lawFixOn(814, "R11V814_XZLEFT_OFF");
+                            auto cnst814 = [&](const Expression& x, uint64_t& out) {
+                                if (!cx814)
+                                    return false;
+                                ConstantValue cv = tryEval557(*cx814, x);
+                                if (!cv || !cv.isInteger() || cv.integer().hasUnknown() ||
+                                    (cv.integer().isSigned() && cv.integer().isNegative()))
+                                    return false;
+                                auto o = cv.integer().as<uint64_t>();
+                                if (!o)
+                                    return false;
+                                out = *o;
+                                return true;
+                            };
+                            auto sizedLit814 = [](const Expression& x0) {
+                                auto& x = stripImplicitConv(x0);
+                                return x.kind == ExpressionKind::IntegerLiteral &&
+                                       !x.as<IntegerLiteral>().isDeclaredUnsized;
+                            };
+                            std::function<bool(const Expression&, int)> ok814 =
+                                [&](const Expression& x0, int d) -> bool {
+                                auto& x = stripImplicitConv(x0);
+                                if (d > 16)
+                                    return false;
+                                switch (x.kind) {
+                                    case ExpressionKind::IntegerLiteral:
+                                        return sizedLit814(x);
+                                    case ExpressionKind::BinaryOp: {
+                                        auto& be = x.as<BinaryExpression>();
+                                        if (be.op != BinaryOperator::LogicalShiftLeft &&
+                                            be.op != BinaryOperator::ArithmeticShiftLeft)
+                                            return false;
+                                        if (!sizedLit814(be.left()) || !be.left().type ||
+                                            be.left().type->getBitWidth() >= 64)
+                                            return false;
+                                        // § catShiftKnownLeft814v: an x / z
+                                        // left operand abstains (golden keeps
+                                        // `{2'b1x, 1'bz << 1, 5'b0}`, B/b03,
+                                        // and `{1'bx << 1, 7'b0}`, B/b48; folds
+                                        // `4'b1x01 << 1` as `1 << 1`, B/b04)
+                                        if (vXz814v) {
+                                            ConstantValue lx = tryEval557(*cx814, be.left());
+                                            if (lx && lx.isInteger() &&
+                                                lx.integer().hasUnknown()) {
+                                                lawTrace(814, "§ catShiftKnownLeft814v",
+                                                         std::string(inst.name));
+                                                return false;
+                                            }
+                                        }
+                                        uint64_t a = 0;
+                                        return cnst814(be.right(), a) && a < 64;
+                                    }
+                                    case ExpressionKind::Replication: {
+                                        auto& rp = x.as<ReplicationExpression>();
+                                        uint64_t n = 0;
+                                        return cnst814(rp.count(), n) && n > 0 &&
+                                               ok814(rp.concat(), d + 1);
+                                    }
+                                    case ExpressionKind::Concatenation: {
+                                        auto& cc = x.as<ConcatenationExpression>();
+                                        if (cc.operands().empty())
+                                            return false;
+                                        for (auto* o : cc.operands())
+                                            if (!o || !ok814(*o, d + 1))
+                                                return false;
+                                        return true;
+                                    }
+                                    default:
+                                        return false;
+                                }
+                            };
+                            auto& cat814 = stripImplicitConv(*expr);
+                            ConstantValue v814;
+                            if (cx814 && ok814(cat814, 0))
+                                v814 = tryEval557(*cx814, cat814);
+                            if (v814 && v814.isInteger() && cat814.type &&
+                                v814.integer().getBitWidth() == cat814.type->getBitWidth()) {
+                                auto& iv = v814.integer();
+                                std::string bits;
+                                for (int32_t bi = (int32_t)iv.getBitWidth() - 1; bi >= 0; bi--) {
+                                    auto lb = iv[bi];
+                                    bits += lb.value == slang::logic_t::X_VALUE   ? 'x'
+                                            : lb.value == slang::logic_t::Z_VALUE ? 'z'
+                                            : lb.value                            ? '1'
+                                                                                  : '0';
+                                }
+                                auto* op814 = (UHDM::operation*)h;
+                                auto* c = s.MakeConstant();
+                                c->VpiSize((int32_t)iv.getBitWidth());
+                                c->VpiValue("BIN:" + bits);
+                                c->VpiConstType(vpiBinaryConst);
+                                c->VpiLineNo(op814->VpiLineNo());
+                                c->VpiColumnNo(op814->VpiColumnNo());
+                                c->VpiEndLineNo(op814->VpiEndLineNo());
+                                c->VpiEndColumnNo(op814->VpiEndColumnNo());
+                                cpFile125(c, op814);
+                                c->VpiParent(p);
+                                lawTrace(814, "§ hcConcatReducesWhole814",
+                                         std::string(inst.name) + "." +
+                                             std::string(ps.name) + " " + bits);
+                                h = c;
+                            }
+                        }
                         // § hcBareBoundPaClone809, § hcConstShiftFolds809
                         // (law text at the function)
                         if (expr)
@@ -75458,6 +75604,11 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 const bool vUntyped630 = fixOn(630, "R11V630_UNTYPED_OFF");
                 const bool vCastTern630 = fixOn(630, "R11V630_CASTTERN_OFF");
                 const bool vXz630 = fixOn(630, "R11V630_XZ_OFF");
+                bool cat814 = lawOn(814, "R11U814_CATSHIFT_OFF");
+                // Verifier fixes of pass 814 (v11u814), read once.
+                const bool vXz814 = lawFixOn(814, "R11V814_XZLEFT_OFF");
+                const bool vFold814 = lawFixOn(814, "R11V814_FOLDONLY_OFF");
+                bool fired814 = false;
                 ASTContext cx630(comp.getRoot(), LookupLocation::max);
                 std::function<M630(const Expression&, bool)> m630 =
                     [&](const Expression& e0, bool direct) -> M630 {
@@ -75596,6 +75747,64 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                             return ab;
                         if (l.k == 0 || r.k == 0)
                             return unk;
+                        // § caCatShiftSelfDet814 (r11u814, R11U814_CATSHIFT_OFF;
+                        // cases tests/probe/r11u814repro/cases/C, CLAUSES) — A
+                        // LEFT SHIFT THAT IS A DIRECT OPERAND OF THE
+                        // CONCATENATION (OR THE OPERAND OF A REPLICATION THAT IS
+                        // ONE) REDUCES TO ITS LEFT OPERAND'S WIDTH.  UHDM v2.3's
+                        // reduceExpr sizes `<<` / `<<<` over a sized left operand
+                        // `w0 + s` (templates/ExprEval.cpp:4989-5024) and
+                        // shiftAtLeftWidth cuts a direct operand of the
+                        // vpiConcatOp and vpiMultiConcatOp arms back to w0, the
+                        // bits shifted out dropped (ExprEval.cpp:243-277, called
+                        // at :5777 and :5888; IEEE 1800-2017 11.6.1): a UINT of
+                        // w0 bits, not the 64-bit integer that aborts the arm.
+                        // Golden `{1'b1 << P, 1'b0}` (P = 8) BIN:00 of vpiSize 2
+                        // (c01), `{4'b0001 << 2, 1'b1}` BIN:01001 (c02), a typed
+                        // or sized localparam left `Q << P` (c18, c25), `<<<`
+                        // (c08), amount 0 (c10), inside `{2{...}}` (c23); keeps
+                        // the operation for an unsized left operand (c05: w0 is
+                        // 64, nothing is cut) and a net amount (c06).  Abstains:
+                        // a left operand of unknown size (an overridden untyped
+                        // parameter, the 630v reading), an amount of 64 or more
+                        // (c24: the reduce's `<<` is not the LRM's there), and a
+                        // shift under another operator (c14, c16: golden keeps
+                        // the w0 + s bits, which slang's width never matches).
+                        if (direct && cat814 &&
+                            (b.op == BinaryOperator::LogicalShiftLeft ||
+                             b.op == BinaryOperator::ArithmeticShiftLeft) &&
+                            l.k == 1 && !l.u && l.w > 0 && l.w < 64) {
+                            // § catShiftKnownLeft814v (v11u814,
+                            // R11V814_XZLEFT_OFF) — a left operand with an x
+                            // or z digit is not modelled: golden keeps the
+                            // operation when the literal starts with x / z
+                            // (`{1'bz << 1, 1'b0}`, `{4'bxxxx << 1, 1'b0}`:
+                            // tests/probe/v11u814repro/cases/A/a54, a55) and
+                            // folds the value of the digits before the first
+                            // x / z otherwise (`4'b1x01 << 1` as `1 << 1`:
+                            // tools/probe/v11u814repro/cases/A/a10, a10b).  The
+                            // law abstains: the base's bytes.
+                            ConstantValue lx814 =
+                                vXz814 ? tryEval557(cx630, b.left()) : ConstantValue();
+                            const bool xz814 = lx814 && lx814.isInteger() &&
+                                               lx814.integer().hasUnknown();
+                            if (xz814)
+                                lawTrace(814, "§ catShiftKnownLeft814v", prefix);
+                            ConstantValue a814 =
+                                xz814 ? ConstantValue() : tryEval557(cx630, b.right());
+                            if (a814 && a814.isInteger() &&
+                                !a814.integer().hasUnknown() &&
+                                !(a814.integer().isSigned() &&
+                                  a814.integer().isNegative())) {
+                                auto n814 = a814.integer().as<uint64_t>();
+                                if (n814 && *n814 < 64) {
+                                    lawTrace(814, "§ caCatShiftSelfDet814",
+                                             prefix + " w0 " + std::to_string(l.w));
+                                    fired814 = true;
+                                    return M630{1, l.w, true};
+                                }
+                            }
+                        }
                         switch (b.op) {
                         case BinaryOperator::Add:
                             return M630{1, std::max(l.w, r.w), true, l.u || r.u};
@@ -75673,8 +75882,18 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         if (in.kind != ExpressionKind::Concatenation ||
                             in.as<ConcatenationExpression>().operands().size() != 1)
                             return unk;
+                        // § caCatShiftSelfDet814: the replicated operand of a
+                        // replication that is a direct operand is one too.
+                        auto& ro814 = stripImplicitConv(
+                            *in.as<ConcatenationExpression>().operands()[0]);
+                        const bool d814 =
+                            direct && cat814 && ro814.kind == ExpressionKind::BinaryOp &&
+                            (ro814.as<BinaryExpression>().op ==
+                                 BinaryOperator::LogicalShiftLeft ||
+                             ro814.as<BinaryExpression>().op ==
+                                 BinaryOperator::ArithmeticShiftLeft);
                         M630 o = m630(*in.as<ConcatenationExpression>().operands()[0],
-                                      false);
+                                      d814);
                         if (o.k != 1)
                             return o;
                         ConstantValue n = tryEval557(cx630, rp.count());
@@ -75724,6 +75943,9 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 const size_t n630 = cc630.operands().size();
                 int v630 = n630 ? 1 : 0;
                 int64_t w630 = 0;
+                auto agg630 = [&]() {
+                v630 = n630 ? 1 : 0;
+                w630 = 0;
                 for (auto* o630 : cc630.operands()) {
                     M630 m = o630 ? m630(*o630, true) : M630{0, 0, false};
                     if (m.k == -1 || (m.k == 1 && m.ik && m.w == 64 && n630 > 1)) {
@@ -75741,6 +75963,37 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 if (v630 == 1 && cc630.type &&
                     w630 != (int64_t)cc630.type->getBitWidth())
                     v630 = 0;
+                };
+                agg630();
+                // § catShiftFoldOnly814v (v11u814, R11V814_FOLDONLY_OFF) —
+                // § caCatShiftSelfDet814 decides only where the whole
+                // concatenation reduces in the table: beside an operand the
+                // table does not model (an enum member, a cast, a `?:`, a
+                // system or user function call, an unbased literal, a string:
+                // tools/probe/v11u814repro/cases/A/a32-a38) the earlier
+                // decision would be the general fold, whose constant is not
+                // golden's there (a36 a typespec, a37 a size, a38 BIN for
+                // golden's STRING): the shift reads as before, the base's
+                // bytes.  So it does where the value holds an x / z digit
+                // under a left side wider than the concatenation (golden
+                // sizes `{4'b1x01, 1'b1 << 1}` at a 12-bit left side with a
+                // decompile, A/a56; BIN at 5 bits with the left side 5 or 3
+                // bits wide, A/a58, A/a59): caConcatReduceUnknownBits630v's
+                // reading, which that law makes only for a parameter
+                // concatenation.
+                bool xzw814 = false;
+                if (v630 == 1 && fired814 && vFold814 && !paramConcat &&
+                    ae.left().type && cc630.type &&
+                    ae.left().type->getBitWidth() > cc630.type->getBitWidth()) {
+                    ConstantValue cv814 = tryEval557(cx630, cc630);
+                    xzw814 = !cv814 || !cv814.isInteger() ||
+                             cv814.integer().hasUnknown();
+                }
+                if ((v630 != 1 || xzw814) && fired814 && vFold814) {
+                    lawTrace(814, "§ catShiftFoldOnly814v", prefix);
+                    cat814 = false;
+                    agg630();
+                }
                 // § caConcatReduceUnknownBits630v (v11u630, R11V630_XZ_OFF)
                 // — an x / z / ? digit in the value (`{A, 4'bx01z}`, a
                 // parameter `= 4'b1x0z`) under a left side WIDER than the
@@ -75832,6 +76085,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 ASTContext octx807(comp.getRoot(), LookupLocation::max);
                 const bool saved807 = caCastLeaf629();
                 caCastLeaf629() = true;
+                const bool vRepl814 = lawFixOn(814, "R11V814_OVFREPL_OFF");
                 auto qual807 = [](int32_t ct, int32_t sz) {
                     return (ct == vpiBinaryConst || ct == vpiOctConst ||
                             ct == vpiUIntConst) &&
@@ -76003,6 +76257,18 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                 if (o && ovf807(*o, depth + 1))
                                     return true;
                             return false;
+                        // § ovfUnderReplication814v (v11u814,
+                        // R11V814_OVFREPL_OFF) — the walk goes into a
+                        // replication's operand: golden keeps `{{2{2'b10 +
+                        // 2'b10}}, 1'b1}` and `{{2{2'b10 + 2'b10}}, 1'b1 << 1}`
+                        // and folds their fitting twins `2'b01 + 2'b01`
+                        // (tests/probe/v11u814repro/cases/O/o27 against o28,
+                        // o07 against o08); a HEX sum folds as at 807's other
+                        // sites (o29).
+                        case ExpressionKind::Replication:
+                            return vRepl814 &&
+                                   ovf807(e.as<ReplicationExpression>().concat(),
+                                          depth + 1);
                         default:
                             return false;
                     }

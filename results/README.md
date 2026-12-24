@@ -26,20 +26,15 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-26 tests that both tools compile are not EQUAL, in both modes: 7 of the
-Surelog suite (S), 12 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
+25 tests that both tools compile are not EQUAL, in both modes: 7 of the
+Surelog suite (S), 11 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-1 of them is an open row, a target for the exporter. The move to slang
-v12.3 and Surelog v2.3 opened it:
+None of them is an open row. One test of the Surelog suite is an open
+row that is not compared: `Earlgrey_f49474bc` (`TIMEOUT`). slang-uhdm
+runs into the harness's time limit on it.
 
-- U: `shift_selfdet_concat` is a new test.
-
-One more test of the Surelog suite is an open row that is not compared:
-`Earlgrey_f49474bc` (`TIMEOUT`). slang-uhdm runs into the harness's time
-limit on it.
-
-For the other 25 the cause is known and lies in slang or in Surelog, not
+For the 25 the cause is known and lies in slang or in Surelog, not
 in the exporter, so no pass takes them as a target, and the baselines keep
 their measured status. "Blocked by" names the tool: Surelog where its
 database contradicts IEEE 1800-2017 (the exporter does not copy a wrong

@@ -1,0 +1,7 @@
+module mid #(parameter P = 3) (input b, output [15:0] o);
+  assign o = {P << 1, 1'b0};
+endmodule
+
+module top(input b, output [15:0] o);
+  mid #(.P(8)) m(b, o);
+endmodule

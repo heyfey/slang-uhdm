@@ -2929,8 +2929,8 @@ shift_fold_port_actual,default,CMP_EQUAL,,,equal
 shift_fold_port_actual,testflags,CMP_EQUAL,,,equal
 shift_lhs_unsized_literal_width,default,CMP_EQUAL,,,equal
 shift_lhs_unsized_literal_width,testflags,CMP_EQUAL,,,equal
-shift_selfdet_concat,default,CMP_NOTEQUAL,decompile:,,
-shift_selfdet_concat,testflags,CMP_NOTEQUAL,decompile:,,
+shift_selfdet_concat,default,CMP_EQUAL,,,equal
+shift_selfdet_concat,testflags,CMP_EQUAL,,,equal
 ShiftTernary,default,CMP_EQUAL,,,equal
 ShiftTernary,testflags,CMP_EQUAL,,,equal
 Shortint,default,CMP_EQUAL,,,equal

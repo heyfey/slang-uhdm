@@ -1,0 +1,19 @@
+caCatShiftSelfDet814 | B | a left shift that is a direct operand of the whole-Rhs concatenation reduces to its left operand's width | tests/probe/r11u814repro/cases/C/c01_shift_lit | tests/probe/r11u814repro/cases/C/c15_nested_cat_shift
+caCatShiftSelfDet814 | B | or the operand of a replication that is a direct operand | tests/probe/r11u814repro/cases/C/c23_repl_shift_in_cat | tests/probe/r11u814repro/cases/C/c15_nested_cat_shift
+caCatShiftSelfDet814 | B | the left operand reduces to a constant of a width below 64 | tests/probe/r11u814repro/cases/C/c01_shift_lit | tests/probe/r11u814repro/cases/C/c05_unsized_shift
+caCatShiftSelfDet814 | B | the amount reduces to a constant | tests/probe/r11u814repro/cases/C/c01_shift_lit | tests/probe/r11u814repro/cases/C/c06_net_amount
+caCatShiftSelfDet814 | A | the left operand's width is known (not an overridden untyped parameter) | tools/probe/r11u814repro/cases/C/c30_ovr_param_left | tools/probe/r11u814repro/cases/C/c11_shift_param_lit
+caCatShiftSelfDet814 | A | the amount is below 64 | tools/probe/r11u814repro/cases/C/c24_big_amount
+caCatShiftSelfDet814 | A | a direct operand only (a shift under another operator abstains) | tools/probe/r11u814repro/cases/C/c14_add_of_shift | tools/probe/r11u814repro/cases/C/c16_not_shift
+caCatShiftSelfDet814 | A | the module-scope continuous assignment (the 630 site; a generate scope abstains) | tools/probe/r11u814repro/cases/C/c13_gen_for | tools/probe/r11u814repro/cases/C/c20_gen_if
+hcConcatReducesWhole814 | B | the elaborated child's port actual is a concatenation whose every operand is modelled | tests/probe/r11u814repro/cases/P/p02_lit_lit | tests/probe/r11u814repro/cases/P/p08_net_lit
+hcConcatReducesWhole814 | B | a sized literal operand | tests/probe/r11u814repro/cases/P/p02_lit_lit | tests/probe/r11u814repro/cases/P/p07_unsized_lit
+hcConcatReducesWhole814 | B | a left shift of a sized literal | tests/probe/r11u814repro/cases/P/p01_shift_lit | tools/probe/r11u814repro/cases/P/p17_unsized_shift
+hcConcatReducesWhole814 | B | by a constant amount | tests/probe/r11u814repro/cases/P/p01_shift_lit | tests/probe/r11u814repro/cases/P/p29_net_amount
+hcConcatReducesWhole814 | B | a replication by a constant count of modelled operands | tests/probe/r11u814repro/cases/P/p04_repl_lit | tests/probe/r11u814repro/cases/P/p39_repl_net
+hcConcatReducesWhole814 | B | a nested concatenation of modelled operands | tests/probe/r11u814repro/cases/P/p05_nested_cat | tests/probe/r11u814repro/cases/P/p40_nested_net
+hcConcatReducesWhole814 | A | the amount is below 64 | tools/probe/r11u814repro/cases/P/p28_big_amount
+hcConcatReducesWhole814 | A | the concatenation is the whole actual (under an operator golden folds the operator) | tools/probe/r11u814repro/cases/P/p25_under_or
+hcConcatReducesWhole814 | A | no parameter operand | tools/probe/r11u814repro/cases/P/p03_param_lit | tools/probe/r11u814repro/cases/P/p22_typed_param | tools/probe/r11u814repro/cases/P/p24_lparam_left
+hcConcatReducesWhole814 | A | no cast, unary operator or unsized based literal operand | tools/probe/r11u814repro/cases/P/p06_cast_lit | tools/probe/r11u814repro/cases/P/p20_lshift_unary | tools/probe/r11u814repro/cases/P/p31_unsized_based
+hcConcatReducesWhole814 | A | a module instance (an interface instance's actual is another path) | tools/probe/r11u814repro/cases/P/p32_interface

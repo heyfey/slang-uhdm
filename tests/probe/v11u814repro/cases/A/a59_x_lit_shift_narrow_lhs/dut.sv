@@ -1,0 +1,7 @@
+module blk #(parameter int SH = 5) (input logic en, output logic [2:0] y);
+  assign y = {4'b1x01, 1'b1 << 1};
+endmodule
+
+module top(input logic en, output logic [2:0] y);
+  blk #(.SH(9)) u0(.en(en), .y(y));
+endmodule

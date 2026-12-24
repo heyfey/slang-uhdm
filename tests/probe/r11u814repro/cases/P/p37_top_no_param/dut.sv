@@ -1,0 +1,7 @@
+module sink (input [15:0] in, output [15:0] out);
+  assign out = in;
+endmodule
+
+module top(input b, output [15:0] port);
+  sink u({2'b10, 1'b0}, port);
+endmodule
