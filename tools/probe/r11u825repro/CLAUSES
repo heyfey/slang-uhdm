@@ -1,0 +1,23 @@
+# Clause table of pass 825 (tools/probe/r11u825repro/README.md).  Direction: golden = Surelog.
+# B: golden writes the object on the first case and not on the second.  A: golden does the same
+# just outside the clause and the law does not reproduce it (the residue case).
+forInitPathBaseLhs825 | B | the for-init target is a hierarchical value (a child instance's variable): a ref_var named for the path's first identifier, at that identifier | tests/probe/r11u825repro/cases/F/f13_hier_init_only | tests/probe/r11u825repro/cases/F/f06_implicit
+forInitPathBaseLhs825 | B | the hierarchical value is an interface-port member: the same ref_var, named for the port | tests/probe/r11u825repro/cases/F/f14_ifport_init_only | tests/probe/r11u825repro/cases/F/f06_implicit
+forInitPathBaseLhs825 | B | through an element select of the hierarchical member, the path's first identifier is named, not the selected element | tests/probe/r11u825repro/cases/F/f15_hier_sel_init_only | tests/probe/r11u825repro/cases/F/f13_hier_init_only
+forInitPathBaseLhs825 | B | the base is `this`: an unnamed int_var of the scope's full name over the whole lvalue, with an unbound ref_typespec | tests/probe/r11u825repro/cases/F/f05_this | tests/probe/r11u825repro/cases/F/f06_implicit
+forInitPathBaseLhs825 | B | the int_var whatever the property's type (a logic vector property) | tests/probe/r11u825repro/cases/F/f16_this_logic | tests/probe/r11u825repro/cases/F/f06_implicit
+forInitPathBaseLhs825 | B | a `$root` path: an unnamed logic_var over `$root.` with an unbound ref_typespec | tools/probe/r11u825repro/cases/F/fa2_root | tools/probe/r11u825repro/cases/F/fa3_hier_pkgpair
+forInitPathBaseLhs825 | A | a loop that also steps the path keeps the base's spans of the step's hier_path (golden spans the path's names otherwise) | tools/probe/r11u825repro/cases/F/f01_ifport | tools/probe/r11u825repro/cases/F/f03_hier
+forInitPathBaseLhs825 | A | a package-scoped base keeps the base's ref_var (golden: an int_var named for the package over the whole lvalue) | tools/probe/r11u825repro/cases/F/fa1_pkg
+forInitPathBaseLhs825 | A | a `this` path through a struct member keeps the base's member ref_typespec full name | tools/probe/r11u825repro/cases/F/fa6_this_member
+forInitPathBaseLhs825 | A | the `$root` loop's other objects (golden's logic_net `top` and a ref_obj where we write the hier_path) are not reproduced | tools/probe/r11u825repro/cases/F/fa4_root_logic
+sysCallTypeArgUnsupported825 | B | a type argument with no typedef name and no integer atom keyword: unsupported_expr objects at the call | tests/probe/r11u825repro/cases/S/s01_size_vec_lp | tests/probe/r11u825repro/cases/S/s02_size_int_lp
+sysCallTypeArgUnsupported825 | B | an integer type of keyword logic, bit or reg: one at the keyword, one at the signing token when written, one per packed range | tests/probe/r11u825repro/cases/S/s04_size_signed_pr | tests/probe/r11u825repro/cases/S/s03_size_vec_pr
+sysCallTypeArgUnsupported825 | B | one per packed range between its brackets | tests/probe/r11u825repro/cases/S/s05_size_2d_pr | tests/probe/r11u825repro/cases/S/s03_size_vec_pr
+sysCallTypeArgUnsupported825 | B | inside a return statement's expression none is written (Surelog's muted compile): the call has no argument | tests/probe/r11u825repro/cases/S/s14_size_return | tests/probe/r11u825repro/cases/S/s16_size_func_assign
+sysCallTypeArgUnsupported825 | B | the return statement's whole expression is muted, an operand included | tests/probe/r11u825repro/cases/S/s15_size_return_operand | tests/probe/r11u825repro/cases/S/s18_size_task
+sysCallTypeArgUnsupported825 | A | any other type form is one unsupported_expr over the whole type (golden splits it per node) | tools/probe/r11u825repro/cases/S/sa1_struct | tools/probe/r11u825repro/cases/S/sa2_enum
+sysCallTypeArgUnsupported825 | A | an integer atom keyword with a signing token keeps the base's single variable (golden adds an unsupported_expr at the signing) | tools/probe/r11u825repro/cases/S/sa3_int_unsigned
+sysCallTypeArgUnsupported825 | A | a type operator of a variable writes nothing (golden: an operation vpiTypeOp bound to the variable's typespec) | tools/probe/r11u825repro/cases/S/sa4_typeref
+sysCallTypeArgUnsupported825 | A | $bits is not the law's: the base's call stays (golden folds it to a constant) | tools/probe/v11u604repro/cases/landing/z15_bits_in_package
+sysCallTypeArgUnsupported825 | A | $high, $low, $left, $right keep golden's `$$high` name apart (a Surelog bug) | tools/probe/r11u825repro/cases/S/s06_high_vec_pr

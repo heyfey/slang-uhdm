@@ -10348,6 +10348,161 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                         setLoc(rv, lhs.sourceRange);
                         asn->Lhs((UHDM::expr*)(UHDM::any*)rv);
                     }
+                    // § forInitPathBaseLhs825 (r11u825) — THE FOR-INIT TARGET
+                    // THE TWO BRANCHES ABOVE LEAVE WITHOUT A LEFT SIDE.  UHDM
+                    // v2.3's ElaboratorListener::enterFor_stmt
+                    // (third_party/Surelog/third_party/UHDM/templates/
+                    // ElaboratorListener.cpp:1141-1153) reads every init
+                    // assignment's Lhs() with no null check: the --elabuhdm
+                    // crash (rc 139) of tools/probe/v11u254repro/cases/F vf02,
+                    // vf04 and r11u254repro F/f04.  Golden writes, in both
+                    // views (Surelog compiles the Variable_lvalue of the init):
+                    //  (a) a dotted name slang binds as a HIERARCHICAL value
+                    //      (an interface-port or interface-instance member
+                    //      `ip.cnt`, a child instance `u.x`, an upward name
+                    //      `top.i`, a generate scope `gb[0].y`, a named block
+                    //      `nb.y`; through member, element and range selects)
+                    //      -> a ref_var named for the path's FIRST identifier,
+                    //      full name prefix + that name, located at the
+                    //      identifier alone (golden `ref_var work@top.ip`
+                    //      3:29-3:31; cases tests/probe/r11u825repro/cases/F
+                    //      f13, f14, f15; the loops that also step the path,
+                    //      tools/probe/r11u825repro/cases/F, keep the base's
+                    //      spans of the step's hier_path, a residue of its own);
+                    //  (b) a `this` base -> an int_var with no name, the
+                    //      enclosing scope's full name, spanning the whole
+                    //      lvalue, whatever the property's type, typed by an
+                    //      unnamed ref_typespec of that full name with no
+                    //      actual: the form golden writes for a lvalue rooted
+                    //      at a package scope (`pv::gs`, int_var `work@top.pv`
+                    //      over `pv::gs`, an accepted run), and the object it
+                    //      writes for `this.k` (Surelog reports UH0705 there;
+                    //      cases F/f05_this, f16_this_logic against f06_implicit).
+                    //      `super.k` never reaches here: slang binds the
+                    //      property itself (cases F/f11_super).
+                    //  (c) a `$root` path: below.
+                    // Only where the base writes no Lhs.  A package-scoped base
+                    // keeps the base's ref_var (named abstention, golden's
+                    // int_var: tools/probe/r11u825repro/cases/F/fa1_pkg).
+                    // Switch R11U825_FORINITPATH_OFF.
+                    if (!asn->Lhs() && lawOn(825, "R11U825_FORINITPATH_OFF")) {
+                        const Expression* b825 = &lhs0;
+                        for (int g825 = 0; g825 < 32 && b825; ++g825) {
+                            if (b825->kind == ExpressionKind::MemberAccess)
+                                b825 = &stripImplicitConv(
+                                    b825->as<MemberAccessExpression>().value());
+                            else if (b825->kind == ExpressionKind::ElementSelect)
+                                b825 = &stripImplicitConv(
+                                    b825->as<ElementSelectExpression>().value());
+                            else if (b825->kind == ExpressionKind::RangeSelect)
+                                b825 = &stripImplicitConv(
+                                    b825->as<RangeSelectExpression>().value());
+                            else
+                                break;
+                        }
+                        if (b825->kind == ExpressionKind::HierarchicalValue &&
+                            (b825->syntax || lhs0.syntax)) {
+                            // The hierarchical value under a select may carry
+                            // no syntax of its own: the lvalue's names it.
+                            const syntax::SyntaxNode* n825 =
+                                b825->syntax ? b825->syntax : lhs0.syntax;
+                            const syntax::ScopedNameSyntax* sc825 = nullptr;
+                            for (int k825 = 0; n825 && k825 < 64; ++k825) {
+                                if (n825->kind == syntax::SyntaxKind::ScopedName) {
+                                    sc825 = &n825->as<syntax::ScopedNameSyntax>();
+                                    n825 = sc825->left;
+                                }
+                                else if (n825->kind ==
+                                         syntax::SyntaxKind::ElementSelectExpression)
+                                    n825 = n825->as<syntax::ElementSelectExpressionSyntax>()
+                                               .left;
+                                else if (n825->kind ==
+                                         syntax::SyntaxKind::MemberAccessExpression)
+                                    n825 = n825->as<syntax::MemberAccessExpressionSyntax>()
+                                               .left;
+                                else
+                                    break;
+                            }
+                            std::optional<parsing::Token> id825;
+                            if (n825 && n825->kind == syntax::SyntaxKind::IdentifierName)
+                                id825 = n825->as<syntax::IdentifierNameSyntax>().identifier;
+                            else if (n825 &&
+                                     n825->kind == syntax::SyntaxKind::IdentifierSelectName)
+                                id825 = n825->as<syntax::IdentifierSelectNameSyntax>()
+                                            .identifier;
+                            //  (c) a `$root` path -> an unnamed logic_var of
+                            //      the scope's full name over `$root.` (the
+                            //      keyword through its dot), typed by an
+                            //      unnamed ref_typespec: golden's object for
+                            //      `$root.top.i` whatever i's type (Surelog
+                            //      reports UH0705 there; cases F/fa2_root,
+                            //      fa4_root_logic).
+                            if (n825 && n825->kind == syntax::SyntaxKind::RootScope &&
+                                sc825 && sc825->left == n825 &&
+                                sc825->separator.kind == parsing::TokenKind::Dot) {
+                                auto* lv825 = s.MakeLogic_var();
+                                lv825->VpiFullName(prefix);
+                                lv825->VpiParent(asn);
+                                setLoc(lv825, SourceRange(n825->sourceRange().start(),
+                                                          sc825->separator.range().end()));
+                                auto* rt825 = s.MakeRef_typespec();
+                                rt825->VpiFullName(prefix);
+                                rt825->VpiParent(lv825);
+                                lv825->Typespec(rt825);
+                                asn->Lhs((UHDM::expr*)(UHDM::any*)lv825);
+                                lawTrace(825, "§ forInitPathBaseLhs825", "root");
+                            }
+                            else if (id825 && !id825->valueText().empty()) {
+                                std::string nm825(id825->valueText());
+                                auto* rv825 = s.MakeRef_var();
+                                rv825->VpiName(nm825);
+                                rv825->VpiFullName(joinRef(prefix, nm825));
+                                rv825->VpiParent(asn);
+                                setLoc(rv825, id825->range());
+                                asn->Lhs((UHDM::expr*)(UHDM::any*)rv825);
+                                lawTrace(825, "§ forInitPathBaseLhs825", "hier " + nm825);
+                            }
+                            else
+                                lawTrace(825, "§ forInitPathBaseLhs825", "abstain hier");
+                        }
+                        // § forInitConcatLhs825v (v11u825) — A CONCATENATION
+                        // TARGET IS THE SAME UNNAMED int_var.  `for ({a, b} = 0;
+                        // ...)`, `for ({>>{a, b}} = 64'd0; ...)`: golden writes
+                        // the form of (b), an int_var of the scope's full name
+                        // over the whole lvalue typed by an unbound
+                        // ref_typespec (Surelog reports UH0705 "Unsupported
+                        // data type Variable_lvalue" there, as for `this.k`),
+                        // whatever the operands are (a select, a hierarchical
+                        // name, inside a function); the base wrote no Lhs and
+                        // the elaborated view died in enterFor_stmt like the
+                        // targets of (a) and (b) (cases
+                        // tests/probe/v11u825repro/cases/V v01_concat,
+                        // v03_stream, v05_concat_sel, v06_concat_hier against
+                        // v02_plain and v09_plain_wide).
+                        // Switch R11V825_FORINITCONCAT_OFF.
+                        else if ((b825->kind == ExpressionKind::NamedValue &&
+                                  b825->as<NamedValueExpression>().symbol.name == "this" &&
+                                  !(b825->syntax &&
+                                    b825->syntax->kind == syntax::SyntaxKind::ScopedName)) ||
+                                 ((lhs0.kind == ExpressionKind::Concatenation ||
+                                   lhs0.kind == ExpressionKind::Streaming) &&
+                                  fixOn(825, "R11V825_FORINITCONCAT_OFF"))) {
+                            auto* iv825 = s.MakeInt_var();
+                            iv825->VpiFullName(prefix);
+                            iv825->VpiParent(asn);
+                            setLoc(iv825, lhs0.sourceRange);
+                            auto* rt825 = s.MakeRef_typespec();
+                            rt825->VpiFullName(prefix);
+                            rt825->VpiParent(iv825);
+                            iv825->Typespec(rt825);
+                            asn->Lhs((UHDM::expr*)(UHDM::any*)iv825);
+                            lawTrace(825, "§ forInitPathBaseLhs825",
+                                     b825->kind == ExpressionKind::NamedValue ? "this"
+                                                                              : "concat");
+                        }
+                        else
+                            lawTrace(825, "§ forInitPathBaseLhs825", "abstain");
+                    }
                     bool forceSaved = forceConstParent;
                     forceConstParent = true;
                     if (auto* r = emitExpr(iae.right(), asn, prefix, netMap))

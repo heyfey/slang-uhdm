@@ -1,0 +1,23 @@
+# Clause table of the verifier of pass 825 (tools/probe/v11u825repro/README.md).  Direction: golden = Surelog.
+# B: golden writes the object on the first case and not on the second (or writes it otherwise).  A: golden does
+# the same just outside the clause and the law does not reproduce it (the residue case).
+# The implementer's clauses stand in tools/probe/r11u825repro/CLAUSES; its whole-type clause of
+# sysCallTypeArgUnsupported825 is replaced by sysCallTypeArgOtherAbstain825v below.
+forInitPathBaseLhs825 | B | the base is `this`: the unnamed int_var whatever the property's type (an int, held out) | tests/probe/v11u825repro/cases/E/e1_this_int | tests/probe/v11u825repro/cases/E/e1_plain_int
+forInitPathBaseLhs825 | B | the int_var also for a real property (the kind does not follow the type) | tests/probe/v11u825repro/cases/E/e1_this_real | tests/probe/v11u825repro/cases/E/e1_this_int
+forInitPathBaseLhs825 | B | a `$root` path: the unnamed logic_var over `$root.` (an int member, held out, equal) | tests/probe/v11u825repro/cases/E/e2_root_int | tests/probe/v11u825repro/cases/E/e2_plain_int
+forInitPathBaseLhs825 | B | the logic_var also for a struct member (the kind does not follow the type) | tests/probe/v11u825repro/cases/E/e2_root_st | tests/probe/v11u825repro/cases/E/e2_root_int
+forInitPathBaseLhs825 | A | a struct-typed property keeps the base's struct typespec end column and member ref_typespec full name (declaration residues outside the loop) | tools/probe/v11u825repro/cases/E/e1_this_st
+forInitConcatLhs825v | B | a concatenation target: an unnamed int_var of the scope's full name over the whole lvalue, with an unbound ref_typespec | tests/probe/v11u825repro/cases/V/v01_concat | tests/probe/v11u825repro/cases/V/v02_plain
+forInitConcatLhs825v | B | a streaming concatenation target: the same int_var | tests/probe/v11u825repro/cases/V/v03_stream | tests/probe/v11u825repro/cases/V/v09_plain_wide
+forInitConcatLhs825v | A | inside a constant function the loop's function folds keep the base's residue around the int_var | tools/probe/v11u825repro/cases/V/v07_concat_func
+sysCallTypeArgUnsupported825 | B | inside a return statement none is written, in an always block's function call (held out) | tests/probe/v11u825repro/cases/C/c07_return_always | tests/probe/v11u825repro/cases/C/c08_assign_always
+sysCallTypeArgUnsupported825 | B | inside a return statement none is written, in a class method (held out) | tests/probe/v11u825repro/cases/C/c10_class_return | tests/probe/v11u825repro/cases/C/c11_class_assign
+sysCallTypeArgUnsupported825 | A | a function whose return is read by a continuous assignment keeps the base's return typespec residue | tools/probe/v11u825repro/cases/C/c01_return | tools/probe/v11u825repro/cases/C/c02_fname_assign
+sysCallTypeArgUnsupported825 | B | each object is located at its own node: the keyword's line, not the call's | tests/probe/v11u825repro/cases/D/d04_call_line | tests/probe/v11u825repro/cases/D/d01_line2
+sysCallTypeArgUnsupported825 | B | the signing token is an object of its own, `unsigned` as `signed` | tests/probe/v11u825repro/cases/D/d09_unsigned_kw | tests/probe/v11u825repro/cases/D/d01_line2
+sysCallTypeArgUnsupported825 | A | $high, $low, $left, $right keep golden's `$$high` name apart (a Surelog bug, held out) | tools/probe/v11u825repro/cases/H/h_high
+sysCallTypeArgLineText825v | B | behind a macro the value is the compiled file's line at the expansion site | tests/probe/v11u825repro/cases/D/d05_macro | tests/probe/v11u825repro/cases/D/d01_line2
+sysCallTypeArgLineText825v | B | in an included file the value is the compiled file's line of the node's line number | tests/probe/v11u825repro/cases/D/d06_include | tests/probe/v11u825repro/cases/D/d01_line2
+sysCallTypeArgOtherAbstain825v | A | any other type form writes no object and keeps the vector empty (golden splits a struct or an enum into other nodes) | tools/probe/r11u825repro/cases/S/sa1_struct | tools/probe/r11u825repro/cases/S/sa2_enum
+sysCallTypeArgOtherAbstain825v | A | a string or class type writes no object (golden writes none; the base's $typename span and fold stay) | tools/probe/v11u825repro/cases/W/w01_typename_string | tools/probe/v11u825repro/cases/W/w02_typename_class

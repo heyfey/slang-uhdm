@@ -64129,6 +64129,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             }
             callArgDepth++;
             sysCallArgDepth22++;  // § genCaSysCallArgBinds22
+            bool keepEmptyArgs825 = false;  // § sysCallTypeArgUnsupported825
             for (auto arg : call.arguments()) {
                 // An output arg ($readmemh(f, mem)) binds as an Assignment;
                 // golden lists just the target ref (an assignment object would
@@ -64203,6 +64204,183 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         tv->VpiParent(sc);
                         setLoc(tv, argS.sourceRange);
                         args->push_back(tv);
+                    }
+                    // § sysCallTypeArgUnsupported825 (r11u825) — ANY OTHER
+                    // TYPE ARGUMENT IS SURELOG'S `unsupported_expr` OBJECTS,
+                    // NOT NOTHING.  The arms above write nothing for an inline
+                    // keyword vector type (`$size(logic [5:0])`,
+                    // `$high(bit signed [3:0])`), a struct, an enum, ...: the
+                    // call had no Tf_call_args, and UHDM v2.3's
+                    // ExprEval::reduceExpr (third_party/Surelog/third_party/
+                    // UHDM/templates/ExprEval.cpp:6712-6716) iterates
+                    // `*scall->Tf_call_args()` of a $bits / $size / $high /
+                    // $low / $left / $right call with no null check: the
+                    // --elabuhdm crash (rc 139) of tools/probe/v11u604repro/
+                    // residue/B/b_size_type.  Surelog compiles the type's
+                    // children one by one in compileTfCallArguments
+                    // (CompileHelper.cpp:5090-5145); compileExpression knows
+                    // none of them and mints, per node, an unsupported_expr
+                    // parented at the call, located at the node, valued
+                    // `STRING:<the node's source line>`
+                    // (CompileExpression.cpp:4817-4832), in both views — the
+                    // rule § sysCallKwVecTypeArg548 already writes in the
+                    // syntax view.  For an integer type whose keyword is
+                    // logic, bit or reg the nodes are the keyword token, the
+                    // signing token when written, and each packed dimension's
+                    // range between its brackets (grid
+                    // tests/probe/r11u825repro/cases/S).  Any other type form
+                    // (struct, union, enum, ...) is ONE unsupported_expr over
+                    // the whole type: golden splits it further (struct and
+                    // packed keywords and each member's type; an enum's base
+                    // keyword and a ref_obj per enumerator), a named residue
+                    // (tools/probe/r11u825repro/cases/S/sa1_struct).
+                    // INSIDE A RETURN STATEMENT's expression Surelog compiles
+                    // with its errors muted (CompileStmt.cpp:860-867,
+                    // compileExpression(..., true)), and a muted
+                    // compileExpression mints nothing (CompileExpression.cpp:
+                    // 4814): the call keeps the argument VECTOR, empty
+                    // (compileBits / compileBound attach whatever
+                    // compileTfCallArguments returns), which the database
+                    // stores as no argument at all — golden's bytes, and the
+                    // in-memory object UHDM's reducer walks without a fault
+                    // (cases S/s14_size_return, s15_size_return_operand,
+                    // s17_size_return_pkg against s16_size_func_assign, an
+                    // assignment in a function body).
+                    // `$bits` is not this law's: compileBits folds it to
+                    // golden's constant where it can size the type (a struct:
+                    // tools/probe/v11u604repro/cases/landing/
+                    // z15_bits_in_package), so the call keeps the base's bytes.
+                    // Switch R11U825_TYPEARGUNSUP_OFF.
+                    else if (name == "$bits") {
+                    }
+                    else if (lawOn(825, "R11U825_TYPEARGUNSUP_OFF") &&
+                             [&] {
+                                 const syntax::SyntaxNode* p825 = expr.syntax;
+                                 for (int k = 0; p825 && k < 256; ++k, p825 = p825->parent)
+                                     if (p825->kind == syntax::SyntaxKind::ReturnStatement)
+                                         return true;
+                                 return false;
+                             }()) {
+                        keepEmptyArgs825 = true;
+                        lawTrace(825, "§ sysCallTypeArgUnsupported825", name + " muted");
+                    }
+                    else if (lawOn(825, "R11U825_TYPEARGUNSUP_OFF")) {
+                        auto lineOf825 = [&](SourceLocation at) {
+                            auto text = sm->getSourceText(at.buffer());
+                            size_t ls = at.offset(), le = at.offset();
+                            if (ls > text.size())
+                                return std::string();
+                            while (ls > 0 && text[ls - 1] != '\n')
+                                ls--;
+                            while (le < text.size() && text[le] != '\n' &&
+                                   text[le] != '\r')
+                                le++;
+                            return std::string(text.substr(ls, le - ls));
+                        };
+                        // § sysCallTypeArgLineText825v (v11u825) — THE TEXT IS
+                        // LINE <the node's line> OF THE COMPILED FILE.
+                        // Surelog reads it with readLine(fC->getFileId(),
+                        // fC->Line(node)) (CompileExpression.cpp:4820): the
+                        // line number the node is located at, read in the file
+                        // the design element was compiled from, not in the
+                        // buffer the token came from.  Behind a macro the
+                        // node's line is the expansion site's, so the text is
+                        // that line of the file (golden `STRING:  localparam
+                        // int P = $size(`TT);`, ours wrote `STRING:` from the
+                        // macro buffer); in an included file the line number
+                        // is the included file's and the text is the
+                        // including file's line of that number (golden
+                        // `STRING:module top(...);` for a type on line 1 of
+                        // t.svh).  Cases tests/probe/v11u825repro/cases/D
+                        // d05_macro, d06_include against d01_line2 (the
+                        // same directory).  Switch
+                        // R11V825_LINETEXT_OFF.
+                        auto lineTop825 = [&](SourceLocation at, uint32_t l) {
+                            SourceLocation top = sm->getFullyExpandedLoc(at);
+                            for (int k = 0; k < 64; ++k) {
+                                auto inc = sm->getIncludedFrom(top.buffer());
+                                if (!inc.valid())
+                                    break;
+                                top = sm->getFullyExpandedLoc(inc);
+                            }
+                            auto text = sm->getSourceText(top.buffer());
+                            size_t pos = 0;
+                            uint32_t cur = 1;
+                            while (cur < l && pos < text.size()) {
+                                if (text[pos] == '\n')
+                                    cur++;
+                                pos++;
+                            }
+                            if (cur != l || l == 0)
+                                return std::string();
+                            size_t le = pos;
+                            while (le < text.size() && text[le] != '\n' &&
+                                   text[le] != '\r' && text[le] != '\0')
+                                le++;
+                            return std::string(text.substr(pos, le - pos));
+                        };
+                        auto mk825 = [&](SourceRange r) {
+                            auto* ux = s.MakeUnsupported_expr();
+                            ux->VpiParent(sc);
+                            setLoc(ux, r);
+                            if (fixOn(825, "R11V825_LINETEXT_OFF"))
+                                ux->VpiValue("STRING:" +
+                                             lineTop825(r.start(), ux->VpiLineNo()));
+                            else
+                                ux->VpiValue("STRING:" + lineOf825(r.start()));
+                            args->push_back(ux);
+                        };
+                        const syntax::IntegerTypeSyntax* it825 = nullptr;
+                        if (argS.syntax && syntax::IntegerTypeSyntax::isKind(argS.syntax->kind)) {
+                            auto& i0 = argS.syntax->as<syntax::IntegerTypeSyntax>();
+                            if (i0.keyword.kind == parsing::TokenKind::LogicKeyword ||
+                                i0.keyword.kind == parsing::TokenKind::BitKeyword ||
+                                i0.keyword.kind == parsing::TokenKind::RegKeyword)
+                                it825 = &i0;
+                        }
+                        if (it825) {
+                            mk825(it825->keyword.range());
+                            if (it825->signing)
+                                mk825(it825->signing.range());
+                            for (auto* d825 : it825->dimensions)
+                                if (d825->specifier)
+                                    mk825(d825->specifier->sourceRange());
+                            lawTrace(825, "§ sysCallTypeArgUnsupported825", name + " kw");
+                        }
+                        else if (argS.syntax &&
+                                 argS.syntax->kind == syntax::SyntaxKind::TypeReference) {
+                            // abstention: golden writes a type operator here
+                            // (operation vpiTypeOp over `type(v)`, its operand
+                            // the ref_typespec bound to v's declared typespec,
+                            // tools/probe/r11u825repro/cases/S/sa4_typeref),
+                            // which § typeOpOperation673 abstains on for a
+                            // variable: no object is written, the vector is
+                            // kept empty so the call is the base's bytes and
+                            // the reducer walks no null.
+                            keepEmptyArgs825 = true;
+                            lawTrace(825, "§ sysCallTypeArgUnsupported825", name + " abstain typeref");
+                        }
+                        // § sysCallTypeArgOtherAbstain825v (v11u825) — ANY
+                        // OTHER TYPE FORM WRITES NO OBJECT; the vector is kept
+                        // empty so the reducer walks no null.  One
+                        // unsupported_expr over the whole type is an object
+                        // golden never writes: golden writes nothing for
+                        // `string` or a class type (cases tools/probe/
+                        // v11u825repro/cases/W w01_typename_string,
+                        // w02_typename_class), and for a struct or an enum it
+                        // splits the type into other nodes at other columns
+                        // (an enum's first object is at its base keyword, not
+                        // at `enum`: tools/probe/r11u825repro/cases/S
+                        // sa1_struct, sa2_enum), a rule not measured here, a
+                        // residue.  Switch R11V825_WHOLETYPE_OFF.
+                        else if (fixOn(825, "R11V825_WHOLETYPE_OFF")) {
+                            keepEmptyArgs825 = true;
+                            lawTrace(825, "§ sysCallTypeArgOtherAbstain825v", name);
+                        }
+                        else {
+                            mk825(argS.syntax ? argS.syntax->sourceRange() : argS.sourceRange);
+                            lawTrace(825, "§ sysCallTypeArgUnsupported825", name + " whole");
+                        }
                     }
                     continue;
                 }
@@ -64348,7 +64526,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             callArgDepth--;
             sysCallArgDepth22--;  // § genCaSysCallArgBinds22
             qualCallArg20 = savedQCA717;
-            if (!args->empty())
+            if (!args->empty() || keepEmptyArgs825)
                 sc->Tf_call_args(args);
             return sc;
         }
