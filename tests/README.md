@@ -291,6 +291,13 @@ cached: the row is run again every sweep. `GOLDEN_CACHE_FAILURES=1` stores
 those too; use it with `--filter` on a row the baseline already records as
 a timeout, on a quiet machine.
 
+The harness has two time limits. `--timeout` (180 s) is Surelog's: a
+Surelog that runs past it gives no golden. slang-uhdm's own run and the
+comparison of its database have `SLANG_UHDM_TIMEOUT` (1800 s): the
+exporter ends by itself, and on the largest design of the Surelog suite
+(`Earlgrey_f49474bc`, a golden of 558 MB) it runs for ten minutes and
+needs 7 GB, so that row is compared instead of counted as a timeout.
+
 Six Surelog tests (`DEFERRED` rows) are skipped by default because their
 golden generation exceeds this machine's memory or the timeout;
 `GOLDEN_DEFER=0` runs them.

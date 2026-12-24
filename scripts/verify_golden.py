@@ -738,6 +738,16 @@ def strict_verdict(golden, ours, timeout):
     return f'differ:{field}({n})' if n else f'differ:{field or "?"}'
 
 
+# The limit of slang-uhdm's own run and of the comparison of its database.
+# `--timeout` (180 s) is Surelog's limit: a Surelog that runs on is a row
+# without a golden, and such a row is run again every sweep. The exporter
+# ends by itself, and on the largest design of the suite (a golden of
+# 558 MB, 9.2 million objects) it needs ten minutes: a row that is slow is
+# compared, not counted as a timeout. `SLANG_UHDM_TIMEOUT=<seconds>` sets
+# it; it is part of how a verdict is measured, like `--timeout`.
+OURS_TIMEOUT = int(os.environ.get('SLANG_UHDM_TIMEOUT', '1800'))
+
+
 def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     # The corpora share test names (CaseInside, VarSelect, ...), so the workdir
     # must be disambiguated by the test's source dir or a stale slang.uhdm from
@@ -808,7 +818,7 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
         f.write('slang:   ' + shlex.join(su_argv) + '\n')
     try:
         su = subprocess.run(su_argv, cwd=dirpath, capture_output=True, text=True,
-                            timeout=timeout)
+                            timeout=max(timeout, OURS_TIMEOUT))
     except subprocess.TimeoutExpired:
         return (name, mode, 'TIMEOUT', 'slang timeout', '', '')
     if not os.path.exists(slang_out):
@@ -822,7 +832,8 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
 
     try:
         cp = subprocess.run([UHDM_CMP, golden_uhdm, slang_out],
-                            capture_output=True, text=True, timeout=timeout)
+                            capture_output=True, text=True,
+                            timeout=max(timeout, OURS_TIMEOUT))
     except subprocess.TimeoutExpired:
         return (name, mode, 'TIMEOUT', 'uhdm-cmp timeout', '', '')
     if cp.returncode != 0:
@@ -832,7 +843,7 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
         # bought nothing; skipped, recorded as ''.
         tail = (cp.stdout or cp.stderr or '').strip().splitlines()
         return (name, mode, 'CMP_NOTEQUAL', _short(tail[0]) if tail else '', '', '')
-    strict = strict_verdict(golden_uhdm, slang_out, timeout)
+    strict = strict_verdict(golden_uhdm, slang_out, max(timeout, OURS_TIMEOUT))
     if strict == 'differ:stage1':
         # The strict comparator's stage 1 is uhdm-cmp's own Compare: a pair it
         # rejects is not judge-equal, whatever the binary at UHDM_CMP said.
