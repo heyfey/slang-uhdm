@@ -19547,6 +19547,32 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
             // declared logic typespec, stays with the parameter): it goes
             if (lit646 && rt->VpiParent() == (const UHDM::any*)c) {
                 lawTrace(646, "§ typedParamRetLitSize646", "logic param ts");
+                // § litRefLeavesShareDrain821 (r11u821, R11U821_LITREFDRAIN_OFF)
+                // — the erased reference is not the constant's alone: the
+                // elaborated param_assign's Rhs reference was parked in
+                // pendingShareDefParamTs (§ shareDefParamTs, ParamEmit.cpp) to be
+                // bound to the definition parameter's typespec at the end of the
+                // export, and drainShareDefParamTs then read and WROTE the freed
+                // object (address sanitizer, tests/probe/r11u646repro/cases/RL
+                // rl03 rl07 rl09 rl21, v11u646repro R pt_logic_15_0, both views:
+                // heap-use-after-free at ParamEmit.cpp drainShareDefParamTs,
+                // freed here).  The parked entry goes with the reference it
+                // names: the constant holds rt2 now, which the drain never
+                // named, so no database changes a byte (md5 identity on every
+                // cell the law fires on).  Measured with the base's
+                // `localparam logic [7:0] P = f()` of a body literal (cases
+                // r11u821repro A); a `localparam int` (a02) erases nothing.
+                // Two instances of the module (a05) made the release binary
+                // die of SIGSEGV in the parse view.
+                if (lawOn(821, "R11U821_LITREFDRAIN_OFF"))
+                    for (auto it821 = pendingShareDefParamTs.begin();
+                         it821 != pendingShareDefParamTs.end();)
+                        if (it821->rt == rt) {
+                            lawTrace(821, "§ litRefLeavesShareDrain821", it821->name);
+                            it821 = pendingShareDefParamTs.erase(it821);
+                        }
+                        else
+                            ++it821;
                 s.Erase((UHDM::ref_typespec*)rt);
             }
             lawTrace(519, "§ typedParamFoldTs519",
