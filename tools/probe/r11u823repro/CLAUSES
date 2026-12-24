@@ -1,0 +1,13 @@
+clsBitsKwPackedDims823 | B | a bit / logic / reg keyword written with packed dimensions folds to the whole type's width | tests/probe/r11u823repro/cases/C/c01 | tests/probe/r11u823repro/cases/C/c02
+clsBitsKwPackedDims823 | B | no signing keyword (a signed keyword keeps the keyword's 1) | tests/probe/r11u823repro/cases/C/c02 | tests/probe/r11u823repro/cases/C/c13
+clsBitsKwPackedDims823 | B | no signing keyword (an unsigned keyword keeps the keyword's 1) | tests/probe/r11u823repro/cases/C/c02 | tests/probe/r11u823repro/cases/C/c14
+clsBitsKwPackedDims823 | A | a bound that names a member of the class abstains (Surelog ERR:UH0700 there, golden no evidence) | tools/probe/r11u823repro/cases/C/c07 | tools/probe/r11u823repro/cases/C/c10
+unszBinOneElabRespell823 | B | the written s sigil decides between the bare-token respell 1'b1 and the all-ones mask | tests/probe/r11u823repro/cases/U/u01 | tests/probe/r11u823repro/cases/U/u11
+unszBinOneElabRespell823 | B | digits of value 1 (zeros then a final 1) take the all-ones mask of the target width | tests/probe/r11u823repro/cases/U/u04 | tests/probe/r11u823repro/cases/U/u03
+unszBinOneElabRespell823 | B | a signed single digit 0 takes the width respell, not the token's 1'b0 | tests/probe/r11u823repro/cases/U/u19 | tests/probe/r11u823repro/cases/U/u14
+unszBinOneElabRespell823 | A | a target wider than 32 bits abstains (the verifier's unszBinWideMask823v keeps it for an s literal and a single digit and above 64 bits) | tools/probe/r11u823repro/cases/U/u28 | tools/probe/r11u823repro/cases/U/u32
+unszBinOneElabRespell823 | A | an override actual (another site; golden applies the same respell) | tools/probe/r11u823repro/cases/U/u36 | tools/probe/r11u823repro/cases/U/u37 | tools/probe/r11u823repro/cases/U/u39
+unszBinOneElabRespell823 | A | the read of the parameter in a continuous assignment (another site) | tools/probe/r11u823repro/cases/U/u34
+unszBinOneElabRespell823 | A | a reference initializer Q = p::P keeps the base's bytes (the verifier's unszBinRefInitKeeps823v; the implementer's binary moved it to 1'b1 size 1, golden 32'b1 size 32) | tools/probe/r11u823repro/cases/U/u22
+unszBinOneElabRespell823 | A | a generate-scope localparam keeps the written literal (another site) | tools/probe/r11u823repro/cases/U/u24
+unszBinOneElabRespell823 | A | the sign of the literal's own int_typespec at a byte or shortint target | tools/probe/r11u823repro/cases/U/u20 | tools/probe/r11u823repro/cases/U/u25

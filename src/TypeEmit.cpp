@@ -37358,6 +37358,85 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         case syntax::SyntaxKind::RegType: kw424 = 1; break;
                         default: break;
                     }
+                    // § clsBitsKwPackedDims823 (r11u823,
+                    // R11U823_CLSBITSDIMS_OFF; grid tools/probe/r11u823repro/
+                    // cases/C) — a bit / logic / reg keyword written with
+                    // PACKED dimensions and no signing keyword folds to the
+                    // whole type's width, the dimensions counted: golden
+                    // c02 `$bits(logic [3:0])` UINT:4 against c01
+                    // `$bits(logic)` UINT:1, c03 `bit [7:0]` 8, c04
+                    // `logic [1:0][3:0]` 8, c06 `reg [2:0]` 3, c08
+                    // `logic [0:5]` 6, c11 a package parameter in the bound
+                    // 4, c18 a class parameter PORT 6.  A signing keyword
+                    // keeps the keyword's own 1 (c13 `logic signed [3:0]`
+                    // and c14 `logic unsigned [3:0]` UINT:1 against c02).
+                    // classParamBitsKeywordFold424's "a range not counted"
+                    // is what Surelog wrote then; with this switch set the
+                    // base's 1 comes back.  Abstains when a bound names a
+                    // member of the class (c07 a class localparam, c10 a
+                    // class parameter port): Surelog rejects that bound
+                    // (ERR:UH0700), so golden there is no evidence.
+                    if (kw424 == 1 &&
+                        syntax::IntegerTypeSyntax::isKind(ka424->kind)) {
+                        auto& its823 = ka424->as<syntax::IntegerTypeSyntax>();
+                        const Scope* sc823 = classParamScope432v();
+                        bool clsRef823 = false;
+                        // § clsBitsEnclosingName823v (v11u823,
+                        // R11V823_ENCLBOUND_OFF) — the abstention holds for
+                        // every UNQUALIFIED name a scope enclosing the class
+                        // declares (the enclosing module's parameter, a
+                        // parameter of the class's own package, a `$unit`
+                        // localparam, a `$unit` enum member): Surelog rejects
+                        // each such bound (ERR:UH0700; golden v11u823 cases/B
+                        // b_modW, b_pkgcls, b_unit, b_enum have no constant),
+                        // while a name reached through an IMPORT (b_imp, 6)
+                        // or written package-qualified (c11) is counted.
+                        const bool encl823v = fixOn(823, "R11V823_ENCLBOUND_OFF");
+                        std::function<void(const syntax::SyntaxNode&, bool)> walk823 =
+                            [&](const syntax::SyntaxNode& n823, bool q823) {
+                                if (n823.kind == syntax::SyntaxKind::IdentifierName &&
+                                    sc823) {
+                                    auto nm823 = n823.as<syntax::IdentifierNameSyntax>()
+                                                     .identifier.valueText();
+                                    if (sc823->find(nm823))
+                                        clsRef823 = true;
+                                    else if (encl823v && !q823)
+                                        for (const Scope* up823 = sc823->asSymbol().getParentScope();
+                                             up823 && !clsRef823;
+                                             up823 = up823->asSymbol().getParentScope()) {
+                                            if (up823->asSymbol().kind == SymbolKind::Root)
+                                                break;
+                                            if (auto* f823 = up823->find(nm823);
+                                                f823 && f823->kind != SymbolKind::ExplicitImport &&
+                                                f823->kind != SymbolKind::WildcardImport)
+                                                clsRef823 = true;
+                                        }
+                                }
+                                const bool sq823 =
+                                    q823 || n823.kind == syntax::SyntaxKind::ScopedName;
+                                for (size_t i823 = 0; i823 < n823.getChildCount(); i823++)
+                                    if (auto* ch823 = n823.childNode(i823))
+                                        walk823(*ch823, sq823);
+                            };
+                        for (auto* d823 : its823.dimensions)
+                            walk823(*d823, false);
+                        if (clsRef823)
+                            lawTrace(823, "§ clsBitsKwPackedDims823",
+                                     "abstain class member in a bound");
+                        if (!its823.dimensions.empty() && !its823.signing &&
+                            sc823 && !clsRef823 &&
+                            lawOn(823, "R11U823_CLSBITSDIMS_OFF")) {
+                            ASTContext ac823(*sc823, LookupLocation::max);
+                            const Type& t823 = comp.getType(its823, ac823);
+                            const uint64_t w823 = t823.getBitWidth();
+                            if (!t823.isError() && w823 > 0) {
+                                kw424 = (int)w823;
+                                lawTrace(823, "§ clsBitsKwPackedDims823",
+                                         std::string(rawText(syn.sourceRange())) +
+                                             " " + std::to_string(w823));
+                            }
+                        }
+                    }
                     if (kw424) {
                         auto* c = s.MakeConstant();
                         c->VpiDecompile(std::to_string(kw424));

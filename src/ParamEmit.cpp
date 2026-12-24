@@ -44386,7 +44386,184 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 rc8->VpiSize(w8);
                             }
                         }
-                        else if (base8 == 'b' && dg8.size() == 1) {
+                        // § unszBinOneElabRespell823 (r11u823,
+                        // R11U823_UNSZBINONE_OFF; grid tools/probe/
+                        // r11u823repro/cases/U) — Surelog v2.3 reads a
+                        // literal's signedness from the literal, so the
+                        // elaborated copy of a typed parameter whose default
+                        // is an UNSIZED binary literal is:
+                        //  * the bare token `'b0` / `'b1` (no `s`): `1'b<d>`
+                        //    size 1 at EVERY target, plain signed `int`
+                        //    included (golden u01 `int = 'b1` and u09
+                        //    `integer = 'b1` both `1'b1`; the base wrote
+                        //    INT:-1 at `int`, the measure of an older
+                        //    Surelog);
+                        //  * any other unsized binary literal whose value is
+                        //    1 (`'b01`, `'b0001`, `'sb1`, `'sb01`): UINT of
+                        //    the all-ones mask of the target's width w, size
+                        //    w (golden u04 `int = 'b01` 4294967295 against
+                        //    u03 `'b10` `32'b10`; u11 `'sb1` against u01
+                        //    `'b1`; u17 `logic [7:0]` 255, u26 `bit [7:0]`
+                        //    255, u20 `byte` 255, u25 `shortint` 65535, u30
+                        //    `logic [3:0] = 'sb01` 15, u27 `integer`, u29
+                        //    `int unsigned`, u31 `'b0001`);
+                        //  * `'sb0`: the width respell `w'b0` (golden u19
+                        //    `32'b0` against u14 `'b0` `1'b0`).
+                        // Abstains on a target wider than 32 bits (golden
+                        // u28 `longint = 'sb1` 4294967295 at size 64, u32
+                        // `logic [99:0] = 'b01` a 100-digit BIN of ones):
+                        // the base's bytes there.
+                        // The `s` is read off the WRITTEN literal: the
+                        // constant's decompile has lost it by now (`'sb1`
+                        // reads `'b1` here).
+                        bool tok823 = false, one823 = false, sg823 = bi8 > 1;
+                        // § unszBinWideMask823v (v11u823, R11V823_WIDEMASK_OFF)
+                        // — the all-ones mask of a value-1 literal written
+                        // without `s` holds up to 64 bits: golden v11u823
+                        // cases/W w33_b01 `bit [32:0] = 'b01` 8589934591
+                        // size 33, w64_b01 `bit [63:0]` 2^64-1 size 64,
+                        // against w31_b01 `bit [30:0]` 2147483647; the
+                        // implementer's abstention above 32 bits stays for
+                        // an `s` literal (`'sb1` 4294967295 at size w,
+                        // `'sb0` size 32: u28) and for a single digit.
+                        const bool wide823v = fixOn(823, "R11V823_WIDEMASK_OFF");
+                        const bool on823 = base8 == 'b' && dg8.size() >= 1 && w8 > 0 &&
+                                           (w8 <= 32 || (wide823v && w8 <= 64)) &&
+                                           lawOn(823, "R11U823_UNSZBINONE_OFF");
+                        bool lit823 = false, oneCh823 = true;
+                        if (on823)
+                            if (auto* ds823 = ps.getSyntax();
+                                ds823 && ds823->kind == syntax::SyntaxKind::Declarator)
+                                if (auto* in823 =
+                                        ds823->as<syntax::DeclaratorSyntax>().initializer)
+                                    if (const syntax::ExpressionSyntax* e823 = in823->expr;
+                                        [&] {
+                                            while (e823 &&
+                                                   e823->kind == syntax::SyntaxKind::
+                                                                     ParenthesizedExpression)
+                                                e823 = e823->as<syntax::ParenthesizedExpressionSyntax>()
+                                                           .expression;
+                                            return e823 != nullptr;
+                                        }())
+                                    if (auto* iv823 =
+                                            e823->as_if<syntax::IntegerVectorExpressionSyntax>();
+                                        iv823 && !iv823->size) {
+                                        // only when the constant IS that
+                                        // literal (an override actual is not)
+                                        std::string wd823;
+                                        for (char ch823 : iv823->value.rawText())
+                                            if (ch823 != '_')
+                                                wd823 += ch823;
+                                        if (wd823 == dg8) {
+                                            lit823 = true;
+                                            oneCh823 = iv823->value.rawText().size() == 1;
+                                            if (iv823->base.rawText().find_first_of("sS") !=
+                                                std::string_view::npos)
+                                                sg823 = true;
+                                        }
+                                    }
+                        // The verifier's abstentions (v11u823): with one of
+                        // them the base's bytes stand (keep823).
+                        bool keep823 = false, pkgW823 = false;
+                        if (on823) {
+                            const bool single823 = dg8.size() == 1;
+                            // § unszBinTokenText823v (R11V823_TOKTEXT_OFF) —
+                            // the token is the WRITTEN `'b0` / `'b1`: a
+                            // single digit written with an underscore
+                            // (`'b1_`, `'B1_`, `'b0_`) is an ordinary unsized
+                            // literal, golden the mask or `w'b0` (cases/T
+                            // t_b1u 4294967295, t_b0u `32'b0` against t_b1
+                            // `1'b1`; `'b 1` with a space is the token, t_bsp1).
+                            const bool notTok823 = lit823 && !oneCh823 &&
+                                                   fixOn(823, "R11V823_TOKTEXT_OFF");
+                            // § unszBinRefInitKeeps823v (R11V823_REFINIT_OFF)
+                            // — a single digit whose written initializer is
+                            // not this literal (a reference `localparam int
+                            // Q = pk::P`) cannot tell the token from `'sb1`
+                            // (golden cases/R r_pkref_sb1 4294967295, r_pkref_b1
+                            // `32'b1`): the base's bytes.
+                            if (single823 && !lit823 && fixOn(823, "R11V823_REFINIT_OFF"))
+                                keep823 = true;
+                            // § unszBinDefparamKeeps823v (R11V823_DEFPARAM_OFF)
+                            // — an instance a defparam sets reads the
+                            // defparam's value (golden cases/D d_def1_b01
+                            // UINT:1, d_def_b1 SCAL:1), not the default's
+                            // text: the base's bytes.
+                            if (hopSetByDefparam755v(ps) &&
+                                fixOn(823, "R11V823_DEFPARAM_OFF"))
+                                keep823 = true;
+                            // § unszBinWideMask823v: above 32 bits only the
+                            // multi-digit value-1 literal without `s`.
+                            if (w8 > 32 && (sg823 || single823))
+                                keep823 = true;
+                            // § unszBinMultiDimZero823v (R11V823_MULTIDIM_OFF)
+                            // — at a target of more than one packed
+                            // dimension golden keeps a zero as written
+                            // (cases/M m_l2x4_sb0 `'sb0` size 8, against
+                            // m_l8_sb0 `8'b0`): the base's bytes.
+                            if (single823 && dg8 == "0" && (sg823 || notTok823) &&
+                                fixOn(823, "R11V823_MULTIDIM_OFF")) {
+                                auto& mt823 = ps.getType().getCanonicalType();
+                                if (mt823.kind == SymbolKind::PackedArrayType &&
+                                    mt823.as<PackedArrayType>()
+                                            .elementType.getCanonicalType()
+                                            .kind != SymbolKind::ScalarType)
+                                    keep823 = true;
+                            }
+                            if (!keep823) {
+                                tok823 = !sg823 && single823 && !notTok823;
+                                one823 = !tok823 && dg8.back() == '1' &&
+                                         dg8.find_first_not_of('0') == dg8.size() - 1;
+                                // § unszBinPortViewKeeps823v
+                                // (R11V823_PORTVIEW_OFF) — an interface port
+                                // view re-values a UINT constant at the
+                                // definition (golden cases/V v_ifc_b01
+                                // 4294967295 at r1.x, ours 1 with the mask):
+                                // the base's bytes there.
+                                if (one823 && portViewParams690() &&
+                                    fixOn(823, "R11V823_PORTVIEW_OFF")) {
+                                    one823 = false;
+                                    keep823 = true;
+                                }
+                                // § unszBinPkgCopyWidth823v
+                                // (R11V823_PKGCOPY_OFF) — a module's copy of a
+                                // PACKAGE parameter respells the token at the
+                                // target's width (golden cases/P p_imp_int_b1
+                                // `32'b1`, p_imp_byte_b0 `8'b0`, against
+                                // t_int_b1 `1'b1`).
+                                if (tok823 && ps.getParentScope() &&
+                                    ps.getParentScope()->asSymbol().kind ==
+                                        SymbolKind::Package &&
+                                    fixOn(823, "R11V823_PKGCOPY_OFF")) {
+                                    tok823 = false;
+                                    pkgW823 = true;
+                                }
+                                // a non-token zero takes the width respell
+                                if (notTok823 && !one823)
+                                    pkgW823 = true;
+                            }
+                        }
+                        const bool alt823 = on823 && !keep823;
+                        if (one823) {
+                            const uint64_t m823 =
+                                w8 >= 64 ? ~0ull : (((uint64_t)1 << w8) - 1);
+                            lawTrace(823, "§ unszBinOneElabRespell823",
+                                     std::string(ps.name) + " " + dc8 + " mask " +
+                                         std::to_string(w8));
+                            rc8->VpiDecompile(std::to_string(m823));
+                            rc8->VpiValue("UINT:" + std::to_string(m823));
+                            rc8->VpiConstType(vpiUIntConst);
+                            rc8->VpiSize(w8);
+                        }
+                        else if (tok823) {
+                            if (plainInt8 && dg8 == "1")
+                                lawTrace(823, "§ unszBinOneElabRespell823",
+                                         std::string(ps.name) + " " + dc8 + " token");
+                            rc8->VpiDecompile("1'b" + dg8);
+                            rc8->VpiSize(1);
+                        }
+                        else if (base8 == 'b' && dg8.size() == 1 &&
+                                 !(alt823 && (sg823 || pkgW823))) {
                             if (plainInt8 && dg8 == "1") {
                                 rc8->VpiDecompile("-1");
                                 rc8->VpiValue("INT:-1");
