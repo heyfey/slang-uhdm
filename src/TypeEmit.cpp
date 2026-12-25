@@ -206,6 +206,9 @@ static std::vector<std::pair<UHDM::any*, int>>& misevalSplice290() {
     return v;
 }
 void noteDefGenBaseSelIdx683(UHDM::hier_path* hp, UHDM::any* ix);  // ExprEmit.cpp
+std::vector<std::pair<std::string, size_t>> splitPath830(const std::string& t);  // ExprEmit.cpp
+std::string renderPathIdx830(const std::string& t);                               // ExprEmit.cpp
+void synTrailOpIdxName830v(UHDM::hier_path* hp);                                  // ExprEmit.cpp
 void noteMisevalSplice290(UHDM::any* e, int force) {
     if (e)
         misevalSplice290().push_back({e, force});
@@ -39348,7 +39351,67 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 }
             }
             std::vector<std::pair<std::string, size_t>> parts;
-            {
+            // § ifacePathSelIdxObj830 — SITE 3: the syntax-built path of a
+            // definition-view generate block splits its text on the `.`
+            // OUTSIDE brackets too (`sub.req.adr[sub.CFG_BUS_OFF+:3]` is three
+            // members, the index a path of its own: golden a33), so the
+            // selector arms below line up with the name syntax.
+            // The names read each path index as decompileHelper does: empty
+            // (renderPathIdx830).
+            static const bool on830 = lawOn(830, "R11U830_IFPATHSELOBJ_OFF");
+            bool split830 = false;
+            // (only a `.` inside the LAST member's brackets: a path index of
+            // a middle member keeps the identifier arm's shape, a38)
+            std::vector<std::pair<std::string, size_t>> sp830;
+            if (on830 && raw.find('[') != std::string::npos)
+                sp830 = splitPath830(raw);
+            bool midDot830 = false;
+            for (size_t k830 = 0; k830 + 1 < sp830.size(); k830++)
+                if (sp830[k830].first.find('.') != std::string::npos)
+                    midDot830 = true;
+            // § ifacePathSynRangeOpAbst830v (v11u830, R11V830_SYNRANGE_OFF)
+            // — a trailing RANGE select whose bound is an operation holding a
+            // path (`p.q[1].s[p.D + 1 : 0]`): golden names it `[ + 1:0]` and
+            // re-anchors the bound's path (`p` on the `D` token, the leaf
+            // with no full name), the split names it by its text and keeps
+            // the read shape (more objects away from golden than the base's
+            // two text ref_objs: T2 t16, t17).  Abstain: the base's bytes
+            // (against T t10, a pure path base `p.D +: 2`, and a33).
+            if (!sp830.empty() && !midDot830 && fixOn(830, "R11V830_SYNRANGE_OFF")) {
+                std::string l830 = renderPathIdx830(sp830.back().first + ".");
+                auto lb830 = l830.find('[');
+                if (lb830 != std::string::npos &&
+                    l830.find('.', lb830) + 1 < l830.size() &&
+                    l830.find(':', lb830) != std::string::npos)
+                    midDot830 = true;
+            }
+            // § ifacePathSynNestAbst830v (v11u830, R11V830_SYNNEST_OFF) — the
+            // law's a26 abstention (an index holding a select of its own) at
+            // site 3 too: the last member's bracket holding a nested bracket
+            // (`s.f[n + m2[g][t.k]]`, `reg2hw.m[reg2hw.sel[k]][0]`) is left
+            // to the base (the split named it by text, more objects away
+            // from golden than the base: tools/probe/r11u306repro/cases/VH
+            // h15_genfor, tools/probe/v11u255repro/cases/C vc05; against T
+            // t09, a path index without a nested select).
+            if (!sp830.empty() && !midDot830 && fixOn(830, "R11V830_SYNNEST_OFF")) {
+                const std::string& l830 = sp830.back().first;
+                int d830 = 0;
+                for (char c830 : l830) {
+                    if (c830 == '[' && ++d830 > 1)
+                        midDot830 = true;
+                    else if (c830 == ']')
+                        d830--;
+                }
+            }
+            if (!sp830.empty() && !midDot830 &&
+                sp830.size() != (size_t)std::count(raw.begin(), raw.end(), '.') + 1) {
+                parts = sp830;
+                split830 = true;
+                lawTrace(830, "§ ifacePathSelIdxObj830 syntax split", raw);
+                if (!macroDisp428)
+                    dispRaw = renderPathIdx830(dispRaw);
+            }
+            else {
                 size_t pos = 0;
                 while (pos <= raw.size()) {
                     size_t dot = raw.find('.', pos);
@@ -39358,6 +39421,51 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     if (dot == raw.size())
                         break;
                     pos = dot + 1;
+                }
+            }
+            // § ifacePathSelIdxObj830 — SITE 3: a member's literal index
+            // written with white space (`p.q[0   ].n`) is the constant `0`:
+            // the names carry its decompile (golden `p.q[0].n`, bit_select
+            // `p.q[0]`, the constant on its digits; a20, a35 against a36).
+            // The part is re-spelled `q[0]`; its digits' lead is kept for
+            // the constant's span.  The SEL route (an assignment target:
+            // its select spans to the written bracket) abstains.
+            std::vector<size_t> lead830(parts.size(), 0);
+            if (on830 && !macroDisp428 && defGenRoute161(parent) != 1) {
+                std::string raw830 = raw;
+                bool any830 = false;
+                for (size_t i830 = parts.size(); i830-- > 1;) {
+                    auto& [pn, po] = parts[i830];
+                    auto lb = pn.find('[');
+                    if (lb == std::string::npos || pn.back() != ']' ||
+                        pn.find('[', lb + 1) != std::string::npos)
+                        continue;
+                    std::string in = pn.substr(lb + 1, pn.size() - lb - 2);
+                    size_t a = in.find_first_not_of(" \t\r\n");
+                    size_t b = in.find_last_not_of(" \t\r\n");
+                    if (a == std::string::npos || (a == 0 && b + 1 == in.size()))
+                        continue;
+                    std::string d = in.substr(a, b - a + 1);
+                    if (d.find_first_not_of("0123456789") != std::string::npos)
+                        continue;
+                    std::string np = pn.substr(0, lb) + "[" + d + "]";
+                    raw830.replace(po, pn.size(), np);
+                    lead830[i830] = a;
+                    pn = np;
+                    any830 = true;
+                }
+                if (any830) {
+                    lawTrace(830, "§ ifacePathSelIdxObj830 syntax lit", raw + " -> " + raw830);
+                    dispRaw = spaceOps(stripParens9(raw830));
+                    // § ifacePathSynRenderKeep830v (v11u830,
+                    // R11V830_SYNRENDER_OFF) — the re-spelled display keeps
+                    // the split's rendering of a trailing PATH index
+                    // (`p.q[1   ].s[p.D]`: golden `p.q[1].s`, ours
+                    // `p.q[1].s[p.D]`; tools/probe/v11u830repro/cases/T t06
+                    // against a40, the same block without the spaced
+                    // member).
+                    if (split830 && fixOn(830, "R11V830_SYNRENDER_OFF"))
+                        dispRaw = renderPathIdx830(dispRaw);
                 }
             }
             // A PACKAGE-SCOPED reference (pkg::PARAM) in a symbolic TYPE range
@@ -40282,9 +40390,19 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         raw.c_str());
             for (size_t i = 0; i < parts.size(); i++) {
                 auto& [pname, off] = parts[i];
-                dottedSoFar += (i == 0 ? pname : "." + pname);
+                {
+                    // § ifacePathSelIdxObj830 (a member's path index: empty)
+                    std::string pn830 = split830 ? renderPathIdx830(pname + ".") : pname;
+                    if (split830)
+                        pn830.pop_back();
+                    dottedSoFar += (i == 0 ? pn830 : "." + pn830);
+                }
                 {
                     std::string pd9 = spaceOps(stripParens9(pname));
+                    if (split830) {
+                        pd9 = renderPathIdx830(pd9 + ".");
+                        pd9.pop_back();
+                    }
                     dottedDisp += (i == 0 ? pd9 : "." + pd9);
                     // § hpMacroSelDispExpanded428 — the last element's full
                     // name is the whole path's expanded display spelling.
@@ -40411,7 +40529,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     c->VpiSize(64);
                     c->VpiValue("UINT:" + idx);
                     c->VpiConstType(vpiUIntConst);
-                    size_t digitOff = off + lb + 1;
+                    size_t digitOff = off + lb + 1 + lead830[i];
                     setLoc(c, SourceRange(at183(digitOff),
                                           at183(digitOff + idx.size())));
                     bs->VpiIndex(c);
@@ -41059,6 +41177,10 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 }
             }
             hp->Path_elems(elems);
+            // § ifacePathSynOpIdxName830v (ExprEmit.cpp): the split's
+            // trailing operation index is named by its prettyPrint.
+            if (split830)
+                synTrailOpIdxName830v(hp);
             return hp;
         }
         default: {

@@ -58,7 +58,8 @@ and the counts of the root README count them as failing.
   a gap of the exporter. The first difference is a package parameter's
   value inside an assignment pattern, which Surelog writes as an
   operation. The downstream stage runs with the test's flags and reads
-  the three as `STATUS_DIFF`.
+  the three as `DIVERGENT`: the plugin reads both databases and the
+  netlists differ.
 
 For the other 25 the cause is known and lies in slang or in Surelog, not
 in the exporter, so no pass takes them as a target, and the baselines keep

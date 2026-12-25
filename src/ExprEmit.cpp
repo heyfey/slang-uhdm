@@ -20500,6 +20500,427 @@ struct NetMap667Guard {
     ~NetMap667Guard() { dottedNetMap667() = saved; }
 };
 
+// § ifacePathSelIdxObj830 — `CompileHelper::decompileHelper`
+// (CompileHelper.cpp:2889-2938) applied to a select's index OBJECT: a
+// constant reads its decompile, a ref_obj its name, an operation
+// `ExprEval::prettyPrint`; any other kind (a hier_path, a call, a select)
+// reads empty.
+static std::string objDecompile830(const UHDM::any* o) {
+    if (!o)
+        return {};
+    switch (o->UhdmType()) {
+        case UHDM::uhdmconstant:
+            return std::string(((const UHDM::constant*)o)->VpiDecompile());
+        case UHDM::uhdmref_obj:
+            return std::string(((const UHDM::ref_obj*)o)->VpiName());
+        case UHDM::uhdmoperation: {
+            UHDM::ExprEval ev;
+            return ev.prettyPrint(o);
+        }
+        default:
+            return {};
+    }
+}
+
+// § ifacePathSelIdxObj830 — a renamed path's select and the references below
+// it that STORE a name through the old path name read the new one (only
+// stored names are read: an unstored one follows the chain by itself).
+static void renameUnder830(UHDM::any* e, const std::string& o, const std::string& n,
+                           int d = 0, bool inCall = false) {
+    if (!e || d > 32)
+        return;
+    auto fix = [&](std::string st) -> std::string {
+        auto at = st.find(o);
+        if (st.empty() || at == std::string::npos)
+            return std::string();
+        return st.replace(at, o.size(), n);
+    };
+    switch (e->UhdmType()) {
+        case UHDM::uhdmref_obj: {
+            std::string w = fix(storedFullName308(e));
+            if (!w.empty())
+                ((UHDM::ref_obj*)e)->VpiFullName(w);
+            return;
+        }
+        case UHDM::uhdmpart_select: {
+            auto* p = (UHDM::part_select*)e;
+            std::string w = fix(std::string(p->VpiFullName()));
+            if (!w.empty())
+                p->VpiFullName(w);
+            renameUnder830((UHDM::any*)p->Left_range(), o, n, d + 1);
+            renameUnder830((UHDM::any*)p->Right_range(), o, n, d + 1);
+            return;
+        }
+        case UHDM::uhdmindexed_part_select: {
+            auto* p = (UHDM::indexed_part_select*)e;
+            std::string w = fix(std::string(p->VpiFullName()));
+            if (!w.empty())
+                p->VpiFullName(w);
+            renameUnder830((UHDM::any*)p->Base_expr(), o, n, d + 1);
+            renameUnder830((UHDM::any*)p->Width_expr(), o, n, d + 1);
+            return;
+        }
+        case UHDM::uhdmoperation:
+            if (auto* os = ((UHDM::operation*)e)->Operands())
+                for (auto* x : *os)
+                    renameUnder830(x, o, n, d + 1, inCall);
+            return;
+        case UHDM::uhdmsys_func_call:
+        case UHDM::uhdmfunc_call:
+            if (auto* as = ((UHDM::tf_call*)e)->Tf_call_args())
+                for (auto* x : *as)
+                    renameUnder830(x, o, n, d + 1, true);
+            return;
+        case UHDM::uhdmhier_path:
+            // A path read in a CALL ARGUMENT of a bound (compiled afresh by
+            // compileTfCallArguments): its leaf reference stores no name, so
+            // golden reads it through the chain (`work@sub.p.v[$clog2() -
+            // 1:0].v.W`: a44; ours had stored the scope's `work@sub.W`).  A
+            // path that is an operand of the bound itself keeps its bare
+            // name (golden v11u518repro vo/iface_param_bound).
+            if (auto* pe = ((UHDM::hier_path*)e)->Path_elems()) {
+                if (inCall && !pe->empty() && pe->back() &&
+                    pe->back()->UhdmType() == UHDM::uhdmref_obj &&
+                    !storedFullName308(pe->back()).empty())
+                    ((UHDM::ref_obj*)pe->back())->VpiFullName(std::string_view());
+                for (size_t k = 0; k + 1 < pe->size(); k++)
+                    renameUnder830((*pe)[k], o, n, d + 1, inCall);
+            }
+            return;
+        default:
+            return;
+    }
+}
+
+// § ifacePathSynOpIdxName830v (v11u830, R11V830_SYNOPIDX_OFF) — SITE 3, the
+// syntax-built path of a definition-view generate block, split by the law at
+// a `.` inside its last member's bracket: a trailing bit select whose index
+// is an OPERATION holding a path (`p.q[1].s[p.D - 1]`) is named by the
+// operation's prettyPrint, which has no hier_path row (golden `p.q[1].s[ -
+// 1]`, the select `work@sub.gi.p.q[1].s[ - 1].s`); the split named it by its
+// text.  Pairs tools/probe/v11u830repro/cases/T2 t15 against T t09 (a path
+// index) and T t11 (a literal index), the same block.
+static void synRenameUnder830v(UHDM::any* e, const std::string& o, const std::string& n, int d) {
+    if (!e || d > 32)
+        return;
+    auto fix = [&](std::string st) -> std::string {
+        auto at = st.find(o);
+        if (st.empty() || at == std::string::npos)
+            return std::string();
+        return st.replace(at, o.size(), n);
+    };
+    switch (e->UhdmType()) {
+        case UHDM::uhdmref_obj: {
+            std::string w = fix(storedFullName308(e));
+            if (!w.empty())
+                ((UHDM::ref_obj*)e)->VpiFullName(w);
+            return;
+        }
+        case UHDM::uhdmbit_select: {
+            auto* b = (UHDM::bit_select*)e;
+            std::string w = fix(std::string(b->VpiFullName()));
+            if (!w.empty())
+                b->VpiFullName(w);
+            synRenameUnder830v((UHDM::any*)b->VpiIndex(), o, n, d + 1);
+            return;
+        }
+        case UHDM::uhdmoperation:
+            if (auto* os = ((UHDM::operation*)e)->Operands())
+                for (auto* x : *os)
+                    synRenameUnder830v(x, o, n, d + 1);
+            return;
+        case UHDM::uhdmhier_path:
+            if (auto* pe = ((UHDM::hier_path*)e)->Path_elems())
+                for (auto* x : *pe)
+                    synRenameUnder830v(x, o, n, d + 1);
+            return;
+        default:
+            return;
+    }
+}
+void synTrailOpIdxName830v(UHDM::hier_path* hp) {
+    static const bool on = fixOn(830, "R11V830_SYNOPIDX_OFF");
+    if (!on || !hp || !hp->Path_elems() || hp->Path_elems()->empty())
+        return;
+    auto* last = hp->Path_elems()->back();
+    if (last->UhdmType() != UHDM::uhdmbit_select)
+        return;
+    auto* ix = ((UHDM::bit_select*)last)->VpiIndex();
+    if (!ix || ix->UhdmType() != UHDM::uhdmoperation || !opHasHierPath518(ix, 0))
+        return;
+    const std::string old(hp->VpiName());
+    size_t lb = std::string::npos;
+    int dep = 0;
+    for (size_t i = old.size(); i-- > 0;) {
+        if (old[i] == ']')
+            dep++;
+        else if (old[i] == '[' && --dep == 0) {
+            lb = i;
+            break;
+        }
+    }
+    if (lb == std::string::npos || old.empty() || old.back() != ']')
+        return;
+    std::string nm = old.substr(0, lb) + "[" + objDecompile830(ix) + "]";
+    if (nm == old)
+        return;
+    lawTrace(830, "§ ifacePathSynOpIdxName830v", old + " -> " + nm);
+    hp->VpiName(nm);
+    if (hp->VpiFullName() == old)
+        hp->VpiFullName(nm);
+    synRenameUnder830v(hp, old, nm, 0);
+}
+
+// § ifacePathSelIdxObj830 — the pieces every interface-path builder shares
+// (buildDottedHierPath and the trailing element-select arm of emitExpr).
+// The raw path text split on `.` OUTSIDE brackets, with offsets.
+std::vector<std::pair<std::string, size_t>> splitPath830(const std::string& t) {
+    std::vector<std::pair<std::string, size_t>> r;
+    int d = 0;
+    size_t st = 0;
+    for (size_t k = 0; k <= t.size(); k++) {
+        char c = k < t.size() ? t[k] : '.';
+        if (c == '[')
+            d++;
+        else if (c == ']')
+            d--;
+        else if (c == '.' && d == 0) {
+            r.emplace_back(t.substr(st, k - st), st);
+            st = k + 1;
+        }
+    }
+    return r;
+}
+// The name text with every select index that is a PATH (`p.D`, `sub.CFG.X`)
+// rendered as decompileHelper renders a hier_path: empty (`p.q[p.D].n` ->
+// `p.q[].n`, `p.r.s[p.D+:2]` -> `p.r.s[+:2]`); a path TRAILING bit select so
+// emptied leaves the path name without it (`p.r.s[p.D]` -> `p.r.s`: golden
+// a40, a41).  Any other index text is kept.
+std::string renderPathIdx830(const std::string& t) {
+    std::string o;
+    size_t k = 0;
+    int d = 0;
+    while (k < t.size()) {
+        char c = t[k];
+        if (c == '[' && d == 0) {
+            size_t e = hpGrpEnd69(t, k);
+            if (e == std::string::npos)
+                return t;
+            std::string in = t.substr(k + 1, e - k - 2);
+            size_t a = 0;
+            while (a < in.size() && in[a] == ' ')
+                a++;
+            size_t j = a;
+            int dots = 0;
+            for (;;) {
+                if (j >= in.size() || !(isalpha((unsigned char)in[j]) || in[j] == '_'))
+                    break;
+                while (j < in.size() && (isalnum((unsigned char)in[j]) || in[j] == '_'))
+                    j++;
+                if (j < in.size() && in[j] == '.') {
+                    dots++;
+                    j++;
+                    continue;
+                }
+                break;
+            }
+            size_t r = j;
+            while (r < in.size() && in[r] == ' ')
+                r++;
+            std::string rest = in.substr(r);
+            bool path = dots > 0 && j > a && in[j - 1] != '.' &&
+                        (rest.empty() || rest.rfind("+:", 0) == 0 || rest.rfind("-:", 0) == 0);
+            if (!path)
+                o += t.substr(k, e - k);
+            else if (!rest.empty())
+                o += "[" + rest + "]";
+            else if (e < t.size())
+                o += "[]";
+            k = e;
+            continue;
+        }
+        o += c;
+        k++;
+    }
+    return o;
+}
+// The element selects of a member/element chain, by the offset of each
+// selector's (original) source position from `start`; `rangeSel` says a range
+// select stands in the chain.
+static std::vector<std::pair<size_t, const Expression*>> selsByOffset830(
+    const Expression& e, slang::SourceLocation start, const slang::SourceManager& sm,
+    bool& rangeSel) {
+    std::vector<std::pair<size_t, const Expression*>> r;
+    rangeSel = false;
+    const Expression* c = &stripImplicitConv(e);
+    for (int g = 0; g < 256; g++) {
+        if (c->kind == ExpressionKind::MemberAccess)
+            c = &stripImplicitConv(c->as<MemberAccessExpression>().value());
+        else if (c->kind == ExpressionKind::ElementSelect) {
+            auto& es = c->as<ElementSelectExpression>();
+            auto l = es.selector().sourceRange.start();
+            if (sm.isMacroLoc(l))
+                l = sm.getFullyOriginalLoc(l);
+            if (l.buffer() == start.buffer() && l >= start)
+                r.emplace_back(l.offset() - start.offset(), &es.selector());
+            c = &stripImplicitConv(es.value());
+        }
+        else if (c->kind == ExpressionKind::RangeSelect) {
+            rangeSel = true;
+            c = &stripImplicitConv(c->as<RangeSelectExpression>().value());
+        }
+        else
+            break;
+    }
+    return r;
+}
+static bool isId830(const std::string& t) {
+    if (t.empty() || !(isalpha((unsigned char)t[0]) || t[0] == '_'))
+        return false;
+    for (char c : t)
+        if (!(isalnum((unsigned char)c) || c == '_'))
+            return false;
+    return true;
+}
+static bool isNum830(const std::string& t) {
+    return !t.empty() && t.find_first_not_of("0123456789") == std::string::npos;
+}
+struct Grp830 {
+    size_t lb, rb;
+    const Expression* sel;
+};
+// The bracket groups of one MEMBER component `t` (at `off` in the path
+// text); `need` says one of them is a form the builders' old arms do not
+// take (they take one group holding all digits or one identifier).  False:
+// the component is not `name[...]...[...]` or a group has no selector.
+static bool groups830(const std::string& t, size_t off,
+                      const std::vector<std::pair<size_t, const Expression*>>& sels,
+                      std::vector<Grp830>& out, bool& need) {
+    auto lb = t.find('[');
+    if (!isId830(t.substr(0, lb)))
+        return false;
+    if (lb == std::string::npos)
+        return true;
+    std::vector<Grp830> g;
+    bool n = false;
+    for (size_t k = lb; k < t.size();) {
+        if (t[k] != '[')
+            return false;
+        size_t e = hpGrpEnd69(t, k);
+        if (e == std::string::npos)
+            return false;
+        const Expression* sel = nullptr;
+        for (auto& [o, x] : sels)
+            if (o > off + k && o < off + e)
+                sel = x;
+        std::string inner = t.substr(k + 1, e - k - 2);
+        // an index holding a select of its own (`p.q[p.q[0].s[1:0]].n`):
+        // the nested select's shape is not measured (a26): abstain
+        if (inner.find('[') != std::string::npos)
+            return false;
+        // § ifacePathIdxBitsPath830v (v11u830, R11V830_BITSPATH_OFF) — an
+        // index holding `$bits` of a dotted path (`p.q[$bits(p.v) - 7].n`):
+        // golden keeps the call (`p.q[$bits() - 7].n`, sys_func_call over
+        // hier_path p.v), where the exporter's emitExpr folds it to a
+        // constant (8) that golden does not write here; `$bits` of a local
+        // is folded by golden too and stays the law's (k04).  Abstain: the
+        // base's bytes (tools/probe/v11u830repro/cases/K k07 against k04,
+        // I i21).
+        static const bool bitsPath830v = fixOn(830, "R11V830_BITSPATH_OFF");
+        if (bitsPath830v && inner.find("$bits") != std::string::npos &&
+            inner.find('.') != std::string::npos)
+            return false;
+        bool oldArm = e == t.size() && k == lb && (isNum830(inner) || isId830(inner));
+        if (!oldArm) {
+            n = true;
+            if (!sel)
+                return false;
+        }
+        g.push_back({k, e, sel});
+        k = e;
+    }
+    out = g;
+    need = need || n;
+    return true;
+}
+// One bit_select per bracket group of the member `pname` (at `off`): the
+// first named by the member and located at its name, a further one unnamed
+// and located at the first index; full name the path so far with each
+// index's decompile; the index the compiled index object (a constant
+// unparented, any other kind at the hier_path).
+template <class Emit, class Loc>
+static void memberSels830(UHDM::Serializer& s, Emit&& emit, Loc&& loc, const std::string& pname,
+                          size_t off, const std::string& base, slang::SourceLocation exprStart,
+                          const std::vector<Grp830>& grps, UHDM::hier_path* hp,
+                          std::string& dottedSoFar, UHDM::VectorOfany* elems, bool nonTrail) {
+    SourceRange firstIdx;
+    bool first = true;
+    for (auto& g : grps) {
+        std::string inner = pname.substr(g.lb + 1, g.rb - g.lb - 2);
+        auto* bs = s.MakeBit_select();
+        if (first)
+            bs->VpiName(base);
+        bs->VpiParent(hp);
+        UHDM::any* ix = nullptr;
+        SourceRange ir;
+        if (isNum830(inner)) {
+            // the all-digit index, as the builders' constant arm writes it
+            auto* c = s.MakeConstant();
+            c->VpiDecompile(inner);
+            c->VpiSize(64);
+            c->VpiValue("UINT:" + inner);
+            c->VpiConstType(vpiUIntConst);
+            ir = SourceRange(exprStart + off + g.lb + 1,
+                             exprStart + off + g.lb + 1 + inner.size());
+            loc(c, ir);
+            ix = c;
+        }
+        else if (g.sel) {
+            ix = emit(*g.sel, bs);
+            ir = g.sel->sourceRange;
+            if (ix && ix->UhdmType() == UHDM::uhdmconstant)
+                ix->VpiParent(nullptr);
+            else if (ix)
+                ix->VpiParent(hp);
+            // A PATH index (`p.D`) of a NON-TRAILING select takes
+            // pass 306's nested shape (nonTrailIdxPathNestShape306): its base on the
+            // first member's token, its leaf reference with no full name
+            // (306's design-final drain; golden a03).  A trailing select's
+            // path index keeps the read shape (pass 306's rule).
+            if (nonTrail && ix && ix->UhdmType() == UHDM::uhdmhier_path) {
+                auto* pe = ((UHDM::hier_path*)ix)->Path_elems();
+                bool plain = pe && pe->size() >= 2;
+                for (size_t k = 0; plain && k < pe->size(); k++)
+                    plain = (*pe)[k]->UhdmType() == UHDM::uhdmref_obj;
+                if (plain) {
+                    auto* b0 = (UHDM::ref_obj*)(*pe)[0];
+                    auto* b1 = (UHDM::ref_obj*)(*pe)[1];
+                    b0->VpiLineNo(b1->VpiLineNo());
+                    b0->VpiColumnNo(b1->VpiColumnNo());
+                    b0->VpiEndLineNo(b1->VpiEndLineNo());
+                    b0->VpiEndColumnNo(b1->VpiEndColumnNo());
+                    auto* bl = (UHDM::ref_obj*)pe->back();
+                    bl->VpiFullName(std::string(bl->VpiName()));
+                    nestLeaf306().push_back(bl);
+                }
+            }
+        }
+        std::string dec = objDecompile830(ix);
+        dottedSoFar += "[" + dec + "]";
+        bs->VpiFullName(dottedSoFar);
+        if (first) {
+            loc(bs, SourceRange(exprStart + off, exprStart + off + base.size()));
+            firstIdx = ir;
+        }
+        else
+            loc(bs, firstIdx);
+        if (ix)
+            bs->VpiIndex((UHDM::expr*)ix);
+        elems->push_back(bs);
+        first = false;
+    }
+}
+
 // A dotted interface-member reference (s.req.adr): hier_path whose ref_obj
 // elements anchor at their own token; the LAST element carries the
 // module-scoped fullname (work@mod.<last>) — Surelog quirk.
@@ -20605,6 +21026,71 @@ UHDM::hier_path* UhdmExporter::buildDottedHierPath(const Expression& expr,
         if (dot == dotted.size())
             break;
         start = dot + 1;
+    }
+    // § ifacePathSelIdxObj830 (r11u830, R11U830_IFPATHSELOBJ_OFF; grid
+    // tools/probe/r11u830repro/cases/A, clauses tools/probe/r11u830repro/
+    // CLAUSES) — a select written on a MEMBER of a path through an interface
+    // (an interface port or modport port, `p.q[<index>].n`) is built from the
+    // index OBJECT, not from the source text.  Surelog's
+    // `CompileHelper::compileSelectExpression`, hier_path arm
+    // (CompileExpression.cpp:1803-1975): one `bit_select` per index, named by
+    // the field, its index the COMPILED index expression, and the path's name
+    // the field names joined by `.`, each followed by `[` +
+    // `decompileHelper(index)` + `]` (CompileHelper.cpp:2889-2938: a constant
+    // by its decompile, a ref_obj by its name, an operation by
+    // `ExprEval::prettyPrint`, anything else, a path or a call, EMPTY).  This
+    // builder split the path's SOURCE TEXT on `.` and made a bit_select only
+    // for an all-digit or one-identifier index: any other index (spaces,
+    // a comment, a sized literal, a macro, an operation, a path `p.D`, a line
+    // break) became one ref_obj named by the bracket's text, and a `.` inside
+    // a bracket cut the path in two.  Under the law the text is split on `.`
+    // outside brackets only, and every bracket group of a member the two old
+    // arms do not take is emitted from slang's selector (matched by its
+    // source position): golden a02-a05, a08, a16, a22 against a01 (the
+    // all-digit index the base already wrote), in a continuous assignment, a
+    // procedural block, a port connection, a modport port and an elaborated
+    // generate scope (a17-a20, a35, a42).  A second index on the same member
+    // is a second bit_select with no name, located at the first index (golden
+    // a24, a25).  A PATH index of such a member takes the nested shape of
+    // pass 306's nonTrailIdxPathNestShape306 (a03, a42).  The same rule is written at
+    // the other builders of an interface path: SITE 2, the members before a
+    // trailing element select (emitExpr's ElementSelect arm: a09; a PATH
+    // trailing index leaves the name without its select, a41); SITE 3, the
+    // syntax-built path of a definition-view generate block (TypeEmit.cpp
+    // emitSyntaxExpr: a `.` inside the last member's bracket, a literal index
+    // written with white space; a20, a33, a35-a37, a40, and struct paths
+    // a49, a50; a path index of a middle member abstains, a38); SITE
+    // 4, the members before a trailing RANGE select and that select's bound
+    // decompiles (a43-a48).  Abstains: the path's BASE written with a select
+    // (the generate rule above), a qualified or `$root` path, a range select
+    // on a member (another arm builds it), a path inside a macro (a15), an
+    // index holding a select of its own (a26), a
+    // selector the walk does not find, an ASSIGNMENT TARGET's path (the SEL
+    // route of pass 157's hpSelRoute157, whose selects span to their bracket: a39), and
+    // at sites 2 and 4 a path rooted at a variable (a struct, a51: other
+    // laws build it).
+    std::vector<std::vector<Grp830>> grps830;
+    bool law830 = false;
+    if (dottedIn.find('[') != std::string::npos && dottedIn.find("::") == std::string::npos &&
+        dottedIn.rfind("$root", 0) != 0 && !sm->isMacroLoc(exprStart) && !selSpan157 &&
+        !selName157 && lawOn(830, "R11U830_IFPATHSELOBJ_OFF")) {
+        auto rp830 = splitPath830(dottedIn);
+        bool rangeSel830 = false;
+        auto sels830 = selsByOffset830(expr, exprStart, *sm, rangeSel830);
+        bool ok830 = !rangeSel830 && rp830.size() >= 2 &&
+                     rp830[0].first.find('[') == std::string::npos &&
+                     isId830(rp830[0].first);
+        bool need830 = false;
+        grps830.assign(rp830.size(), {});
+        for (size_t i = 1; ok830 && i < rp830.size(); i++)
+            ok830 = groups830(rp830[i].first, rp830[i].second, sels830, grps830[i], need830);
+        if (ok830 && need830) {
+            law830 = true;
+            parts = rp830;
+            lawTrace(830, "§ ifacePathSelIdxObj830", dottedIn);
+        }
+        else
+            grps830.clear();
     }
     // A gen-scope modport-array member LHS (man[i].req.lck in a genvar for):
     // the BASE component is a variable(genvar)-indexed element. Surelog anchors
@@ -20725,6 +21211,21 @@ UHDM::hier_path* UhdmExporter::buildDottedHierPath(const Expression& expr,
             oneConstSel = !idxTxt.empty() &&
                           idxTxt.find_first_not_of("0123456789") == std::string::npos;
         }
+        // § ifacePathSelIdxObj830 — every bracket group of this member from
+        // its index object (law and grid at the split above).
+        if (law830 && i > 0 && i < grps830.size() && !grps830[i].empty() &&
+            !(grps830[i].size() == 1 && (oneConstSel || !varIdxOf(pname).empty()))) {
+            NetMap nm830;
+            NetMap& map830 = dottedNetMap667() ? *dottedNetMap667() : nm830;
+            memberSels830(
+                s,
+                [&](const Expression& x, UHDM::BaseClass* p) {
+                    return emitExpr(x, p, prefix, map830);
+                },
+                [&](UHDM::BaseClass* o, const SourceRange& r) { setLoc(o, r); }, pname, off,
+                base, exprStart, grps830[i], hp, dottedSoFar, elems, i + 1 < parts.size());
+            continue;
+        }
         if (oneConstSel) {
             dottedSoFar += "[" + idxTxt + "]";
             auto* bs = s.MakeBit_select();
@@ -20799,6 +21300,12 @@ UHDM::hier_path* UhdmExporter::buildDottedHierPath(const Expression& expr,
         auto& [lname, loff] = parts[locIdx];
         setLoc(r, SourceRange(exprStart + loff, exprStart + loff + lname.size()));
         elems->push_back(r);
+    }
+    // § ifacePathSelIdxObj830 — the path's name from its elements' names and
+    // their indices' decompiles (dottedSoFar), not from the source text.
+    if (law830) {
+        hp->VpiName(dottedSoFar);
+        hp->VpiFullName(dottedSoFar);
     }
     hp->Path_elems(elems);
     // § hpNameBareIdxFold69 — decompileHelper renders a select bound
@@ -65896,6 +66403,38 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 break;
                             st = dot + 1;
                         }
+                        // § ifacePathSelIdxObj830 — SITE 2 of 4: the members
+                        // before the trailing select (`p.q[1  ].s[2]`) are
+                        // built as buildDottedHierPath builds them (law and
+                        // grid there); a gen-scope process, a qualified path,
+                        // a macro, a select on the path's base or on its last
+                        // member (pass 526's ifacePathMultiSelVarSel526) abstain.
+                        std::vector<std::vector<Grp830>> g830;
+                        bool law830b = false;
+                        if (baseDotted.find('[') != std::string::npos &&
+                            baseDotted.find("::") == std::string::npos && !inGenScopeProc &&
+                            !inLhs && bb->kind != ExpressionKind::NamedValue &&
+                            !sm->isMacroLoc(exprStart) &&
+                            !sm->isMacroLoc(expr.sourceRange.end()) &&
+                            lawOn(830, "R11U830_IFPATHSELOBJ_OFF")) {
+                            auto rp830 = splitPath830(baseDotted);
+                            bool rs830 = false;
+                            auto sl830 = selsByOffset830(es.value(), exprStart, *sm, rs830);
+                            bool ok830 = !rs830 && rp830.size() >= 2 &&
+                                         rp830[0].first.find('[') == std::string::npos &&
+                                         isId830(rp830[0].first) &&
+                                         rp830.back().first.find('[') == std::string::npos;
+                            bool need830 = false;
+                            g830.assign(rp830.size(), {});
+                            for (size_t i830 = 1; ok830 && i830 + 1 < rp830.size(); i830++)
+                                ok830 = groups830(rp830[i830].first, rp830[i830].second, sl830,
+                                                  g830[i830], need830);
+                            if (ok830 && need830) {
+                                law830b = true;
+                                comps = rp830;
+                                lawTrace(830, "§ ifacePathSelIdxObj830 trail", baseDotted);
+                            }
+                        }
                         // A gen-scope PROCESS re-emits every indexed leading
                         // component as a bit_select with a symbolic index ref
                         // (`top.blk1.blk2[x].blk3[y].c[0]` in prefix), exactly
@@ -65908,6 +66447,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             std::string cbase =
                                 lb2 == std::string::npos ? cn : cn.substr(0, lb2);
                             dottedSoFar2 += (ci == 0 ? cbase : "." + cbase);
+                            if (law830b && ci > 0 && ci < g830.size() && !g830[ci].empty()) {
+                                auto& g0 = g830[ci][0];
+                                std::string in0 = cn.substr(g0.lb + 1, g0.rb - g0.lb - 2);
+                                if (!(g830[ci].size() == 1 && (isNum830(in0) || isId830(in0)))) {
+                                    memberSels830(
+                                        s,
+                                        [&](const Expression& x, UHDM::BaseClass* p) {
+                                            return emitExpr(x, p, prefix, netMap);
+                                        },
+                                        [&](UHDM::BaseClass* o, const SourceRange& r) {
+                                            setLoc(o, r);
+                                        },
+                                        cn, co, cbase, exprStart, g830[ci], hp, dottedSoFar2,
+                                        elems, true);
+                                    continue;
+                                }
+                            }
                             std::string cidx;
                             // § hpIdentIdxElemBitSel696 (r11u696,
                             // R11U696_HPIDENTIDXBITSEL_OFF) — a NON-TRAILING
@@ -66262,6 +66818,68 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         hpIdxClassNoBind143((UHDM::any*)bs2->VpiIndex());
                         elems->push_back(bs2);
                         hp->Path_elems(elems);
+                        // § ifacePathSelIdxObj830 — SITE 2: the name from the
+                        // elements, the trailing index by its decompile.
+                        if (law830b) {
+                            // § ifacePathTrailPathIdx830v (v11u830,
+                            // R11V830_TRAILPATH_OFF) — with a member select
+                            // rebuilt by the law, a PATH trailing index
+                            // (`p.q[1 /* c */].s[p.D]`) still drops the select
+                            // from the name (golden `p.q[1].s`, the select
+                            // `work@sub.p.q[1].s.s`; ours `p.q[1].s[]` and the
+                            // select's stored name on the source text):
+                            // tools/probe/v11u830repro/cases/T t01 against
+                            // a41 (the same trailing path index, no rebuilt
+                            // member).
+                            const std::string old830v(hp->VpiName());
+                            const bool pathIx830v =
+                                bs2->VpiIndex() &&
+                                bs2->VpiIndex()->UhdmType() == UHDM::uhdmhier_path &&
+                                fixOn(830, "R11V830_TRAILPATH_OFF");
+                            selText = dottedSoFar2 + "." + lastName +
+                                      (pathIx830v
+                                           ? std::string()
+                                           : "[" + objDecompile830(bs2->VpiIndex()) + "]");
+                            hp->VpiName(selText);
+                            hp->VpiFullName(selText);
+                            // (the select's stored name follows the rebuilt
+                            // path name for any trailing index: t04, golden
+                            // `work@sub.p.q[1].s[ - 1].s`)
+                            if (fixOn(830, "R11V830_TRAILPATH_OFF") && !sr258.cleared) {
+                                std::string f830v(bs2->VpiFullName());
+                                auto at830v = f830v.find(old830v);
+                                if (at830v != std::string::npos) {
+                                    f830v.replace(at830v, old830v.size(), selText);
+                                    bs2->VpiFullName(f830v);
+                                }
+                            }
+                        }
+                        // A PATH trailing index (`p.q[0].s[p.D]`) leaves the
+                        // name without its select (renderPathIdx830; a41).
+                        if (bs2->VpiIndex() &&
+                            bs2->VpiIndex()->UhdmType() == UHDM::uhdmhier_path &&
+                            !inGenScopeProc && !inLhs && bb->kind != ExpressionKind::NamedValue &&
+                            !sm->isMacroLoc(exprStart) &&
+                            !sm->isMacroLoc(expr.sourceRange.end()) &&
+                            lawOn(830, "R11U830_IFPATHSELOBJ_OFF")) {
+                            const std::string o830(hp->VpiName());
+                            std::string r830 = renderPathIdx830(o830);
+                            if (r830 != o830) {
+                                lawTrace(830, "§ ifacePathSelIdxObj830 trail path idx", r830);
+                                hp->VpiName(r830);
+                                hp->VpiFullName(r830);
+                                // the select's name read through the path
+                                // (already stored on this branch)
+                                if (!sr258.cleared) {
+                                    std::string f830(bs2->VpiFullName());
+                                    auto at830 = f830.find(o830);
+                                    if (at830 != std::string::npos) {
+                                        f830.replace(at830, o830.size(), r830);
+                                        bs2->VpiFullName(f830);
+                                    }
+                                }
+                            }
+                        }
                         // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
                         hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
                         // § hpNameBareIdxFold69 — decompileHelper renders a select bound
@@ -68991,10 +69609,61 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             }
                             compSel.assign(revs.rbegin(), revs.rend());
                         }
+                        // § ifacePathSelIdxObj830 — SITE 4: the members before
+                        // a trailing RANGE select (`sub.req_dly[0   ].adr[3:0]`)
+                        // as site 2 builds them, and the name from the
+                        // objects (below); the same abstentions, and a fold
+                        // of pass 17 in the path.
+                        std::vector<std::vector<Grp830>> g830c;
+                        bool law830c = false;
+                        const bool on830c = !inGenScopeProc && !inLhs && !anyFold17 &&
+                                            bb->kind != ExpressionKind::NamedValue &&
+                                            baseDotted.find("::") == std::string::npos &&
+                                            !sm->isMacroLoc(exprStart) &&
+                                            !sm->isMacroLoc(expr.sourceRange.end()) &&
+                                            lawOn(830, "R11U830_IFPATHSELOBJ_OFF");
+                        if (on830c && baseDotted.find('[') != std::string::npos) {
+                            auto rp830 = splitPath830(baseDotted);
+                            bool rs830 = false;
+                            auto sl830 = selsByOffset830(rs.value(), exprStart, *sm, rs830);
+                            bool ok830 = !rs830 && rp830.size() >= 2 &&
+                                         rp830[0].first.find('[') == std::string::npos &&
+                                         isId830(rp830[0].first) &&
+                                         rp830.back().first.find('[') == std::string::npos;
+                            bool need830 = false;
+                            g830c.assign(rp830.size(), {});
+                            for (size_t i830 = 1; ok830 && i830 + 1 < rp830.size(); i830++)
+                                ok830 = groups830(rp830[i830].first, rp830[i830].second, sl830,
+                                                  g830c[i830], need830);
+                            if (ok830 && need830) {
+                                law830c = true;
+                                comps = rp830;
+                                lawTrace(830, "§ ifacePathSelIdxObj830 range", baseDotted);
+                            }
+                        }
                         std::string dottedSoFar17;
                         bool opIdx647 = false;  // § elabHpMidOpIdxSel647 fired
                         for (size_t ci = 0; ci + 1 < comps.size(); ci++) {
                             auto& [cn, co] = comps[ci];
+                            if (law830c && ci > 0 && ci < g830c.size() && !g830c[ci].empty()) {
+                                auto& g0 = g830c[ci][0];
+                                std::string in0 = cn.substr(g0.lb + 1, g0.rb - g0.lb - 2);
+                                if (!(g830c[ci].size() == 1 && (isNum830(in0) || isId830(in0)))) {
+                                    std::string cb830 = cn.substr(0, g0.lb);
+                                    dottedSoFar17 += "." + cb830;
+                                    memberSels830(
+                                        s,
+                                        [&](const Expression& x, UHDM::BaseClass* p) {
+                                            return emitExpr(x, p, prefix, netMap);
+                                        },
+                                        [&](UHDM::BaseClass* o, const SourceRange& r) {
+                                            setLoc(o, r);
+                                        },
+                                        cn, co, cb830, exprStart, g830c[ci], hp, dottedSoFar17,
+                                        elems, true);
+                                    continue;
+                                }
+                            }
                             // § hpConnElemIdxFold17 — the FOLDED element: a
                             // `bit_select` named by the array base, carrying the
                             // reduction as an UNPARENTED constant (golden prints
@@ -69806,6 +70475,58 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 ipsOpChain264 = ips2;
                         }
                         suppressConstParent = sup;
+                        // § ifacePathSelIdxObj830 — SITE 4: the name from the
+                        // objects: the members as built, the range select's
+                        // bounds by their decompiles (a bound reading a path,
+                        // `$clog2(sub.W)-1`, is the operation's prettyPrint
+                        // `$clog2() - 1`, where the text renderer wrote
+                        // nothing).
+                        if (on830c && !split634 && !vs687 && !elems->empty() &&
+                            (law830c || rawText(rs.left().sourceRange).find('.') !=
+                                            std::string::npos ||
+                             rawText(rs.right().sourceRange).find('.') !=
+                                 std::string::npos)) {
+                            const UHDM::any* l830 = nullptr;
+                            const UHDM::any* r830 = nullptr;
+                            std::string op830 = ":";
+                            auto* e830 = elems->back();
+                            if (e830->UhdmType() == UHDM::uhdmpart_select) {
+                                l830 = ((UHDM::part_select*)e830)->Left_range();
+                                r830 = ((UHDM::part_select*)e830)->Right_range();
+                            }
+                            else if (e830->UhdmType() == UHDM::uhdmindexed_part_select) {
+                                l830 = ((UHDM::indexed_part_select*)e830)->Base_expr();
+                                r830 = ((UHDM::indexed_part_select*)e830)->Width_expr();
+                                op830 = ((UHDM::indexed_part_select*)e830)
+                                                    ->VpiIndexedPartSelectType() == vpiPosIndexed
+                                            ? "+:"
+                                            : "-:";
+                            }
+                            const std::string o830(hp->VpiName());
+                            size_t lb830 = std::string::npos;
+                            for (size_t q = o830.size(), d = 0; q-- > 0;) {
+                                if (o830[q] == ']')
+                                    d++;
+                                else if (o830[q] == '[' && --d == 0) {
+                                    lb830 = q;
+                                    break;
+                                }
+                            }
+                            if (l830 && r830 && lb830 != std::string::npos) {
+                                std::string n830 =
+                                    (law830c ? dottedSoFar17 + "." + lastName
+                                             : o830.substr(0, lb830)) +
+                                    "[" + objDecompile830(l830) + op830 +
+                                    objDecompile830(r830) + "]";
+                                if (n830 != o830) {
+                                    lawTrace(830, "§ ifacePathSelIdxObj830 range name",
+                                             o830 + " -> " + n830);
+                                    hp->VpiName(n830);
+                                    hp->VpiFullName(n830);
+                                    renameUnder830(e830, o830, n830);
+                                }
+                            }
+                        }
                         hp->Path_elems(elems);
                         // § hpIdxBaseHierPathEmpty94 — decompileHelper has NO hier_path row.
                         hpIdxBaseHierPathEmpty94(hp); hpSelOpHierPathRender518(hp);  // § hpSelOpHierPathRender518
