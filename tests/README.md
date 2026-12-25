@@ -178,7 +178,11 @@ corpus stages never see, and so does a baseline test the run did not produce
 (within `--filter`). A test the baseline records as SLANG_REJECT that
 has a database now (a crash that was fixed, a source slang accepts now) had
 no verdict before: its first verdict is printed as `CHANGE` and recorded by
-the landing, as the corpus stage records the same row.
+the landing, as the corpus stage records the same row. A test the baseline
+records as STATUS_DIFF that reads DIVERGENT went one step along the flow
+(the plugin reads our database now, and the netlists differ): it was not
+equivalent and is not, so it is printed as `CHANGE` and recorded by the
+landing too. The other direction fails.
 
 **EQUIVALENT is not proof of the same design.** uhdm2rtlil's equivalence
 script (`equiv_make`, `equiv_simple`, `equiv_induct`, `equiv_status -assert`)

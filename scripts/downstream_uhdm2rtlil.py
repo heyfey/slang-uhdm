@@ -26,6 +26,8 @@ is excused for a test the baseline does not name (or with no baseline). With
 --baseline, a baseline test the run did not produce (within --filter) fails.
 A test the baseline records as SLANG_REJECT that has a database now is
 printed as CHANGE with its first verdict and does not fail.
+A test the baseline records as STATUS_DIFF that reads DIVERGENT (both lanes
+end with one status now) is printed as CHANGE and does not fail.
 
     downstream_uhdm2rtlil.py --out CSV [--jobs N] [--filter RE] [--workdir DIR]
                              [--baseline results/downstream_uhdm2rtlil.csv]
@@ -390,6 +392,14 @@ def main():
         # landing records the new verdict in the baseline).
         if not ok and r['verdict'] == 'EQUIVALENT' and base.get(r['name']) in ('DIVERGENT', 'STATUS_DIFF'):
             print(f"IMPROVED {r['name']} {base[r['name']]} -> EQUIVALENT")
+            ok = True
+        # A row recorded STATUS_DIFF that reads DIVERGENT went one step along
+        # the flow: the lanes end with one status now (the plugin reads our
+        # database) and the netlists differ. The row was not equivalent and
+        # is not: printed and passed, and the landing records the verdict.
+        # The other direction fails.
+        if not ok and r['verdict'] == 'DIVERGENT' and base.get(r['name']) == 'STATUS_DIFF':
+            print(f"CHANGE {r['name']} STATUS_DIFF -> DIVERGENT")
             ok = True
         # A row the baseline records as SLANG_REJECT had no database of ours:
         # no verdict could move away. When slang-uhdm writes one now (a crash
