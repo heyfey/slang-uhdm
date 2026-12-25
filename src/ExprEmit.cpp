@@ -74476,6 +74476,58 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                     }
                 }
+                // § pkgPatMemberPatParamClone828: in the package's elaborated
+                // listing a PACKED member that copies a pattern-valued
+                // parameter (below) is not folded to its value by the integral
+                // fold that follows: golden A a06 keeps the copy in both
+                // listings.  The fold is held off while the member qualifies.
+                const UHDM::operation* held828 = nullptr;
+                if (!preE && paramInitElabFold && paramInitPkg && !importedParamClone &&
+                    curPkgEmitSym && lawOn(828, "R11U828_PATPARAMCLONE_OFF")) {
+                    auto& hv828 = stripImplicitConv(*setter.expr);
+                    const Symbol* hs828 = nullptr;
+                    if (hv828.kind == ExpressionKind::NamedValue && hv828.syntax &&
+                        hv828.syntax->kind == syntax::SyntaxKind::IdentifierName &&
+                        hv828.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                        hs828 = &hv828.as<NamedValueExpression>().symbol;
+                    const UHDM::operation* hsrc828 = nullptr;
+                    if (hs828 && hs828->getParentScope() &&
+                        (&hs828->getParentScope()->asSymbol() == curPkgEmitSym ||
+                         // § patCloneOtherPkg828v (below)
+                         (hs828->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                          fixOn(828, "R11V828_OTHERPKG_OFF"))))
+                        if (auto hit828 = pkgParamDefRhs.find(hs828);
+                            hit828 != pkgParamDefRhs.end() && hit828->second &&
+                            hit828->second->UhdmType() == UHDM::uhdmoperation)
+                            hsrc828 = (const UHDM::operation*)hit828->second;
+                    bool hok828 = hsrc828 && hsrc828->VpiOpType() == vpiAssignmentPatternOp &&
+                                  !hsrc828->Typespec() && hsrc828->Operands() &&
+                                  !hsrc828->Operands()->empty() && hsrc828->VpiParent() &&
+                                  hsrc828->VpiParent()->UhdmType() == UHDM::uhdmparam_assign;
+                    if (hok828) {
+                        auto& ht828 = hs828->as<ParameterSymbol>().getType();
+                        hok828 = ht828.kind == SymbolKind::TypeAlias &&
+                                 ht828.getCanonicalType().kind == SymbolKind::PackedStructType;
+                    }
+                    if (hok828)
+                        for (auto* o828 : *hsrc828->Operands()) {
+                            auto* t828 = o828->UhdmType() == UHDM::uhdmtagged_pattern
+                                             ? (const UHDM::tagged_pattern*)o828
+                                             : nullptr;
+                            if (!t828 || !t828->Pattern() ||
+                                t828->Pattern()->UhdmType() != UHDM::uhdmconstant ||
+                                !t828->Typespec() || !t828->Typespec()->Actual_typespec() ||
+                                t828->Typespec()->Actual_typespec()->UhdmType() !=
+                                    UHDM::uhdmstring_typespec) {
+                                hok828 = false;
+                                break;
+                            }
+                        }
+                    if (hok828) {
+                        held828 = hsrc828;
+                        preE = (UHDM::any*)hsrc828;  // held: released below
+                    }
+                }
                 if (!preE && paramInitElabFold && !nestedPatVal6 &&
                     setter.expr->type && !isLiteralExpr(*setter.expr) &&
                     setter.expr->type->isIntegral()) {
@@ -74494,6 +74546,177 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         fc6->VpiValue("BIN:" + fb6);
                         fc6->VpiConstType(vpiBinaryConst);
                         preE = fc6;
+                    }
+                }
+                if (held828)
+                    preE = nullptr;
+                // § pkgPatMemberPatParamClone828 (r11u828,
+                // R11U828_PATPARAMCLONE_OFF; grid tools/probe/r11u828repro/cases/A,
+                // cases under tests/probe/r11u828repro) — in both listings of a
+                // PACKAGE, a member value of a struct-pattern parameter that is a
+                // bare (unqualified) reference to another parameter of the same
+                // package whose value is itself a member-keyed PATTERN is a copy
+                // of that parameter's Rhs, as pkgPatMemberParamClone684 /
+                // RULE 1 write for a constant-valued one: the tagged-pattern
+                // compile hands the ref_obj to getValue, whose component arm
+                // answers clone_tree(param->Rhs()) re-parented at the param_assign
+                // (Surelog v2.3 CompileExpression.cpp:4998-5016, :1428-1460).
+                // Golden A a01 (`'{hs: H_DEF, w: 8}`): the copy is an operation at
+                // the REFERENCE's span, parented at H_DEF's param_assign, with a
+                // typespec reference named after the package onto H_DEF's struct
+                // typespec; its tagged patterns, constants and key references are
+                // copies (each key's string_typespec copied and parented at its
+                // reference); against a02 (an int parameter: the constant copy
+                // the base writes).  Abstains: a qualified read (`p::H_DEF`), a
+                // parameter of another package, an Rhs whose tagged patterns hold
+                // anything but constants (a nested pattern or a reference).
+                if (!preE && paramInitPkg && !importedParamClone && curPkgEmitSym &&
+                    lawOn(828, "R11U828_PATPARAMCLONE_OFF")) {
+                    auto& nv828 = stripImplicitConv(*setter.expr);
+                    const Symbol* ps828 = nullptr;
+                    if (nv828.kind == ExpressionKind::NamedValue && nv828.syntax &&
+                        nv828.syntax->kind == syntax::SyntaxKind::IdentifierName &&
+                        nv828.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter)
+                        ps828 = &nv828.as<NamedValueExpression>().symbol;
+                    const UHDM::operation* src828 = nullptr;
+                    // § patCloneOtherPkg828v (v11u828, R11V828_OTHERPKG_OFF;
+                    // grid tools/probe/v11u828repro/cases/G) — the read may
+                    // name a parameter of ANOTHER package, through a wildcard
+                    // import (golden G g15) or an import by name (g16): golden
+                    // writes the same copy, parented at that package's
+                    // param_assign, and every typespec reference of the copy
+                    // is named after the READING package (`q`), where the
+                    // law abstained and kept the ref_obj.
+                    const bool op828v =
+                        ps828 && ps828->getParentScope() &&
+                        &ps828->getParentScope()->asSymbol() != curPkgEmitSym &&
+                        ps828->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                        fixOn(828, "R11V828_OTHERPKG_OFF");
+                    if (ps828 && ps828->getParentScope() &&
+                        (&ps828->getParentScope()->asSymbol() == curPkgEmitSym || op828v))
+                        if (auto rit828 = pkgParamDefRhs.find(ps828);
+                            rit828 != pkgParamDefRhs.end() && rit828->second &&
+                            rit828->second->UhdmType() == UHDM::uhdmoperation)
+                            src828 = (const UHDM::operation*)rit828->second;
+                    const UHDM::typespec* sts828 = nullptr;
+                    bool ok828 = src828 && src828->VpiOpType() == vpiAssignmentPatternOp &&
+                                 !src828->Typespec() && src828->Operands() &&
+                                 !src828->Operands()->empty() && src828->VpiParent() &&
+                                 src828->VpiParent()->UhdmType() == UHDM::uhdmparam_assign;
+                    if (ok828) {
+                        // the typedef's own struct typespec (golden: its
+                        // member references read `p::p::h_t::d`), not the
+                        // parameter's copy of it
+                        auto& pt828 = ps828->as<ParameterSymbol>().getType();
+                        // packed or unpacked: golden A a06 (packed) writes the
+                        // same copy
+                        bool sty828 = pt828.kind == SymbolKind::TypeAlias &&
+                                      (pt828.getCanonicalType().kind ==
+                                           SymbolKind::UnpackedStructType ||
+                                       pt828.getCanonicalType().kind ==
+                                           SymbolKind::PackedStructType);
+                        if (sty828)
+                        {
+                            if (auto tit828 = typedefTs.find(&pt828);
+                                tit828 != typedefTs.end())
+                                sts828 = tit828->second;
+                            else if (auto pit828 = pkgTopTypedefTs.find((const void*)&pt828);
+                                     pit828 != pkgTopTypedefTs.end())
+                                sts828 = pit828->second;
+                            // the definition listing binds its typedefs after
+                            // its parameters: the parameter's reference, bound
+                            // again design-final (drainPatCloneTs828)
+                            auto* pa828 = (const UHDM::param_assign*)src828->VpiParent();
+                            if (!sts828 && pa828->Lhs() &&
+                                pa828->Lhs()->UhdmType() == UHDM::uhdmparameter)
+                                if (auto* lrt828 = ((const UHDM::parameter*)pa828->Lhs())->Typespec())
+                                    sts828 = lrt828->Actual_typespec();
+                        }
+                        // a typespec not bound yet (the packed definition
+                        // listing, golden a06) is bound by the drain
+                        ok828 = sty828 &&
+                                (!sts828 || sts828->UhdmType() == UHDM::uhdmstruct_typespec);
+                        if (!ok828)
+                            lawTrace(828, "§ pkgPatMemberPatParamClone828",
+                                     "abstain-typespec " + prefix + std::string(ps828->name) +
+                                         (sts828 ? " kind" : " none"));
+                    }
+                    if (ok828)
+                        for (auto* o828 : *src828->Operands()) {
+                            if (o828->UhdmType() != UHDM::uhdmtagged_pattern) {
+                                ok828 = false;
+                                break;
+                            }
+                            auto* t828 = (const UHDM::tagged_pattern*)o828;
+                            if (!t828->Pattern() ||
+                                t828->Pattern()->UhdmType() != UHDM::uhdmconstant ||
+                                !t828->Typespec() || !t828->Typespec()->Actual_typespec() ||
+                                t828->Typespec()->Actual_typespec()->UhdmType() !=
+                                    UHDM::uhdmstring_typespec) {
+                                ok828 = false;
+                                break;
+                            }
+                        }
+                    if (ok828) {
+                        auto copyLoc828 = [](UHDM::BaseClass* d, const UHDM::BaseClass* f) {
+                            d->VpiFile(std::string(f->VpiFile()));
+                            d->VpiLineNo(f->VpiLineNo());
+                            d->VpiColumnNo(f->VpiColumnNo());
+                            d->VpiEndLineNo(f->VpiEndLineNo());
+                            d->VpiEndColumnNo(f->VpiEndColumnNo());
+                        };
+                        auto* c828 = s.MakeOperation();
+                        c828->VpiOpType(vpiAssignmentPatternOp);
+                        setLoc(c828, setter.expr->sourceRange);
+                        c828->VpiParent((UHDM::BaseClass*)src828->VpiParent());
+                        auto* crt828 = s.MakeRef_typespec();
+                        crt828->VpiParent(c828);
+                        crt828->VpiFullName(std::string(curPkgEmitSym->name));
+                        crt828->Actual_typespec((UHDM::typespec*)sts828);
+                        c828->Typespec(crt828);
+                        patCloneTs828().emplace_back((void*)crt828, (const void*)src828->VpiParent());
+                        auto* ops828 = s.MakeAnyVec();
+                        for (auto* o828 : *src828->Operands()) {
+                            auto* t828 = (const UHDM::tagged_pattern*)o828;
+                            auto* nt828 = s.MakeTagged_pattern();
+                            copyLoc828(nt828, t828);
+                            nt828->VpiName(std::string(t828->VpiName()));
+                            nt828->VpiParent(c828);
+                            auto* k828 = (const UHDM::constant*)t828->Pattern();
+                            auto* nk828 = s.MakeConstant();
+                            copyLoc828(nk828, k828);
+                            nk828->VpiValue(std::string(k828->VpiValue()));
+                            nk828->VpiDecompile(std::string(k828->VpiDecompile()));
+                            nk828->VpiSize(k828->VpiSize());
+                            nk828->VpiConstType(k828->VpiConstType());
+                            nk828->VpiParent(nt828);
+                            if (auto* krt828 = k828->Typespec()) {
+                                auto* nkrt828 = s.MakeRef_typespec();
+                                nkrt828->VpiFullName(op828v ? std::string(curPkgEmitSym->name)
+                                                            : std::string(krt828->VpiFullName()));
+                                nkrt828->VpiParent(nk828);
+                                nkrt828->Actual_typespec((UHDM::typespec*)krt828->Actual_typespec());
+                                nk828->Typespec(nkrt828);
+                            }
+                            nt828->Pattern(nk828);
+                            auto* trt828 = t828->Typespec();
+                            auto* ostr828 = (const UHDM::string_typespec*)trt828->Actual_typespec();
+                            auto* nrt828 = s.MakeRef_typespec();
+                            nrt828->VpiFullName(op828v ? std::string(curPkgEmitSym->name)
+                                                       : std::string(trt828->VpiFullName()));
+                            nrt828->VpiParent(nt828);
+                            auto* nstr828 = s.MakeString_typespec();
+                            copyLoc828(nstr828, ostr828);
+                            nstr828->VpiName(std::string(ostr828->VpiName()));
+                            nstr828->VpiParent(nrt828);
+                            nrt828->Actual_typespec(nstr828);
+                            nt828->Typespec(nrt828);
+                            ops828->push_back(nt828);
+                        }
+                        c828->Operands(ops828);
+                        lawTrace(828, "§ pkgPatMemberPatParamClone828",
+                                 prefix + std::string(ps828->name));
+                        preE = c828;
                     }
                 }
                 if (auto* e = preE ? preE
@@ -74766,6 +74989,61 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         lawOn(730, "R11U730_IMPCLONEOPPARENT_OFF")) {
                         ((UHDM::operation*)e)->VpiParent(tp);
                         lawTrace(730, "§ impCloneMemberPatParent730", prefix);
+                    }
+                    // § pkgPatMemberPatParamClone828, its importer clause
+                    // (same switch; grid tools/probe/r11u828repro/cases/A) —
+                    // the importer's definition-listing copy of that member
+                    // value (a bare reference to a package parameter of a
+                    // struct type, written as a pattern) is the same getValue
+                    // clone the package writes, and carries its typespec
+                    // reference too, named after the importer (`work@top`),
+                    // onto the struct typedef's typespec: golden A a05 (no
+                    // parameter port list), a03 (a port list,
+                    // § impCopyUnpStructKeepsTags828) and a07 (packed).  The
+                    // base wrote the copy without it.  Abstains: a qualified
+                    // reference.
+                    if (paramInitDef && importedParamClone && !paramInitPkg &&
+                        e->UhdmType() == UHDM::uhdmoperation &&
+                        ((UHDM::operation*)e)->VpiOpType() == vpiAssignmentPatternOp &&
+                        !((UHDM::operation*)e)->Typespec() &&
+                        lawOn(828, "R11U828_PATPARAMCLONE_OFF") &&
+                        // § patCloneTsOnce828v (v11u828, R11V828_IMPONCE_OFF)
+                        // — this reference is the one impCopyPatSubstOpTs826
+                        // writes design-final onto the same operation (its
+                        // record holds every operation this clause reaches:
+                        // the 826 trace on 826's A cells and 828's A / E
+                        // cells); the clause wrote it first and made 826's
+                        // binding abstain.  Stated once, by 826.
+                        !fixOn(828, "R11V828_IMPONCE_OFF")) {
+                        auto& nv828 = stripImplicitConv(*setter.expr);
+                        if (nv828.kind == ExpressionKind::NamedValue && nv828.syntax &&
+                            nv828.syntax->kind == syntax::SyntaxKind::IdentifierName &&
+                            nv828.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter) {
+                            auto& rp828 = nv828.as<NamedValueExpression>().symbol;
+                            auto& rt828 = rp828.as<ParameterSymbol>().getType();
+                            if (rp828.getParentScope() &&
+                                rp828.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                                rt828.kind == SymbolKind::TypeAlias &&
+                                (rt828.getCanonicalType().kind ==
+                                     SymbolKind::UnpackedStructType ||
+                                 rt828.getCanonicalType().kind ==
+                                     SymbolKind::PackedStructType))
+                                if (auto it828 = typedefTs.find(&rt828);
+                                    it828 != typedefTs.end() && it828->second &&
+                                    it828->second->UhdmType() == UHDM::uhdmstruct_typespec) {
+                                    std::string pf828 = prefix;
+                                    if (pf828.size() >= 2 &&
+                                        pf828.compare(pf828.size() - 2, 2, "::") == 0)
+                                        pf828.resize(pf828.size() - 2);
+                                    auto* r828 = s.MakeRef_typespec();
+                                    r828->VpiParent(e);
+                                    r828->VpiFullName(pf828);
+                                    r828->Actual_typespec(it828->second);
+                                    ((UHDM::operation*)e)->Typespec(r828);
+                                    lawTrace(828, "§ pkgPatMemberPatParamClone828 importer",
+                                             pf828 + " " + std::string(rp828.name));
+                                }
+                        }
                     }
                     // § pkgElabEnumArrPatTagged730v (ParamEmit.cpp): the
                     // package's elaborated listing it keeps tagged parents a

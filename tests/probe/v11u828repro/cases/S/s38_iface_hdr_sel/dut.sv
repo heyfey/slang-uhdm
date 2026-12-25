@@ -1,0 +1,16 @@
+package p;
+  typedef struct {
+    int unsigned d;
+    bit          h;
+  } h_t;
+  localparam h_t H_DEF = '{d: 1, h: 1'b0};
+  localparam h_t H2_DEF = '{d: 2, h: 1'b1};
+endpackage
+interface top
+  import p::*;
+#(
+  parameter int unsigned W = 8
+)();
+  localparam int unsigned X = H_DEF.d;
+  logic [W-1:0] v;
+endinterface

@@ -4159,4 +4159,25 @@ inline std::vector<ImpSubstOp826>& impSubstOp826() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 828
+// § impCopyUnpStructKeepsTags828 (r11u828): the base names of every member
+// select written anywhere in the sources (`N.m`, `p::N.m`, `N[i].m` keys on
+// `N`), built once on the first question.
+struct MemberSel828 {
+    bool built = false;
+    std::set<std::string> names;
+};
+inline MemberSel828& memberSel828() {
+    static MemberSel828 v;
+    return v;
+}
+// § pkgPatMemberPatParamClone828 (r11u828): each clone's typespec reference
+// (a UHDM::ref_typespec*) with the param_assign it copies (a
+// UHDM::param_assign*); bound design-final to the struct typespec that
+// parameter's own reference ends on.
+inline std::vector<std::pair<void*, const void*>>& patCloneTs828() {
+    static std::vector<std::pair<void*, const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

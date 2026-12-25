@@ -20424,6 +20424,130 @@ std::optional<int32_t> UhdmExporter::lshiftFoldSize804(const Expression& top,
     return sz804(top);
 }
 
+// § impCopyUnpStructKeepsTags828 — the base name of a member select's left
+// side: `N.m` / `p::N.m` (a ScopedName with a dot), `N[i].m`, `N.a.b`.
+static void memberSelScan828(const slang::syntax::SyntaxNode& node,
+                             std::set<std::string>& out) {
+    using namespace slang::syntax;
+    auto base = [](const SyntaxNode* b) -> std::string {
+        for (int g = 0; g < 16 && b; ++g) {
+            if (b->kind == SyntaxKind::ScopedName)
+                b = b->as<ScopedNameSyntax>().right;
+            else if (b->kind == SyntaxKind::ElementSelectExpression)
+                b = b->as<ElementSelectExpressionSyntax>().left;
+            else if (b->kind == SyntaxKind::MemberAccessExpression)
+                b = b->as<MemberAccessExpressionSyntax>().left;
+            else
+                break;
+        }
+        if (b && b->kind == SyntaxKind::IdentifierName)
+            return std::string(b->as<IdentifierNameSyntax>().identifier.valueText());
+        return {};
+    };
+    if (node.kind == SyntaxKind::MemberAccessExpression) {
+        auto n = base(node.as<MemberAccessExpressionSyntax>().left);
+        if (!n.empty())
+            out.insert(n);
+    }
+    else if (node.kind == SyntaxKind::ScopedName) {
+        auto& sn = node.as<ScopedNameSyntax>();
+        if (sn.separator.kind == slang::parsing::TokenKind::Dot) {
+            // the leftmost name of a dotted chain (`N.a.b` keys on `N`)
+            const SyntaxNode* l = sn.left;
+            while (l && l->kind == SyntaxKind::ScopedName &&
+                   l->as<ScopedNameSyntax>().separator.kind == slang::parsing::TokenKind::Dot)
+                l = l->as<ScopedNameSyntax>().left;
+            auto n = base(l);
+            if (!n.empty())
+                out.insert(n);
+        }
+    }
+    for (size_t i = 0, n = node.getChildCount(); i < n; i++)
+        if (auto* ch = node.childNode(i))
+            memberSelScan828(*ch, out);
+}
+
+// § impCopySelScope828v — whether `node` holds a member select whose base is
+// the name `nm` (`N.m`, `N[i].m`, `N.a.b`); a qualified base (`p::N.m`)
+// counts only when `qual` is set.
+static bool memberSelOf828v(const slang::syntax::SyntaxNode& node, std::string_view nm,
+                            bool qual) {
+    using namespace slang::syntax;
+    auto isBase = [&](const SyntaxNode* b) {
+        for (int g = 0; g < 16 && b; ++g) {
+            if (b->kind == SyntaxKind::ScopedName) {
+                auto& sn = b->as<ScopedNameSyntax>();
+                if (sn.separator.kind == slang::parsing::TokenKind::DoubleColon) {
+                    if (!qual)
+                        return false;
+                    b = sn.right;
+                }
+                else
+                    b = sn.left;
+            }
+            else if (b->kind == SyntaxKind::ElementSelectExpression)
+                b = b->as<ElementSelectExpressionSyntax>().left;
+            else if (b->kind == SyntaxKind::MemberAccessExpression)
+                b = b->as<MemberAccessExpressionSyntax>().left;
+            else
+                break;
+        }
+        return b && b->kind == SyntaxKind::IdentifierName &&
+               b->as<IdentifierNameSyntax>().identifier.valueText() == nm;
+    };
+    if (node.kind == SyntaxKind::MemberAccessExpression &&
+        isBase(node.as<MemberAccessExpressionSyntax>().left))
+        return true;
+    if (node.kind == SyntaxKind::ScopedName) {
+        auto& sn = node.as<ScopedNameSyntax>();
+        if (sn.separator.kind == slang::parsing::TokenKind::Dot && isBase(sn.left))
+            return true;
+    }
+    for (size_t i = 0, n = node.getChildCount(); i < n; i++)
+        if (auto* ch = node.childNode(i))
+            if (memberSelOf828v(*ch, nm, qual))
+                return true;
+    return false;
+}
+
+// § impCopySelScope828v — whether `node` holds a member select of the
+// qualified name `pk::nm` (`pk::N.m`, `pk::N[i].m`).
+static bool qualSelOf828v(const slang::syntax::SyntaxNode& node, std::string_view pk,
+                          std::string_view nm) {
+    using namespace slang::syntax;
+    auto isBase = [&](const SyntaxNode* b) {
+        for (int g = 0; g < 16 && b; ++g) {
+            if (b->kind == SyntaxKind::ScopedName) {
+                auto& sn = b->as<ScopedNameSyntax>();
+                if (sn.separator.kind == slang::parsing::TokenKind::DoubleColon)
+                    return sn.left->kind == SyntaxKind::IdentifierName &&
+                           sn.left->as<IdentifierNameSyntax>().identifier.valueText() == pk &&
+                           sn.right->kind == SyntaxKind::IdentifierName &&
+                           sn.right->as<IdentifierNameSyntax>().identifier.valueText() == nm;
+                b = sn.left;
+            }
+            else if (b->kind == SyntaxKind::ElementSelectExpression)
+                b = b->as<ElementSelectExpressionSyntax>().left;
+            else
+                return false;
+        }
+        return false;
+    };
+    if (node.kind == SyntaxKind::MemberAccessExpression &&
+        isBase(node.as<MemberAccessExpressionSyntax>().left))
+        return true;
+    if (node.kind == SyntaxKind::ScopedName) {
+        auto& sn = node.as<ScopedNameSyntax>();
+        if (sn.separator.kind == slang::parsing::TokenKind::Dot && isBase(sn.left))
+            return true;
+    }
+    for (size_t i = 0, n = node.getChildCount(); i < n; i++)
+        if (auto* ch = node.childNode(i))
+            if (qualSelOf828v(*ch, pk, nm))
+                return true;
+    return false;
+}
+
 void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::string& prefix,
                                   NetMap& netMap, bool topView, DefInfo* di, bool inPackage,
                                   bool topShareTs, bool funcScope) {
@@ -21356,7 +21480,247 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 lawTrace(748, "§ defStructArrPatNoFlip748", std::string(ps.name));
             }
         }
-        if (!topView && isImported && !noFlip748 &&
+        // § impCopyUnpStructKeepsTags828 (r11u828, R11U828_UNPIMPTAGS_OFF;
+        // grid tools/probe/r11u828repro/cases/B, cases under tests/probe/
+        // r11u828repro) — the definition listing of a module or interface
+        // WITH a parameter port list keeps the import copy of a package
+        // parameter of an UNPACKED struct type, written as a member-keyed
+        // pattern, in the definition shape (the tagged_pattern tree) as the
+        // listing without a port list does: CompileHelper::importPackage
+        // clones the package's param_assign, and nothing reduced it in place
+        // (no member select of the parameter; Surelog's flatten,
+        // ExprEval::flattenPatternAssignments, rewrites it only when a select
+        // reads it).  Golden B: b01 (port list, never read), b02 (read whole
+        // as a parameter default), b09 (read `p::H_DEF`), b10 (an interface)
+        // keep the tags; b03 / b07 (a member select `H_DEF.d` in the port
+        // list or the body) flatten, the base's flip; b05 / b11 (a PACKED
+        // struct) keep the tags on the base already.  Abstains: a member
+        // select of the name anywhere, a positional or typed / default
+        // pattern, a struct with a member that is not integral.
+        bool unpTags828 = false;
+        if (!topView && isImported && !inPackage && !funcScope && !noFlip748 &&
+            defImpElabShape9 && !impFlipAgg9 &&
+            ps.getType().getCanonicalType().kind == SymbolKind::UnpackedStructType &&
+            ps.getInitializer()) {
+            auto& in828 = stripImplicitConv(*ps.getInitializer());
+            bool ok828 = in828.kind == ExpressionKind::StructuredAssignmentPattern;
+            if (ok828) {
+                auto& sap828 = in828.as<StructuredAssignmentPatternExpression>();
+                ok828 = !sap828.defaultSetter && sap828.typeSetters.empty() &&
+                        sap828.indexSetters.empty() && !sap828.memberSetters.empty();
+            }
+            if (ok828)
+                for (auto& f828 : ((const Scope&)ps.getType()
+                                       .getCanonicalType()
+                                       .as<UnpackedStructType>())
+                                      .membersOfType<FieldSymbol>()) {
+                    auto& ft828 = f828.getType().getCanonicalType();
+                    if (!ft828.isIntegral() && ft828.kind != SymbolKind::UnpackedStructType) {
+                        ok828 = false;
+                        break;
+                    }
+                }
+            // § impCopySelScope828v (v11u828, R11V828_SELSCOPE_OFF; grid
+            // tools/probe/v11u828repro/cases/S) — golden flattens the copy
+            // when a member select of the parameter is EVALUATED where the
+            // copy lives, not when one is written anywhere: in a package the
+            // copy passes through, the declaring one or one on the importer's
+            // import road (a parameter value s03, a typedef's range s32, a
+            // function body s04; not a variable's range s39 nor a function's
+            // default argument s40), or by the bare name in a value
+            // parameter declaration of the importer itself (its port list
+            // b03 / s34, its body s02 / s41 / s37 / s44 / s36), when the
+            // importer is elaborated (an interface that nobody instantiates
+            // keeps the tags: s48 against s45).  Golden keeps the tags for a
+            // select in another module (s05 / s06 / s13 / s24), another
+            // package (s16 / s26), an interface (s11), a generate block
+            // (s08 / s18 / s22), a function body of the importer (s12), a
+            // continuous assignment, a procedure, a variable's range (s17 /
+            // s19 / s20 / s28), an override actual (s25), a type parameter
+            // (s43), a qualified read (s21 / s31) and a struct variable of
+            // the same name (s10), where the law abstained.
+            if (ok828 && lawOn(828, "R11U828_UNPIMPTAGS_OFF") &&
+                fixOn(828, "R11V828_SELSCOPE_OFF")) {
+                // The packages the copy passes through: the importer's import
+                // closure (a package imported by the importer, by the packages
+                // it imports, ...) and the declaring package.  A select in a
+                // package on that road reduced the copy the importer receives
+                // (golden s50 / s52 / y02: `import q::*`, q imports p and
+                // selects; s16 / s26: q is not on the road).
+                using namespace syntax;
+                auto& bs828v = body.asSymbol();
+                const SyntaxNode* bsyn828v = bs828v.getSyntax();
+                if (bsyn828v && bsyn828v->kind != SyntaxKind::ModuleDeclaration &&
+                    bsyn828v->kind != SyntaxKind::InterfaceDeclaration)
+                    bsyn828v = nullptr;
+                std::vector<const SyntaxNode*> road828v;
+                std::set<std::string_view> seen828v;
+                auto addPkg828v = [&](std::string_view pn) {
+                    if (!seen828v.insert(pn).second)
+                        return;
+                    if (auto* pk = comp.getPackage(pn))
+                        if (auto* sy = pk->getSyntax();
+                            sy && sy->kind == SyntaxKind::PackageDeclaration)
+                            road828v.push_back(sy);
+                };
+                auto addImports828v = [&](const SyntaxNode& imp) {
+                    for (auto* it : imp.as<PackageImportDeclarationSyntax>().items)
+                        addPkg828v(it->package.valueText());
+                };
+                std::string_view pkName828v;
+                if (auto* psc828v = ps.getParentScope();
+                    psc828v && psc828v->asSymbol().kind == SymbolKind::Package) {
+                    pkName828v = psc828v->asSymbol().name;
+                    addPkg828v(pkName828v);
+                }
+                if (bsyn828v) {
+                    auto& md828v = bsyn828v->as<ModuleDeclarationSyntax>();
+                    for (auto* imp : md828v.header->imports)
+                        addImports828v(*imp);
+                    for (auto* mem : md828v.members)
+                        if (mem->kind == SyntaxKind::PackageImportDeclaration)
+                            addImports828v(*mem);
+                }
+                for (size_t i = 0; i < road828v.size(); i++)
+                    for (auto* mem : road828v[i]->as<ModuleDeclarationSyntax>().members)
+                        if (mem->kind == SyntaxKind::PackageImportDeclaration)
+                            addImports828v(*mem);
+                const DefinitionSymbol* bd828v =
+                    bs828v.kind == SymbolKind::InstanceBody
+                        ? &bs828v.as<InstanceBodySymbol>().getDefinition()
+                        : nullptr;
+                bool elab828v = bd828v && (bd828v->definitionKind == DefinitionKind::Interface
+                                               ? defAllInstCount[bd828v] > 0
+                                               : !defOnlyDefs.count(bd828v));
+                auto selected828v = [&](std::string_view nm) {
+                    for (auto* pk : road828v)
+                        for (auto* mem : pk->as<ModuleDeclarationSyntax>().members)
+                            switch (mem->kind) {
+                            case SyntaxKind::ParameterDeclarationStatement:
+                            case SyntaxKind::TypedefDeclaration:
+                                if (memberSelOf828v(*mem, nm, true))
+                                    return true;
+                                break;
+                            case SyntaxKind::FunctionDeclaration:
+                            case SyntaxKind::TaskDeclaration:
+                                for (auto* it : mem->as<FunctionDeclarationSyntax>().items)
+                                    if (memberSelOf828v(*it, nm, true))
+                                        return true;
+                                break;
+                            default:
+                                break;
+                            }
+                    // A qualified select `p::N.m` in ANY package (on the road
+                    // or not, before or after the importer in the file)
+                    // reduced the declaring package's own value: golden s54 /
+                    // s55 (a parameter value) and s59 (a function body)
+                    // flat, against s16 / s56 (an unqualified select in a
+                    // package off the road reduces that package's copy only)
+                    // kept.  A qualified select in a module keeps the tags
+                    // (s57 / s58: packages are compiled before definitions,
+                    // the importer's copy is made before a module's select).
+                    if (fixOn(828, "R11V828_QUALPKG_OFF") && !pkName828v.empty())
+                        for (auto* pk : comp.getPackages()) {
+                            auto* sy = pk->getSyntax();
+                            if (!sy || sy->kind != SyntaxKind::PackageDeclaration)
+                                continue;
+                            for (auto* mem : sy->as<ModuleDeclarationSyntax>().members)
+                                switch (mem->kind) {
+                                case SyntaxKind::ParameterDeclarationStatement:
+                                case SyntaxKind::TypedefDeclaration:
+                                    if (qualSelOf828v(*mem, pkName828v, nm))
+                                        return true;
+                                    break;
+                                case SyntaxKind::FunctionDeclaration:
+                                case SyntaxKind::TaskDeclaration:
+                                    for (auto* it : mem->as<FunctionDeclarationSyntax>().items)
+                                        if (qualSelOf828v(*it, pkName828v, nm))
+                                            return true;
+                                    break;
+                                default:
+                                    break;
+                                }
+                        }
+                    if (!elab828v || !bsyn828v)
+                        return false;
+                    auto& md828v = bsyn828v->as<ModuleDeclarationSyntax>();
+                    if (auto* pl828v = md828v.header->parameters)
+                        for (auto* d : pl828v->declarations)
+                            if (d->kind == SyntaxKind::ParameterDeclaration &&
+                                memberSelOf828v(*d, nm, false))
+                                return true;
+                    for (auto* mem : md828v.members)
+                        if (mem->kind == SyntaxKind::ParameterDeclarationStatement) {
+                            auto* pd =
+                                mem->as<ParameterDeclarationStatementSyntax>().parameter.get();
+                            if (pd->kind == SyntaxKind::ParameterDeclaration &&
+                                memberSelOf828v(*pd, nm, false))
+                                return true;
+                        }
+                    return false;
+                };
+                bool sel828v = selected828v(ps.name);
+                // A member value that reads another parameter whose copy is
+                // reduced (golden y02 BOTH_MIX `o: OPT_DEF`, s53 `hs: H_DEF`:
+                // the outer tags stay, the inner copy is flat) abstains: the
+                // base's flat copy, not tags around a tagged inner copy.
+                std::function<bool(const Expression&, int)> inner828v =
+                    [&](const Expression& e, int d) -> bool {
+                    if (d > 16)
+                        return false;
+                    auto& x = stripImplicitConv(e);
+                    if (x.kind == ExpressionKind::NamedValue)
+                        return x.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                               selected828v(x.as<NamedValueExpression>().symbol.name);
+                    if (x.kind == ExpressionKind::StructuredAssignmentPattern) {
+                        auto& sp = x.as<StructuredAssignmentPatternExpression>();
+                        for (auto& ms : sp.memberSetters)
+                            if (inner828v(*ms.expr, d + 1))
+                                return true;
+                        for (auto& is : sp.indexSetters)
+                            if (inner828v(*is.expr, d + 1))
+                                return true;
+                        if (sp.defaultSetter && inner828v(*sp.defaultSetter, d + 1))
+                            return true;
+                    }
+                    if (x.kind == ExpressionKind::SimpleAssignmentPattern)
+                        for (auto* el : x.as<SimpleAssignmentPatternExpression>().elements())
+                            if (inner828v(*el, d + 1))
+                                return true;
+                    return false;
+                };
+                bool inner828vHit = false;
+                if (!sel828v)
+                    for (auto& ms : stripImplicitConv(*ps.getInitializer())
+                                        .as<StructuredAssignmentPatternExpression>()
+                                        .memberSetters)
+                        if (inner828v(*ms.expr, 0)) {
+                            inner828vHit = true;
+                            break;
+                        }
+                if (inner828vHit)
+                    lawTrace(828, "§ impCopySelScope828v inner", prefix + std::string(ps.name));
+                if (!sel828v && !inner828vHit) {
+                    unpTags828 = true;
+                    lawTrace(828, "§ impCopySelScope828v keep", prefix + std::string(ps.name));
+                }
+                else
+                    lawTrace(828, "§ impCopySelScope828v flat", prefix + std::string(ps.name));
+            }
+            else if (ok828 && lawOn(828, "R11U828_UNPIMPTAGS_OFF")) {
+                auto& ms828 = memberSel828();
+                if (!ms828.built) {
+                    ms828.built = true;
+                    for (auto& tree : comp.getSyntaxTrees())
+                        memberSelScan828(tree->root(), ms828.names);
+                }
+                if (!ms828.names.count(std::string(ps.name))) {
+                    unpTags828 = true;
+                    lawTrace(828, "§ impCopyUnpStructKeepsTags828", prefix + std::string(ps.name));
+                }
+            }
+        }
+        if (!topView && isImported && !noFlip748 && !unpTags828 &&
             (inPackage || (defImpElabShape9 && !impFlipAgg9) || noPortImpElab649))
             topView = true;
         flushPaTag9();
@@ -53657,6 +54021,20 @@ void UhdmExporter::drainPaNameCopySrc38() {
     callArgCopyElabView248v() = elabUhdmView121;
     drainCallArgCopyTs246(nestedParamTsRef6);  // § callArgParamCopyOwnTs246 (r11u246)
     drainImportCloneLocalCopies175(s);
+    // § pkgPatMemberPatParamClone828 (r11u828): each package clone's typespec
+    // reference ends where its parameter's own reference ends (golden A a01:
+    // the typedef's struct typespec, member references `p::p::h_t::d`).
+    for (auto& [rt828, pa828] : patCloneTs828()) {
+        auto* pa = (const UHDM::param_assign*)pa828;
+        if (pa->Lhs() && pa->Lhs()->UhdmType() == UHDM::uhdmparameter)
+            if (auto* lrt = ((const UHDM::parameter*)pa->Lhs())->Typespec())
+                if (auto* a = lrt->Actual_typespec();
+                    a && a->UhdmType() == UHDM::uhdmstruct_typespec)
+                    ((UHDM::ref_typespec*)rt828)->Actual_typespec((UHDM::typespec*)a);
+        if (!((UHDM::ref_typespec*)rt828)->Actual_typespec())
+            lawTrace(828, "§ pkgPatMemberPatParamClone828", "unbound-typespec");
+    }
+    patCloneTs828().clear();
     // § ancestorLhsRebind750 — design-final: Surelog's bindVariable walk
     // (CompileStmt.cpp bindVariable over a UHDM scope): up the parent chain,
     // a module instance answers from its Variables() then its Nets(), every

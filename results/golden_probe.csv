@@ -35559,6 +35559,15 @@ r11u826repro/cases/C/c01_struct,EQUAL,,equal
 r11u826repro/cases/C/c02_with_param_bound,EQUAL,,equal
 r11u826repro/cases/C/c03_other_pkg,EQUAL,,equal
 r11u826repro/cases/C/c04_two_importers,EQUAL,,equal
+r11u828repro/cases/A/a01_ref_pat,EQUAL,,equal
+r11u828repro/cases/A/a02_ref_int,EQUAL,,equal
+r11u828repro/cases/A/a06_ref_pat_packed,EQUAL,,equal
+r11u828repro/cases/A/a11_ref_pat_two,EQUAL,,equal
+r11u828repro/cases/A/a12_ref_pat_packed_wide,EQUAL,,equal
+r11u828repro/cases/R/r01_uparr_undef,EQUAL,,equal
+r11u828repro/cases/R/r02_uparr_def,EQUAL,,equal
+r11u828repro/cases/R/r03_uparr_undef_noiface,EQUAL,,equal
+r11u828repro/cases/R/r04_uparr_undef_read,EQUAL,,equal
 r11u82repro/grid/c1_order,EQUAL,,equal
 r11u82repro/grid/c3_expimp,EQUAL,,equal
 r11u82repro/grid/s1_modform,EQUAL,,equal
@@ -72557,6 +72566,10 @@ v11u826repro/cases/C/c_local,EQUAL,,equal
 v11u826repro/cases/C/c_mparam,EQUAL,,equal
 v11u826repro/cases/C/c_signed,EQUAL,,equal
 v11u826repro/cases/C/c_unsized,EQUAL,,equal
+v11u828repro/cases/G/g15_second_pkg,EQUAL,,equal
+v11u828repro/cases/G/g16_import_by_name,EQUAL,,equal
+v11u828repro/cases/S/s38_iface_hdr_sel,EQUAL,,equal
+v11u828repro/cases/S/s48_iface_noinst_body_sel,EQUAL,,equal
 v11u93b107repro/brk/p01_multidecl,EQUAL,,equal
 v11u93b107repro/brk/p02_nested_member_dim,EQUAL,,equal
 v11u93b107repro/brk/p03_func_ret,EQUAL,,equal

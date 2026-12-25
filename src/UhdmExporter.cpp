@@ -20603,6 +20603,47 @@ UHDM::design* UhdmExporter::exportDesign() {
                 return b404.bad;
             };
             bool bad404 = isBad404(*uinstP);
+            // § arrPlaceholderInvalidRetry828 (r11u828, R11U828_ARRPHRETRY_OFF;
+            // cases tests/probe/r11u828repro/cases/R, residue b05 of pass 824)
+            // — the placeholder 8 of an undefaulted UNPACKED-ARRAY parameter
+            // (`parameter bit [L-1:0] PRI [N-1:0]`) is no array value, and a
+            // body that never reads the parameter where the Bad404 walk looks
+            // still holds the Invalid conversion of its initializer, which
+            // pass 527's walk (an interface-ported definition) then refuses:
+            // the definition was left unlisted where Surelog, which never
+            // evaluates it, lists it with its body (golden R r01 against
+            // r02, the same definition with the parameter defaulted).  The
+            // body is judged unbound then, so pass 440's retries run, the
+            // array placeholder `'{default: 8}` first; when none of them binds
+            // the body, the first placeholder instance is kept as before.
+            const InstanceSymbol* first828 = uinstP;
+            bool forced828 = false;
+            if (!bad404 && lawOn(828, "R11U828_ARRPHRETRY_OFF")) {
+                bool arr828 = false;
+                for (auto& up : udef.parameters)
+                    if (!up.hasDefault() && !up.isTypeParam && up.hasSyntax && up.valueDecl &&
+                        !up.valueDecl->dimensions.empty())
+                        arr828 = true;
+                if (arr828) {
+                    struct Inv828 : public ASTVisitor<Inv828, VisitFlags::Symbols |
+                                                                  VisitFlags::Statements |
+                                                                  VisitFlags::Expressions |
+                                                                  VisitFlags::Bad> {
+                        bool bad = false;
+                        void handle(const InvalidExpression&) { bad = true; }
+                        void handle(const InvalidStatement&) { bad = true; }
+                        void handle(const InstanceSymbol&) {}
+                        void handle(const UninstantiatedDefSymbol&) {}
+                    };
+                    Inv828 v828;
+                    uinstP->body.visit(v828);
+                    if (v828.bad) {
+                        bad404 = true;
+                        forced828 = true;
+                        lawTrace(828, "§ arrPlaceholderInvalidRetry828", std::string(udef.name));
+                    }
+                }
+            }
             // § undefaultedPlaceholderRetry440 (R11U440_PHRETRY_OFF; cases
             // tools/probe/r11u440repro/cases/PH; sv-tests basejump
             // bsg_nonsynth_ascii_writer and bsg_dff_en_segmented) — the
@@ -20722,6 +20763,13 @@ UHDM::design* UhdmExporter::exportDesign() {
                 if (bad404)
                     lawTrace(440, "undefaultedPlaceholderRetry440",
                              "abstain " + std::string(udef.name));
+            }
+            if (bad404 && forced828) {
+                // § arrPlaceholderInvalidRetry828: no retry bound the body —
+                // the first placeholder instance, as the base judged it
+                uinstP = first828;
+                bad404 = false;
+                lawTrace(828, "§ arrPlaceholderInvalidRetry828", "abstain " + std::string(udef.name));
             }
             if (bad404 && lawOn(448, "R11U448_INVREADADMIT_OFF")) {
                 on448 = true;
