@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5436. Cases in the gate: 72953, tied to one law 67160, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4712;
+Laws with a commit on this branch: 4721;
 laws with cases in the gate: 4323.
 
 ## 1. Laws
@@ -76,7 +76,7 @@ laws with cases in the gate: 4323.
 - also mentioned by: r11u477repro
 
 ### `adjustInvalidValueKeeps835v`
-- commits: none on this branch
+- commits: 658545759
 - pass: - (verified by v11u835repro)
 - switches: R11U835_OFF R11V835_OFF
 - source: src/ParamEmit.cpp(1)
@@ -8916,7 +8916,7 @@ laws with cases in the gate: 4323.
 - cases in the evidence (tools/probe/): r11u710repro/cases/BS/b01_two_readers/dut.sv r11u710repro/cases/BS/b02_narrower/dut.sv r11u710repro/cases/CS/s14_unvalued/dut.sv r11u710repro/cases/NT/n10_alias/dut.sv r11u710repro/cases/NT/n_gf1_parent_gen/dut.sv r11u710repro/cases/NT/n_gf2_parent_gen/dut.sv r11u710repro/cases/NT/n_gf3_parent_gen/dut.sv r11u710repro/cases/OV/v02/dut.sv r11u710repro/cases/SH/h01_unwritten_bit/dut.sv r11u710repro/cases/SH/h07_unwritten_bit/dut.sv r11u710repro/cases/UD/u02/dut.sv r11u710repro/cases/UD/u03/dut.sv? r11u710repro/cases/UD/u05/dut.sv? v11u710repro/landing/t02_ternary_actual_shapes/dut.sv? v11u710repro/landing/t03_replay_select_writes/dut.sv? v11u710repro/landing/t04_bin_param_readers/dut.sv?
 
 ### `constAdjustAtTarget835`
-- commits: none on this branch
+- commits: 658545759
 - pass: r11u835repro (verified by v11u835repro)
 - switches: R11U835_ADJUSTTARGET_OFF R11U835_OFF R11U835_RQBOUND_OFF R11U835_UNITVALUE_OFF R11V835_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(4) src/ParamEmit.cpp(1)
@@ -22743,7 +22743,7 @@ laws with cases in the gate: 4323.
 - also mentioned by: r11u228repro r11u229verify r11u230map r11u233verify r11u301repro
 
 ### `initSharedByWholeRead835v`
-- commits: none on this branch
+- commits: 658545759
 - pass: - (verified by v11u835repro)
 - switches: R11U835_OFF R11V835_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -29461,7 +29461,7 @@ laws with cases in the gate: 4323.
 - also mentioned by: r11u579repro r11u606repro
 
 ### `paramHopRenders835v`
-- commits: none on this branch
+- commits: 658545759
 - pass: - (verified by v11u835repro)
 - switches: R11U835_OFF R11V835_OFF
 - source: src/ParamEmit.cpp(2)
@@ -35924,7 +35924,7 @@ laws with cases in the gate: 4323.
 - also mentioned by: r11u177verify
 
 ### `rangeQueryBoundCopy835`
-- commits: none on this branch
+- commits: 658545759
 - pass: r11u835repro (verified by v11u835repro)
 - switches: R11U835_ADJUSTTARGET_OFF R11U835_OFF R11U835_RQBOUND_OFF R11U835_UNITVALUE_OFF R11V835_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -36912,7 +36912,7 @@ laws with cases in the gate: 4323.
 - also mentioned by: r11u221verify
 
 ### `rqScopedNameKeeps835v`
-- commits: none on this branch
+- commits: 658545759
 - pass: - (verified by v11u835repro)
 - switches: R11U835_OFF R11V835_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -44472,7 +44472,7 @@ laws with cases in the gate: 4323.
 - cases in the evidence (tools/probe/): r11u560repro/cases/PI/pi02_explicit/dut.sv r11u560repro/cases/PI/pi03_types/dut.sv r11u560repro/cases/PI/pi06_param_dep/dut.sv r11u560repro/cases/PI/pi06_param_dep_ctl/dut.sv? r11u560repro/cases/PI/pi08_arrays/dut.sv r11u560repro/cases/PI/pi08_arrays_ctl/dut.sv? r11u560repro/cases/PI/pi09_typedef_explicit/dut.sv r11u560repro/cases/PI/pi10_param_dep_wild/dut.sv v11u560repro/cases/OA/o02_param_class/dut.sv? v11u560repro/cases/PA/a06_export_chain/dut.sv? v11u560repro/cases/PA/a10_class_handles/dut.sv? v11u560repro/cases/PA/a11_type_param/dut.sv? v11u560repro/cases/PA/a20_mf_other_file/dut.sv? v11u560repro/cases/PA/a20_mf_other_file/pkg.sv? v11u560repro/cases/PA/a21_mf_both/dut.sv? v11u560repro/cases/PA/a21_mf_both/pkg.sv? v11u560repro/cases/PA/a25_unit_class_mf/dut.sv? v11u560repro/cases/PA/a25_unit_class_mf/pkg.sv? v11u560repro/cases/PA/a29_mf_importer_elsewhere/dut.sv? v11u560repro/cases/PA/a30_mf_import_importer/dut.sv?
 
 ### `unitOpSourceAbstains835v`
-- commits: none on this branch
+- commits: 658545759
 - pass: - (verified by v11u835repro)
 - switches: R11U835_OFF R11V835_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(1)
@@ -44696,7 +44696,7 @@ laws with cases in the gate: 4323.
 - cases in the evidence (tools/probe/): v11u799repro/cases/C/c14_bound_expr/dut.sv? v11u799repro/cases/C/c23_bound_name_of_exprbound/dut.sv? v11u799repro/cases/E/e1_empty_modparam/dut.sv? v11u799repro/cases/E/e2_empty_lit/dut.sv? v11u799repro/cases/F/f01_xz_digits/dut.sv? v11u799repro/cases/F/f02_string/dut.sv? v11u799repro/cases/F/f05_params/dut.sv? v11u799repro/cases/F/f06_mix/dut.sv? v11u799repro/cases/F/f07_shortint/dut.sv? v11u799repro/cases/F/f08_longint/dut.sv? v11u799repro/cases/F/f09_typedef/dut.sv? v11u799repro/cases/F/f17_byte_cat/dut.sv? v11u799repro/cases/F/f23_pkg/dut.sv? v11u799repro/cases/FR/fr05_params/dut.sv? v11u799repro/cases/FR/fr09_typedef/dut.sv? v11u799repro/cases/FR/fr17_byte_cat/dut.sv? v11u799repro/cases/FR/fr19_expr_bound/dut.sv? v11u799repro/cases/FR/fr21_untyped_two/dut.sv? v11u799repro/cases/G/g03_two_params/dut.sv? v11u799repro/cases/G/g06_for_bound/dut.sv? v11u799repro/cases/G/g10_never_valued/dut.sv? v11u799repro/cases/G/g11_mixed_never/dut.sv? v11u799repro/cases/G/g14_repl/dut.sv? v11u799repro/cases/G/g16_override_two_levels/dut.sv? v11u799repro/cases/G/g19_override_untyped_src/dut.sv? v11u799repro/cases/K/k05_untyped_cat/dut.sv? v11u799repro/cases/K/k06_repl/dut.sv? v11u799repro/cases/K/k09_inst_outside/dut.sv? v11u799repro/landing/z01/dut.sv? v11u799repro/landing/z02/dut.sv? v11u799repro/landing/z03/dut.sv?
 
 ### `unitReadValueRoundTrip835`
-- commits: none on this branch
+- commits: 658545759
 - pass: r11u835repro (verified by v11u835repro)
 - switches: R11U835_ADJUSTTARGET_OFF R11U835_OFF R11U835_RQBOUND_OFF R11U835_UNITVALUE_OFF R11V835_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(2) src/ParamEmit.cpp(3)
@@ -46330,7 +46330,7 @@ laws with cases in the gate: 4323.
 - cases in the evidence (tools/probe/): r11u670repro/cases/BI/m01_func_b/dut.sv? r11u670repro/cases/BI/m02_task_b/dut.sv? r11u670repro/cases/BI/m06_pkgfunc_b/dut.sv? r11u670repro/cases/BI/m06_pkgfunc_h/dut.sv? r11u670repro/cases/BI/m07_genblk_b/dut.sv? r11u670repro/cases/BI/m07_genblk_h/dut.sv? r11u670repro/cases/BI/m10_unitfunc_b/dut.sv? r11u670repro/cases/BI/m11_class_b/dut.sv? r11u670repro/cases/BI/m13_funcbegin_b/dut.sv? r11u670repro/cases/BI/m14_dup_b/dut.sv? r11u670repro/cases/BI/m14_dup_h/dut.sv? r11u670repro/cases/BI/m15_program_b/dut.sv? r11u670repro/cases/BI/m15_program_h/dut.sv? r11u670repro/cases/BT/b02_time_arr/dut.sv? r11u670repro/cases/BT/b03_time_arr_elem/dut.sv? r11u670repro/cases/BT/b06_time_func_local/dut.sv? r11u670repro/cases/BT/b16_time_genvar_local/dut.sv? r11u670repro/cases/BT/b24_time_arr_scalar_sel/dut.sv? r11u670repro/cases/BT/b25_logic_pkgvar/dut.sv? r11u670repro/cases/DP/c01_unp_sized0/dut.sv? r11u670repro/cases/DP/c02_unp_sized5/dut.sv? r11u670repro/cases/DP/c03_unp_unsized0/dut.sv? r11u670repro/cases/DP/c04_unp_fill0/dut.sv? r11u670repro/cases/DP/c05_unp_unsized7/dut.sv? r11u670repro/cases/DP/d08_struct48/dut.sv? r11u670repro/cases/DP/d09_struct80/dut.sv? r11u670repro/cases/DP/d15_pk72_default_x/dut.sv? r11u670repro/cases/DP/i01_pk_init_default/dut.sv? r11u670repro/cases/DP/i04_vec_init_default/dut.sv? r11u670repro/cases/OV/o02_lp_dep_unpacked_noovr/dut.sv? r11u670repro/cases/OV/o05_lp_dep_unpacked_ovr_diff/dut.sv? r11u670repro/cases/OV/o07_lp_int_unpacked_ovr/dut.sv? r11u670repro/cases/OV/o09_lp_dep_unpacked_ref_ovr/dut.sv? r11u670repro/cases/OV/o12_lp_unpacked_dim_dep_ovr/dut.sv? r11u670repro/cases/OV/p17_unp_pat/dut.sv? r11u670repro/cases/OV/p18_unp_pat_noovr/dut.sv? r11u670repro/cases/OV/p19_unp_pat_param_ovr/dut.sv? r11u670repro/cases/OV/p20_unp_pat_twice/dut.sv? r11u670repro/cases/OV/p21_unp_pat_genfor3/dut.sv? r11u670repro/cases/OV/p22_unp_pat_bit/dut.sv? v11u670repro/cases/BS/a02_unit_name_used/dut.sv? v11u670repro/cases/BS/a04_mod_decl_same/dut.sv? v11u670repro/cases/BS/a05_typedef_used/dut.sv? v11u670repro/cases/BS/a07_func_in_child/dut.sv? v11u670repro/cases/BS/a09_enum_const_used/dut.sv? v11u670repro/cases/BS/a11_enclosing_block_same/dut.sv? v11u670repro/cases/BS/a13_explicit_unit_used/dut.sv? v11u670repro/cases/BS/a15_two_blocks_same_pkg/dut.sv? v11u670repro/cases/BS/a15h_two_blocks_same_pkg_hoisted/dut.sv? v11u670repro/cases/BS/a16_two_blocks_other_has_no_import/dut.sv? v11u670repro/cases/BS/a18_twice_unit_used/dut.sv? v11u670repro/cases/BS/a19_bind_names_it/dut.sv? v11u670repro/cases/BS/a22_mod_wild_no_cover/dut.sv? v11u670repro/cases/BS/a23_genblk_import_covers/dut.sv? v11u670repro/cases/BS/a24_genblk_no_import/dut.sv? v11u670repro/cases/LC/b01_wildcard_in_block_shadows_unit_name/dut.sv? v11u670repro/cases/LC/b06_wildcard_in_block_and_unit_function/dut.sv? v11u670repro/cases/LC/r02_replication_select_as_operand/dut.sv? v11u670repro/cases/LC/t01_time_and_realtime_in_declarations/dut.sv? v11u670repro/cases/LC/t03_time_port_formal_and_type_operand/dut.sv? v11u670repro/cases/LC/t04_time_in_interface_and_package/dut.sv? v11u670repro/cases/OP/o_dflt/dut.sv? v11u670repro/cases/OP/o_gen_pat/dut.sv? v11u670repro/cases/OP/o_pat/dut.sv? v11u670repro/cases/OP/o_repl/dut.sv? v11u670repro/cases/OP/o_ucat/dut.sv? v11u670repro/cases/QX/x09_nested_class/dut.sv? v11u670repro/cases/RP/p01_lp_rep_sel/dut.sv? v11u670repro/cases/RP/p06_lp_rep_sel_bit/dut.sv? v11u670repro/cases/RS/r05_lit_const_part/dut.sv? v11u670repro/cases/RS/r11_lit_name_oob/dut.sv? v11u670repro/cases/RS/r13_param_value/dut.sv? v11u670repro/cases/RS/r17_genif_unsized/dut.sv? v11u670repro/cases/RS/r19_unsized_const/dut.sv? v11u670repro/cases/TH/h02_ifc_time/dut.sv? v11u670repro/cases/TH/h03_port_time/dut.sv? v11u670repro/cases/TH/h04_port_logic/dut.sv? v11u670repro/cases/TH/h05_modport_time/dut.sv? v11u670repro/cases/TH/h11_ifc_time_proc/dut.sv? v11u670repro/cases/TH/h12_ifc_time_sel/dut.sv? v11u670repro/cases/TH/h13_upward_time/dut.sv? v11u670repro/cases/TH/h14_genblk_time/dut.sv? v11u670repro/cases/TH/h16_ifc_time_twice/dut.sv? v11u670repro/cases/TH/h17_ifc_time_inst_array/dut.sv? v11u670repro/cases/TH/h18_ifc_time_genfor3/dut.sv? v11u670repro/cases/WP/w05_genif_ca_unsized/dut.sv? v11u670repro/cases/WP/w11_genif_ca_sized/dut.sv? v11u670repro/landing/b01_wildcard_in_block_shadows_unit_name/dut.sv? v11u670repro/landing/b02_explicit_import_of_a_name_the_module_declares/dut.sv? v11u670repro/landing/b03_unnamed_nested_and_generate_blocks/dut.sv? v11u670repro/landing/b04_two_blocks_two_packages_same_name/dut.sv? v11u670repro/landing/b05_block_import_beside_module_import/dut.sv? v11u670repro/landing/b06_wildcard_in_block_and_unit_function/dut.sv? v11u670repro/landing/r02_replication_select_as_operand/dut.sv? v11u670repro/landing/t01_time_and_realtime_in_declarations/dut.sv? v11u670repro/landing/t02_time_member_of_struct/dut.sv? v11u670repro/landing/t03_time_port_formal_and_type_operand/dut.sv? v11u670repro/landing/t04_time_in_interface_and_package/dut.sv? v11u670repro/landing/u01_unpacked_parameter_overridden_by_patterns/dut.sv? v11u670repro/landing/u02_unpacked_parameter_kinds/dut.sv? v11u670repro/landing/u03_unpacked_parameter_replicated_and_concatenated/dut.sv? v11u670repro/landing/w01_wide_default_patterns/dut.sv? v11u670repro/landing/w03_wide_patterns_in_assignments/dut.sv?
 
 ### `wideSourceKeepsRef835v`
-- commits: none on this branch
+- commits: 658545759
 - pass: - (verified by v11u835repro)
 - switches: R11U835_OFF R11V835_OFF
 - source: src/ParamEmit.cpp(1)
