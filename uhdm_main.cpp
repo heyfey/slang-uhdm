@@ -2151,10 +2151,123 @@ static int realMain(int argc, char** argv) {
                     }
                     return false;
                 };
+                // § elabPropCycleAnyStart831 (r11u831, R11U831_ELABCYCLEANY_OFF;
+                // cases tools/probe/r11u831repro/cases/S) — the listener does
+                // not reach a class_var by its parent chain only: it enters the
+                // actual of every ref_obj it walks (VpiListener::listenRef_obj
+                // -> listenAny -> ElaboratorListener::enterAny ->
+                // enterVariables), so a CLASS MEMBER read through a
+                // hierarchical name (`dut.w`, `m_ap.connect(dut.m_imp)` of the
+                // Surelog row Scoreboard) or a subroutine's local read by name
+                // is entered while inHierarchy_ is set.  793's start set left
+                // those out and the release binary died there (rc 139, the same
+                // recursion; Surelog -elabuhdm dies the same way on each, so
+                // golden has no elaborated view).  The listener binds those
+                // ref_objs itself (their actual is empty here), so the start
+                // is taken by name: a class_var is also a start when a ref_obj
+                // whose parent chain reaches a module, interface or program
+                // carries its name -- a definition's too (its name is empty in
+                // allModules; the listener clones its processes into each
+                // instance), but not a class's or a package's own subroutine.
+                // Not every class_var: a hidden vector is
+                // also missing from every class_typespec the listener
+                // DeepClones meanwhile (class_typespec::DeepCopy copies
+                // Param_assigns), so a cyclic typespec the listener never
+                // propagates must keep its vector
+                // (tests/probe/r11u271repro/cases/T/t29_uvm_registry: a static
+                // member read only inside its own class).
+                const bool any831 = slang_uhdm::lawOn(831, "R11U831_ELABCYCLEANY_OFF");
+                auto inScope831 = [](const UHDM::any* v) -> bool {
+                    for (const UHDM::any* p = v->VpiParent(); p; p = p->VpiParent()) {
+                        switch (p->UhdmType()) {
+                            case UHDM::uhdmmodule_inst:
+                            case UHDM::uhdminterface_inst:
+                            case UHDM::uhdmprogram:
+                                return true;
+                            case UHDM::uhdmclass_defn:
+                            case UHDM::uhdmpackage:
+                            case UHDM::uhdmdesign:
+                                return false;
+                            default:
+                                break;
+                        }
+                    }
+                    return false;
+                };
+                // § elabCycleModScope831v (v11u831, R11V831_MODSCOPE_OFF;
+                // cases tests/probe/v11u831repro/cases/A a05 a32 a32b a35 and
+                // the locals' grid tools/probe/v11u831repro/cases/A) -- the listener
+                // enters more class_vars than 793's named-instance variables:
+                // VpiListener::listenInstance_ walks a module's class_defns
+                // (a member of a class declared in a module, read or not:
+                // a05, a32), and the processes and subroutines of a
+                // definition are cloned into each instance and walked there
+                // (a local of a task, a function, a begin, a named begin, a
+                // fork, an always: a01 a03 a18 a25 a26 a30; in an interface
+                // a27, in a child instance a28).  None of them carries a
+                // ref_obj of its name, so elabPropCycleAnyStart831 missed
+                // them and the binary still died (rc 139).  So a class_var
+                // is a start, too, when its own parent chain reaches a
+                // module, interface or program before a package or the
+                // design, class_defns, subroutines and blocks between; and a
+                // ref_obj of a method of such a class counts for the name
+                // match like one of the module's own (a35).
+                const bool mod831v =
+                    any831 && slang_uhdm::fixOn(831, "R11V831_MODSCOPE_OFF");
+                auto inMod831v = [](const UHDM::any* v) -> bool {
+                    for (const UHDM::any* p = v->VpiParent(); p; p = p->VpiParent()) {
+                        switch (p->UhdmType()) {
+                            case UHDM::uhdmmodule_inst:
+                            case UHDM::uhdminterface_inst:
+                            case UHDM::uhdmprogram:
+                                return true;
+                            case UHDM::uhdmpackage:
+                            case UHDM::uhdmdesign:
+                                return false;
+                            default:
+                                break;
+                        }
+                    }
+                    return false;
+                };
+                // § elabCycleMemberPath831v (v11u831, R11V831_MEMBERPATH_OFF;
+                // cases tests/probe/v11u831repro/cases/F) -- the name of a
+                // plain ref_obj names a declaration of its own scope (a net,
+                // a variable, a subroutine's local: f01, f02), not a class
+                // member; a class member reached from a module is written
+                // as a later element of a hier_path (`dut.w`, `q[0].w`,
+                // `dut.w.v`, `dut.m_imp`).  Taking every ref_obj's name hid
+                // the param_assigns of a class the listener never enters
+                // and changed the elaborated bytes where the base did not
+                // die (t29's registry beside a net `me`, f01, or a task's
+                // `int me`, f02: Surelog -elabuhdm writes a database there
+                // and the base's is STRICT_EQUAL to it; hidden, CMP_FAIL).  With
+                // elabCycleModScope831v the plain read of a local (s09) is
+                // a start by its own scope.
+                const bool path831v =
+                    any831 && slang_uhdm::fixOn(831, "R11V831_MEMBERPATH_OFF");
+                auto memberElem831v = [](const UHDM::ref_obj* ro) -> bool {
+                    const UHDM::any* hp = ro->VpiParent();
+                    if (!hp || hp->UhdmType() != UHDM::uhdmhier_path)
+                        return false;
+                    auto* pe = ((const UHDM::hier_path*)hp)->Path_elems();
+                    return pe && !pe->empty() && pe->front() != ro;
+                };
+                std::set<std::string_view> refName831;
+                if (any831)
+                    serializer.ForEachObject(UHDM::uhdmref_obj, [&](UHDM::BaseClass* k) {
+                        auto* ro = (UHDM::ref_obj*)k;
+                        if (!ro->VpiName().empty() &&
+                            (mod831v ? inMod831v(ro) : inScope831(ro)) &&
+                            (!path831v || memberElem831v(ro)))
+                            refName831.insert(ro->VpiName());
+                    });
                 std::set<UHDM::class_typespec*> seen793;
                 serializer.ForEachObject(UHDM::uhdmclass_var, [&](UHDM::BaseClass* k) {
                     auto* cv = (UHDM::class_var*)k;
-                    if (!inHier793(cv))
+                    const bool hier793 = inHier793(cv);
+                    const bool modv = !hier793 && mod831v && inMod831v(cv);
+                    if (!hier793 && !modv && !refName831.count(cv->VpiName()))
                         return;
                     const UHDM::ref_typespec* rt = cv->Typespec();
                     auto* ct = rt ? (UHDM::class_typespec*)rt->Actual_typespec<UHDM::class_typespec>()
@@ -2163,8 +2276,15 @@ static int realMain(int argc, char** argv) {
                         !seen793.insert(ct).second)
                         return;
                     if (cyc793(ct->Class_defn())) {
-                        slang_uhdm::lawTrace(793, "§ elabPropCycleGuard793",
-                                             std::string(cv->VpiName()));
+                        if (hier793)
+                            slang_uhdm::lawTrace(793, "§ elabPropCycleGuard793",
+                                                 std::string(cv->VpiName()));
+                        else if (modv)
+                            slang_uhdm::lawTrace(831, "§ elabCycleModScope831v",
+                                                 std::string(cv->VpiName()));
+                        else
+                            slang_uhdm::lawTrace(831, "§ elabPropCycleAnyStart831",
+                                                 std::string(cv->VpiName()));
                         hidden793.emplace_back(ct, ct->Param_assigns());
                     }
                 });
