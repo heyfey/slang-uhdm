@@ -30,7 +30,10 @@ Corpora:
   surelog     third_party/Surelog/{tests,third_party/tests} -- one `<Name>.sl`
               command line per test (794 of them).
   uhdm2rtlil  third_party/uhdm2rtlil/test -- `dut.sv`/`dut.v` per dir, or a
-              `project.f` filelist naming several sources plus directives.
+              `project.f` filelist naming several sources plus directives;
+              the four nested families (sv_tests, yosys_issues,
+              sv_elab_issues, slang_issues) one directory deeper, named
+              `<family>/<test>`.
 
 Statuses: CMP_EQUAL, STRICT_NOTEQUAL, CMP_NOTEQUAL, SLANG_REJECT, SLANG_CRASH,
 SURELOG_FAIL, NO_UHDM, UNTRANSLATABLE, NO_DATABASE, TIMEOUT, DEFERRED.
@@ -415,7 +418,7 @@ IRRELEVANT_NOARG = {
     '-createcache', '-writepp', '-lineoffsetascomments', '-outputlineinfo',
     '-pploc', '-ppextra_loc', '-filterdirectives', '-filtercomments',
     '-verbose', '-nostdout', '-profile', '-replay',
-    '-noinfo', '-nonote', '-nowarning', '-lowmem', '-batch', '-split',
+    '-noinfo', '-nonote', '-nowarning', '-lowmem', '-batch',
     '-nopython', '-gc', '-nogc', '-init', '-pythonlistener',
     '-sv',  # `-sv <file>`: slang parses SystemVerilog unconditionally
     # Foreign simulator flags (VCS, Verilator) that appear in .sl files.  Surelog
@@ -424,7 +427,10 @@ IRRELEVANT_NOARG = {
     '--assert', '--trace', '-output-split',
 }
 IRRELEVANT_PREFIX = ('+vcs+', '+warn=', '+lint=', '+OVM_TESTNAME=', '-Wno-')
-IRRELEVANT_ONEARG = {'-d', '-o', '-l', '-cache', '-odir', '--Mdir', '-mt', '-mp',
+# `-split <line number>` takes its number: read as a flag without one it left
+# the number among the sources, and slang-uhdm rejected the test for a file
+# named `30` (TestFileSplit, TimeUnit).
+IRRELEVANT_ONEARG = {'-d', '-o', '-l', '-cache', '-odir', '--Mdir', '-mt', '-mp', '-split',
                      '--threads', '-writeppfile', '-pythonlistenerfile', '-builtin',
                      '-exe', '-wd', '-cd', '-CFLAGS'}
 IRRELEVANT_TWOARG = {'-remap', '-cmd_ign', '-cmd_ren', '-cmd_mrg'}
@@ -670,10 +676,28 @@ def parse_project_f(path):
     return srcs, directives
 
 
+# uhdm2rtlil keeps four corpora one directory deeper, each test named
+# `<family>/<test>` by its own runner (run_all_tests.sh globs `sv_tests/*/`,
+# core_sweep.py's NESTED_FAMILIES sweeps the other three): the converted
+# chipsalliance/sv-tests and the issue corpora of yosys, sv-elab and slang.
+UHDM2RTLIL_NESTED = ('sv_tests', 'yosys_issues', 'sv_elab_issues', 'slang_issues')
+
+
+def _uhdm2rtlil_names():
+    """The test directories of the corpus: every first-level directory, then
+    every directory of a nested family as `<family>/<test>`."""
+    names = sorted(os.listdir(UHDM2RTLIL_TESTS))
+    for fam in UHDM2RTLIL_NESTED:
+        d = os.path.join(UHDM2RTLIL_TESTS, fam)
+        if os.path.isdir(d):
+            names += [fam + '/' + n for n in sorted(os.listdir(d))]
+    return names
+
+
 def discover_uhdm2rtlil(pattern):
     """One test per dir; `project.f` overrides the dut.sv/dut.v default."""
     tests = {}
-    for name in sorted(os.listdir(UHDM2RTLIL_TESTS)):
+    for name in _uhdm2rtlil_names():
         dirpath = os.path.join(UHDM2RTLIL_TESTS, name)
         if not os.path.isdir(dirpath):
             continue
@@ -751,6 +775,24 @@ def strict_verdict(golden, ours, timeout):
 OURS_TIMEOUT = int(os.environ.get('SLANG_UHDM_TIMEOUT', '1800'))
 
 
+def define_env(su_args):
+    """(environment of the slang-uhdm run, the variables added to it).
+
+    Surelog registers every `-D<name>=<value>` as a variable of its file
+    lists too (CommandLineParser: registerEnvVar), so `${name}` in a `-f`
+    file reads the define. slang expands a file list's variables from the
+    environment only: the define goes there, or a list written with
+    `${PRJ_DIR}/...` names files under `/` and slang-uhdm rejects a test
+    Surelog compiles (the Surelog suite's Ibex)."""
+    added = {}
+    for a in su_args:
+        if a.startswith('-D') and len(a) > 2:
+            k, _, v = a[2:].partition('=')
+            if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', k):
+                added[k] = v
+    return dict(os.environ, **added), added
+
+
 def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     # The corpora share test names (CaseInside, VarSelect, ...), so the workdir
     # must be disambiguated by the test's source dir or a stale slang.uhdm from
@@ -817,11 +859,13 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     except FileNotFoundError:
         pass
     su_argv = [SLANG_UHDM] + su_args + ['-o', slang_out]
+    su_env = define_env(su_args)
     with open(os.path.join(work, 'cmds.txt'), 'at') as f:
-        f.write('slang:   ' + shlex.join(su_argv) + '\n')
+        f.write('slang:   ' + ''.join(f'{k}={shlex.quote(v)} ' for k, v in sorted(su_env[1].items())) +
+                shlex.join(su_argv) + '\n')
     try:
         su = subprocess.run(su_argv, cwd=dirpath, capture_output=True, text=True,
-                            timeout=max(timeout, OURS_TIMEOUT))
+                            timeout=max(timeout, OURS_TIMEOUT), env=su_env[0])
     except subprocess.TimeoutExpired:
         return (name, mode, 'TIMEOUT', 'slang timeout', '', '')
     # A run that a signal ended is not a rejection: slang rejects a source by

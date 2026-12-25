@@ -10,7 +10,7 @@ after the first run.
 | path | what |
 |---|---|
 | `third_party/Surelog` | the pinned Surelog: the producer binary once built, its `tests/` and `third_party/tests/` suites (one `<Name>.sl` command line per test) and `third_party/UVM` |
-| `third_party/uhdm2rtlil` | the pinned uhdm2rtlil checkout; `test/<name>/dut.sv` (or `dut.v`, or a `project.f`) per test |
+| `third_party/uhdm2rtlil` | the pinned uhdm2rtlil checkout; `test/<name>/dut.sv` (or `dut.v`, or a `project.f`) per test, and the same one level deeper in its four nested corpora `test/sv_tests`, `test/yosys_issues`, `test/sv_elab_issues` and `test/slang_issues` (rows named `<corpus>/<test>`) |
 | `results/golden_surelog.csv`, `results/golden_uhdm2rtlil.csv` | the committed scoreboards: one row per test and mode (`name,mode,status,detail,blocked_by,strict`) |
 | `results/golden_probe.csv` | the committed probe baseline: one row per probe case (`case,status,detail,strict`) |
 | `results/golden_svtests.csv` | the committed sv-tests baseline: one row per test of the chipsalliance sv-tests suite (`case,status,detail,strict`; see the sv-tests stage below) |
@@ -21,7 +21,10 @@ after the first run.
 
 Two modes per test. In `default` mode both tools get only the sources. In
 `testflags` mode Surelog gets the test's own command line and slang-uhdm gets
-its translation.
+its translation. A `-D<name>=<value>` of that command line is also given to
+slang-uhdm as an environment variable: Surelog takes a define as a variable
+of its file lists (`${name}` in a `-f` file), and slang expands a file
+list's variables from the environment.
 
 **The gate's equality is strict (since 2026-09-24).** A row is `CMP_EQUAL`
 only when `uhdm-cmp` finds no difference between the two databases AND

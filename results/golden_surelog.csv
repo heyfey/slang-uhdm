@@ -819,8 +819,8 @@ HighConnPart,default,CMP_EQUAL,,,equal
 HighConnPart,testflags,CMP_EQUAL,,,equal
 HighLow,default,CMP_EQUAL,,,equal
 HighLow,testflags,CMP_EQUAL,,,equal
-Ibex,default,SLANG_REJECT,error: '/dv/uvm/bus_params_pkg/bus_params_pkg.sv': No such file or directory,,
-Ibex,testflags,SLANG_REJECT,error: '/dv/uvm/bus_params_pkg/bus_params_pkg.sv': No such file or directory,,
+Ibex,default,CMP_NOTEQUAL,decompile:,,
+Ibex,testflags,CMP_NOTEQUAL,decompile:,,
 IbexGoogle,default,SLANG_REJECT,third_party/Surelog/third_party/tests/IbexGoogle/test/riscv_instr_cov_test.sv:234:29: error: cannot mix strings and integers in a concatenat,,
 IbexGoogle,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/IbexGoogle/test/riscv_instr_cov_test.sv:234:29: error: cannot mix strings and integers in a concatenat,,
 Icarus,default,SLANG_REJECT,error: no input files,,
@@ -1686,7 +1686,7 @@ TestBasic,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 TestBatchMode,default,SLANG_REJECT,error: no input files,,
 TestBatchMode,testflags,SURELOG_FAIL,[   NOTE] : 16,,
 TestFileSplit,default,SLANG_REJECT,third_party/Surelog/tests/TestFileSplit/leaf.sv:13:7: error: redefinition of 'leaf_13' [-Wredefinition],,
-TestFileSplit,testflags,SLANG_REJECT,error: '30': No such file or directory,,
+TestFileSplit,testflags,SLANG_REJECT,third_party/Surelog/tests/TestFileSplit/leaf.sv:13:7: error: redefinition of 'leaf_13' [-Wredefinition],,
 TestMacros,default,SURELOG_FAIL,[   NOTE] : 0,,
 TestMacros,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 TestNoHash,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -1716,7 +1716,7 @@ TimeLiteralScaling,testflags,CMP_EQUAL,,,equal
 TimescaleInModule,default,CMP_EQUAL,,,equal
 TimescaleInModule,testflags,CMP_EQUAL,,,equal
 TimeUnit,default,SLANG_REJECT,third_party/Surelog/tests/TimeUnit/top.v:13:8: error: design element does not have a time scale defined but others in the design do,,
-TimeUnit,testflags,SLANG_REJECT,error: '50': No such file or directory,,
+TimeUnit,testflags,SLANG_REJECT,third_party/Surelog/tests/TimeUnit/top.v:13:8: error: design element does not have a time scale defined but others in the design do,,
 Tnoc,default,CMP_NOTEQUAL,decompile:,,
 Tnoc,testflags,CMP_NOTEQUAL,decompile:,,
 TNocBadType,default,SLANG_REJECT,third_party/Surelog/tests/TNocBadType/dut.sv:10:17: error: cannot refer to type names via hierarchical reference,,

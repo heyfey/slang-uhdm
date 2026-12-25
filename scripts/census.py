@@ -96,7 +96,7 @@ def main():
                 jobs.append((stage, r['status'], r['name'], r['mode'], None, None, field))
                 continue
             ds = [d for d in glob.glob(f"{a.sweep}/{stage}/{r['mode']}/{glob.escape(r['name'])}-*")
-                  if re.fullmatch(re.escape(r['name']) + r'-[0-9a-f]+', os.path.basename(d))]
+                  if re.fullmatch(re.escape(os.path.basename(r['name'])) + r'-[0-9a-f]+', os.path.basename(d))]
             g = golden_of(ds[0]) if ds else None
             o = os.path.join(ds[0], 'slang.uhdm') if ds else None
             if g and os.path.exists(g) and os.path.exists(o):

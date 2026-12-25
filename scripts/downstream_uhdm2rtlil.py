@@ -151,7 +151,8 @@ def yosys_lane(name, lane, db, top, formal, work, timeout):
               f'synth {hier}\nwrite_verilog -noexpr synth.v\n')
     with open(os.path.join(run, 'run.ys'), 'w') as f:
         f.write(script)
-    files = {k: os.path.join(d, f'{name}{s}') for k, s in
+    leaf = os.path.basename(name)      # a nested test is named <family>/<test>
+    files = {k: os.path.join(d, f'{leaf}{s}') for k, s in
              (('nohier', '_nohier.il'), ('il', '.il'), ('synth', '_synth.v'))}
     try:
         r = subprocess.run([YOSYS, '-q', 'run.ys'], cwd=run, capture_output=True, text=True,
@@ -261,14 +262,15 @@ def same(a, b, key):
 
 def equivalence(name, dirpath, sf, gf, work):
     """uhdm2rtlil's test_equivalence.sh: gold = surelog lane, gate = slang lane."""
-    stage = os.path.join(work, 'equiv', name)
+    leaf = os.path.basename(name)      # a nested test is named <family>/<test>
+    stage = os.path.join(work, 'equiv', leaf)
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(stage)
-    shutil.copy(sf['synth'], os.path.join(stage, f'{name}_from_verilog_synth.v'))
-    shutil.copy(gf['synth'], os.path.join(stage, f'{name}_from_uhdm_synth.v'))
+    shutil.copy(sf['synth'], os.path.join(stage, f'{leaf}_from_verilog_synth.v'))
+    shutil.copy(gf['synth'], os.path.join(stage, f'{leaf}_from_uhdm_synth.v'))
     for k, src in (('nohier', sf['nohier']),):
-        shutil.copy(src, os.path.join(stage, f'{name}_from_verilog_nohier.il'))
-    shutil.copy(gf['nohier'], os.path.join(stage, f'{name}_from_uhdm_nohier.il'))
+        shutil.copy(src, os.path.join(stage, f'{leaf}_from_verilog_nohier.il'))
+    shutil.copy(gf['nohier'], os.path.join(stage, f'{leaf}_from_uhdm_nohier.il'))
     pf = os.path.join(dirpath, 'project.f')
     if os.path.isfile(pf):
         shutil.copy(pf, stage)

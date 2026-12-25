@@ -357,10 +357,10 @@ exists.
 
 | Corpus | Mode | Total | Status breakdown | Comparable | Judge-equal | Strict-equal (`CMP_EQUAL`) |
 |---|---|---|---|---|---|---|
-| Surelog suite | default | 1010 | CMP_EQUAL=626 SLANG_REJECT=347 SURELOG_FAIL=25 CMP_NOTEQUAL=8 DEFERRED=4 | 634 | 626 (98.7%) | 626 (98.7%) |
-| Surelog suite | testflags | 1010 | CMP_EQUAL=620 SLANG_REJECT=339 SURELOG_FAIL=29 CMP_NOTEQUAL=8 DEFERRED=4 TIMEOUT=4 NO_DATABASE=3 UNTRANSLATABLE=2 NO_UHDM=1 | 628 | 620 (98.7%) | 620 (98.7%) |
-| uhdm2rtlil | default | 1962 | CMP_EQUAL=1599 SLANG_REJECT=352 CMP_NOTEQUAL=10 STRICT_NOTEQUAL=1 | 1610 | 1600 (99.4%) | 1599 (99.3%) |
-| uhdm2rtlil | testflags | 1962 | CMP_EQUAL=1599 SLANG_REJECT=349 CMP_NOTEQUAL=13 STRICT_NOTEQUAL=1 | 1613 | 1600 (99.2%) | 1599 (99.1%) |
+| Surelog suite | default | 1010 | CMP_EQUAL=626 SLANG_REJECT=346 SURELOG_FAIL=25 CMP_NOTEQUAL=9 DEFERRED=4 | 635 | 626 (98.6%) | 626 (98.6%) |
+| Surelog suite | testflags | 1010 | CMP_EQUAL=620 SLANG_REJECT=338 SURELOG_FAIL=29 CMP_NOTEQUAL=9 DEFERRED=4 TIMEOUT=4 NO_DATABASE=3 UNTRANSLATABLE=2 NO_UHDM=1 | 629 | 620 (98.6%) | 620 (98.6%) |
+| uhdm2rtlil | default | 2886 | CMP_EQUAL=2348 SLANG_REJECT=400 CMP_NOTEQUAL=124 STRICT_NOTEQUAL=14 | 2486 | 2362 (95.0%) | 2348 (94.4%) |
+| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2348 SLANG_REJECT=397 CMP_NOTEQUAL=127 STRICT_NOTEQUAL=14 | 2489 | 2362 (94.9%) | 2348 (94.3%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.
@@ -369,8 +369,8 @@ Denominator accounting (every excluded test is one of): `SLANG_REJECT`
 (out of scope, §2.5), `DEFERRED` (5 memory giants, §2.5b), `UNTRANSLATABLE`
 (unimplemented UHDM-relevant flags, §3.2, testflags only), `SURELOG_FAIL` /
 `NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). The rows that
-are not `CMP_EQUAL` are the tests results/README.md lists as not equal (8
-tests of the Surelog suite, 11 of uhdm2rtlil; two row-modes each).
+are not `CMP_EQUAL` are the tests results/README.md lists as not equal (9
+tests of the Surelog suite, 138 of uhdm2rtlil; two row-modes each).
 
 Byte identity (`dump=match`) is tracked on `CMP_EQUAL` rows only (phase-3
 metric; not-equal rows deliberately skip the dump).

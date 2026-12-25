@@ -175,7 +175,10 @@ See `.agents/skills/fix-one-test/SKILL.md`.
   `results/` and names the rows the pin moved (bump-matrix skill). A change
   of what equal means is the user's decision; its commit measures the
   baselines again the same way and names the rows it opened
-  (`results/opened_by_reference_target.txt` is the one so far).
+  (`results/opened_by_reference_target.txt` is the one so far). A
+  correction of what the gate covers (a corpus the harness did not
+  discover, a harness fault that kept a test from being compared) is
+  recorded the same way (`results/opened_by_gate_coverage.txt`).
 - **The tests listed as blocked** (results/README.md, "Tests that are not
   equal") have their cause in slang or in Surelog: no pass takes one as a
   target, and nothing in the exporter is fitted to one test. A test enters

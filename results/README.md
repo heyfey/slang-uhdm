@@ -12,10 +12,10 @@ and updates this page. How the gate works is in
 | File | Rows |
 |---|---|
 | `golden_surelog.csv` | 2020: the 1010 tests of the Surelog suite in two modes |
-| `golden_uhdm2rtlil.csv` | 3924: the 1962 tests of uhdm2rtlil in two modes |
+| `golden_uhdm2rtlil.csv` | 5772: the 2886 tests of uhdm2rtlil in two modes (1962 of its first directory level and 924 of its four nested corpora, named `<corpus>/<test>`) |
 | `golden_svtests.csv` | 2346: one per sv-tests test |
 | `golden_probe.csv` | one per probe case (the count is in the root README) |
-| `downstream_uhdm2rtlil.csv` | 1962: one downstream verdict per uhdm2rtlil test |
+| `downstream_uhdm2rtlil.csv` | 2886: one downstream verdict per uhdm2rtlil test |
 
 The sv-tests baseline reads EQUAL 1952, DIFFERENT 7,
 SURELOG_ONLY 48, BOTH_REJECT 330, SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
@@ -26,16 +26,28 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-26 tests that both tools compile are not EQUAL, in both modes: 8 of the
-Surelog suite (S), 11 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
+154 tests that both tools compile are not EQUAL, in both modes: 9 of the
+Surelog suite (S), 138 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-1 of them is an open row, a target for the exporter:
+129 of them are open rows, targets for the exporter:
 
 - S: `Earlgrey_f49474bc` is a new test of Surelog v2.3 and the largest
   design of the suite (a golden of 558 MB, 9.2 million objects).
   slang-uhdm exports it in ten minutes, and the database is not equal
   yet.
+- S: `Ibex`. Its file list names its sources through a variable that
+  the command line defines (`-DPRJ_DIR=...`). The harness gives
+  slang-uhdm that variable now, both tools compile the test, and the
+  database is not equal yet.
+- U: 127 tests of the four nested corpora of uhdm2rtlil (`sv_tests` 71,
+  `slang_issues` 22, `yosys_issues` 21, `sv_elab_issues` 13). The gate
+  did not discover these corpora before: of their 924 tests 749 are
+  equal and slang rejects 48. The 127 are small single-file tests.
+  `opened_by_gate_coverage.txt` names them, and the most frequent first
+  differences are the text and the value kind of a constant (48 tests),
+  the ports listed under an instance (10) and the type of a macro's
+  value (8).
 
 3 more tests are open rows in one mode only, and are not among the 26:
 
@@ -92,4 +104,6 @@ moved with Surelog. It did not change in the move to v1.96, and uhdm2rtlil
 v0.71.4 pins Surelog v1.96 itself. uhdm2rtlil v0.71.5 pins a Surelog commit
 before v2.3 whose UHDM has the model and the capnp schema of v2.3. The rows
 the strict comparator's reference-target field opened (with Surelog v1.94)
-are named in `opened_by_reference_target.txt`.
+are named in `opened_by_reference_target.txt`. The rows that entered the
+baselines when the gate's coverage was corrected (the nested corpora of
+uhdm2rtlil and `Ibex`) are named in `opened_by_gate_coverage.txt`.
