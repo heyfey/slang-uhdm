@@ -4144,4 +4144,19 @@ inline std::vector<WideCast822>& wideCast822() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 826
+// § impCopyPatSubstOpTs826 (r11u826; ExprEmit.cpp records, UhdmExporter.cpp
+// binds design-final): the pattern operation a read of a package struct
+// parameter was substituted by in a module's import copy, the read
+// parameter, and the importing module's name for the reference.
+struct ImpSubstOp826 {
+    UHDM::operation* op = nullptr;
+    const void* sym = nullptr;
+    std::string name;
+};
+inline std::vector<ImpSubstOp826>& impSubstOp826() {
+    static std::vector<ImpSubstOp826> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

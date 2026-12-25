@@ -1,0 +1,5 @@
+# Pass 826, verifier: clauses of the verifier's fixes (law | B pair or A abstention | clause | cases)
+impSubstCondArmAbstain826v | A | the read is an arm of a conditional: golden folds the conditional to the picked arm and types that one operation, ours keeps both arms (a base cause), the law abstains (residue) | tools/probe/v11u826repro/cases/A/a01_tern
+impSubstCondArmAbstain826v | B | the same declarations with the read as the pattern element itself: the law types it as golden does, the conditional's arm abstains (a read under a cast keeps the law, a03_cast) | tools/probe/v11u826repro/cases/A/a01_plain | tools/probe/v11u826repro/cases/A/a01_tern
+impSubstAliasAbstain826v | A | the read parameter's type is a typedef of a typedef of the struct: golden binds a clone named bare uu_t, the package typespec is named r_pkg::uu_t, the law abstains (residue) | tools/probe/v11u826repro/cases/A/a02_alias
+impSubstAliasAbstain826v | B | the same declarations with the parameter typed by the struct's own typedef: the law binds golden's name r_pkg::u_t | tools/probe/v11u826repro/cases/A/a02_direct | tools/probe/v11u826repro/cases/A/a02_alias

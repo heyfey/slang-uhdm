@@ -55632,6 +55632,59 @@ UHDM::array_typespec* UhdmExporter::makeUnpackedArrayParamTs(
                         if (!paramRead9(es9)) {
                             if (auto* fc9 = foldSubst9(es9))
                                 return fc9;
+                            // § arrElemBoundReduceEnc826 (r11u826,
+                            // R11U826_ARRELEMBOUNDENC_OFF; grid
+                            // tools/probe/r11u826repro/cases/B) — the folded
+                            // element bound of a PACKAGE unpacked-array
+                            // parameter written as a binary expression
+                            // (`parameter logic [W-1:0] P [N]`) is
+                            // ExprEval::reduceExpr's constant in every
+                            // listing but the package's own definition one:
+                            // its encoding the operator table of
+                            // § rangeBoundReduceEnc33 (INT for `-`, `*`,
+                            // `/`; UINT for `+` of unsigned operands), its
+                            // span the LEFT operand's (§ dimExprBoundFold79),
+                            // as the scalar parameter's bound already is.
+                            // Golden b02 `W-1` INT:2 at `W`, b04 (an int W),
+                            // b08 (untyped W), b09 `8-1`, b11 `2*W-4`, b12
+                            // `(W-1)` (the parenthesized left operand), b13
+                            // `$clog2(8)-1`, b14 `W-1:1`; b10 `W+0` UINT:3 at
+                            // `W`.  The base wrote UINT over the whole bound.
+                            // Abstains: the package's own definition listing
+                            // (golden keeps an operation there for `8-1`,
+                            // b09, not this constant), a module-homed
+                            // parameter (b07: golden keeps the operation),
+                            // and every bound the table refuses.
+                            if (es9 && pHome9 &&
+                                pHome9->asSymbol().kind == SymbolKind::Package &&
+                                !ownPkgDefElem9 &&
+                                lawOn(826, "R11U826_ARRELEMBOUNDENC_OFF")) {
+                                const syntax::ExpressionSyntax* bx826 = es9;
+                                for (int i826 = 0; i826 < 8 &&
+                                                   bx826->kind ==
+                                                       syntax::SyntaxKind::ParenthesizedExpression;
+                                     i826++)
+                                    bx826 = bx826->as<syntax::ParenthesizedExpressionSyntax>()
+                                                .expression;
+                                int32_t ct826 = 0, sz826 = 0;
+                                if (syntax::BinaryExpressionSyntax::isKind(bx826->kind) &&
+                                    boundReduceEnc33(*es9, pHome9, v9, ct826, sz826)) {
+                                    auto* c826 = s.MakeConstant();
+                                    c826->VpiParent(rng9);
+                                    std::string d826 = std::to_string(v9);
+                                    c826->VpiDecompile(d826);
+                                    c826->VpiSize(sz826);
+                                    c826->VpiValue((ct826 == vpiIntConst ? "INT:" : "UINT:") +
+                                                   d826);
+                                    c826->VpiConstType(ct826);
+                                    setLoc(c826, dimFoldSpan79(*es9));
+                                    lawTrace(826, "§ arrElemBoundReduceEnc826",
+                                             std::string(ps.name) + " " +
+                                                 (ct826 == vpiIntConst ? "INT:" : "UINT:") +
+                                                 d826);
+                                    return c826;
+                                }
+                            }
                             return mkc9(v9, es9);
                         }
                         // The same emitter, scope and span rule the scalar

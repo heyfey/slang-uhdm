@@ -31896,6 +31896,59 @@ UHDM::design* UhdmExporter::exportDesign() {
     // nothing.  ParamEmit.cpp carries the law, the Surelog decode, the golden
     // grid and the four abstentions.
     drainPaNameCopySrc38();
+    // § impCopyPatSubstOpTs826 (r11u826, R11U826_IMPSUBSTOPTS_OFF; the law
+    // and its grid at the record in ExprEmit.cpp) — design-final: every
+    // typespec reference is settled.  The substituted operation takes a
+    // fresh reference, named after the importing module, onto the read
+    // package parameter's own typespec; no settled typespec, a listing that
+    // is not a definition, or an operation already typed leaves it as it
+    // was (trace).  Golden's actual is a clone whose bounds are folded
+    // (a16 `logic [W-1:0] x` reads INT:4 at `W`); the package's typespec
+    // keeps the operation there (residue).  Binding the module's own
+    // import copy of the read parameter instead (which carries the folded
+    // bounds) shares that copy with a second holder: measured on the
+    // census (export e1b), 30 equal instances (prim_fifo_sync under the
+    // tlul adapters) and 2 strict definitions read CMP; the package's
+    // typespec (export e1) moved no verdict.
+    for (auto& e826 : impSubstOp826()) {
+        auto po826 = pkgParamObj.find((const slang::ast::Symbol*)e826.sym);
+        const UHDM::typespec* a826 = nullptr;
+        const UHDM::any* in826 = e826.op;
+        for (int d826 = 0; in826 && d826 < 64; d826++) {
+            auto k826 = in826->UhdmType();
+            if (k826 == UHDM::uhdmmodule_inst || k826 == UHDM::uhdminterface_inst ||
+                k826 == UHDM::uhdmprogram || k826 == UHDM::uhdmpackage)
+                break;
+            in826 = in826->VpiParent();
+        }
+        // The DEFINITION listing only (a module parented at the design, not
+        // a top module): paramInitDef is also set in the elaborated view of
+        // a wide package struct pattern (its WIDTH RULE); that view keeps
+        // the base's output (no record reached it on the grid or on
+        // Earlgrey_f49474bc, whose 179 records are all definitions).
+        bool def826 = in826 && in826->VpiParent() &&
+                      in826->VpiParent()->UhdmType() == UHDM::uhdmdesign &&
+                      ((in826->UhdmType() == UHDM::uhdmmodule_inst &&
+                        !((const UHDM::module_inst*)in826)->VpiTopModule()) ||
+                       in826->UhdmType() == UHDM::uhdminterface_inst);
+        if (!def826) {
+            lawTrace(826, "§ impCopyPatSubstOpTs826 elaborated abstain", e826.name);
+            continue;
+        }
+        if (po826 != pkgParamObj.end() && po826->second &&
+            po826->second->Typespec())
+            a826 = po826->second->Typespec()->Actual_typespec();
+        if (!e826.op || e826.op->Typespec() || !a826) {
+            lawTrace(826, "§ impCopyPatSubstOpTs826 abstain", e826.name);
+            continue;
+        }
+        auto* rt826 = s.MakeRef_typespec();
+        rt826->VpiParent(e826.op);
+        rt826->VpiFullName(e826.name);
+        rt826->Actual_typespec((UHDM::typespec*)a826);
+        e826.op->Typespec(rt826);
+        lawTrace(826, "§ impCopyPatSubstOpTs826", e826.name);
+    }
     // § callArgPatParamClone728 (design-final: every function's io_decl
     // typespec is bound): the argument clone's reference onto the formal's
     // typespec, and each touched member constant's onto the member's

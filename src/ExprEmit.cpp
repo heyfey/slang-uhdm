@@ -37571,6 +37571,85 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // R11U158_AGGUNQSPAN_OFF.
                             static const bool uq158 =
                                 lawOn(158, "R11U158_AGGUNQSPAN_OFF");
+                            // § impCopyPatSubstOpTs826 (r11u826,
+                            // R11U826_IMPSUBSTOPTS_OFF; grid
+                            // tools/probe/r11u826repro/cases/A) — in a
+                            // module's MATERIALIZED IMPORT copy of a package
+                            // parameter (its definition listing), an element
+                            // of the parameter's assignment pattern that reads
+                            // another struct package parameter by its bare
+                            // name is that parameter's pattern operation,
+                            // re-anchored at the read, and golden types it:
+                            // a ref_typespec named after the importing module
+                            // onto the READ parameter's type (golden a02
+                            // `u: U_DEFAULT`, a13 positional, a14 two reads,
+                            // a11 an explicit import, a12 two importers, a09
+                            // a member of another type: the read parameter's
+                            // type, not the member's; bound to the package
+                            // parameter's typespec, whose parameter bounds
+                            // golden folds in its clone: a16 residue, see
+                            // the binding in UhdmExporter.cpp), where the
+                            // base wrote the operation untyped (Surelog
+                            // CompileExpression's substitution of a parameter
+                            // read hangs the parameter's Actual_typespec on
+                            // the clone behind a fresh ref_typespec, the
+                            // producer § hopStoreHandsOnItsTypespec81 reads).
+                            // The package's own listings (paramInitPkg) and a
+                            // module's own parameter (a04: golden substitutes
+                            // the copy's Rhs object itself) abstain, as does
+                            // a qualified read (a03: golden reduces the
+                            // members there).
+                            // § impSubstCondArmAbstain826v (v11u826,
+                            // R11V826_CONDARM_OFF; cells
+                            // tools/probe/v11u826repro/cases/A) — not a read
+                            // that is an ARM of a conditional: under
+                            // `SEL ? U_DEFAULT : U2` golden folds the
+                            // conditional to the picked arm and types that
+                            // one operation, while ours keeps both arms (a
+                            // base cause), so the law typed an operation
+                            // golden does not have (a01_tern).  A read under
+                            // a cast keeps the law (golden types it there:
+                            // a03_cast, Earlgrey_f49474bc's
+                            // `cap_t'(ROOT_DECODED_CAP_TX)`).
+                            // § impSubstAliasAbstain826v (v11u826,
+                            // R11V826_ALIASTYPE_OFF) — the read parameter's
+                            // declared type is a typedef OF A TYPEDEF of the
+                            // struct (`typedef u_t uu_t; parameter uu_t U3`):
+                            // golden's actual is a clone named bare `uu_t`,
+                            // the package typespec the drain binds is
+                            // `r_pkg::uu_t` (a02_alias); abstain there.
+                            bool patElem826v = true, aliasOk826v = true;
+                            if (fixOn(826, "R11V826_CONDARM_OFF")) {
+                                const syntax::SyntaxNode* sp826 =
+                                    expr.syntax ? expr.syntax->parent : nullptr;
+                                patElem826v =
+                                    !(sp826 &&
+                                      sp826->kind == syntax::SyntaxKind::ConditionalExpression);
+                            }
+                            if (fixOn(826, "R11V826_ALIASTYPE_OFF")) {
+                                const Type& dt826 = psym.getType();
+                                aliasOk826v =
+                                    !(dt826.isAlias() &&
+                                      dt826.as<TypeAliasType>().targetType.getType().isAlias());
+                            }
+                            if (importedParamClone && paramInitDef && !paramInitPkg &&
+                                patElem826v && aliasOk826v &&
+                                folded->UhdmType() == UHDM::uhdmoperation &&
+                                ((UHDM::operation*)folded)->VpiOpType() ==
+                                    vpiAssignmentPatternOp &&
+                                !((UHDM::operation*)folded)->Typespec() &&
+                                rawText(expr.sourceRange).find("::") == std::string::npos &&
+                                psym.getParentScope() &&
+                                psym.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                                lawOn(826, "R11U826_IMPSUBSTOPTS_OFF")) {
+                                // Bound design-final (UhdmExporter.cpp): the
+                                // read parameter's typespec is built by the
+                                // deferred drain, after this emission.
+                                impSubstOp826().push_back(
+                                    {(UHDM::operation*)folded, &psym, prefix});
+                                lawTrace(826, "§ impCopyPatSubstOpTs826 record",
+                                         prefix + " " + std::string(psym.name));
+                            }
                             if (uq158 && rawText(expr.sourceRange).find("::") ==
                                              std::string::npos) {
                                 lawTrace(158, "AGGUNQSPAN");

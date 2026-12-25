@@ -28731,6 +28731,40 @@ UHDM::struct_typespec* UhdmExporter::buildStructTs(const Scope& structScope, boo
                                      "listing " + std::string(dta->name));
                         }
                     }
+                    // § impCopyMemberTdBareCopy826 (r11u826,
+                    // R11U826_IMPMEMBERTDCOPY_OFF; grid
+                    // tools/probe/r11u826repro/cases/C; struct and union
+                    // builders) — a module's materialized import copy of a
+                    // package struct or union parameter
+                    // (§ paramCloneImportedCopy) binds the alias of a member
+                    // typed by a PACKAGE vector typedef with LITERAL bounds
+                    // (no folded twin) to its own bare-named copy, parented
+                    // at the alias reference, as it does the twin of a
+                    // parameter-bound typedef above (golden c04 `typedef
+                    // logic [1:0] c_t`, c02 and c03 beside a parameter-bound
+                    // member, c05 a union; the base bound the module
+                    // listing's `pkg::c_t` object).  The package's own
+                    // listings and a module's own parameter keep the shared
+                    // object (no paramCloneImportedCopy).
+                    if (!opCp0 && !twD && structCloneMemberRefParent &&
+                        paramCloneImportedCopy && !paramOpCloneCtx && !castAggCloneCtx &&
+                        tita->second->VpiName().find("::") != std::string_view::npos &&
+                        dta->getParentScope() &&
+                        dta->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                        lawOn(826, "R11U826_IMPMEMBERTDCOPY_OFF"))
+                        if (auto* cp826 = copyNamedVecTs(tita->second, artD)) {
+                            cp826->VpiName(std::string(dta->name));
+                            cp826->Instance(tita->second->Instance());
+                            // Its own ranges (Surelog's clone): sharing the
+                            // listing object's range vector gave those
+                            // constants a second holder (census of export
+                            // e3: one equal ibex instance read CMP).
+                            copyRangesFresh737(s, (const UHDM::logic_typespec*)tita->second,
+                                               (UHDM::logic_typespec*)cp826);
+                            opCp0 = cp826;
+                            lawTrace(826, "§ impCopyMemberTdBareCopy826",
+                                     std::string(dta->name));
+                        }
                     artD->Actual_typespec(opCp0 ? opCp0
                                                 : (twD ? twD : tita->second));
                     if (twD)
@@ -30337,6 +30371,40 @@ UHDM::union_typespec* UhdmExporter::buildUnionTs(const Scope& unionScope, bool p
                                      "listing " + std::string(dta->name));
                         }
                     }
+                    // § impCopyMemberTdBareCopy826 (r11u826,
+                    // R11U826_IMPMEMBERTDCOPY_OFF; grid
+                    // tools/probe/r11u826repro/cases/C; struct and union
+                    // builders) — a module's materialized import copy of a
+                    // package struct or union parameter
+                    // (§ paramCloneImportedCopy) binds the alias of a member
+                    // typed by a PACKAGE vector typedef with LITERAL bounds
+                    // (no folded twin) to its own bare-named copy, parented
+                    // at the alias reference, as it does the twin of a
+                    // parameter-bound typedef above (golden c04 `typedef
+                    // logic [1:0] c_t`, c02 and c03 beside a parameter-bound
+                    // member, c05 a union; the base bound the module
+                    // listing's `pkg::c_t` object).  The package's own
+                    // listings and a module's own parameter keep the shared
+                    // object (no paramCloneImportedCopy).
+                    if (!opCp0 && !twD && structCloneMemberRefParent &&
+                        paramCloneImportedCopy && !paramOpCloneCtx && !castAggCloneCtx &&
+                        tita->second->VpiName().find("::") != std::string_view::npos &&
+                        dta->getParentScope() &&
+                        dta->getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                        lawOn(826, "R11U826_IMPMEMBERTDCOPY_OFF"))
+                        if (auto* cp826 = copyNamedVecTs(tita->second, artD)) {
+                            cp826->VpiName(std::string(dta->name));
+                            cp826->Instance(tita->second->Instance());
+                            // Its own ranges (Surelog's clone): sharing the
+                            // listing object's range vector gave those
+                            // constants a second holder (census of export
+                            // e3: one equal ibex instance read CMP).
+                            copyRangesFresh737(s, (const UHDM::logic_typespec*)tita->second,
+                                               (UHDM::logic_typespec*)cp826);
+                            opCp0 = cp826;
+                            lawTrace(826, "§ impCopyMemberTdBareCopy826",
+                                     std::string(dta->name));
+                        }
                     artD->Actual_typespec(opCp0 ? opCp0
                                                 : (twD ? twD : tita->second));
                     if (twD)
