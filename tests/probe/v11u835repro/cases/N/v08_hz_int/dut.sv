@@ -1,0 +1,4 @@
+module top(input logic [15:0] t, output logic [15:0] y);
+  int x = 8'hz2;
+  assign y = x ^ t;
+endmodule

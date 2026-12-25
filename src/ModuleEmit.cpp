@@ -28078,6 +28078,35 @@ static std::map<const void*, const InstanceSymbol*>& firstInstBySrc691() {
     static std::map<const void*, const InstanceSymbol*> m;
     return m;
 }
+// § unitOpSourceAbstains835v (ParamEmit.cpp): the `$unit` parameter's
+// initializer is a literal (or the switch is set).
+bool unitLitInit835v(const Symbol& s);
+// § initSharedByWholeRead835v (v11u835, R11V835_INITREAD_OFF) — true when a
+// continuous assignment of `sc` (or of a generate block in it) has `v`, by
+// its whole name, as its right-hand side.
+static bool caReadsWhole835v(const Scope& sc, const Symbol& v) {
+    for (auto& m : sc.members()) {
+        if (m.kind == SymbolKind::ContinuousAssign) {
+            auto& a = m.as<ContinuousAssignSymbol>().getAssignment();
+            if (a.kind == ExpressionKind::Assignment) {
+                auto& r = stripImplicitConv(a.as<AssignmentExpression>().right());
+                if (r.kind == ExpressionKind::NamedValue &&
+                    &r.as<NamedValueExpression>().symbol == &v)
+                    return true;
+            }
+        }
+        else if (m.kind == SymbolKind::GenerateBlock) {
+            if (caReadsWhole835v(m.as<GenerateBlockSymbol>(), v))
+                return true;
+        }
+        else if (m.kind == SymbolKind::GenerateBlockArray) {
+            for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                if (e && caReadsWhole835v(*e, v))
+                    return true;
+        }
+    }
+    return false;
+}
 UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std::string& path,
                                            UHDM::instance* parentM, NetMap* parentNets,
                                            std::set<const Symbol*>* parentRefs, bool isTop) {
@@ -32255,6 +32284,58 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                         lawTrace(414, "varInitUintMask414", fullName);
                                     }
                                 }
+                            }
+                            // § constAdjustAtTarget835 (the variable-init
+                            // half; cases tests/probe/r11u835repro/cases/V)
+                            // — a BASED literal initializer of a variable of
+                            // the module body is adjusted at the variable's
+                            // typespec as well; a signed one (`'s`, the arm
+                            // below) and a package variable (golden V/v11
+                            // keeps `8'h42` size 8) abstain, and so does a
+                            // variable typed by a TYPE PARAMETER: Bits() of
+                            // its typespec has no width, so adjustSize leaves
+                            // the literal's own (golden
+                            // tests/probe/v11u110repro/brk/v1/b11_nonlocal_param_init:
+                            // `rt_t x = 8'h5a` keeps 8 under `.rt_t(logic
+                            // [5:0])` and unoverridden).
+                            else if (e->UhdmType() == UHDM::uhdmconstant &&
+                                     ic.kind == ExpressionKind::IntegerLiteral &&
+                                     !(dt->getType().kind == SymbolKind::TypeAlias &&
+                                       typeParamOfAlias(dt->getType().as<TypeAliasType>())) &&
+                                     rawText(ic.sourceRange).find("'s") == std::string::npos &&
+                                     rawText(ic.sourceRange).find("'S") == std::string::npos &&
+                                     it.sym->getParentScope() &&
+                                     it.sym->getParentScope()->asSymbol().kind ==
+                                         SymbolKind::InstanceBody &&
+                                     lawOn(835, "R11U835_ADJUSTTARGET_OFF")) {
+                                // § initSharedByWholeRead835v (v11u835,
+                                // R11V835_INITREAD_OFF; pairs
+                                // tools/probe/v11u835repro/cases/S
+                                // s02_int_hex_read_expr / s01_int_hex_read_whole,
+                                // s11_logic32_hex_read_whole / s01) — a
+                                // variable of an integer atom type (int,
+                                // integer, shortint, longint, byte) read by
+                                // its whole name as a cont_assign's Rhs:
+                                // golden's initializer IS the object that
+                                // read reduces to (its parent the cont_assign,
+                                // adjusted at the Lhs: `int x = 8'h3; assign
+                                // y = x` size 4 at a 4-bit y, written or not,
+                                // S/s01, s04, s05, s06, s09), so the
+                                // adjust at the variable's own type is not
+                                // the last word there; the law abstains (the
+                                // base's bytes, a residue).  A logic vector
+                                // read the same way keeps its own initializer
+                                // (s11, M3 p14).
+                                const bool shared835v =
+                                    dt->getType().getCanonicalType().kind ==
+                                        SymbolKind::PredefinedIntegerType &&
+                                    caReadsWhole835v(*it.sym->getParentScope(), *it.sym) &&
+                                    fixOn(835, "R11V835_INITREAD_OFF");
+                                if (shared835v)
+                                    lawTrace(835, "§ initSharedByWholeRead835v", fullName);
+                                else if (adjustConstAtTarget835((UHDM::constant*)e, dt->getType()))
+                                    lawTrace(835, "§ constAdjustAtTarget835",
+                                             fullName + " var init");
                             }
                             // A SIGNED based literal var init re-encodes as its
                             // signed decimal value (INT:<v>, vpiIntConst) and
@@ -41867,6 +41948,107 @@ static int32_t caLhsAdjustSize68(const Expression& lhsExpr) {
         return 64;
     auto bw = (int32_t)t.getBitWidth();
     return bw > 0 ? bw : 64;
+}
+
+// § rangeQueryBoundCopy835 (r11u835, R11U835_RQBOUND_OFF; cases
+// tests/probe/r11u835repro/cases/Q, R/q01-q02, residues
+// tools/probe/r11u835repro/cases/Q) — the bound a `$left`,
+// `$right`, `$low` or `$high` of a VARIABLE or NET selects, when that bound is
+// written as a plain integer literal in the declaration: the query's reduce
+// hands back that bound's own compiled constant (UINT, span of the literal),
+// which writeCont_assign's adjustSize clones and masks at the Lhs.  The
+// dimension is the call's second argument (an integer literal) or 1, counted
+// over the unpacked dimensions of the declarator, then the packed ones of the
+// type, which must spell every dimension of a scalar-element type (a
+// typedef'd or struct type abstains).  Null when anything else holds.
+static const syntax::ExpressionSyntax* rangeQueryBoundLit835(const Expression& e0) {
+    auto& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::Call || !e.as<CallExpression>().isSystemCall())
+        return nullptr;
+    auto& call = e.as<CallExpression>();
+    std::string nm(call.getSubroutineName());
+    if (!nm.empty() && nm[0] == '$')
+        nm.erase(nm.begin());
+    if (nm != "left" && nm != "right" && nm != "low" && nm != "high")
+        return nullptr;
+    auto args = call.arguments();
+    if (args.empty() || args.size() > 2 || !args[0])
+        return nullptr;
+    auto& a = stripImplicitConv(*args[0]);
+    if (a.kind != ExpressionKind::NamedValue)
+        return nullptr;
+    // § rqScopedNameKeeps835v (v11u835, R11V835_RQSCOPED_OFF; pair
+    // tools/probe/v11u835repro/cases/P p03_pkg_import / p02_pkg_var) — a
+    // package-qualified argument (`$left(pk::arr)`) is not folded: golden
+    // keeps the sys_func_call (the definition's cont_assign shared), the same
+    // variable read through an import is folded to the bound's copy.  The base
+    // mints a constant there already; the law would add a span in the package.
+    if (a.syntax && a.syntax->kind == syntax::SyntaxKind::ScopedName &&
+        fixOn(835, "R11V835_RQSCOPED_OFF"))
+        return nullptr;
+    const Symbol& sym = a.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Variable && sym.kind != SymbolKind::Net)
+        return nullptr;
+    size_t dim = 1;
+    if (args.size() == 2) {
+        if (!args[1])
+            return nullptr;
+        auto& d = stripImplicitConv(*args[1]);
+        if (d.kind != ExpressionKind::IntegerLiteral)
+            return nullptr;
+        auto dv = d.as<IntegerLiteral>().getValue().as<uint32_t>();
+        if (!dv || *dv == 0)
+            return nullptr;
+        dim = *dv;
+    }
+    auto* dsyn = sym.getSyntax();
+    if (!dsyn || dsyn->kind != syntax::SyntaxKind::Declarator)
+        return nullptr;
+    auto* dt = sym.getDeclaredType();
+    const syntax::DataTypeSyntax* ts = dt ? dt->getTypeSyntax() : nullptr;
+    if (!ts)
+        return nullptr;
+    std::vector<const syntax::VariableDimensionSyntax*> dims;
+    for (auto* vd : dsyn->as<syntax::DeclaratorSyntax>().dimensions)
+        dims.push_back(vd);
+    if (syntax::IntegerTypeSyntax::isKind(ts->kind)) {
+        for (auto* vd : ts->as<syntax::IntegerTypeSyntax>().dimensions)
+            dims.push_back(vd);
+    }
+    else if (ts->kind == syntax::SyntaxKind::ImplicitType) {
+        for (auto* vd : ts->as<syntax::ImplicitTypeSyntax>().dimensions)
+            dims.push_back(vd);
+    }
+    else
+        return nullptr;
+    std::vector<slang::ConstantRange> rs;
+    const Type* t = &sym.as<ValueSymbol>().getType().getCanonicalType();
+    while (t->kind == SymbolKind::FixedSizeUnpackedArrayType) {
+        rs.push_back(t->as<FixedSizeUnpackedArrayType>().range);
+        t = &t->as<FixedSizeUnpackedArrayType>().elementType.getCanonicalType();
+    }
+    while (t->kind == SymbolKind::PackedArrayType) {
+        rs.push_back(t->as<PackedArrayType>().range);
+        t = &t->as<PackedArrayType>().elementType.getCanonicalType();
+    }
+    if (t->kind != SymbolKind::ScalarType || rs.size() != dims.size() ||
+        dim > dims.size())
+        return nullptr;
+    auto* vd = dims[dim - 1];
+    if (!vd || !vd->specifier ||
+        vd->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+        return nullptr;
+    auto& sel = *vd->specifier->as<syntax::RangeDimensionSpecifierSyntax>().selector;
+    if (sel.kind != syntax::SyntaxKind::SimpleRangeSelect)
+        return nullptr;
+    auto& rsel = sel.as<syntax::RangeSelectSyntax>();
+    const slang::ConstantRange r = rs[dim - 1];
+    const bool left = nm == "left" || (nm == "high" && r.left >= r.right) ||
+                      (nm == "low" && r.left <= r.right);
+    const syntax::ExpressionSyntax* b = left ? rsel.left : rsel.right;
+    if (!b || b->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+        return nullptr;
+    return b;
 }
 
 // ---------------------------------------------------------------------------
@@ -73403,6 +73585,38 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                          FloatingType::RealTime &&
                      c->VpiSize() < 64 && realtimeTs64_592("ca typed param realtime lhs"))
                 c->VpiSize(64);
+            // § unitReadValueRoundTrip835 (r11u835, R11U835_UNITVALUE_OFF;
+            // grid tools/probe/r11u835repro/cases/G, pairs in its CLAUSES) —
+            // the instance holds no value for a `$unit` name, so
+            // writeCont_assign's reduce answers from the compilation unit's
+            // stored Value (CompileHelper::getValue's `component->getValue`
+            // arm): our `$unit` param_assign constant through the Value
+            // round trip, then adjustSize at the whole-name Lhs.  Golden
+            // number_test_10 `int foo = 1'bx` reads `32'b0...0X` BIN,
+            // `32'H7fFF` reads `32'h7fFF` HEX, `'d0` INT:0, `'1` UINT
+            // (ours: slang's value as UINT/INT decimal).  A select Lhs
+            // abstains (the base keeps the reference there, cell G S3).
+            if (unit636 && lawOn(835, "R11U835_UNITVALUE_OFF") &&
+                stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue)
+                if (auto uit835 = unitParamRhs.find(&ps2);
+                    uit835 != unitParamRhs.end() && uit835->second &&
+                    uit835->second->UhdmType() == UHDM::uhdmconstant &&
+                    unitLitInit835v(ps2)) {
+                    std::string v835, d835;
+                    int32_t ct835 = 0, sz835 = 0;
+                    if (unitReadValueRoundTrip835(
+                            (const UHDM::constant*)uit835->second,
+                            stripImplicitConv(ae.left()).type, v835, ct835, sz835,
+                            d835)) {
+                        lawTrace(835, "§ unitReadValueRoundTrip835",
+                                 prefix + " " + std::string(ps2.name) + " " + v835 +
+                                     " size " + std::to_string(sz835));
+                        c->VpiValue(v835);
+                        c->VpiDecompile(d835);
+                        c->VpiConstType(ct835);
+                        c->VpiSize(sz835);
+                    }
+                }
             }
         }
         // Constant-driven module var: fold to its init value (plain constant,
@@ -73420,6 +73634,25 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             c->VpiSize((int32_t)iv.getBitWidth());
             c->VpiParent(ca);
             setLoc(c, stripImplicitConv(*constVarInit).sourceRange);
+            // § constAdjustAtTarget835 (the read half; cases
+            // tests/probe/r11u835repro/cases/K) — the clone of an unsized
+            // decimal initializer is adjusted at the bound whole-name Lhs.
+            // Abstentions, each a K cell: a select Lhs (k06, bindVariable
+            // finds no typespec), a negative value (k07: golden mints an
+            // unlocated INT), a based initializer (k10: golden keeps the
+            // literal's own encoding).
+            {
+                int32_t w835 = 0;
+                std::string n835;
+                auto& il835 = stripImplicitConv(*constVarInit);
+                if (!neg && il835.kind == ExpressionKind::IntegerLiteral &&
+                    rawText(il835.sourceRange).find('\'') == std::string::npos &&
+                    caLhsAdjustBind106(ae.left(), w835, n835) &&
+                    stripImplicitConv(ae.left()).type &&
+                    lawOn(835, "R11U835_ADJUSTTARGET_OFF") &&
+                    adjustConstAtTarget835(c, *stripImplicitConv(ae.left()).type))
+                    lawTrace(835, "§ constAdjustAtTarget835", prefix + " read " + n835);
+            }
             rhs = c;
         }
         // Param-backed call folds: constant at the in-function ref site,
@@ -74277,6 +74510,43 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     }
                 }
             }
+            // § rangeQueryBoundCopy835 (r11u835, R11U835_RQBOUND_OFF) — the
+            // fold of a range query of a variable or net whose selected bound
+            // is a written literal is that bound's constant as adjustSize
+            // leaves it (CompileHelper.cpp:4620-4632, the UINT arm clones
+            // it: span and value kept, value masked, decompile the value):
+            // golden `bit [7:0] arr; assign q = $high(arr)` reads UINT:7 at
+            // the `7` with decompile `7` and const type 9 (cells R/q01,
+            // Q/q12 net, Q/q05 ascending, R/q03 `$right(arr, 2)` of an
+            // unpacked array, Q/q09 masked to a 4-bit Lhs, Q/q04 an implicit
+            // net: no typespec, the bound's own size 64).  Ours wrote the
+            // value alone.  A non-literal bound (`[N-1:0]`, Q/q06: golden
+            // INT at the left operand) and a parameter's query (HighLow:
+            // golden a bare value) abstain.
+            if (!sysFoldBin9 && !unsCat572 && lawOn(835, "R11U835_RQBOUND_OFF"))
+                if (auto* b835 = rangeQueryBoundLit835(ae.right())) {
+                    std::string v835(c9s->VpiValue());
+                    if (v835.rfind("UINT:", 0) == 0) {
+                        std::string d835 = v835.substr(5);
+                        const int32_t w835 =
+                            (lts9 && lS9.type && lS9.type->isIntegral() &&
+                             lS9.type->getBitWidth() > 0)
+                                ? (int32_t)lS9.type->getBitWidth()
+                                : 64;
+                        if (w835 < 64) {
+                            uint64_t u835 = std::strtoull(d835.c_str(), nullptr, 10);
+                            u835 &= ((uint64_t)1 << w835) - 1;
+                            d835 = std::to_string(u835);
+                        }
+                        lawTrace(835, "§ rangeQueryBoundCopy835",
+                                 prefix + " " + d835 + " size " + std::to_string(w835));
+                        c9s->VpiValue("UINT:" + d835);
+                        c9s->VpiDecompile(d835);
+                        c9s->VpiConstType(vpiUIntConst);
+                        c9s->VpiSize(w835);
+                        setLoc(c9s, b835->sourceRange());
+                    }
+                }
             c9s->VpiParent(ca);
             rhs = c9s;
         }

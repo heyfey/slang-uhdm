@@ -18263,6 +18263,65 @@ void srlgAdjustSize(SrlgOvEnc& e, SrlgTsK k, bool sg, int32_t w) {
 // Read an already-emitted constant back into the model so it can be re-run
 // through adjustSize (Surelog does exactly this: the same object is adjusted
 // again by each consumer that binds it).
+// The typespec kind and width Surelog's adjustSize reads off an integral
+// target of 1..64 bits; false for anything else (enum, struct, real, wider).
+bool srlgTsKOf835(const Type& tgt, SrlgTsK& k, int32_t& w, bool& sg) {
+    auto& t = tgt.getCanonicalType();
+    if (!t.isIntegral() || t.isEnum())
+        return false;
+    w = (int32_t)t.getBitWidth();
+    if (w <= 0 || w > 64)
+        return false;
+    sg = t.isSigned();
+    k = SrlgTsK::Other;
+    if (t.kind == SymbolKind::PredefinedIntegerType)
+        k = t.as<PredefinedIntegerType>().integerKind == PredefinedIntegerType::Int
+                ? SrlgTsK::Int
+                : SrlgTsK::Other;
+    else if (t.kind == SymbolKind::ScalarType)
+        k = t.as<ScalarType>().scalarKind == ScalarType::Bit ? SrlgTsK::Bit
+                                                             : SrlgTsK::Logic;
+    else if (t.kind == SymbolKind::PackedArrayType) {
+        const Type* el = &t.as<PackedArrayType>().elementType.getCanonicalType();
+        while (el->kind == SymbolKind::PackedArrayType)
+            el = &el->as<PackedArrayType>().elementType.getCanonicalType();
+        k = (el->kind == SymbolKind::ScalarType &&
+             el->as<ScalarType>().scalarKind == ScalarType::Bit)
+                ? SrlgTsK::Bit
+                : SrlgTsK::Logic;
+    }
+    else
+        return false;
+    return true;
+}
+
+// § adjustInvalidValueKeeps835v (v11u835, R11V835_INVALID_OFF; pairs
+// tools/probe/v11u835repro/cases/N v10/v01, v02/v01, v06/v05) — after its
+// x/z widening arm, CompileHelper::adjustSize (CompileHelper.cpp:4539)
+// reads the constant's value with `ExprEval::get_value` and changes nothing
+// at all when that value is invalid: a BIN, HEX or OCT constant wider than
+// 64 bits, or one whose digits do not START with a digit of the base
+// (NumUtils' from_chars parses a prefix, so `8'h2z` is 2 and is adjusted,
+// `8'hz2` is invalid and keeps its size 8; golden N/v01 `logic [3:0] x =
+// 8'hz2` size 8, v03 into 12 bits size 8, v05 `8'bx100_0010` 8, v07 `9'ox02`
+// 9, v09 `'hx2` -1).  srlgAdjustSize resizes those, so the two adjust
+// steps of pass 835 ask this first.
+bool srlgAdjInvalid835v(const SrlgOvEnc& e, int32_t w) {
+    if (e.ct != vpiBinaryConst && e.ct != vpiHexConst && e.ct != vpiOctConst)
+        return false;
+    if (e.ct == vpiBinaryConst && e.size > 0 && w > e.size &&
+        e.dg.find_first_of("xXzZ?") != std::string::npos && e.dg.size() <= (size_t)w)
+        return false;  // the x/z widening arm runs before the value is read
+    if (e.size > 64 || e.dg.empty())
+        return true;
+    const char c = e.dg[0];
+    if (e.ct == vpiBinaryConst)
+        return c != '0' && c != '1';
+    if (e.ct == vpiOctConst)
+        return c < '0' || c > '7';
+    return !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'));
+}
+
 bool srlgEncFromConst(const UHDM::constant* c0, SrlgOvEnc& e) {
     std::string v(c0->VpiValue());
     auto cl = v.find(':');
@@ -18348,6 +18407,187 @@ bool UhdmExporter::adjustCopiedParamConst64(const ParameterSymbol& p,
     ct = e64.ct;
     size = e64.size;
     dec = e64.dec;
+    return true;
+}
+
+// § unitReadValueRoundTrip835 (r11u835, R11U835_UNITVALUE_OFF; grid
+// tools/probe/r11u835repro/cases/G, cases tests/probe/r11u835repro/cases/U,
+// pairs in tools/probe/r11u835repro/CLAUSES) — a name Surelog answers from a
+// stored Value mints a constant from that Value (CompileHelper::getValue,
+// CompileExpression.cpp:1109, the `component->getValue(name)` arms:
+// `VpiValue(sval->uhdmValue()); VpiDecompile(sval->decompiledValue());
+// VpiConstType(sval->vpiValType()); VpiSize(sval->getSize())`), and the Value
+// is `ExprBuilder::fromVpiValue(c->VpiValue(), c->VpiSize())`
+// (ExprBuilder.cpp:979) of the declaration's reduced constant:
+//   BIN / HEX -> a string Value: same digits, decompile `<size>'b|h<digits>`
+//                (StValue::decompiledValue, Value.cpp:1881), ct 3 / 5;
+//   UINT, OCT -> an unsigned LValue: UINT:<decimal>, decompile the decimal,
+//                ct 9 (OCT parsed base 8; a digit that does not parse is 0);
+//   INT, DEC  -> an integer LValue: INT:<decimal>, ct 7 (`32'dx` is INT:0);
+// size the declaration's size; no span, no typespec.  Then the consumer's
+// CompileHelper::adjustSize (srlgAdjustSize).  Abstains (false): an unsized
+// or sizeless constant, any other value kind, a consumer type that is not
+// integral of 1..64 bits.
+// § unitOpSourceAbstains835v (v11u835, R11V835_UNITLIT_OFF; residue
+// tools/probe/v11u274repro/cases/VU/vu05_unit, gap
+// tools/probe/v11u835repro/cases/M1/c13_other_param) — the round trip reads
+// OUR `$unit` param_assign constant, which is golden's for a literal
+// initializer (every cell of the U, G, M1 grids) but not always for an
+// operation: `localparam logic [7:0] UB = ~8'h0F` is ours INT:240 where
+// golden writes UINT:240, and the base's read (slang's value, UINT:240) was
+// right.  So the law takes a `$unit` parameter whose initializer is a
+// literal (sized, based, unbased unsized) and abstains on any other.
+bool unitLitInit835v(const Symbol& s) {
+    if (s.kind != SymbolKind::Parameter || !fixOn(835, "R11V835_UNITLIT_OFF"))
+        return true;
+    auto* in = s.as<ParameterSymbol>().getInitializer();
+    if (!in)
+        return false;
+    auto k = stripImplicitConv(*in).kind;
+    return k == ExpressionKind::IntegerLiteral ||
+           k == ExpressionKind::UnbasedUnsizedIntegerLiteral;
+}
+
+bool UhdmExporter::unitReadValueRoundTrip835(const UHDM::constant* src,
+                                             const Type* tgt, std::string& val,
+                                             int32_t& ct, int32_t& size,
+                                             std::string& dec) {
+    if (!src || src->VpiSize() <= 0)
+        return false;
+    // § wideSourceKeepsRef835v (v11u835, R11V835_WIDESRC_OFF; pair
+    // tools/probe/v11u835repro/cases/W w01_unit_64 / w02_unit_65) — a `$unit`
+    // parameter wider than 64 bits is not folded at its read: golden keeps
+    // the ref_obj (the definition's cont_assign shared), where the base's arm
+    // already mints a constant golden lacks; the round trip abstains there
+    // and leaves the base's bytes.
+    if (src->VpiSize() > 64 && fixOn(835, "R11V835_WIDESRC_OFF"))
+        return false;
+    const std::string v(src->VpiValue());
+    const auto cl = v.find(':');
+    if (cl == std::string::npos)
+        return false;
+    const std::string pfx = v.substr(0, cl);
+    const std::string dg = v.substr(cl + 1);
+    // NumUtils' prefix parse: leading blanks, an optional sign, the longest
+    // run of digits of the base; none -> the caller's 0.
+    auto parse = [&](int base, bool sgn, bool& neg) -> uint64_t {
+        size_t i = 0;
+        while (i < dg.size() && (dg[i] == ' ' || dg[i] == '\t'))
+            i++;
+        neg = false;
+        if (sgn && i < dg.size() && (dg[i] == '-' || dg[i] == '+'))
+            neg = dg[i++] == '-';
+        uint64_t r = 0;
+        bool any = false;
+        for (; i < dg.size(); i++) {
+            const char ch = dg[i];
+            const int d = (ch >= '0' && ch <= '9') ? ch - '0' : 99;
+            if (d >= base)
+                break;
+            r = r * (uint64_t)base + (uint64_t)d;
+            any = true;
+        }
+        if (!any)
+            neg = false;
+        return any ? r : 0;
+    };
+    SrlgOvEnc e;
+    e.size = src->VpiSize();
+    bool neg = false;
+    if (pfx == "BIN" || pfx == "HEX") {
+        e.ct = pfx == "BIN" ? vpiBinaryConst : vpiHexConst;
+        e.dg = dg;
+        srlgOvRender(e);
+    }
+    else if (pfx == "UINT" || pfx == "OCT") {
+        e.ct = vpiUIntConst;
+        e.dg = std::to_string(parse(pfx == "OCT" ? 8 : 10, false, neg));
+        e.dec = e.dg;
+    }
+    else if (pfx == "INT" || pfx == "DEC") {
+        const uint64_t m = parse(10, true, neg);
+        e.ct = vpiIntConst;
+        e.dg = neg ? "-" + std::to_string(m) : std::to_string(m);
+        if (e.dg == "-0")
+            e.dg = "0";
+        e.dec = e.dg;
+    }
+    else
+        return false;
+    e.litSg = 0;  // a Value's decompile carries no `'s`
+    if (tgt) {
+        SrlgTsK k = SrlgTsK::Other;
+        int32_t w = 0;
+        bool sg = false;
+        if (!srlgTsKOf835(*tgt, k, w, sg))
+            return false;
+        if (!(srlgAdjInvalid835v(e, w) && fixOn(835, "R11V835_INVALID_OFF")))
+            srlgAdjustSize(e, k, sg, w);
+    }
+    val = srlgOvValue(e);
+    ct = e.ct;
+    size = e.size;
+    dec = e.dec;
+    return true;
+}
+
+// § constAdjustAtTarget835 (r11u835, R11U835_ADJUSTTARGET_OFF; cases
+// tests/probe/r11u835repro/cases/K, V, R/c02-c04, residues
+// tools/probe/r11u835repro/cases/K) — CompileHelper::adjustSize
+// (CompileHelper.cpp:4539, srlgAdjustSize) run on a constant Surelog CLONES
+// out of a declaration into a typed target, which two sites skipped:
+//   * a module variable's initializer, adjusted at the variable's own
+//     typespec (golden V: `logic [3:0] x = 8'h42` HEX size 4, `[15:0]` 16,
+//     `int` 32, `bit [3:0]` 4, `'h42` 4, `8'o102` 4, `8'b01000010` BIN
+//     `0010` with no prefix, `2'bx1` into 8 bits `8'b000000x1`; `4'b1010`
+//     into 16 bits and `8'd66` keep their own, as the base does);
+//   * the cont_assign read of a never-written integer variable, whose clone
+//     of the initializer is adjusted at the bound whole-name Lhs (golden K:
+//     `int value = 3` read into `logic [3:0]` UINT:3 size 4, `= 20` UINT:4,
+//     into `logic [63:0]` size 64; the base kept the variable's 32).
+// Only the BIN, HEX, OCT and UINT encodings take the adjust here; the
+// callers name the rest as abstentions.
+bool UhdmExporter::adjustConstAtTarget835(UHDM::constant* c, const Type& tgt) {
+    if (!c)
+        return false;
+    const std::string v(c->VpiValue());
+    const auto cl = v.find(':');
+    if (cl == std::string::npos)
+        return false;
+    const std::string pfx = v.substr(0, cl);
+    SrlgOvEnc e;
+    e.dg = v.substr(cl + 1);
+    e.size = c->VpiSize();
+    e.dec = std::string(c->VpiDecompile());
+    if (pfx == "BIN")
+        e.ct = vpiBinaryConst;
+    else if (pfx == "HEX")
+        e.ct = vpiHexConst;
+    else if (pfx == "OCT")
+        e.ct = vpiOctConst;
+    else if (pfx == "UINT")
+        e.ct = vpiUIntConst;
+    else
+        return false;
+    // an unsized based literal is size -1 (`'h42`); a BIN or UINT one has an
+    // arm of its own that no cell of this pass measured
+    if (e.size == 0 || (e.size < 0 && e.ct != vpiHexConst && e.ct != vpiOctConst))
+        return false;
+    SrlgTsK k = SrlgTsK::Other;
+    int32_t w = 0;
+    bool sg = false;
+    if (!srlgTsKOf835(tgt, k, w, sg))
+        return false;
+    if (srlgAdjInvalid835v(e, w) && fixOn(835, "R11V835_INVALID_OFF"))
+        return false;
+    srlgAdjustSize(e, k, sg, w);
+    const std::string nv = srlgOvValue(e);
+    if (nv == v && e.size == c->VpiSize() && e.dec == c->VpiDecompile())
+        return false;
+    c->VpiValue(nv);
+    c->VpiDecompile(e.dec);
+    c->VpiConstType(e.ct);
+    c->VpiSize(e.size);
     return true;
 }
 
@@ -33137,6 +33377,67 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                           }())) {
                     bool partSelectFold = false;
                     ((UHDM::constant*)rhs)->VpiParent(pa);
+                    // § unitReadValueRoundTrip835 — the elaborated value of a
+                    // parameter whose whole initializer names a `$unit`
+                    // parameter (collectParams' getValue, the same Value
+                    // round trip as the cont_assign read), adjusted at the
+                    // parameter's own type: golden G/g03 `localparam int L =
+                    // foo` (`int foo = 'd5`) reads INT:5, g01 `32'b0...0X`,
+                    // g06 `32'b1010`, g04 UINT:4294967295 (ours: slang's
+                    // value as UINT/INT decimal).  Span and typespec stay.
+                    if (topView && rhs->UhdmType() == UHDM::uhdmconstant &&
+                        stripImplicitConv(*init).kind == ExpressionKind::NamedValue &&
+                        lawOn(835, "R11U835_UNITVALUE_OFF")) {
+                        auto& us835 =
+                            stripImplicitConv(*init).as<NamedValueExpression>().symbol;
+                        auto uit835 = unitParamRhs.find(&us835);
+                        if (us835.kind == SymbolKind::Parameter && us835.getParentScope() &&
+                            us835.getParentScope()->asSymbol().kind ==
+                                SymbolKind::CompilationUnit &&
+                            uit835 != unitParamRhs.end() && uit835->second &&
+                            uit835->second->UhdmType() == UHDM::uhdmconstant &&
+                            unitLitInit835v(us835)) {
+                            std::string v835, d835;
+                            int32_t ct835 = 0, sz835 = 0;
+                            if (unitReadValueRoundTrip835(
+                                    (const UHDM::constant*)uit835->second, &ps.getType(),
+                                    v835, ct835, sz835, d835)) {
+                                // § paramHopRenders835v (v11u835,
+                                // R11V835_PARAMHOP_OFF; pairs
+                                // tools/probe/v11u835repro/cases/L l01_same /
+                                // l02_narrow, l01_same / l03_wide) — the
+                                // localparam's own value is stored as a Value
+                                // once more after its adjustSize
+                                // (collectParams, then the netlist's
+                                // `value->decompiledValue()`), so a BIN or HEX
+                                // decompile carries the LOCALPARAM's width:
+                                // golden `localparam logic [3:0] L = P` (P
+                                // `8'hA5`) reads `4'hA5`, `[15:0]` `16'hA5`,
+                                // `bit [3:0]` `4'hA5`, BIN `[1:0]` `2'b10`;
+                                // ours kept the parameter's `8'hA5`.
+                                if ((ct835 == vpiBinaryConst || ct835 == vpiHexConst) &&
+                                    sz835 > 0 && v835.size() > 4 &&
+                                    fixOn(835, "R11V835_PARAMHOP_OFF")) {
+                                    const std::string r835 =
+                                        std::to_string(sz835) +
+                                        (ct835 == vpiBinaryConst ? "'b" : "'h") +
+                                        v835.substr(4);
+                                    if (r835 != d835) {
+                                        lawTrace(835, "§ paramHopRenders835v", d835 + " -> " + r835);
+                                        d835 = r835;
+                                    }
+                                }
+                                lawTrace(835, "§ unitReadValueRoundTrip835",
+                                         prefix + " param " + std::string(ps.name) + " " +
+                                             v835 + " size " + std::to_string(sz835));
+                                auto* c835 = (UHDM::constant*)rhs;
+                                c835->VpiValue(v835);
+                                c835->VpiDecompile(d835);
+                                c835->VpiConstType(ct835);
+                                c835->VpiSize(sz835);
+                            }
+                        }
+                    }
                     // A materialized IMPORTED param whose default folds from a
                     // NON-literal operation (cast/concat) yields a BARE folded
                     // constant in the module view: no loc, no typespec ref

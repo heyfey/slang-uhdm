@@ -2006,7 +2006,7 @@ sv_tests/assume_test,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/atan2_function,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/attributes-case,IDENTICAL,OK,OK,1,1,,
 sv_tests/attributes-conditional,IDENTICAL,OK,OK,1,1,,
-sv_tests/attributes-module,EQUIVALENT,OK,OK,43,43,nohier il synth,✅ Formal equivalence check PASSED for <work>/sv_tests/attributes-module/equiv/attributes-module
+sv_tests/attributes-module,IDENTICAL,OK,OK,43,43,,
 sv_tests/attributes-operator,IDENTICAL,OK,OK,34,34,,
 sv_tests/attributes-variable,IDENTICAL,OK,OK,26,26,,
 sv_tests/basic-packed,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -2155,11 +2155,11 @@ sv_tests/non_idx_part_select_sim,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/nonescaped-access,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_0,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_1,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-sv_tests/number_test_10,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
-sv_tests/number_test_11,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
-sv_tests/number_test_12,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
-sv_tests/number_test_13,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
-sv_tests/number_test_14,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
+sv_tests/number_test_10,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+sv_tests/number_test_11,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+sv_tests/number_test_12,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+sv_tests/number_test_13,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+sv_tests/number_test_14,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_15,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_16,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_2,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -2201,11 +2201,11 @@ sv_tests/number_test_65,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_66,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_67,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_68,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-sv_tests/number_test_69,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
+sv_tests/number_test_69,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_7,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-sv_tests/number_test_70,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
-sv_tests/number_test_71,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
-sv_tests/number_test_72,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
+sv_tests/number_test_70,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+sv_tests/number_test_71,IDENTICAL,NO_GATES,NO_GATES,0,0,,
+sv_tests/number_test_72,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_8,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/number_test_9,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/one_net_assign,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -2855,7 +2855,7 @@ yosys_issues/issue_6002_assertion_in_hierarchy_when_elaborating_paramete,IDENTIC
 yosys_issues/issue_6016_opt_dff_sat_significantly_slower_for,IDENTICAL,TIMEOUT,TIMEOUT,0,0,,both TIMEOUT
 yosys_issues/issue_6041_over_width_logical_right_shift_followed,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 yosys_issues/issue_604_yosys_fails_to_ignore_the_following,EQUIVALENT,OK,OK,1,1,nohier il,✅ Formal equivalence check PASSED for <work>/yosys_issues/issue_604_yosys_fails_to_ignore_the_following/equiv/issue_604_
-yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio,EQUIVALENT,OK,OK,2,2,nohier il synth,✅ Formal equivalence check PASSED for <work>/yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio/eq
+yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio,IDENTICAL,OK,OK,2,2,,
 yosys_issues/issue_607_x_values_not_uniformly_exported_to,SLANG_REJECT,,,,,,
 yosys_issues/issue_6085_cmp2lut_mis_maps_signed_comparisons_against,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 yosys_issues/issue_6089_case_expression_with_unsized_constant_loses,IDENTICAL,OK,OK,1,1,,
@@ -2866,7 +2866,7 @@ yosys_issues/issue_6153_slowness_in_opt_dff_dff_dffe,IDENTICAL,OK,OK,24585,24585
 yosys_issues/issue_6163_gowin_spx9_bsram_returns_wrong_synchronous,IDENTICAL,OK,OK,10868,10868,,
 yosys_issues/issue_6165_fails_to_substitute_module_code_for,SLANG_REJECT,,,,,,
 yosys_issues/issue_6183_name_conflict_when_using_labels_inside,IDENTICAL,OK,OK,4,4,,
-yosys_issues/issue_6214_dynamic_right_shift_followed_by_logical,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,✅ All 1 common constant assignments match
+yosys_issues/issue_6214_dynamic_right_shift_followed_by_logical,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 yosys_issues/issue_6233_follow_up_to_5906_nexus_dsp,IDENTICAL,OK,OK,2254,2254,,
 yosys_issues/issue_6249_read_verilog_sv_unary_before_a,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 yosys_issues/issue_6284_abc_assertion_fails_in_abc_ops,IDENTICAL,OK,OK,5592,5592,,

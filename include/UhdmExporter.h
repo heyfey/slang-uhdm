@@ -6030,6 +6030,19 @@ private:
     bool adjustCopiedParamConst64(const slang::ast::ParameterSymbol& p,
                                   const UHDM::constant* src, std::string& val,
                                   int32_t& ct, int32_t& size, std::string& dec);
+    // § unitReadValueRoundTrip835 (ParamEmit.cpp) — the constant Surelog's
+    // `CompileHelper::getValue` mints for a name it answers from a stored
+    // `Value` (a `$unit` parameter read in elaboration): `src` (the
+    // parameter's own reduced constant) through `ExprBuilder::fromVpiValue`
+    // and back through `uhdmValue / decompiledValue / vpiValType / getSize`,
+    // then `adjustSize` against the consumer `tgt` (null: no typespec, no
+    // adjust).  False (outputs untouched) when an arm is not modelled.
+    // § constAdjustAtTarget835 — adjustSize of a cloned constant at a typed
+    // target (ParamEmit.cpp).
+    bool adjustConstAtTarget835(UHDM::constant* c, const slang::ast::Type& tgt);
+    bool unitReadValueRoundTrip835(const UHDM::constant* src,
+                                   const slang::ast::Type* tgt, std::string& val,
+                                   int32_t& ct, int32_t& size, std::string& dec);
     // The constant Surelog substitutes for a reference to an ENUM MEMBER
     // inside a PACKAGE struct-pattern parameter: the member's OWN literal
     // form (an implicit member -> INT at the enum base width; `= 4'h6` ->
