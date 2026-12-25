@@ -1,0 +1,16 @@
+# Pass 836: clauses of the pass's laws (law | B pair or A abstention | clause | cases)
+portDeclAttrsOnPort836 | B | the name is declared again as a net or variable (not the implicit internal symbol) | tests/probe/r11u836repro/cases/P/p01_sep_wire | tests/probe/r11u836repro/cases/P/p02_implicit
+portDeclAttrsOnPort836 | B | the attribute is written on the port declaration, not on the net declaration | tests/probe/r11u836repro/cases/P/p01_sep_wire | tests/probe/r11u836repro/cases/P/p08_net_attr_only
+portDeclAttrsOnPort836 | B | a port declaration keeps every attribute group (a net declaration keeps the last) | tests/probe/r11u836repro/cases/P/p17_two_groups_implicit | tests/probe/r11u836repro/cases/P/p26_net_two_groups
+portDeclAttrsOnPort836 | B | a non-ANSI port declaration (an ANSI port keeps the last group) | tests/probe/r11u836repro/cases/P/p17_two_groups_implicit | tests/probe/r11u836repro/cases/P/p24_ansi_two_groups
+portDeclAttrsOnPort836 | B | one object per attribute across the declaration's names, parented by the last port unless a net holds it | tests/probe/r11u836repro/cases/P/p06_two_names | tests/probe/r11u836repro/cases/P/p19_one_sep_one_implicit
+portDeclAttrsOnPort836 | A | a module definition (an interface definition abstains: its port attributes are a separate open mechanism) | tools/probe/r11u836repro/cases/P/p13_iface | tools/probe/r11u836repro/cases/P/p25_iface_two_groups
+modAttrValue836 | B | a module attribute with a value clause carries the value compileAttributes writes (a bare name carries none) | tests/probe/r11u836repro/cases/A/a01_mod_str_nonansi | tests/probe/r11u836repro/cases/A/a07_mod_bare_nonansi
+modAttrValue836 | B | the rule is the one of every attribute site (integer, based and real values in one group) | tests/probe/r11u836repro/cases/A/a06_mod_int_bare | tests/probe/r11u836repro/cases/A/a07_mod_bare_nonansi
+macroInstConnInRange836 | B | the instance's syntax lies in a macro expansion (both ends of its range are expanded before the connection test) | tests/probe/r11u836repro/cases/B/b01_macro_inst | tests/probe/r11u836repro/cases/B/b02_plain_inst
+macroInstConnInRange836 | B | the instance is written by a macro whose argument is the connection | tests/probe/r11u836repro/cases/B/b03_macro_arg | tests/probe/r11u836repro/cases/B/b02_plain_inst
+memberSpanSkipsAttrs836 | B | a process member with attributes starts at its keyword | tests/probe/r11u836repro/cases/A/a04_always_attr_span | tests/probe/r11u836repro/cases/A/a14_always_noattr
+memberSpanSkipsAttrs836 | B | a module instantiation with attributes starts at its type name | tests/probe/r11u836repro/cases/A/a05_inst_attr_span | tests/probe/r11u836repro/cases/A/a15_inst_noattr
+memberSpanSkipsAttrs836 | B | an interface instantiation with attributes starts at its type name | tests/probe/r11u836repro/cases/A/a17_iface_inst_attr_span | tests/probe/r11u836repro/cases/A/a15_inst_noattr
+memberSpanSkipsAttrs836 | B | the start is after the LAST attribute group | tests/probe/r11u836repro/cases/A/a19_always_two_groups | tests/probe/r11u836repro/cases/A/a04_always_attr_span
+memberSpanSkipsAttrs836 | B | a member in a generate region takes the same start | tests/probe/r11u836repro/cases/A/a12_always_ff_gen_span | tests/probe/r11u836repro/cases/A/a14_always_noattr

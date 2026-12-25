@@ -2378,6 +2378,42 @@ inline bool ansiHeaderIsVecKwNoDir514(const syntax::VariablePortHeaderSyntax& h)
            k == syntax::SyntaxKind::BitType;
 }
 
+// § memberSpanSkipsAttrs836 (r11u836, R11U836_MEMBERATTRSPAN_OFF) — A MODULE
+// ITEM WRITTEN AFTER ATTRIBUTE INSTANCES STARTS AT ITS OWN FIRST TOKEN.  In
+// Surelog's parse tree the Attribute_instance nodes are SIBLINGS before the
+// item's node (Module_item / Non_port_module_item children), so
+// populateCoreMembers on the item never covers them; slang's MemberSyntax
+// holds them as its first child, so `sourceRange()` starts at `(*`.  The one
+// range for every object built from such a member: golden r11u836 A/a04 (an
+// always), a08 (initial), a12 (always_ff in a generate-for), a05 (an
+// instance), a09 (a two-instance statement: the first instance), a13 (an
+// instance in a generate-for), against A/a14 and a15 (no attribute).  Sites
+// that already start there by their own law: a module (§
+// topModSpanSkipsAttrs402), a method (§ methodSpanSkipsAttrs144), a block
+// (§ blockAttrSkipsToBegin519); a continuous assignment and a gate (a10,
+// a11) take their span from other nodes and were right on the base.
+inline slang::SourceRange memberRangeAfterAttrs836(const slang::syntax::SyntaxNode& n) {
+    auto r = n.sourceRange();
+    if (!slang::syntax::MemberSyntax::isKind(n.kind) ||
+        n.as<slang::syntax::MemberSyntax>().attributes.empty() ||
+        !lawOn(836, "R11U836_MEMBERATTRSPAN_OFF"))
+        return r;
+    // the first child token after the LAST attribute instance (every group:
+    // A/a19 `(* k1 *) (* k2 *) always`, A/a20 an escaped attribute name)
+    auto attrEnd = n.as<slang::syntax::MemberSyntax>().attributes.back()->sourceRange().end();
+    for (size_t i = 0; i < n.getChildCount(); i++) {
+        slang::parsing::Token t;
+        if (auto* cn = n.childNode(i))
+            t = cn->getFirstToken();
+        else
+            t = n.childToken(i);
+        if (t && t.location() != slang::SourceLocation::NoLocation &&
+            t.location().buffer() == attrEnd.buffer() && t.location() >= attrEnd)
+            return slang::SourceRange(t.location(), r.end());
+    }
+    return r;
+}
+
 // § realLitValueBare514 — Surelog v1.88 5a43a34477 (CompileExpression.cpp:
 // 647-659 compileConst, slRealConst arm): a real literal's VpiValue is
 // "REAL:" + its spelling with every digit separator `_` REMOVED; the

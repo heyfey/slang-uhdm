@@ -6533,8 +6533,18 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             if (!staticSpan) {
                 // A plain `virtual` method spans the WHOLE declaration,
                 // qualifier included.
+                // § memberSpanSkipsAttrs836v (v11u836, R11V836_SPANSITES_OFF)
+                // — a function or task written with its own attribute
+                // instances (`(* k *) function ...` in a module, an interface
+                // or a package) starts at its keyword, as every other module
+                // item does (golden v11u836 S/s13, T/t01, T/t12, T/t13 against
+                // T/t07 with no attribute; a class method's attributes sit on
+                // its ClassMethodDeclaration and keep § methodSpanSkipsAttrs144).
                 SourceRange whole144 =
-                    virtualQual ? qualHolder->sourceRange() : syn->sourceRange();
+                    virtualQual ? qualHolder->sourceRange()
+                    : fixOn(836, "R11V836_SPANSITES_OFF")
+                        ? memberRangeAfterAttrs836(*syn)
+                        : syn->sourceRange();
                 // § methodSpanSkipsAttrs144 — ...but not its attributes
                 // (`(* keep *) virtual task t();` 2:14-3:10, grid at/fe).
                 if (virtualQual && lawOn(144, "R11U144_METHATTR_OFF")) {

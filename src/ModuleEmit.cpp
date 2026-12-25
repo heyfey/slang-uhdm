@@ -14121,6 +14121,24 @@ static std::span<const AttributeSymbol* const> ansiLeakAttrs640(
     return AttributeSymbol::fromSyntax(md.attributes, body, LookupLocation::max);
 }
 
+// § portDeclAttrsOnPort836 — the body's non-ANSI port declaration
+// (`input a;`, `output reg [3:0] b, c;`) that declares `name`, or none.
+static const syntax::PortDeclarationSyntax* nonAnsiPortDecl836(
+    const InstanceBodySymbol& body, std::string_view name) {
+    auto* ds = body.getSyntax();
+    if (!ds || ds->kind != syntax::SyntaxKind::ModuleDeclaration || name.empty())
+        return nullptr;
+    for (auto* mem : ds->as<syntax::ModuleDeclarationSyntax>().members) {
+        if (mem->kind != syntax::SyntaxKind::PortDeclaration)
+            continue;
+        auto& pd = mem->as<syntax::PortDeclarationSyntax>();
+        for (auto* d : pd.declarators)
+            if (d->name.valueText() == name)
+                return &pd;
+    }
+    return nullptr;
+}
+
 // § tpFormalSharesDefaultTs754 (r11u754, R11U754_TPFORMAL_OFF) — IN A MODULE
 // OR INTERFACE DEFINITION, A TASK OR FUNCTION FORMAL WRITTEN AS THE BARE NAME
 // OF A TYPE PARAMETER OF THE DEFINITION BINDS THAT PARAMETER'S OWN DEFAULT
@@ -14270,12 +14288,31 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
                 instSetEndLabel(m, bn->name.valueText());
             if (!md0.attributes.empty()) {
                 auto* mav = s.MakeAttributeVec();
+                // § modAttrValue836 (r11u836, R11U836_MODATTRVAL_OFF) — A
+                // DEFINITION'S OWN ATTRIBUTE CARRIES ITS VALUE.  Surelog
+                // compiles it with the one compileAttributes of every site
+                // (CompileModule.cpp:258-262 -> CompileHelper.cpp:5396-5425:
+                // `attribute->VpiValue(expr->VpiValue())`), so the value rule
+                // is the net's (writeAttrValue): golden r11u836 A/a01 (a
+                // non-ANSI header), a02 (ANSI), a03 (no ports) `STRING:yes`,
+                // A/a06 `UINT:1` and none for a bare name.  The value is not
+                // read by uhdm-cmp nor by the strict comparator (a01, a02
+                // read STRICT_EQUAL without it): bytes only.
+                std::span<const AttributeSymbol* const> msyms836;
+                if (lawOn(836, "R11U836_MODATTRVAL_OFF"))
+                    msyms836 = AttributeSymbol::fromSyntax(md0.attributes, body,
+                                                           LookupLocation::max);
                 for (auto* asp0 : md0.attributes)
                     for (auto* aspec : asp0->specs) {
                         auto* ua0 = s.MakeAttribute();
                         ua0->VpiName(aspec->name.valueText());
                         ua0->VpiParent(m);
                         setLoc(ua0, aspec->sourceRange());
+                        for (auto* ms836 : msyms836)
+                            if (ms836->getSyntax() == aspec) {
+                                writeAttrValue(ua0, *ms836);
+                                break;
+                            }
                         mav->push_back(ua0);
                     }
                 if (!mav->empty())
@@ -26459,9 +26496,19 @@ void UhdmExporter::fillNetAttrs(std::span<const AttributeSymbol* const> attrs,
     for (auto* a : attrs)
         if (auto asyn = a->getSyntax())
             lastGroup = asyn->parent;
+    // § portDeclAttrsOnPort836 — ...except on a NON-ANSI PORT declaration
+    // (`(* k1 *) (* k2 *) input a;`): there compileAttributes runs from the
+    // Port_declaration arm (CompileHelper.cpp:2030-2040) and loops over EVERY
+    // consecutive Attribute_instance, so the implicit net and the port carry
+    // all groups (golden r11u836 P/p17 against the net declaration's last
+    // group, P/p26 and the ANSI port's, P/p24).
+    const bool allGroups836 =
+        lastGroup && lastGroup->parent &&
+        lastGroup->parent->kind == syntax::SyntaxKind::PortDeclaration &&
+        lawOn(836, "R11U836_PORTDECLATTR_OFF");
     for (auto* a : attrs) {
         auto asyn = a->getSyntax();
-        if (asyn && asyn->parent != lastGroup)
+        if (asyn && asyn->parent != lastGroup && !allGroups836)
             continue;
         if (auto sit = sharedAttrObjs.find((const void*)asyn);
             asyn && sit != sharedAttrObjs.end()) {
@@ -26477,6 +26524,18 @@ void UhdmExporter::fillNetAttrs(std::span<const AttributeSymbol* const> attrs,
         if (asyn)
             setLoc(ua, asyn->sourceRange());
         ua->VpiParent(n);
+        writeAttrValue(ua, *a);
+        av->push_back(ua);
+        stored.push_back(ua);
+    }
+}
+
+// The value of one attribute object (moved out of fillNetAttrs unchanged,
+// so the module site of § modAttrValue836 writes it by the same rule).
+void UhdmExporter::writeAttrValue(UHDM::attribute* ua, const AttributeSymbol& a0) {
+    auto* a = &a0;
+    auto asyn = a->getSyntax();
+    {
         // Only a DIRECT literal value clause carries a value; a bare
         // (* attr *) or a computed value (-1, cast) emits none.
         const syntax::ExpressionSyntax* valExpr = nullptr;
@@ -26540,8 +26599,6 @@ void UhdmExporter::fillNetAttrs(std::span<const AttributeSymbol* const> attrs,
                 }
             }
         }
-        av->push_back(ua);
-        stored.push_back(ua);
     }
 }
 
@@ -28292,7 +28349,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                    stmtSyn->kind != syntax::SyntaxKind::HierarchyInstantiation) {
                 stmtSyn = stmtSyn->parent;
             }
-            setLoc(m, stmtSyn->sourceRange());
+            setLoc(m, memberRangeAfterAttrs836(*stmtSyn)); // § memberSpanSkipsAttrs836
             m->VpiFile(fullFilePath(stmtSyn->sourceRange().start()));
         }
     }
@@ -35481,8 +35538,33 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         if (macroConn166 && es9 != SourceLocation::NoLocation &&
                             sm->isMacroLoc(es9))
                             es9 = sm->getFullyExpandedLoc(es9);
+                        // § macroInstConnInRange836 (r11u836,
+                        // R11U836_MACROINST_OFF) — ...and when the INSTANCE
+                        // itself is written by a macro (`D` = `sub u(.p(x));`)
+                        // its syntax range lies in the expansion's buffer
+                        // too: the test above compared an expanded location
+                        // with a range of the buffer, so every connection read
+                        // as a default value and lost its HighConn.  Compare
+                        // in one space: the range's ends at their expansion
+                        // points.  Surelog has no such test (its HighConn is
+                        // compileHighConn of the connection, NetlistElaboration
+                        // .cpp:1500-1660): golden r11u836 B/b01 (a whole
+                        // instance), b03 (a macro argument), b04 (a
+                        // multi-line macro body), b05 (a nested macro), b06
+                        // (positional), b07 (in a generate block), b08 (an
+                        // interface instance) against B/b02 (no macro).
+                        auto irs9 = ir9.start(), ire9 = ir9.end();
+                        if (macroConn166 && irs9 != SourceLocation::NoLocation &&
+                            sm->isMacroLoc(irs9) &&
+                            lawOn(836, "R11U836_MACROINST_OFF")) {
+                            irs9 = sm->getFullyExpandedLoc(irs9);
+                            if (ire9 != SourceLocation::NoLocation &&
+                                sm->isMacroLoc(ire9))
+                                ire9 = sm->getFullyExpandedLoc(ire9);
+                            lawTrace(836, "§ macroInstConnInRange836", prefix);
+                        }
                         if (es9 != SourceLocation::NoLocation &&
-                            (es9 < ir9.start() || es9 > ir9.end())) {
+                            (es9 < irs9 || es9 > ire9)) {
                             // Default-value conn: a folded 64-bit UINT
                             // constant HighConn (unparented — Surelog).
                             ASTContext dctx9(comp.getRoot(),
@@ -62920,6 +63002,61 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                     av9->push_back(ua9);
                 p->Attributes(av9);
             }
+        // § portDeclAttrsOnPort836 (r11u836, R11U836_PORTDECLATTR_OFF) — A
+        // NON-ANSI PORT DECLARATION'S ATTRIBUTES RIDE ITS DEFINITION-VIEW PORT
+        // WHEN THE NAME IS DECLARED AGAIN AS A NET OR VARIABLE.  Surelog
+        // compiles the declaration's Attribute_instance children in the
+        // Port_declaration arm (CompileHelper.cpp:2030-2040, every group) and
+        // stamps the vector on the port Signal (:1889); writePorts lists it on
+        // the port and parents it there (UhdmWriter.cpp:657-663).  The later
+        // `wire a;` / `reg a;` / `logic a;` is a Signal of its own: its net
+        // carries only its own attributes.  slang drops the declaration's
+        // attributes in that case (PortSymbols.cpp setInternalSymbol sets them
+        // on an IMPLICIT internal symbol only), so they are read off the
+        // declaration's syntax here.  Golden r11u836 P: p01 (`wire`), p05
+        // (`reg`), p16 (`logic`), p15 (a vector), p23 (inout), p09 (the net
+        // declared first), p11 (a bare name), p12 (an integer value), p14 (two
+        // groups: both), p07 (the net's own attribute stays on the net), p06
+        // (two names: one object, parented by the LAST port), p19 (one name
+        // implicit: the implicit net's object, which keeps the net as its
+        // parent); against p02 / p18 (implicit: the base's road above) and
+        // p08 (the net's attribute never reaches the port).  The elaborated
+        // port carries none (p10, p20, p21, p22).  ABSTAINS on an interface
+        // definition (p13, p25: golden lists the attribute on two nets of the
+        // port, the base lists none).
+        // § explPortNameAbstains836v (v11u836, R11V836_EXPLPORT_OFF) — ...but
+        // not on an explicit port whose name is not the declared name
+        // (`module top(.pa(a)); (* k *) input a; wire a;`): golden parents the
+        // attribute by a net named after the port (`logic_net pa`), never by
+        // the port (v11u836 Q/q12 against Q/q12b `.a(a)`, where golden and
+        // the law put it on the port).  Abstains: the base's bytes.
+        if (!portDeclAttr && m && m->UhdmType() == UHDM::uhdmmodule_inst &&
+            lawOn(836, "R11U836_PORTDECLATTR_OFF") &&
+            (ps.name == internal->name || !fixOn(836, "R11V836_EXPLPORT_OFF")))
+            if (auto* pd836 = nonAnsiPortDecl836(body, internal->name);
+                pd836 && !pd836->attributes.empty()) {
+                auto attrs836 = AttributeSymbol::fromSyntax(
+                    pd836->attributes, body, LookupLocation::max);
+                auto* av836 = s.MakeAttributeVec();
+                std::vector<UHDM::attribute*> stored836;
+                for (auto* a836 : attrs836) {
+                    auto sit836 = sharedAttrObjs.find((const void*)a836->getSyntax());
+                    if (sit836 != sharedAttrObjs.end()) {
+                        auto* par836 = sit836->second->VpiParent();
+                        if (!par836 || par836->UhdmType() == UHDM::uhdmport)
+                            sit836->second->VpiParent(p);
+                        av836->push_back(sit836->second);
+                        continue;
+                    }
+                    fillNetAttrs(std::span<const AttributeSymbol* const>(&a836, 1),
+                                 p, av836, stored836);
+                }
+                if (!av836->empty()) {
+                    p->Attributes(av836);
+                    lawTrace(836, "§ portDeclAttrsOnPort836", prefix + "." +
+                                                                   std::string(ps.name));
+                }
+            }
 
         ports->push_back(p);
     }
@@ -63249,7 +63386,13 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                  syn->parent->kind ==
                      syntax::SyntaxKind::PrimitiveInstantiation))
                 ls = syn->parent;
-            setLoc(g, ls->sourceRange());
+            // § memberSpanSkipsAttrs836v (v11u836, R11V836_SPANSITES_OFF) —
+            // the udp instantiation statement starts after its attribute
+            // instances (golden v11u836 S/s05, T/t11 against T/t06); a gate
+            // anchors at its instance clause and never held them (a11, s22).
+            setLoc(g, isUdp && fixOn(836, "R11V836_SPANSITES_OFF")
+                          ? memberRangeAfterAttrs836(*ls)
+                          : ls->sourceRange());
             // Surelog stamps a udp instance with its source file (gates in
             // this corpus carry none, so the write stays udp-only).
             if (isUdp)
@@ -81375,7 +81518,11 @@ UHDM::clocking_block* UhdmExporter::emitScopeClocking(const InstanceBodySymbol& 
         cb->VpiName(cbName);
         cb->VpiFullName(cbFull);
         cb->VpiParent(m);
-        setLoc(cb, csyn->sourceRange());
+        // § memberSpanSkipsAttrs836v (v11u836, R11V836_SPANSITES_OFF) — a
+        // clocking block written after attribute instances starts at its
+        // keyword (golden v11u836 T/t04, T/t15 against T/t16).
+        setLoc(cb, fixOn(836, "R11V836_SPANSITES_OFF") ? memberRangeAfterAttrs836(*csyn)
+                                                       : csyn->sourceRange());
         // § clockingSkewDelayControl, default-skew arm (`default input #a
         // output #b;`): the skew delay_controls come BEFORE the clocking event
         // on the block, exactly as Surelog builds them.
@@ -81477,7 +81624,8 @@ void UhdmExporter::emitNamedClockingBlocks(const InstanceBodySymbol& body,
         cb->VpiName(cbName);
         cb->VpiFullName(cbFull);
         cb->VpiParent(m);
-        setLoc(cb, csyn->sourceRange());
+        setLoc(cb, fixOn(836, "R11V836_SPANSITES_OFF") ? memberRangeAfterAttrs836(*csyn)
+                                                       : csyn->sourceRange()); // § memberSpanSkipsAttrs836v
         // § clockingSkewDelayControl, default-skew arm on a NAMED block.
         // InterfaceModPort's `clocking cb@(posedge clock); default input
         // #setup_time output #hold_time;` is exactly this row: golden carries
@@ -86979,7 +87127,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             while (stmtSyn->parent &&
                    stmtSyn->kind != syntax::SyntaxKind::HierarchyInstantiation)
                 stmtSyn = stmtSyn->parent;
-            setLoc(iface, stmtSyn->sourceRange());
+            setLoc(iface, memberRangeAfterAttrs836(*stmtSyn)); // § memberSpanSkipsAttrs836 (A/a17)
         }
     }
     else {

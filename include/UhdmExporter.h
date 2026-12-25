@@ -7168,6 +7168,9 @@ private:
     void fillNetAttrs(std::span<const slang::ast::AttributeSymbol* const> attrs,
                       UHDM::BaseClass* n, UHDM::VectorOfattribute* av,
                       std::vector<UHDM::attribute*>& stored);
+    // The value of an attribute object: compileAttributes' one rule, shared
+    // by every site that writes one (ModuleEmit.cpp, § modAttrValue836).
+    void writeAttrValue(UHDM::attribute* ua, const slang::ast::AttributeSymbol& a);
     // ONE attribute object per (* *) spec, shared across a multi-declarator
     // group (parent = the LAST net emitted with it — Surelog).
     std::map<const void*, UHDM::attribute*> sharedAttrObjs;

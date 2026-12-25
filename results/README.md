@@ -26,11 +26,11 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-154 tests that both tools compile are not EQUAL, in both modes: 9 of the
-Surelog suite (S), 138 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
+138 tests that both tools compile are not EQUAL, in both modes: 9 of the
+Surelog suite (S), 122 of uhdm2rtlil (U), 7 of sv-tests (V). They fail,
 and the counts of the root README count them as failing.
 
-129 of them are open rows, targets for the exporter:
+113 of them are open rows, targets for the exporter:
 
 - S: `Earlgrey_f49474bc` is a new test of Surelog v2.3 and the largest
   design of the suite (a golden of 558 MB, 9.2 million objects).
@@ -40,14 +40,13 @@ and the counts of the root README count them as failing.
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- U: 127 tests of the four nested corpora of uhdm2rtlil (`sv_tests` 71,
-  `slang_issues` 22, `yosys_issues` 21, `sv_elab_issues` 13). The gate
-  did not discover these corpora before: of their 924 tests 749 are
-  equal and slang rejects 48. The 127 are small single-file tests.
+- U: 111 tests of the four nested corpora of uhdm2rtlil (`sv_tests` 66,
+  `slang_issues` 21, `yosys_issues` 12, `sv_elab_issues` 12). The gate
+  did not discover these corpora before: of their 924 tests 765 are
+  equal and slang rejects 48. The 111 are small single-file tests.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
-  differences are the text and the value kind of a constant (48 tests),
-  the ports listed under an instance (10) and the type of a macro's
-  value (8).
+  differences are the text and the value kind of a constant (48 tests)
+  and the type of a macro's value (8).
 
 3 more tests are open rows in one mode only, and are not among the 26:
 

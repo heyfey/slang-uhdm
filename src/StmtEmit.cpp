@@ -773,7 +773,7 @@ UHDM::process_stmt* UhdmExporter::emitProcess(const ProceduralBlockSymbol& block
 
     proc->VpiParent(m);
     if (auto syntax = block.getSyntax())
-        setLoc(proc, syntax->sourceRange());
+        setLoc(proc, memberRangeAfterAttrs836(*syntax)); // § memberSpanSkipsAttrs836
 
     // § uninstProgBodyAsUninstIface439 (r11u439) — A FILE-SCOPE PROGRAM NO
     // MODULE INSTANTIATES IS WRITTEN LIKE AN UNINSTANTIATED INTERFACE.
