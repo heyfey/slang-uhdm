@@ -300,7 +300,8 @@ def one(name, dirpath, parts, workroot, timeout):
     os.makedirs(work, exist_ok=True)
     rest = [p for p in parts if p not in ('-parse', '-nobuiltin', '-nocache')]
     sl_args = ['-parse', '-nobuiltin', '-nocache'] + DOWNSTREAM_FLAGS + rest
-    su_args, blocking, nodb, nobuiltin = vg.translate(sl_args)
+    # a file list reaches slang-uhdm as its words, as in every stage
+    su_args, blocking, nodb, nobuiltin = vg.translate(vg.expand_command_files(sl_args, dirpath))
     if nobuiltin:
         su_args.append('--nobuiltin')
     top = None

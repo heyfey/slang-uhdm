@@ -124,7 +124,7 @@ def check(rel, workdir, timeout):
     # As in verify_golden.py: a rejection is the ABSENCE of the database. An
     # "unsupported constructs" exit (4) with a written database is judged.
     if not os.path.isfile(out) or os.path.getsize(out) == 0:
-        return rel, 'SLANG_FAIL', (su.stderr.strip().splitlines() or [f'rc={su.returncode}'])[-1][:120], '', built
+        return rel, 'SLANG_FAIL', (vg.reject_reason(su.stderr) or f'rc={su.returncode}')[:120], '', built
     try:
         cp = subprocess.run([vg.UHDM_CMP, g, out],
                             capture_output=True, text=True, timeout=timeout)

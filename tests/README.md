@@ -26,6 +26,52 @@ slang-uhdm as an environment variable: Surelog takes a define as a variable
 of its file lists (`${name}` in a `-f` file), and slang expands a file
 list's variables from the environment.
 
+What the harness hands the two tools (scripts/verify_golden.py, `row_commands`,
+the one place every stage builds a row's commands):
+
+- **Words.** A `.sl` command line is cut at any white space, as Surelog's
+  regression.py cuts it. A word Surelog ignores is not given to slang-uhdm
+  either: a number, a `.c`/`.cc`/`.cpp` or `.vlt` file, a `+` option other
+  than `+incdir+`, `+define+` and `+libext+`, and the Verilator options
+  Surelog skips (`--cc`, `--exe`, `-CFLAGS`, `-LDFLAGS`, `-bad`; Surelog does
+  not take the next word as their argument).
+- **Defines.** A define Surelog is given without a value (`-DX`,
+  `+define+X`) is the empty text in Surelog and `1` in slang: slang-uhdm gets
+  it as `-DX=` (`slang_define`), in every stage.
+- **File lists.** Surelog gets its `-f <file>` unchanged. slang-uhdm gets the
+  file's words, read as Surelog reads them (comments removed, `${name}`,
+  `$name/` and `$(name)` expanded from the environment, then from the
+  command line's `-D<name>=<value>`, words at white space, a nested `-f` read
+  the same way, every path relative to the working directory), translated by
+  the same table as the command line. In `default` mode too; a flag of the
+  file the table cannot translate makes the row `UNTRANSLATABLE`.
+- **Batch tests.** A test whose `.sl` says `-batch <file>` is one row per
+  non-empty line of the file, named `<test>/<dir>/<stem>`: `<dir>` is the
+  line's `-cd` directory (left out when it is `.`, its `..` steps dropped),
+  `<stem>` the line's `-l` log name without `.log`, else its first source's
+  name; a name two lines share gets `@<line>` from its second line on. Both
+  tools run in the test's directory joined with `-cd`, and get the line's
+  words, in both modes, as for a `.sl`. A batch test whose lines name VHDL
+  sources keeps one row under its own name for them, status `VHDL`.
+  `--filter` matches these row names.
+- **Language version.** slang-uhdm reads 1800-2017 unless it is told
+  otherwise (`--std`); a source that slang rejects only because a construct
+  needs 1800-2023 is read again at 1800-2023 (§ std2023Default833 in
+  uhdm_main.cpp, tools/probe/r11u833repro/README.md).
+- **Reasons.** The `detail` of a row where slang-uhdm wrote no database is
+  slang's smallest error line, in every stage (`reject_reason`).
+
+`scripts/audit_rejects.py` rebuilds the commands of every row without a
+database, runs both tools again with their whole output kept and gives each
+row one class (T: the two tools were given different inputs; V: VHDL; B: both
+tools report errors; S: slang's own diagnostic on the input Surelog read);
+`tests/rejects_audit.csv` is its table (`--results` names the baselines or a
+sweep's work directory). One input difference stands: Surelog lexes a file
+that is not `.sv` as Verilog, where sixteen SystemVerilog words are
+identifiers (`VERILOG_MODE_IDENTIFIERS` in the script), and slang reads every
+file with the 1800-2017 keywords; the rows whose `.v` file uses one of them as
+a name are class T (`keyword set`), faults of the translation still open.
+
 **The gate's equality is strict (since 2026-09-24).** A row is `CMP_EQUAL`
 only when `uhdm-cmp` finds no difference between the two databases AND
 `tools/uhdm-strictcmp` reads them `STRICT_EQUAL`. The strict comparator runs
@@ -49,6 +95,7 @@ The statuses, best first:
 | `STRICT_NOTEQUAL` | uhdm-cmp equal, not strict-equal; the strict verdict is in `detail` and `strict` |
 | `CMP_NOTEQUAL` (probe: `NOT_EQUAL`) | uhdm-cmp reads a difference |
 | `SLANG_REJECT`, `SURELOG_FAIL`, `NO_UHDM`, `NO_DATABASE`, `UNTRANSLATABLE`, `TIMEOUT`, `DEFERRED` (probe: `SLANG_FAIL`, `SURELOG_FAIL`, `TIMEOUT`) | no comparison |
+| `VHDL` | the commands of a batch test that name VHDL sources: neither tool runs (slang reads no VHDL); `detail` counts them (`<n> of <m> commands name VHDL sources`) |
 | `SLANG_CRASH` | a signal ended slang-uhdm's run (`signal 11`: a crash of the exporter; `signal 9`: a kill by the machine, a row that was not measured). Never a rejection. A regression, unless the baseline records the crash: a known crash is an open row until it is fixed |
 
 The `STRICT_NOTEQUAL` rows of the baselines are the explicit residue of the
@@ -301,6 +348,18 @@ out-of-memory kill, an abort), can be the machine's doing and is not
 cached: the row is run again every sweep. `GOLDEN_CACHE_FAILURES=1` stores
 those too; use it with `--filter` on a row the baseline already records as
 a timeout, on a quiet machine.
+
+Two commands of the batch test `Verilator` make Surelog allocate without
+end (`t_func_const_bad.v`: 12 GB in half a minute, `t_gen_self_return.v`:
+8 GB in a minute and a half), and the harness sets no memory limit. Before
+the first sweep on a machine, store their outcome once under a limit:
+
+    (ulimit -v 8000000; GOLDEN_CACHE_FAILURES=1 python3 scripts/verify_golden.py \
+        --corpus surelog --mode default --jobs 1 --workdir <dir> --out <csv> \
+        --filter 'Verilator/t_(func_const_bad|gen_self_return)\.v$')
+
+Both rows then read `SURELOG_FAIL` from the cache, as the baseline records
+them.
 
 The harness has two time limits. `--timeout` (180 s) is Surelog's: a
 Surelog that runs past it gives no golden. slang-uhdm's own run and the

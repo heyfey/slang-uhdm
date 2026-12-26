@@ -20,7 +20,7 @@ r10buvm29repro/g29_f_head,EQUAL,,equal
 r10buvm2repro/a4_macro,EQUAL,,equal
 r10buvm2repro/v3_sys,EQUAL,,equal
 r10buvm30repro/g30_b_context,EQUAL,,equal
-r10buvm31repro/g31a3,SLANG_FAIL,                                              ^,
+r10buvm31repro/g31a3,SLANG_FAIL,tests/probe/r10buvm31repro,
 r10buvm32repro/g32a3,EQUAL,,equal
 r10buvm3repro/a1_member,EQUAL,,equal
 r10buvm4repro/a2_kindgrid,EQUAL,,equal
@@ -16374,7 +16374,7 @@ r11u412repro/cases/TB/tb04,EQUAL,,equal
 r11u412repro/cases/TP/tp01,EQUAL,,equal
 r11u412repro/cases/TP/tp02,EQUAL,,equal
 r11u412repro/cases/TP/tp03,EQUAL,,equal
-r11u412repro/cases/UD/ud02,SLANG_FAIL,^~~~~~~~~~~~,
+r11u412repro/cases/UD/ud02,SLANG_FAIL,tests/probe/r11u412repro/c,
 r11u412repro/cases/UP/up01,EQUAL,,equal
 r11u412repro/cases/UP/up02,EQUAL,,equal
 r11u412repro/cases/UP/up03,EQUAL,,equal
@@ -35629,6 +35629,12 @@ r11u831repro/cases/S/s13_genblock,EQUAL,,equal
 r11u831repro/cases/S/s14_interface,EQUAL,,equal
 r11u831repro/cases/S/s15_two_class_cycle,EQUAL,,equal
 r11u831repro/cases/S/s16_two_instances,EQUAL,,equal
+r11u833repro/std2023/array_map,EQUAL,,equal
+r11u833repro/std2023/array_sum,EQUAL,,equal
+r11u833repro/std2023/class_automatic,EQUAL,,equal
+r11u833repro/std2023/packed_union,EQUAL,,equal
+r11u833repro/std2023/soft_union,EQUAL,,equal
+r11u833repro/std2023/timescale_in_module,EQUAL,,equal
 r11u835repro/cases/K/k03_mod_var_narrow,EQUAL,,equal
 r11u835repro/cases/K/k04_const_mask,EQUAL,,equal
 r11u835repro/cases/K/k05_const_wide,EQUAL,,equal
@@ -45829,7 +45835,7 @@ v11u412repro/cases/VT/vt02,EQUAL,,equal
 v11u412repro/cases/VT/vt03,EQUAL,,equal
 v11u412repro/cases/VT/vt04,EQUAL,,equal
 v11u412repro/cases/VT/vt05,EQUAL,,equal
-v11u412repro/cases/VU/vu01,SLANG_FAIL,    ^~~~~~~~~~~~,
+v11u412repro/cases/VU/vu01,SLANG_FAIL,tests/probe/v11u412repro/c,
 v11u412repro/cases/VU/vu02,EQUAL,,equal
 v11u412repro/cases/VU/vu03,EQUAL,,equal
 v11u412repro/cases/VU/vu04,EQUAL,,equal

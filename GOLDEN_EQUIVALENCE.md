@@ -85,6 +85,40 @@ Surelog runs verbatim; slang-uhdm gets a filtered argv. This is deliberate: it
 keeps the golden side untouched and confines all translation risk to one
 reviewable table in `scripts/verify_golden.py`.
 
+The filtered argv is built from the words Surelog itself reads, so that both
+tools are given the same inputs (`row_commands`, used by every stage):
+
+- a `.sl` line is cut at any white space (regression.py's `split()`); a word
+  Surelog ignores (a number, a `.c`/`.cc`/`.cpp`/`.vlt` file, a `+` option
+  other than `+incdir+`/`+define+`/`+libext+`, a Verilator option such as
+  `-CFLAGS`, which takes no argument in Surelog) is dropped on the slang side;
+- a define without a value (`-DX`, `+define+X`) is empty text in Surelog and
+  `1` in slang, so slang-uhdm gets `-DX=`;
+- a `-f` file stays a `-f` for Surelog; slang-uhdm gets its words, read the
+  way Surelog's command-line parser reads them (comments, `${name}`/`$name/`/
+  `$(name)` from the environment and the `-D` defines, nested `-f`, paths from
+  the working directory) and translated by the same table, in both modes;
+- a `-batch` test is one row per command of its batch file, each run in the
+  test's directory joined with its `-cd`; the commands that name VHDL sources
+  are one `VHDL` row per test, run by neither tool (tests/README.md);
+- the reason of a row without a database is slang's smallest error line.
+
+A row whose two tools were given different inputs is a fault of the harness,
+not a rejection by slang: `scripts/audit_rejects.py` checks, per row Surelog
+is run on, that every file Surelog read reached slang-uhdm, and gives a row
+class T where they did not (tests/rejects_audit.csv; the rows of the designs
+too large to run beside a gate are classified from slang's output alone).
+
+One difference of input stands that the translation cannot remove yet: the
+keyword set. Surelog lexes a file that is not `.sv` (without `-sverilog` and
+not named by `-sv`) as Verilog, where sixteen words (`type`, `ref`, `new`,
+`byte`, `bit`, `logic`, `var`, `context`, `expect`, `soft`, `global`, `do`,
+`this`, `randomize`, `final`, `sample`: the rules of grammar/SV3_1aLexer.g4
+guarded by `sverilog`) are identifiers and every other SystemVerilog keyword
+stays a keyword; slang reads every file with the 1800-2017 keywords. A row
+whose `.v` file uses one of the sixteen as a name is a fault of the
+translation (class T of the audit), not a rejection by slang.
+
 ### 2.3 Never drop a UHDM-relevant flag silently
 
 A flag that would change the database but is unimplemented classes the test
@@ -108,6 +142,14 @@ slang is stricter than Surelog and rejects sources Surelog accepts leniently
 (unimported package identifiers, assignment-pattern arity, `\`protected`
 regions). **Patching slang is out of scope for this campaign.** We do not
 loosen slang and we do not chase its diagnostics.
+
+The language version is not a strictness of slang but an input: Surelog reads
+the 1800-2023 constructs it knows (`union soft`, the array method `map`, the
+`+/-` tolerance of `inside`) without a version switch, and also the 1800-2017
+forms 1800-2023 removed. slang-uhdm reads 1800-2017 and reads a source again at
+1800-2023 when 1800-2017 rejects it only for a 1800-2023 construct
+(§ std2023Default833, measured in tools/probe/r11u833repro); a user's `--std`
+is kept.
 
 So `SLANG_REJECT` tests are excluded from the target: they are reported and
 counted, but never part of the denominator. The scope of phase 2 is exactly the
@@ -357,10 +399,10 @@ exists.
 
 | Corpus | Mode | Total | Status breakdown | Comparable | Judge-equal | Strict-equal (`CMP_EQUAL`) |
 |---|---|---|---|---|---|---|
-| Surelog suite | default | 1010 | CMP_EQUAL=626 SLANG_REJECT=346 SURELOG_FAIL=25 CMP_NOTEQUAL=9 DEFERRED=4 | 635 | 626 (98.6%) | 626 (98.6%) |
-| Surelog suite | testflags | 1010 | CMP_EQUAL=620 SLANG_REJECT=338 SURELOG_FAIL=29 CMP_NOTEQUAL=9 DEFERRED=4 TIMEOUT=4 NO_DATABASE=3 UNTRANSLATABLE=2 NO_UHDM=1 | 629 | 620 (98.6%) | 620 (98.6%) |
-| uhdm2rtlil | default | 2886 | CMP_EQUAL=2415 SLANG_REJECT=400 CMP_NOTEQUAL=57 STRICT_NOTEQUAL=14 | 2486 | 2429 (97.7%) | 2415 (97.1%) |
-| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2415 SLANG_REJECT=397 CMP_NOTEQUAL=60 STRICT_NOTEQUAL=14 | 2489 | 2429 (97.6%) | 2415 (97.0%) |
+| Surelog suite | default | 6396 | CMP_EQUAL=4243 SLANG_REJECT=1569 CMP_NOTEQUAL=317 SURELOG_FAIL=221 STRICT_NOTEQUAL=27 VHDL=15 DEFERRED=4 | 4587 | 4270 (93.1%) | 4243 (92.5%) |
+| Surelog suite | testflags | 6396 | CMP_EQUAL=2799 NO_DATABASE=1974 SLANG_REJECT=1261 CMP_NOTEQUAL=191 SURELOG_FAIL=137 VHDL=15 STRICT_NOTEQUAL=12 DEFERRED=4 UNTRANSLATABLE=2 NO_UHDM=1 | 3002 | 2811 (93.6%) | 2799 (93.2%) |
+| uhdm2rtlil | default | 2886 | CMP_EQUAL=2417 SLANG_REJECT=397 CMP_NOTEQUAL=58 STRICT_NOTEQUAL=14 | 2489 | 2431 (97.7%) | 2417 (97.1%) |
+| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2417 SLANG_REJECT=394 CMP_NOTEQUAL=61 STRICT_NOTEQUAL=14 | 2492 | 2431 (97.6%) | 2417 (97.0%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.

@@ -130,7 +130,8 @@ def slang_cmd(params, sverilog, out):
     top = params['top_module'].strip()
     if top:
         cmd += ['--top', top]
-    cmd += ['-D' + d for d in params['defines']]
+    # a define without a value is empty text in Surelog (vg.slang_define)
+    cmd += [vg.slang_define('-D' + d) for d in params['defines']]
     cmd += ['-I' + i for i in params['incdirs']]
     cmd += params['files']
     cmd += ['--single-unit', '-o', out]
@@ -265,7 +266,16 @@ def one(task):
     else:
         su_st = 'REJECT'
     row['slang'] = su_st
-    row['slang_msg'] = '' if su_st in ('OK', 'NOT_RUN') else first_error(os.path.join(work, 'slang.log'))
+    # slang-uhdm's reason as every stage gives it (verify_golden.reject_reason:
+    # the smallest error line); the log's first line is the command
+    if su_st in ('OK', 'NOT_RUN'):
+        row['slang_msg'] = ''
+    else:
+        try:
+            log = open(os.path.join(work, 'slang.log'), errors='replace').read().split('\n', 1)[-1]
+        except OSError:
+            log = ''
+        row['slang_msg'] = vg.reject_reason(log).strip()[:600]
 
     # compare
     cmp_st, strict = '', ''

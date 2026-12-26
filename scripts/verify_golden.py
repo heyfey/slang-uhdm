@@ -418,21 +418,43 @@ IRRELEVANT_NOARG = {
     '-createcache', '-writepp', '-lineoffsetascomments', '-outputlineinfo',
     '-pploc', '-ppextra_loc', '-filterdirectives', '-filtercomments',
     '-verbose', '-nostdout', '-profile', '-replay',
-    '-noinfo', '-nonote', '-nowarning', '-lowmem', '-batch',
+    '-noinfo', '-nonote', '-nowarning', '-lowmem',
     '-nopython', '-gc', '-nogc', '-init', '-pythonlistener',
     '-sv',  # `-sv <file>`: slang parses SystemVerilog unconditionally
     # Foreign simulator flags (VCS, Verilator) that appear in .sl files.  Surelog
     # accepts and ignores them: each was measured at 0 dump-line change.
     '-ast', '-PP', '-full64', '-notice', '-line', '-Os', '-quiet', '+v2k',
     '--assert', '--trace', '-output-split',
+    # Options Surelog's parser does not know (CommandLineParser.cpp: an
+    # unknown `-` option is reported CMD_MINUS_ARG_IGNORED and read past,
+    # its next word is NOT consumed): Verilator options of a file list
+    # (Earlgrey_Verilator_0_1's .vc: `-CFLAGS -I<dir>` gives Surelog an
+    # include directory) and the deliberately bad option of
+    # SimpleCmdLineTest's flist2.f.
+    '--cc', '--exe', '-CFLAGS', '-LDFLAGS', '-bad',
 }
 IRRELEVANT_PREFIX = ('+vcs+', '+warn=', '+lint=', '+OVM_TESTNAME=', '-Wno-')
+
+
+def surelog_ignores(word):
+    """True for a word Surelog's parser reads past without effect
+    (CommandLineParser.cpp, the loop over all_arguments): a `+` option other
+    than +incdir+, +define+ and +libext+ (CMD_PLUS_ARG_IGNORED; +liborder,
+    +librescan, +libverbose and +nolibcell are read and ignored too), and a
+    word that is not an option but a number, a C or C++ file or a Verilator
+    control file (is_number, is_c_file: `.c`, `.cc`, `.cpp`, and `.vlt`)."""
+    if word.startswith('+'):
+        return not word.startswith(('+incdir+', '+define+', '+libext+'))
+    if word.startswith('-'):
+        return False
+    leaf = word.rsplit('.', 1)[-1] if '.' in os.path.basename(word) else ''
+    return word.isdigit() or leaf in ('c', 'cc', 'cpp') or '.vlt' in word
 # `-split <line number>` takes its number: read as a flag without one it left
 # the number among the sources, and slang-uhdm rejected the test for a file
 # named `30` (TestFileSplit, TimeUnit).
 IRRELEVANT_ONEARG = {'-d', '-o', '-l', '-cache', '-odir', '--Mdir', '-mt', '-mp', '-split',
                      '--threads', '-writeppfile', '-pythonlistenerfile', '-builtin',
-                     '-exe', '-wd', '-cd', '-CFLAGS'}
+                     '-exe', '-wd', '-cd'}
 IRRELEVANT_TWOARG = {'-remap', '-cmd_ign', '-cmd_ren', '-cmd_mrg'}
 
 # UHDM-relevant, translatable.  slang-uhdm implements -bb_mod/-bb_inst with the
@@ -480,7 +502,8 @@ def split_sources(parts):
             options.extend(parts[i + 1:i + 1 + arity])
             i += 1 + arity
             continue
-        sources.append(p)
+        if not surelog_ignores(p):
+            sources.append(p)
         i += 1
     return sources, options
 
@@ -500,6 +523,97 @@ LOCATION_PREFIX = ('-I', '-D', '+incdir+', '+define+', '+libext+', '-U')
 # rejects outright -- so the two -map tests read SLANG_REJECT with a harness
 # error message rather than their real verdict.
 LOCATION_RENAME = {'-map': '--libmap'}
+
+
+# ---------------------------------------------------------------- file lists
+#
+# A `-f <file>` is read by Surelog its own way (CommandLineParser.cpp
+# processArgs_): the file is found relative to the working directory, its
+# comments are removed (StringUtils::removeComments: `//` to the end of the
+# line, `#` at the start of a word), its variables are expanded
+# (StringUtils::evaluateEnvVars: `${NAME}`, `$NAME/`, `$(NAME)`, from the
+# environment first, then from the `-D<name>=<value>` of the command line;
+# an unknown one expands to nothing), it is cut into words at white space and
+# the words are read as if they stood on the command line in its place (a
+# `-f` among them is read the same way, relative to the same directory). slang
+# reads a command file with its own syntax (it took a `-CFLAGS` as `-C FLAGS`,
+# an option it does not know as an error), so the harness gives slang-uhdm the
+# words, translated by the same table as the command line. Surelog itself
+# still gets the `-f`.
+
+def _remove_comments(text):
+    """StringUtils::removeComments, character for character."""
+    out, c1, in_comment = [], '\0', False
+    for c2 in text:
+        if c2 == '/' and c1 == '/' and not in_comment:
+            in_comment = True
+            out.pop()
+        if c1 in (' ', '#', '\0', '\t', '\n') and c2 == '#':
+            in_comment = True
+        if c2 == '\n':
+            in_comment = False
+        if not in_comment:
+            out.append(c2)
+        c1 = c2
+    return ''.join(out)
+
+
+def _expand_vars(text, variables):
+    """StringUtils::autoExpandEnvironmentVariables: `${N}`, then `$N/` (the
+    value gets a trailing `/`), then `$(N)`."""
+    def value(n):
+        v = os.environ.get(n)
+        return v if v is not None else variables.get(n, '')
+
+    def sub(pattern, fn):
+        nonlocal text
+        while True:
+            m = re.search(pattern, text)
+            if not m:
+                return
+            text = text[:m.start()] + fn(m.group(1)) + text[m.end():]
+    sub(r'\$\{([^}]+)\}', value)
+    sub(r'\$([a-zA-Z0-9_]+)/', lambda n: value(n) + ('/' if value(n) and not value(n).endswith('/') else ''))
+    sub(r'\$\(([^}]+)\)', value)
+    return text
+
+
+def command_line_variables(parts):
+    """The `-D<name>=<value>` of a Surelog command line: CommandLineParser
+    registers each as a variable of its file lists (registerEnvVar)."""
+    out = {}
+    for a in parts:
+        if a.startswith('-D') and len(a) > 2:
+            k, _, v = a[2:].partition('=')
+            if k:
+                out.setdefault(k, v)
+    return out
+
+
+def expand_command_files(parts, cwd, variables=None, _depth=0):
+    """`parts` with every `-f <file>` replaced by the file's words, read as
+    Surelog reads them. A file that cannot be read stays `-f <file>` (both
+    tools then report it)."""
+    if variables is None:
+        variables = command_line_variables(parts)
+    out, i = [], 0
+    while i < len(parts):
+        p = parts[i]
+        if p == '-f' and i + 1 < len(parts) and _depth < 32:
+            try:
+                with open(os.path.join(cwd, parts[i + 1]), errors='replace') as f:
+                    text = f.read()
+            except OSError:
+                out += parts[i:i + 2]
+                i += 2
+                continue
+            words = [w for w in re.split(r'[ \n\t\r]+', _expand_vars(_remove_comments(text), variables)) if w]
+            out += expand_command_files(words, cwd, variables, _depth + 1)
+            i += 2
+            continue
+        out.append(p)
+        i += 1
+    return out
 
 
 def location_args(parts):
@@ -525,6 +639,21 @@ def location_args(parts):
             shared.append(p)
         i += 1
     return shared, surelog_only
+
+
+def slang_define(word):
+    """A define of Surelog's command line, spelled for slang. Surelog gives a
+    define written without a value (`-DX`, `+define+X`) the empty text
+    (CommandLineParser: `-D` and splitEqArg_ store ""), slang gives it `1`
+    (measured: `-DUNIT_DELAY` made the Sky130 cells' `udp \\`UNIT_DELAY inst`
+    read `udp 1 inst`, a syntax error, where Surelog read `udp inst`). So a
+    name without `=` gets an empty `=`."""
+    if word.startswith('+define+'):
+        items = [x for x in word[len('+define+'):].split('+') if x]
+        return '+define+' + '+'.join(x if '=' in x else x + '=' for x in items)
+    if word.startswith('-D') and len(word) > 2 and '=' not in word:
+        return word + '='
+    return word
 
 
 def translate(parts):
@@ -589,16 +718,18 @@ def translate(parts):
                 args.append(p)          # same spelling on both sides
             else:
                 blocking.append(p)
-        elif p.startswith(('-D', '-I', '+incdir+', '+define+', '+libext+')):
+        elif p.startswith(('-D', '+define+')):
+            args.append(slang_define(p))
+        elif p.startswith(('-I', '+incdir+', '+libext+')):
             args.append(p)  # slang parses the plus-delimited Verilog forms itself
         elif p.startswith('-P') and '=' in p:
             args.append('-G' + p[2:])          # top-level parameter override
         elif p.startswith('-pvalue+') and '=' in p:
             args.append('-G' + p[len('-pvalue+'):])
+        elif surelog_ignores(p):
+            pass                                # Surelog reads past it (surelog_ignores)
         elif p.startswith('+') or p.startswith('-'):
-            if p in ('+liborder', '+librescan', '+libverbose', '+nolibcell'):
-                pass                            # Surelog documents these as ignored
-            elif p.startswith(IRRELEVANT_PREFIX):
+            if p.startswith(IRRELEVANT_PREFIX):
                 pass                            # measured DB-neutral
             else:
                 blocking.append(p)              # unknown: never guess
@@ -633,7 +764,10 @@ def preprocess_sl(sl_path, dirpath):
     cmdline = re.sub(r'-mp\s+(max|\d+)', '', cmdline)
 
     out = []
-    for part in (p for p in cmdline.split(' ') if p):
+    # regression.py hands Surelog `cmdline.split()`: words at ANY white space.
+    # Split at spaces only, YosysOldAes's `.sl` (two names after a tab) gave
+    # slang-uhdm files named "\trtl/aes_sbox.v".
+    for part in cmdline.split():
         if ('*' in part or '?' in part) and part.endswith(('.v', '.sv', '.pkg')):
             out.extend(_find_files(dirpath, part))
         else:
@@ -641,8 +775,66 @@ def preprocess_sl(sl_path, dirpath):
     return out
 
 
+# ---------------------------------------------------------------- batch tests
+#
+# A test whose `.sl` says `-batch <file>` is a list of compiles: Surelog
+# (main.cpp batchCompilation) runs each non-empty line of the file as one
+# whole command line, its words cut at spaces, tabs and carriage returns,
+# with `-cd <dir>` the directory its relative paths start from. Each line is a
+# row of its own, named `<test>/<dir>/<stem>`: the line's `-cd` directory
+# (left out when it is `.`, its `..` steps dropped) and its `-l` log name
+# without `.log`, else its first source's name; a name two lines would share
+# gets `@<line>` (the line of the batch file) from its second line on. Both
+# tools run in the test's directory joined with `-cd`, which is not passed on.
+# A line that names a VHDL source (slang reads no VHDL) runs neither tool:
+# the test keeps one row, status VHDL, that counts them.
+
+VHDL_EXTS = ('.vhd', '.vhdl', '.vho')
+BATCH_VHDL = {}     # <test> -> the detail of its VHDL row
+
+
+def _batch_rows(name, dirpath, parts):
+    i = parts.index('-batch')
+    rows, vhdl, total = {}, 0, 0
+    try:
+        with open(os.path.join(dirpath, parts[i + 1]), errors='replace') as f:
+            lines = f.read().split('\n')
+    except (OSError, IndexError):
+        return {name: (dirpath, parts)}
+    for lineno, line in enumerate(lines, 1):
+        words = [w for w in re.split(r'[ \t\r]+', line) if w]
+        if not words:
+            continue
+        total += 1
+        cd, args, j = '.', [], 0
+        while j < len(words):
+            if words[j] == '-cd' and j + 1 < len(words):
+                cd = words[j + 1]
+                j += 2
+                continue
+            args.append(words[j])
+            j += 1
+        sources, _ = split_sources(args)
+        if any(s.lower().endswith(VHDL_EXTS) for s in sources):
+            vhdl += 1
+            continue
+        log = args[args.index('-l') + 1] if '-l' in args[:-1] else ''
+        stem = (log[:-4] if log.endswith('.log') else log) or (
+            os.path.basename(sources[0]) if sources else 'line%d' % lineno)
+        where = '/'.join(p for p in os.path.normpath(cd).split('/') if p not in ('.', '..', ''))
+        row = re.sub(r'[\s,]', '_', '/'.join(p for p in (name, where, stem) if p))
+        if row in rows:
+            row += '@%d' % lineno
+        rows[row] = (os.path.normpath(os.path.join(dirpath, cd)), args)
+    if vhdl:
+        BATCH_VHDL[name] = ('%d of %d commands name VHDL sources (slang reads no VHDL)' % (vhdl, total))
+        rows[name] = (dirpath, parts)
+    return rows
+
+
 def discover_surelog(pattern):
-    """One test per `*.sl`, exactly as regression.py scans."""
+    """One test per `*.sl`, exactly as regression.py scans; a batch test is
+    one row per command of its batch file (_batch_rows)."""
     tests = {}
     for root in (os.path.join(SURELOG_ROOT, 'tests'),
                  os.path.join(SURELOG_ROOT, 'third_party', 'tests')):
@@ -651,10 +843,14 @@ def discover_surelog(pattern):
                 if not fn.endswith('.sl'):
                     continue
                 name = fn[:-3]
-                if pattern and not re.search(pattern, name):
-                    continue
                 sl = os.path.join(dirpath, fn)
-                tests[name] = (dirpath, preprocess_sl(sl, dirpath))
+                parts = preprocess_sl(sl, dirpath)
+                found = (_batch_rows(name, dirpath, parts) if '-batch' in parts
+                         else {name: (dirpath, parts)})
+                for n, t in found.items():
+                    if pattern and not re.search(pattern, n):
+                        continue
+                    tests[n] = t
     return dict(sorted(tests.items(), key=lambda kv: kv[0].lower()))
 
 
@@ -775,6 +971,17 @@ def strict_verdict(golden, ours, timeout):
 OURS_TIMEOUT = int(os.environ.get('SLANG_UHDM_TIMEOUT', '1800'))
 
 
+def reject_reason(output):
+    """The reason of a run of slang-uhdm that wrote no database, in every
+    stage: the smallest line of its output that says `error`, else its last
+    line. The smallest, not the first: slang reads the files of a library
+    map's wildcard in directory order, which differs between machines, and so
+    does the error it prints first (measured: LibraryIntercon named cmp.sv on
+    one machine and top.sv on another)."""
+    tail = (output or '').strip().splitlines()
+    return min((l for l in tail if 'error' in l.lower()), default=tail[-1] if tail else '')
+
+
 def define_env(su_args):
     """(environment of the slang-uhdm run, the variables added to it).
 
@@ -877,13 +1084,8 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     if su.returncode < 0:
         return (name, mode, 'SLANG_CRASH', f'signal {-su.returncode}', '', '')
     if not os.path.exists(slang_out):
-        tail = (su.stderr or su.stdout or '').strip().splitlines()
-        # The detail is the smallest error line, not the first: slang reads the
-        # files of a library map's wildcard in directory order, which differs
-        # between machines, and so does the error it prints first (measured:
-        # LibraryIntercon named cmp.sv on one machine and top.sv on another).
-        msg = min((l for l in tail if 'error' in l.lower()), default=tail[-1] if tail else '')
-        return (name, mode, 'SLANG_REJECT', _short(msg) or f'rc={su.returncode}', '', '')
+        return (name, mode, 'SLANG_REJECT',
+                _short(reject_reason(su.stderr or su.stdout)) or f'rc={su.returncode}', '', '')
 
     try:
         cp = subprocess.run([UHDM_CMP, golden_uhdm, slang_out],
@@ -909,58 +1111,86 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     return (name, mode, 'CMP_EQUAL', '', '', strict)
 
 
-def run_one(name, dirpath, parts, modes, workroot, timeout):
-    if name in DEFERRED_TESTS:
-        return [(name, m, 'DEFERRED',
-                 'late-phase: golden uncacheable on this machine', '', '')
-                for m in modes if m != 'folded']
-    sources, _options = split_sources(parts)
-    results = []
-
-    if 'default' in modes:
+def row_commands(dirpath, parts, mode):
+    """What the two tools get for one row: ('run', Surelog argv, slang-uhdm
+    argv), or ('status', status, detail, blocked_by) where no comparison runs.
+    The one place the harness builds a row's commands (scripts/audit_rejects.py
+    reads it too)."""
+    # The file lists (`-f`) read as Surelog reads them, for slang-uhdm only:
+    # Surelog keeps its `-f`.
+    xparts = expand_command_files(parts, dirpath)
+    if mode == 'default':
         # Both tools get the sources plus only the args saying where to find
         # them; no model-shaping flag on either side.  `-parse` is not a test
         # option, it is what makes Surelog emit a database at all.  Surelog's
         # default is one compilation unit, so slang needs --single-unit to match
         # that default, and Surelog's default also parses its builtin classes.
+        sources, _options = split_sources(parts)
         loc, sl_only = location_args(parts)
         # Surelog's parse-mode switch `-sverilog` reaches slang-uhdm as
         # `--sverilog`: the golden is built with it, so slang-uhdm must not
         # model the Verilog-mode lexer for that test.
         su_mode = ['--sverilog'] if '-sverilog' in sl_only else []
-        su = (su_mode + [LOCATION_RENAME.get(a, a) for a in loc] + list(sources) +
-              ['--single-unit'])
-        results.append(compare(name, 'default', dirpath,
-                               ['-parse'] + precompiled_guard(sources) +
-                               loc + sl_only + sources, su,
-                               workroot, timeout))
+        # A file list reaches Surelog whole in this mode too: slang-uhdm gets
+        # its words, translated like a command line.
+        su_loc, nobuiltin, i = [], False, 0
+        while i < len(loc):
+            if loc[i] == '-f' and i + 1 < len(loc):
+                words = expand_command_files(loc[i:i + 2], dirpath, command_line_variables(parts))
+                if words[:1] == ['-f']:
+                    su_loc += words
+                else:
+                    a, blocking, _nodb, nb = translate(words)
+                    if blocking:
+                        return ('status', 'UNTRANSLATABLE',
+                                'UHDM-relevant flag not implemented in slang-uhdm', ' '.join(blocking))
+                    su_loc += [w for w in a if w != '--single-unit']
+                    nobuiltin = nobuiltin or nb
+                i += 2
+                continue
+            su_loc.append(slang_define(LOCATION_RENAME.get(loc[i], loc[i])))
+            i += 1
+        su = su_mode + su_loc + list(sources) + ['--single-unit'] + (['--nobuiltin'] if nobuiltin else [])
+        return ('run', ['-parse'] + precompiled_guard(sources) + loc + sl_only + sources, su)
 
-    if 'folded' in modes and '-elabuhdm' in parts:
-        su_args, blocking, nodb, nobuiltin = translate(parts)
-        if not blocking and not nodb:
-            if nobuiltin:
-                su_args.append('--nobuiltin')
-            sl_folded = (precompiled_guard(parts) +
-                         [p for p in parts if p != '-elabuhdm'])
-            su_folded = [a for a in su_args if a != '--elabuhdm']
-            results.append(compare(name, 'folded', dirpath, sl_folded,
-                                   su_folded, workroot, timeout))
+    if mode == 'folded':
+        su_args, blocking, nodb, nobuiltin = translate(xparts)
+        if blocking or nodb or '-elabuhdm' not in parts:
+            return None
+        if nobuiltin:
+            su_args.append('--nobuiltin')
+        return ('run', precompiled_guard(parts) + [p for p in parts if p != '-elabuhdm'],
+                [a for a in su_args if a != '--elabuhdm'])
 
-    if 'testflags' in modes:
-        su_args, blocking, nodb, nobuiltin = translate(parts)
-        if nodb:
-            results.append((name, 'testflags', 'NO_DATABASE',
-                            'test suppresses UHDM output', ' '.join(nodb), ''))
-        elif blocking:
-            results.append((name, 'testflags', 'UNTRANSLATABLE',
-                            'UHDM-relevant flag not implemented in slang-uhdm',
-                            ' '.join(blocking), ''))
+    su_args, blocking, nodb, nobuiltin = translate(xparts)
+    if nodb:
+        return ('status', 'NO_DATABASE', 'test suppresses UHDM output', ' '.join(nodb))
+    if blocking:
+        return ('status', 'UNTRANSLATABLE', 'UHDM-relevant flag not implemented in slang-uhdm',
+                ' '.join(blocking))
+    if nobuiltin:
+        su_args.append('--nobuiltin')
+    return ('run', precompiled_guard(parts) + parts, su_args)
+
+
+def run_one(name, dirpath, parts, modes, workroot, timeout):
+    if name in DEFERRED_TESTS:
+        return [(name, m, 'DEFERRED',
+                 'late-phase: golden uncacheable on this machine', '', '')
+                for m in modes if m != 'folded']
+    if name in BATCH_VHDL:
+        return [(name, m, 'VHDL', BATCH_VHDL[name], '', '') for m in modes if m != 'folded']
+    results = []
+    for mode in ('default', 'folded', 'testflags'):
+        if mode not in modes:
+            continue
+        cmds = row_commands(dirpath, parts, mode)
+        if cmds is None:
+            continue
+        if cmds[0] == 'status':
+            results.append((name, mode, cmds[1], cmds[2], cmds[3], ''))
         else:
-            if nobuiltin:
-                su_args.append('--nobuiltin')
-            results.append(compare(name, 'testflags', dirpath,
-                                   precompiled_guard(parts) + parts, su_args,
-                                   workroot, timeout))
+            results.append(compare(name, mode, dirpath, cmds[1], cmds[2], workroot, timeout))
     return results
 
 

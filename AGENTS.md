@@ -43,6 +43,7 @@ gate on any machine.
 | `tests/sweep.sh`, `scripts/*.py` | the five-stage gate and its harnesses |
 | `scripts/setup_svtests.sh` | prepares the sv-tests checkout of the fifth stage (pinned commit, generated tests) |
 | `scripts/census.py` | the first-divergence census of a sweep |
+| `scripts/audit_rejects.py`, `tests/rejects_audit.csv` | the audit of every row in which slang-uhdm wrote no database: the inputs both tools were given, and its table |
 | `scripts/content_scan.sh` | our databases of one sweep against our databases of a control sweep: the rows whose content a change moved, open rows included |
 | `results/golden_*.csv`, `results/downstream_uhdm2rtlil.csv` | the committed baselines |
 | `tests/probe/<pass>/.../dut.sv` + `LAW` | the probe cases (one law each), stage one of the gate |
@@ -121,10 +122,10 @@ it or given by the operator:
   `scripts/sweep_lock.sh` (`SWEEP_LOCK_DIR` names the shared lock
   directory): it holds the one sweep lock and lets the master's landing
   gate go before an agent's own gate.
-- **The sweep lock is what a campaign waits on.** A cached full gate is 20
-  minutes on a quiet machine and up to 40 beside builds, more than half of
-  it the sv-tests stage; with several passes in flight the lock is held
-  without a pause. So a pass takes one full gate, not three: the
+- **The sweep lock is what a campaign waits on.** A cached full gate is
+  close to an hour beside the work of other agents (the Surelog stage 25
+  minutes, the downstream stage 15, the sv-tests stage 11); with several
+  passes in flight the lock is held without a pause. So a pass takes one full gate, not three: the
   implementer runs the probe stage and the stages its targets stand in,
   the verifier runs every stage but the downstream one, and the master
   runs the full gate at landing (converge-group §4).

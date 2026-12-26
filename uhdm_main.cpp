@@ -33,6 +33,7 @@
 #include "slang/ast/Compilation.h"
 #include "slang/ast/symbols/CompilationUnitSymbols.h"
 #include "slang/diagnostics/DiagnosticEngine.h"
+#include "slang/diagnostics/GeneralDiags.h"
 #include "slang/diagnostics/LookupDiags.h"
 #include "slang/driver/Driver.h"
 #include "slang/syntax/AllSyntax.h"
@@ -1757,6 +1758,49 @@ static int realMain(int argc, char** argv) {
     }
 
     auto compilation = driver.createCompilation();
+
+    // § std2023Default833 — THE LANGUAGE VERSION SURELOG READS: 1800-2017,
+    // AND THE 1800-2023 CONSTRUCTS IT READS WHERE 2017 HAS NONE.
+    //
+    // Measured on a golden grid (tools/probe/r11u833repro/README.md): Surelog
+    // v2.3 writes a clean database for three constructs slang guards behind
+    // `--std=1800-2023` (a `union soft`, an `inside` range with `+/-`, the
+    // array method `map`; the suite tests Sv2023SoftUnionTolerance,
+    // lrm_soft_union, lrm_inside_tolerance, lrm_array_map), rejects the other
+    // guarded ones it was given (a triple-quoted string, an `ifdef`
+    // expression, `: final`, a `default` argument, `ref static`, a type
+    // parameter restriction), and keeps reading two 1800-2017 forms slang's
+    // 1800-2023 reading rejects (`class automatic`, a `timescale inside a
+    // module: PP0129 warning; the suite's TimescaleInModule) and the 1800-2017
+    // value of an unsized literal wider than 32 bits (slang's 1800-2023
+    // reading widens it and moves the database away from golden). So the
+    // reading stays 1800-2017, and only a run that 1800-2017 rejects with
+    // `WrongLanguageVersion` (a 2023 construct, an error: such a run writes
+    // nothing) reads the sources again at 1800-2023: the process re-executes
+    // itself with `--std=1800-2023` before it prints anything. A `--std` of
+    // the user's own decides alone. Every run 1800-2017 accepts is untouched,
+    // byte for byte. Switch R11U833_STD2023_OFF: the 1800-2017 rejection.
+    if (!driver.options.languageVersion.has_value() &&
+        slang_uhdm::lawOn(833, "R11U833_STD2023_OFF")) {
+        bool wrongVersion = false;
+        for (auto& d : compilation->getAllDiagnostics())
+            if (d.code == diag::WrongLanguageVersion) {
+                wrongVersion = true;
+                break;
+            }
+        if (wrongVersion) {
+            static char std2023[] = "--std=1800-2023";
+            std::vector<char*> args(argv, argv + argc);
+            args.push_back(std2023);
+            args.push_back(nullptr);
+            slang_uhdm::lawTrace(833, "§ std2023Default833", "re-read at 1800-2023");
+            fflush(nullptr);
+            execv("/proc/self/exe", args.data());
+            execvp(argv[0], args.data());
+            // neither exec ran: the 1800-2017 reading reports below
+        }
+    }
+
     driver.reportCompilation(*compilation, /* quiet */ true);
     ok &= driver.reportDiagnostics(/* quiet */ true);
     if (!ok && !bindInstRanges.empty()) {
