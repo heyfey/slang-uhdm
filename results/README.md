@@ -26,13 +26,13 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-423 tests that both tools compile are not EQUAL in the default mode: 344
-of the Surelog suite (S), 72 of uhdm2rtlil (U), 7 of sv-tests (V). They
+407 tests that both tools compile are not EQUAL in the default mode: 344
+of the Surelog suite (S), 56 of uhdm2rtlil (U), 7 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
 test's flags they are not equal either, except 142 commands of the batch
 tests that write no database there (`-nouhdm`, `-noelab`).
 
-398 of them are open rows, targets for the exporter:
+382 of them are open rows, targets for the exporter:
 
 - S: `Earlgrey_f49474bc` is a new test of Surelog v2.3 and the largest
   design of the suite (a golden of 558 MB, 9.2 million objects).
@@ -55,17 +55,16 @@ tests that write no database there (`-nouhdm`, `-noelab`).
 - S: `Sv2023SoftUnionTolerance`, and U: `lrm_inside_tolerance`. Their
   sources use a construct of 1800-2023 that Surelog reads. slang-uhdm
   compiles them at 1800-2023 now, and the databases are not equal yet.
-- U: 60 tests of the four nested corpora of uhdm2rtlil (`sv_tests` 20,
-  `slang_issues` 18, `yosys_issues` 11, `sv_elab_issues` 11). The gate
-  did not discover these corpora before: of their 924 tests 816 are
-  equal and slang rejects 48. The 60 are small single-file tests.
+- U: 44 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
+  18, `yosys_issues` 11, `sv_elab_issues` 10, `sv_tests` 5). The gate
+  did not discover these corpora before: of their 924 tests 832 are
+  equal and slang rejects 48. The 44 are small single-file tests.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
-  differences are the type of a macro's value (8 tests), the strict
-  field `type` (7) and a constant where the exporter keeps an operation
-  (4).
+  differences are a constant where the exporter keeps an operation (4
+  tests) and the name of a module that a macro pastes together (3).
 
 4 more tests are open rows with the test's flags only, and are not among
-the 423:
+the 407:
 
 - S: the fourth command of the batch test `ParamLine`. Without the
   test's flags slang rejects it.

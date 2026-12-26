@@ -4902,6 +4902,55 @@ inline const syntax::ExpressionSyntax* paramDefaultSyn(const ParameterSymbol& ps
     }
     return nullptr;
 }
+// § untypedParamTsFromDefault837 (r11u837, R11U837_PARAMTSDEFAULT_OFF) —
+// the implicit type of an UNTYPED parameter is its DECLARATION's: Surelog
+// types the parameter from the default it compiled with the definition
+// (CompileHelper::compileParameterDeclaration), and an instance's override
+// replaces the param_assign's value only, never the parameter's typespec.
+// So a string_typespec is chosen by the WRITTEN default (parentheses
+// stripped), not by the bound initializer, which for an overridden parameter
+// is the override: golden PT p01 (`Q = 102` overridden by "B": int_typespec
+// in both views, the override's STRING constant pointing at it), p03 (`Q =
+// "A"` overridden by 5: string_typespec, also for the elaborated
+// cont_assign's folded copy), p13 (`("A")`: string), p02 / p04 / p05 (no
+// override, base right).  A parameter written without a default (`parameter
+// Q`, p11) has no declaration to read: the bound initializer decides, as
+// before.  Returns 1 (string), 0 (not a string), -1 (no written default).
+inline int declaredDefaultIsString837(const ParameterSymbol& ps) {
+    auto* e = paramDefaultSyn(ps);
+    if (!e)
+        return -1;
+    while (e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        e = e->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+    const bool str = e->kind == syntax::SyntaxKind::StringLiteralExpression;
+    // § untypedParamPlainStrDefault837v (v11u837, R11V837_PLAINSTR_OFF;
+    // pair tools/probe/v11u837repro/cases/PP sgn_si / pos_si) — a string
+    // default makes a string parameter only when the implicit type writes
+    // neither a signing nor a range: golden types `parameter signed Q =
+    // "A"` (overridden by 5) int_typespec, signed, spanning the keyword
+    // (and `parameter [15:0] Q = "AB"` (rng_si) an int_typespec with the
+    // range), where the law gave the elaborated copy a string_typespec.
+    // The law abstains there (the base's bytes).
+    if (str && fixOn(837, "R11V837_PLAINSTR_OFF"))
+        if (auto* t = ps.getDeclaredType()->getTypeSyntax();
+            t && t->kind == syntax::SyntaxKind::ImplicitType &&
+            (t->as<syntax::ImplicitTypeSyntax>().signing.valid() ||
+             !t->as<syntax::ImplicitTypeSyntax>().dimensions.empty()))
+            return -1;
+    // § untypedParamDecimalDefault837v (v11u837, R11V837_DECDEFAULT_OFF;
+    // pairs tools/probe/v11u837repro/cases/PD dec_str / real_str, dec_str
+    // / ub_str) — of the defaults that are not a string, golden types only
+    // an unsized DECIMAL literal int_typespec: a real default keeps
+    // real_typespec under a string override (real_str, real_lstr) and an
+    // unsized based one (`'h1F`, ub_str) no typespec at all, where the
+    // law's int arm wrote a located int_typespec neither golden nor the
+    // base has.  Any other non-string default abstains (-1: the base's
+    // bytes).
+    if (!str && e->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+        fixOn(837, "R11V837_DECDEFAULT_OFF"))
+        return -1;
+    return str ? 1 : 0;
+}
 // True for a parameter-port-list entry written WITHOUT the `parameter` /
 // `localparam` keyword — the grammar's `data_type list_of_param_assignments`
 // form (`module m #( int unsigned XLEN = 32 )`), an IMPLICIT parameter. slang
@@ -5469,6 +5518,71 @@ inline bool containsOperation(const Expression& expr) {
         default:
             return false;
     }
+}
+
+// § caSysCallUnreducedShares837 (r11u837, R11U837_SYSUNRED_OFF) — a whole
+// right side that is a system function call holding a call UHDM's ExprEval
+// has no arm for is not reduced by UhdmWriter::writeCont_assign
+// (UhdmWriter.cpp:2254-2295, the `simplified == false` arm: reduceExpr, a
+// clone only when that returns a constant).  ExprEval::reduceExpr reduces
+// `$bits $size $high $low $left $right $clog2 $signed $unsigned` and no
+// other system function (UHDM templates/ExprEval.cpp:6519-6990), so the
+// elaborated module lists the DEFINITION's cell for `$rtoi`, `$countones`,
+// `$isunknown`, `$isunbounded`, `$onehot` and the rest, with an argument
+// that is a literal or a parameter, and for a reducible call over one of
+// them (`$clog2($countones(..))`, `$signed($countones(..))`): golden SC s01,
+// s03, s04, s09 (a child instantiated twice), s11, s12, s13, s14 against
+// s02 (`$clog2(17)`: a fresh cell holding the constant).  True when `e`
+// is such a call.  Abstains (false) when an argument holds an UNSIZED based
+// or unbased literal: DetectUnsizedConstant clones the cell around the call
+// (:2296-2306; golden s07 `$countones('1)`), which the base does not write.
+// The shared question of § caSysCallUnreducedShares837 and
+// § caConstVarFoldReducibleInit837: does `e` hold a node ExprEval::reduceExpr
+// cannot value?  A system call outside its set (above), or an explicit cast
+// of a FLOATING operand (the vpiCastOp arm reads `get_value` of the reduced
+// operand, which is invalid on a REAL constant: ExprEval.cpp:6160-6210;
+// golden m3 `int a = int'(2.1 * 3.7)` and `int'(2.5)` keep the read, `int'(9)`
+// folds).  `unsized` reports an unsized based or unbased literal in `e`.
+inline bool exprEvalUnreducible837(const Expression& e, bool* unsized = nullptr) {
+    bool unred = false, uns = false;
+    e.visit(makeVisitor(
+        [&](auto& v, const CallExpression& ce) {
+            if (ce.isSystemCall()) {
+                auto n = ce.getSubroutineName();
+                if (!n.empty() && n[0] == '$')
+                    n.remove_prefix(1);
+                if (n != "bits" && n != "size" && n != "high" && n != "low" &&
+                    n != "left" && n != "right" && n != "clog2" &&
+                    n != "signed" && n != "unsigned")
+                    unred = true;
+            }
+            v.visitDefault(ce);
+        },
+        [&](auto& v, const ConversionExpression& cv) {
+            if (!cv.isImplicit() && cv.operand().type &&
+                cv.operand().type->isFloating())
+                unred = true;
+            v.visitDefault(cv);
+        },
+        [&](auto&, const IntegerLiteral& il) {
+            if (il.isDeclaredUnsized && il.syntax &&
+                il.syntax->toString().find('\'') != std::string::npos)
+                uns = true;
+        },
+        [&](auto&, const UnbasedUnsizedIntegerLiteral&) { uns = true; }));
+    if (unsized)
+        *unsized = uns;
+    return unred;
+}
+inline bool sysCallUnreduced837(const Expression& e0) {
+    auto& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::Call || !e.as<CallExpression>().isSystemCall())
+        return false;
+    if (auto n0 = e.as<CallExpression>().getSubroutineName(); n0.empty() || n0[0] != '$')
+        return false;
+    bool unsized = false;
+    bool unred = exprEvalUnreducible837(e, &unsized);
+    return unred && !unsized;
 }
 
 // Port connection expressions for output ports come wrapped in an assignment;

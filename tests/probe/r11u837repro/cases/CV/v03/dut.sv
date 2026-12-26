@@ -1,0 +1,5 @@
+module top(input logic clk, input logic [3:0] x, output logic [31:0] o);
+  integer a = 3;
+  initial a = 5;
+  assign o = a;
+endmodule

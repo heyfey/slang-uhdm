@@ -61273,6 +61273,16 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
         // declarator syntax and is override-independent (ParamFile).
         if (!strLit && declaredStringLiteralParam(ps))
             strLit = true;
+        // § untypedParamTsFromDefault837 — the written default decides
+        // (EmitHelpers.h, the law text): an override's string literal does
+        // not make a string parameter, a parenthesized string default does.
+        if (int dd837 = declaredDefaultIsString837(ps);
+            dd837 >= 0 && lawOn(837, "R11U837_PARAMTSDEFAULT_OFF")) {
+            if (strLit != (dd837 == 1))
+                lawTrace(837, "§ untypedParamTsFromDefault837",
+                         std::string(ps.name) + (dd837 ? " string" : " int"));
+            strLit = dd837 == 1;
+        }
         if (strLit) {
             its = s.MakeString_typespec();
             stringParam = true;

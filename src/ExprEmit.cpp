@@ -14356,6 +14356,68 @@ static int packedDimCountE(const Type& t) {
 //     $bits(w8) [wire [7:0]]      folds   $bits(wp) [wire [OW-1:0]]     keeps
 //     $bits(st_t) / $bits(byte_t) folds   $bits(pd_t) [OW-wide member]  keeps
 //     $bits(sv.a) / $bits(u8[3:0]) folds  $bits(depth) [function formal] keeps
+// § bitsAliasOfAliasKeeps837 — a TYPE argument naming a typedef whose
+// target, read through its array dimensions (the element of `typedef t0
+// [3:0] t` and of `typedef t0 a [3:0]`), is another typedef's name.
+static bool bitsArgAliasOfAlias837(const slang::ast::Expression& arg0,
+                                   bool ndaElab837v = false) {
+    using namespace slang::ast;
+    auto& arg = stripImplicitConv(arg0);
+    if (arg.kind != ExpressionKind::DataType || !arg.type ||
+        arg.type->kind != SymbolKind::TypeAlias)
+        return false;
+    // § bitsAliasScopedIfaceAbstains837v (v11u837, R11V837_BITSSCOPE_OFF;
+    // cases tools/probe/v11u837repro/cases/BG pkg_ca, pkg_proc, intf_two) —
+    // golden keeps `$bits(pk::t1)` of a chain declared in a package too,
+    // but its argument is a ref_obj NAMED `pk::t1` (work@top.pk::t1) where
+    // the law's call wrote `t1`; and in an INTERFACE the definition's kept
+    // call carries another typespec and the elaborated interface a fresh
+    // folded cell the law left out (intf_two, further from golden than the
+    // base).  The law abstains for a package-qualified argument and inside
+    // an interface (the base's bytes; gaps).
+    if (arg.syntax && fixOn(837, "R11V837_BITSSCOPE_OFF")) {
+        if (arg.syntax->kind == syntax::SyntaxKind::ScopedName)
+            return false;
+        for (const syntax::SyntaxNode* p = arg.syntax->parent; p; p = p->parent)
+            if (p->kind == syntax::SyntaxKind::InterfaceDeclaration)
+                return false;
+    }
+    // A type parameter is slang's TypeAlias too, but not a typedef: its
+    // folding is § bitsTypeParamArgNeverFolds53's and
+    // § importedTypeShadowsTypeParam53's (r11u57 e3, r11v53 x1, x9-x15).
+    if (auto* sc = arg.type->getParentScope()) {
+        auto* sym = sc->find(std::string(arg.type->name));
+        if (sym && sym->kind == SymbolKind::TypeParameter &&
+            &sym->as<TypeParameterSymbol>().getTypeAlias() == arg.type)
+            return false;
+    }
+    const Type* tt = &arg.type->as<TypeAliasType>().targetType.getType();
+    for (int d = 0; tt && d < 16; d++) {
+        if (tt->kind == SymbolKind::TypeAlias) {
+            // § bitsAliasNdaPkgTargetLoc837v (v11u837, R11V837_BITSNDA_OFF;
+            // pair tools/probe/v11u837repro/cases/BG two_net / pkgx_net) —
+            // the elaborated NET-DECLARATION fold of a chain whose target is
+            // a PACKAGE's or a CLASS's typedef (`typedef pk::t0 t1;
+            // wire [31:0] nw = $bits(t1);`) keeps its location in golden
+            // (pkgx_net, cls_net), where the chain onto a `$unit` typedef
+            // folds loc-less (two_net).  The elaborated arm abstains there.
+            if (ndaElab837v && fixOn(837, "R11V837_BITSNDA_OFF"))
+                if (auto* hs = tt->getParentScope();
+                    hs && (hs->asSymbol().kind == SymbolKind::Package ||
+                           hs->asSymbol().kind == SymbolKind::ClassType))
+                    return false;
+            return true;
+        }
+        if (tt->kind == SymbolKind::PackedArrayType)
+            tt = &tt->as<PackedArrayType>().elementType;
+        else if (tt->kind == SymbolKind::FixedSizeUnpackedArrayType)
+            tt = &tt->as<FixedSizeUnpackedArrayType>().elementType;
+        else
+            break;
+    }
+    return false;
+}
+
 bool UhdmExporter::srlgBitsFoldArg(const slang::ast::Expression& arg0,
                                    bool elabView) {
     using namespace slang::ast;
@@ -14376,6 +14438,31 @@ bool UhdmExporter::srlgBitsFoldArg(const slang::ast::Expression& arg0,
     if (arg.kind == ExpressionKind::DataType) {
         if (typeParamAliasType53(arg.type))
             return false;
+        // § bitsAliasOfAliasKeeps837 (r11u837, R11U837_BITSALIAS_OFF) — a
+        // TYPE argument naming a typedef whose own target is another
+        // typedef's name is not sized by the definition compile: golden
+        // keeps `$bits(t)` for `typedef t0 t;` (BA a02, a $unit chain; a03,
+        // in the module; a04, `typedef pk::t0 t;`; a05, a logic vector;
+        // a06, `typedef t0 [3:0] t;`) where a one-level typedef (a01) and a
+        // package typedef named directly (a07) fold, and so does a VARIABLE
+        // of the chained type (a08: the signal road, not this one).
+        // The ELABORATED cell is writeCont_assign's reduce, which sizes it
+        // (golden a02: a fresh cell holding a LOC-LESS UINT:1, the reduce's
+        // own constant; see the fold site): definition view only.
+        // § bitsAliasGenScopeAbstains837v (v11u837, R11V837_BITSGEN_OFF;
+        // case tools/probe/v11u837repro/cases/BG/gen_two) — an ELABORATED
+        // generate scope is no definition view: golden's gen_scope cells
+        // hold the loc-less folded constant, where the law kept the call
+        // (gen_two: SNE on the base, CMP_FAIL with the law).  The law
+        // abstains there (the base's located fold; a gap).
+        const bool gen837v = (inGenScopeCaRhs || inGenScopeProc) &&
+                             fixOn(837, "R11V837_BITSGEN_OFF");
+        if (!gen837v && bitsArgAliasOfAlias837(arg) && !elabView &&
+            lawOn(837, "R11U837_BITSALIAS_OFF")) {
+            lawTrace(837, "§ bitsAliasOfAliasKeeps837",
+                     std::string(arg.type->as<TypeAliasType>().name));
+            return false;
+        }
         return srlgFullySpecType(*arg.type, 0);
     }
     const Expression* root = &arg;
@@ -64495,6 +64582,16 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     bitsArg27->kind == ExpressionKind::NamedValue &&
                     bitsArg27->as<NamedValueExpression>().symbol.kind ==
                         SymbolKind::Parameter;
+                // § bitsAliasOfAliasKeeps837 — the elaborated fold of a call
+                // the definition kept is the reduce's own LOC-LESS constant
+                // (golden BA a02, a04, a05), like a parameter's above.
+                if (!localParamArg && !call.arguments().empty() &&
+                    (ndaRhsEmit || contAssignView == 2) &&
+                    !((inGenScopeCaRhs || inGenScopeProc) &&
+                      fixOn(837, "R11V837_BITSGEN_OFF")) &&
+                    bitsArgAliasOfAlias837(*bitsArg27, ndaRhsEmit) &&
+                    lawOn(837, "R11U837_BITSALIAS_OFF"))
+                    localParamArg = true;
                 ASTContext qctx(comp.getRoot(), LookupLocation::max);
                 auto cv = tryEval557(qctx, expr);
                 // Root-context evaluation is slang's answer, not Surelog's:

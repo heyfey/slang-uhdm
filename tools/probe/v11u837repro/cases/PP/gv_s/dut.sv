@@ -1,0 +1,8 @@
+module sink #(parameter Q = "A") (output logic [63:0] qo);
+  assign qo = Q;
+endmodule
+module top(output logic [191:0] qo);
+  for (genvar i = 0; i < 3; i++) begin : g
+    sink #(.Q(i)) u (.qo(qo[i*64 +: 64]));
+  end
+endmodule

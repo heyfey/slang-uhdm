@@ -60862,6 +60862,24 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 }
             }
         }
+        // § untypedParamTsFromDefault837 — the copy's typespec is the
+        // parameter's own: a parameter whose written default is a string is
+        // makeParamTs' string_typespec, not this int shortcut (golden PT p03).
+        bool str837 = false;
+        if (implicitMP && declaredDefaultIsString837(*pc.ps) == 1 &&
+            lawOn(837, "R11U837_PARAMTSDEFAULT_OFF")) {
+            lawTrace(837, "§ untypedParamTsFromDefault837",
+                     std::string(pc.ps->name) + " copy string");
+            implicitMP = false;
+            // § untypedParamStrDefparam837v (v11u837, R11V837_STRDEFPARAM_OFF;
+            // case tools/probe/v11u837repro/cases/PP/defp_si) — nor is it the
+            // bare vector clone below: a string parameter a DEFPARAM sets to
+            // 5 (slang marks no defparam as an override, so the UINT fold
+            // took the bare-vec arm) is golden's string_typespec there too,
+            // where the law wrote a bare logic_typespec [7:0] neither golden
+            // nor the base (the int shortcut) has.
+            str837 = fixOn(837, "R11V837_STRDEFPARAM_OFF");
+        }
         if (implicitMP) {
             auto* it9 = s.MakeInt_typespec();
             for (auto p9 = pc.ps->getSyntax(); p9; p9 = p9->parent)
@@ -60890,7 +60908,7 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
         if (pkgOwnTs183 && uintFold && !isOverriddenParam(*pc.ps) &&
             pc.ps->getType().getCanonicalType().isPackedArray())
             tr183ME("pkgParamFoldOwnTs183");
-        if (uintFold && !pkgOwnTs183 && !isOverriddenParam(*pc.ps) &&
+        if (uintFold && !pkgOwnTs183 && !str837 && !isOverriddenParam(*pc.ps) &&
             pc.ps->getType().getCanonicalType().isPackedArray()) {
             if (auto* bare = makeBareVecParamTs(*pc.ps, /*parentBounds=*/true)) {
                 bare->VpiParent(pc.rt);
@@ -68133,6 +68151,15 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // there; the two decoded here — the def sys_func_call ts and the elab
         // cont_assign fold — are implemented below.)
         std::optional<ConstantValue> sysFold;
+        // § caSysCallUnreducedShares837 (law text at sysCallUnreduced837,
+        // EmitHelpers.h) — a whole system-call right side ExprEval does not
+        // reduce keeps the definition's cell: no fold below, the share
+        // decision takes it.
+        const bool sysUnred837 = topView && sysCallUnreduced837(ae.right()) &&
+                                 lawOn(837, "R11U837_SYSUNRED_OFF");
+        if (sysUnred837)
+            lawTrace(837, "§ caSysCallUnreducedShares837",
+                     prefix + " " + std::to_string(sm->getLineNumber(ae.sourceRange.start())));
         // The reduce result's ENCODING is ExprEval's, and `adjustSize` only
         // re-encodes a constant that already carries a UINT or a BINARY
         // constType: $signed/$unsigned hand back the reduced ARGUMENT (a
@@ -68150,7 +68177,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // constant by the time writeCont sees it, and the existing bitsRhs
         // route already models its elab re-encode (u2r BitsCallOn*, ArraySize,
         // EnumWidth, SizeOfUnsignedParameter, Clog2OfSum*).
-        if (topView && defInfo && myIdx < defInfo->contAssigns.size() &&
+        if (topView && !sysUnred837 && defInfo && myIdx < defInfo->contAssigns.size() &&
             defInfo->contAssigns[myIdx]->Rhs() &&
             defInfo->contAssigns[myIdx]->Rhs()->UhdmType() ==
                 UHDM::uhdmsys_func_call &&
@@ -68292,7 +68319,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     rf9.kind == ExpressionKind::UnaryOp ||
                     rf9.kind == ExpressionKind::ConditionalOp ||
                     (rf9.kind == ExpressionKind::Call &&
-                     rf9.as<CallExpression>().isSystemCall());
+                     rf9.as<CallExpression>().isSystemCall() && !sysUnred837);
                 if (computed9 && lc0.kind == ExpressionKind::NamedValue &&
                     lc0.as<NamedValueExpression>().symbol.kind ==
                         SymbolKind::Net &&
@@ -70713,6 +70740,54 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                             // folded `UINT:6`).  Grid
                             // tools/probe/r11u301repro/cases/CV.  Switch
                             // R11U301_CONSTVARINIT_OFF.
+                            // § caConstVarFoldReducibleInit837 (r11u837,
+                            // R11U837_CONSTVAR_OFF) — Surelog's reduce of
+                            // the elaborated cell reads the variable's
+                            // INITIAL value whatever the processes do with
+                            // it later: golden folds `assign o = a;` of an
+                            // `int` / `integer` variable written in an
+                            // `always @(e)`, an `initial`, an `always_ff`,
+                            // an `always_comb`, a task and by `a++` (grid CV
+                            // v02-v07 against v01, never written), where the
+                            // base kept the definition's cell.  And it reads
+                            // that value only when ExprEval reduces the
+                            // initializer: a system call outside its set or
+                            // an explicit cast of a real operand
+                            // (exprEvalUnreducible837, EmitHelpers.h) leaves
+                            // the variable valueless and the cell shared
+                            // (golden v08 `int'(2.1 * 3.7)`, v09
+                            // `$rtoi(2.5)` against v10 `int'(9)`, which
+                            // folds).
+                            bool unred837 = false;
+                            // § caConstVarByteTimeAbstains837v (v11u837,
+                            // R11V837_BYTETIME_OFF; pairs
+                            // tools/probe/v11u837repro/cases/CW ini_int /
+                            // ini_byte, CK ini_longint / ini_time) — golden
+                            // never folds a `byte` or a `time` variable's
+                            // read (written or not: the elaborated cell
+                            // keeps the ref_obj), where it folds `int`,
+                            // `integer`, `shortint` and `longint` written by
+                            // any process.  The law abstains for those two
+                            // kinds (the base's bytes; its fold of the
+                            // never-written byte and time is its own gap,
+                            // CW none_byte, CK none_time).
+                            const auto pk837v =
+                                sym.getDeclaredType()->getType().getCanonicalType()
+                                    .as<PredefinedIntegerType>().integerKind;
+                            const bool byteTime837v =
+                                (pk837v == PredefinedIntegerType::Byte ||
+                                 pk837v == PredefinedIntegerType::Time) &&
+                                fixOn(837, "R11V837_BYTETIME_OFF");
+                            if (!byteTime837v && lawOn(837, "R11U837_CONSTVAR_OFF")) {
+                                if (written)
+                                    lawTrace(837, "§ caConstVarFoldReducibleInit837",
+                                             prefix + " " + std::string(sym.name) + " written");
+                                written = false;
+                                unred837 = exprEvalUnreducible837(*init);
+                                if (unred837)
+                                    lawTrace(837, "§ caConstVarFoldReducibleInit837",
+                                             prefix + " " + std::string(sym.name) + " unreduced");
+                            }
                             bool noFold301 = false;
                             if (!written && lawOn(301, "R11U301_CONSTVARINIT_OFF")) {
                                 bool call301 = false;
@@ -70765,7 +70840,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                           prefix + " " + std::string(sym.name) +
                                               (call301 ? " call" : " scoped"));
                             }
-                            if (!written && !noFold301) {
+                            if (!written && !noFold301 && !unred837) {
                                 constVarRhs = &sym;
                                 constVarInit = init;
                             }
@@ -72079,7 +72154,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
               // part / bit select), the drain swaps its Rhs
               !cm706) ||
              (plainLhs &&
-              (!containsOperation(ae.right()) || share428w) && !literalRhs && !timeLitRhs578 && !enumRhs && !cfr &&
+              (!containsOperation(ae.right()) || share428w || sysUnred837) && !literalRhs && !timeLitRhs578 && !enumRhs && !cfr &&
               !callFold && !ovParamRhs && !typedParamRhs && !constVarRhs &&
               !pkgParamSel && !modParamSel520 && !unpackedParamSel && !tableSel516 && !noDefOvRhs &&
               !paramPartSelRhs && !structParamSetter && memberPs579.empty() &&
