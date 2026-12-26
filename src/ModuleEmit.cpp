@@ -60801,6 +60801,65 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 auto sc9 = pc.ps->getParentScope();
                 implicitMP = sc9 && sc9->asSymbol().kind ==
                                         SymbolKind::InstanceBody;
+                // § implicitRangeFoldBareTs838 (r11u838,
+                // R11U838_IMPLRANGEFOLDTS_OFF) — an implicit type that
+                // writes a packed range (`localparam [10:0] p = 1 << 5;`)
+                // is not untyped for the fold: Surelog's Value of the
+                // parameter takes the range of the declaration's typespec
+                // (CompileHelper.cpp:6460-6488, the int_typespec it compiles
+                // the implicit type to, range and all) and setRange
+                // (CompileHelper.cpp:6492) gives the folded constant the
+                // LOC-LESS bare logic clone of that range, the same clone a
+                // typed packed parameter's fold carries; the int_typespec
+                // spanning the declaration stays the fold of an implicit type
+                // with no range (r11u838 L/l01 against L/l03).  The drain
+                // below then takes the bare-vec arm (a UINT fold of a
+                // parameter not overridden) or the parameter's own typespec.
+                // A signing alone (`localparam signed p`, L/l10) keeps the
+                // base's arm: golden's fold there carries the declaration's
+                // signed int_typespec, which this law does not write.  A
+                // range whose bounds are both 0 (`[0:0]`) is no range to
+                // setRange (`if (lr || rr)`): golden's fold keeps the
+                // parameter's own located int_typespec (L/l18), which this
+                // law does not write either (the base's arm).
+                bool zero838 = false;
+                // § implicitRangeNegBoundAbstains838v (v11u838,
+                // R11V838_NEGBOUND_OFF; cases tools/probe/v11u838repro/cases/L
+                // n01, n02, n03) — a negative bound (`[-1:-1]`, `[-2:0]`,
+                // `[0:-1]`): golden's bare clone carries the bound as a 16-bit
+                // UINT (65535, 65534) and the bare-clone arm writes UINT:-1,
+                // as it does for the typed `logic [-1:-1]` (n04, the base's
+                // own residue); the law keeps the base's arm there.
+                bool neg838v = false;
+                if (auto& ct838 = pc.ps->getType().getCanonicalType();
+                    ct838.isIntegral()) {
+                    auto r838 = ct838.getFixedRange();
+                    zero838 = r838.left == 0 && r838.right == 0;
+                    neg838v = (r838.left < 0 || r838.right < 0) &&
+                              fixOn(838, "R11V838_NEGBOUND_OFF");
+                }
+                // § implicitRangeDefparamAbstains838v (v11u838,
+                // R11V838_DEFPARAM_OFF; cases tools/probe/v11u838repro/
+                // cases/L d01, d02, d03) — a parameter a DEFPARAM names
+                // (computeCompoundWriteBack's defParamNames9, by name) keeps
+                // the base's arm: golden gives the defparam'd instance and
+                // the definition the parameter's own int_typespec spanning
+                // the range and an instance not overridden the bare clone
+                // (d03); slang marks no defparam as InitializerOverridden, so
+                // the drain's override test would take the bare clone for
+                // all of them.  A gap: d00 and d04, the same modules
+                // without the defparam, are equal.
+                const bool defp838v = defParamScan9 &&
+                                      defParamNames9.count(std::string(pc.ps->name)) &&
+                                      fixOn(838, "R11V838_DEFPARAM_OFF");
+                neg838v = neg838v || defp838v;
+                if (implicitMP && t9 && !zero838 && !neg838v &&
+                    !t9->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                    lawOn(838, "R11U838_IMPLRANGEFOLDTS_OFF")) {
+                    lawTrace(838, "§ implicitRangeFoldBareTs838",
+                             std::string(pc.ps->name));
+                    implicitMP = false;
+                }
             }
         }
         if (implicitMP) {

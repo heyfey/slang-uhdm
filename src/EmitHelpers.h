@@ -1907,6 +1907,51 @@ inline bool structTsIsNetLike(const UHDM::typespec* ts) {
     return true;
 }
 
+// § anonEnumPortRefCopy838 (r11u838, R11U838_ANONENUMPORTREF_OFF; cases
+// tests/probe/r11u838repro/cases/C) — the enum type whose constants
+// UhdmWriter::lateBinding finds in no module typespec and in no enum_var
+// (UhdmWriter.cpp:3951-4037) because the enum is written anonymously as the
+// data type of an ANSI port with no net keyword (`input enum logic [1:0]
+// {A, B} p`, `output enum ... st`): the port is a net of the definition, so
+// m->Variables() holds no enum_var of it, and the reference mints its
+// loc-less enum_const from the module's value map (:4052-4061), as
+// § anonEnumDimRefCopy653's packed-dimension enum does (anonEnumCopy653 is
+// the shared mint).  Golden grid C: c01 (input, against c02, the body
+// variable that binds the located constant), c04, c07 (output, sized
+// values), c06 (a child instance: one copy for the definition's reference
+// and the instance's), c08 and c11 (int bases, size 64 and 32).  The
+// non-ANSI port declaration (c05), a net keyword (c09) and the `var`
+// keyword (c12) are not this enum: golden binds an implicit logic_net named
+// by the constant there (a Surelog defect this law does not reproduce; the
+// base's binding stays).
+inline bool anonEnumAnsiPortType838(const Symbol& enumType) {
+    if (enumType.kind != SymbolKind::EnumType)
+        return false;
+    const syntax::SyntaxNode* n = enumType.getSyntax();
+    if (!n || n->kind != syntax::SyntaxKind::EnumType)
+        return false;
+    const syntax::SyntaxNode* h = n->parent;
+    if (!h || h->kind != syntax::SyntaxKind::VariablePortHeader ||
+        h->as<syntax::VariablePortHeaderSyntax>().varKeyword)
+        return false;
+    if (!(h->parent && h->parent->kind == syntax::SyntaxKind::ImplicitAnsiPort &&
+          lawOn(838, "R11U838_ANONENUMPORTREF_OFF")))
+        return false;
+    // § anonEnumPortRefModOnly838v (v11u838, R11V838_ANONENUMMOD_OFF; cases
+    // tests/probe/v11u838repro/cases/C) — the port is a MODULE's: the same
+    // ANSI port of a program (C p01 against C m01) or of an interface
+    // (tools/probe/v11u838repro/cases/C/i01) binds the typespec's located
+    // constant in golden, the base's binding.
+    for (const syntax::SyntaxNode* d838 = h->parent; d838; d838 = d838->parent) {
+        if (d838->kind == syntax::SyntaxKind::ModuleDeclaration)
+            return true;
+        if (d838->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+            d838->kind == syntax::SyntaxKind::ProgramDeclaration)
+            return !fixOn(838, "R11V838_ANONENUMMOD_OFF");
+    }
+    return true;
+}
+
 // § pkgScopedPaStructStrictNetVar88 — the OTHER struct member scan Surelog
 // runs, `SURELOG::Struct::isNet()` (Design/Struct.cpp:44), verbatim: the
 // struct is net-like only while EVERY member's typespec is a plain

@@ -359,8 +359,8 @@ exists.
 |---|---|---|---|---|---|---|
 | Surelog suite | default | 1010 | CMP_EQUAL=626 SLANG_REJECT=346 SURELOG_FAIL=25 CMP_NOTEQUAL=9 DEFERRED=4 | 635 | 626 (98.6%) | 626 (98.6%) |
 | Surelog suite | testflags | 1010 | CMP_EQUAL=620 SLANG_REJECT=338 SURELOG_FAIL=29 CMP_NOTEQUAL=9 DEFERRED=4 TIMEOUT=4 NO_DATABASE=3 UNTRANSLATABLE=2 NO_UHDM=1 | 629 | 620 (98.6%) | 620 (98.6%) |
-| uhdm2rtlil | default | 2886 | CMP_EQUAL=2411 SLANG_REJECT=400 CMP_NOTEQUAL=61 STRICT_NOTEQUAL=14 | 2486 | 2425 (97.5%) | 2411 (97.0%) |
-| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2411 SLANG_REJECT=397 CMP_NOTEQUAL=64 STRICT_NOTEQUAL=14 | 2489 | 2425 (97.4%) | 2411 (96.9%) |
+| uhdm2rtlil | default | 2886 | CMP_EQUAL=2415 SLANG_REJECT=400 CMP_NOTEQUAL=57 STRICT_NOTEQUAL=14 | 2486 | 2429 (97.7%) | 2415 (97.1%) |
+| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2415 SLANG_REJECT=397 CMP_NOTEQUAL=60 STRICT_NOTEQUAL=14 | 2489 | 2429 (97.6%) | 2415 (97.0%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.
@@ -370,7 +370,7 @@ Denominator accounting (every excluded test is one of): `SLANG_REJECT`
 (unimplemented UHDM-relevant flags, §3.2, testflags only), `SURELOG_FAIL` /
 `NO_DATABASE` / `NO_UHDM` / `TIMEOUT` (golden side absent). The rows that
 are not `CMP_EQUAL` are the tests results/README.md lists as not equal (9
-tests of the Surelog suite, 75 of uhdm2rtlil; two row-modes each).
+tests of the Surelog suite, 71 of uhdm2rtlil; two row-modes each).
 
 Byte identity (`dump=match`) is tracked on `CMP_EQUAL` rows only (phase-3
 metric; not-equal rows deliberately skip the dump).

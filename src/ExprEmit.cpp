@@ -47407,12 +47407,17 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // `<size>'b<digits>` (ep36).  Abstains for any other value
                 // kind (a string, a real).
                 // `R11U653_ANONENUMREF_OFF=1` drops it.
+                // § anonEnumPortRefCopy838 (EmitHelpers.h) — the enum of an
+                // ANSI port's anonymous data type takes the same mint.
                 else if (auto eit = enumConstMap.find(&nv.symbol);
                          eit != enumConstMap.end() &&
                          eit->second->UhdmType() == UHDM::uhdmenum_const &&
                          nv.symbol.kind == SymbolKind::EnumValue &&
                          nv.symbol.getParentScope() &&
-                         anonEnumTypes653().count(&nv.symbol.getParentScope()->asSymbol()) &&
+                         ((anonEnumTypes653().count(&nv.symbol.getParentScope()->asSymbol()) &&
+                           lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
+                           lawOn(653, "R11U653_ANONENUMREF_OFF")) ||
+                          anonEnumAnsiPortType838(nv.symbol.getParentScope()->asSymbol())) &&
                          [&] {
                              std::string_view v653 =
                                  ((UHDM::enum_const*)eit->second)->VpiValue();
@@ -47424,15 +47429,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     // v11u653 L l36: SCAL:1, decompile 1)
                                     (v653.rfind("SCAL:", 0) == 0 &&
                                      fixOn(653, "R11V653_SCALARLIT_OFF"));
-                         }() &&
-                         lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
-                         lawOn(653, "R11U653_ANONENUMREF_OFF")) {
+                         }()) {
                     auto* shared = (UHDM::enum_const*)eit->second;
                     // the site key needs the reference's location now
                     if (ref->VpiLineNo() <= 0)
                         setLoc(ref, nv.sourceRange);
-                    ref->Actual_group(anonEnumCopy653(shared, ref));
-                    lawTrace(653, "§ anonEnumDimRefCopy653", std::string(nv.symbol.name));
+                    auto* ec838 = anonEnumCopy653(shared, ref);
+                    ref->Actual_group(ec838);
+                    if (anonEnumTypes653().count(&nv.symbol.getParentScope()->asSymbol()))
+                        lawTrace(653, "§ anonEnumDimRefCopy653", std::string(nv.symbol.name));
+                    else {
+                        // the copy is the definition's (golden C c06: parent
+                        // `work@sub.A` although the instance's reference
+                        // was emitted first)
+                        if (moduleDefEmit)
+                            ec838->VpiParent(ref);
+                        lawTrace(838, "§ anonEnumPortRefCopy838", std::string(nv.symbol.name));
+                    }
                 }
                 else if (auto eit = enumConstMap.find(&nv.symbol); eit != enumConstMap.end()) {
                     // § uninstIfaceParamEnumBare754 (ModuleEmit.cpp)
@@ -47447,8 +47460,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     ref->Actual_group(uit->second);
 
                 else if (nv.symbol.kind == SymbolKind::EnumValue)
+                {
                     // Anonymous-enum const built later in the deferred pass.
                     pendingEnumRefs.push_back({ref, &nv.symbol});
+                    // § anonEnumPortRefCopy838: which of them is a definition's
+                    if (moduleDefEmit)
+                        anonEnumDefRefs838().insert(ref);
+                }
                 else if (funcRetRefs && &nv.symbol == funcRetSym) {
                     funcRetRefs->push_back(ref);
                     // The function's RETURN NAME obeys the same "a whole ref

@@ -3031,8 +3031,8 @@ slang_issues/issue_1104_bug_generic_interconnect_issues_v4,default,CMP_EQUAL,,,e
 slang_issues/issue_1104_bug_generic_interconnect_issues_v4,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1120_slang_tidy_internal_generate_variables_of,default,CMP_EQUAL,,,equal
 slang_issues/issue_1120_slang_tidy_internal_generate_variables_of,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1121_slang_tidy_onlyassignedonreset_triggered_incorre,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_1121_slang_tidy_onlyassignedonreset_triggered_incorre,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_1121_slang_tidy_onlyassignedonreset_triggered_incorre,default,CMP_EQUAL,,,equal
+slang_issues/issue_1121_slang_tidy_onlyassignedonreset_triggered_incorre,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1124_slang_netlist_issue_with_net_declaration,default,CMP_EQUAL,,,equal
 slang_issues/issue_1124_slang_netlist_issue_with_net_declaration,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1126_request_for_sign_compare_and_useless_v0,default,CMP_EQUAL,,,equal
@@ -3047,8 +3047,8 @@ slang_issues/issue_1152_translating_indices_when_connecting_an_array,default,CMP
 slang_issues/issue_1152_translating_indices_when_connecting_an_array,testflags,CMP_NOTEQUAL,decompile:,,
 slang_issues/issue_1154_variables_in_functions_which_are_used,default,CMP_EQUAL,,,equal
 slang_issues/issue_1154_variables_in_functions_which_are_used,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1169_syntax_error_when_enum_is_declared,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_1169_syntax_error_when_enum_is_declared,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_1169_syntax_error_when_enum_is_declared,default,CMP_EQUAL,,,equal
+slang_issues/issue_1169_syntax_error_when_enum_is_declared,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1174_bitwise_op_parentheses_and_asignments,default,CMP_EQUAL,,,equal
 slang_issues/issue_1174_bitwise_op_parentheses_and_asignments,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1206_segmentation_fault_on_alwaysffassignmentoutsidec,default,CMP_EQUAL,,,equal
@@ -3235,8 +3235,8 @@ slang_issues/issue_2006_writes_to_two_elements_of_a,default,SLANG_REJECT,third_p
 slang_issues/issue_2006_writes_to_two_elements_of_a,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_2006_writes_to_two_elements_of_a/dut.sv:28:22: error: value of type 'int$[string]' cannot be ,,
 slang_issues/issue_2012_wundriven_port_treats_assigns_in_uninstantiated,default,CMP_EQUAL,,,equal
 slang_issues/issue_2012_wundriven_port_treats_assigns_in_uninstantiated,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_2017_ansi_port_of_anonymous_enum_type,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_2017_ansi_port_of_anonymous_enum_type,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_2017_ansi_port_of_anonymous_enum_type,default,CMP_EQUAL,,,equal
+slang_issues/issue_2017_ansi_port_of_anonymous_enum_type,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_2018_defparam_inside_a_module_is_ignored,default,CMP_EQUAL,,,equal
 slang_issues/issue_2018_defparam_inside_a_module_is_ignored,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_2029_conditional_operator_with_matches_is_constant,default,CMP_NOTEQUAL,decompile:,,
@@ -4267,8 +4267,8 @@ sv_tests/localparam,default,CMP_EQUAL,,,equal
 sv_tests/localparam,testflags,CMP_EQUAL,,,equal
 sv_tests/localparam_int,default,CMP_EQUAL,,,equal
 sv_tests/localparam_int,testflags,CMP_EQUAL,,,equal
-sv_tests/localparam_logic,default,CMP_NOTEQUAL,decompile:,,
-sv_tests/localparam_logic,testflags,CMP_NOTEQUAL,decompile:,,
+sv_tests/localparam_logic,default,CMP_EQUAL,,,equal
+sv_tests/localparam_logic,testflags,CMP_EQUAL,,,equal
 sv_tests/localparam_string,default,CMP_EQUAL,,,equal
 sv_tests/localparam_string,testflags,CMP_EQUAL,,,equal
 sv_tests/localparam_type_decl,default,CMP_EQUAL,,,equal

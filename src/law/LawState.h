@@ -4180,4 +4180,15 @@ inline std::vector<std::pair<void*, const void*>>& patCloneTs828() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 838
+// § anonEnumPortRefCopy838 (r11u838, R11U838_ANONENUMPORTREF_OFF): the
+// references (UHDM::ref_obj*) emitted while a module's DEFINITION view was
+// built (moduleDefEmit).  lateBinding mints the copy on the definition's
+// reference, so the copy is parented there even when an instance's
+// reference was emitted first (golden C c06: parent `work@sub.A`).
+inline std::set<const void*>& anonEnumDefRefs838() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

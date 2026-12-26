@@ -1515,7 +1515,7 @@ slang_issues/issue_1084_timing_check_on_logic_system_verilog,IDENTICAL,OK,OK,1,1
 slang_issues/issue_1104_bug_generic_interconnect_issues_v0,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_1104_bug_generic_interconnect_issues_v4,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_1120_slang_tidy_internal_generate_variables_of,IDENTICAL,OK,OK,1,1,,
-slang_issues/issue_1121_slang_tidy_onlyassignedonreset_triggered_incorre,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier,ℹ️  No common assign statements to compare — skipping
+slang_issues/issue_1121_slang_tidy_onlyassignedonreset_triggered_incorre,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_1124_slang_netlist_issue_with_net_declaration,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_1126_request_for_sign_compare_and_useless_v0,IDENTICAL,OK,OK,21,21,,
 slang_issues/issue_1126_request_for_sign_compare_and_useless_v1,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -1617,7 +1617,7 @@ slang_issues/issue_1971_false_positive_wuseless_cast_on_width,IDENTICAL,NO_GATES
 slang_issues/issue_1986_bug_in_attribute_value_evaluation_for,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_2006_writes_to_two_elements_of_a,SLANG_REJECT,,,,,,
 slang_issues/issue_2012_wundriven_port_treats_assigns_in_uninstantiated,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-slang_issues/issue_2017_ansi_port_of_anonymous_enum_type,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,ℹ️  No common assign statements to compare — skipping
+slang_issues/issue_2017_ansi_port_of_anonymous_enum_type,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_2018_defparam_inside_a_module_is_ignored,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_2029_conditional_operator_with_matches_is_constant,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 7 common constant assignments match
 slang_issues/issue_2040_writes_through_a_task_called_from,IDENTICAL,NO_GATES,NO_GATES,0,0,,

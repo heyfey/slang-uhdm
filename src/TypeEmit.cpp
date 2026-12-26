@@ -14505,8 +14505,40 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
                         sc0->asSymbol().kind == SymbolKind::CompilationUnit))
                 pkgEnumAlias = true;
     }
+    // § anonEnumAnsiPortVar838 (r11u838, R11U838_ANONENUMPORT_OFF; cases
+    // tests/probe/r11u838repro/cases/E) — an ANSI port whose data type is
+    // written as an ANONYMOUS enum (`input enum {A} p`, `input enum logic
+    // [1:0] {A, B} p`) with no net keyword is an enum_var of the elaborated
+    // instance: elab_signal_ (NetlistElaboration.cpp:2389) sets isNet false
+    // on the compiled enum_typespec, and only a net keyword turns it back
+    // (:2318-2321).  Golden grid E: e01, e06 (a base type), e08 (a child
+    // instance), e11 (a second port inheriting the type) are enum_vars;
+    // `input wire enum ...` (e09, against e06) and the non-ANSI port
+    // declaration (e05, e10 against e06: Surelog's port declaration Signal
+    // stays the net) keep the logic_net.  An anonymous enum with packed
+    // dimensions (e07) is § anonEnumPackedDimVar653's ground and not a
+    // plain EnumType here.
+    bool anonEnumAnsi838 = false;
+    if (ct.kind == SymbolKind::EnumType && portBacked &&
+        internal.kind == SymbolKind::Net &&
+        declared->getType().kind == SymbolKind::EnumType &&
+        lawOn(838, "R11U838_ANONENUMPORT_OFF"))
+        for (auto* n838 = internal.getSyntax(); n838; n838 = n838->parent) {
+            if (n838->kind == syntax::SyntaxKind::ImplicitAnsiPort) {
+                anonEnumAnsi838 =
+                    n838->as<syntax::ImplicitAnsiPortSyntax>().header->kind ==
+                    syntax::SyntaxKind::VariablePortHeader;
+                break;
+            }
+            if (n838->kind == syntax::SyntaxKind::PortDeclaration ||
+                n838->kind == syntax::SyntaxKind::ModuleDeclaration)
+                break;
+        }
+    if (anonEnumAnsi838)
+        lawTrace(838, "§ anonEnumAnsiPortVar838", std::string(internal.name));
     if (ct.kind == SymbolKind::EnumType &&
-        (internal.kind == SymbolKind::Variable || pkgEnumAlias || typeParamPort)) {
+        (internal.kind == SymbolKind::Variable || pkgEnumAlias || typeParamPort ||
+         anonEnumAnsi838)) {
         auto* v = s.MakeEnum_var();
         v->VpiVisibility(1);
         return v;
@@ -47081,12 +47113,65 @@ bool UhdmExporter::unpackedArrayLeafIsNet(const Symbol& sym, bool portBacked,
     while (leaf->getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType)
         leaf = &leaf->getCanonicalType().as<FixedSizeUnpackedArrayType>().elementType;
     auto& lct = leaf->getCanonicalType();
+    // § unpackedStructArrLeafIsNet838 (r11u838, R11U838_USTRUCTARRNET_OFF;
+    // cases tests/probe/r11u838repro/cases/S) — an unpacked array of an
+    // UNPACKED struct is decided by the element struct's members as a packed
+    // struct's is: Surelog's elab_signal_ (NetlistElaboration.cpp:2374-2386)
+    // runs its member scan on any struct_typespec, packed or not (UHDM has
+    // one struct_typespec kind), so every member a logic_typespec or a
+    // struct_typespec makes the signal a net, and the unpacked dimension
+    // wraps it into an array_net of the struct_net.  Golden grid S:
+    // all-logic members s01 (anonymous), s03 (typedef), s11 (a vector
+    // member), s10 (a packed struct member), s08 (an output port), s07 (the
+    // `var` keyword: the scan overrides it), s09 (a generate block) are
+    // array_nets; an int member s05 or an enum member s06 keeps the
+    // array_var (the scan's demotion, structTsIsNetLike).  An element named
+    // by an OVERRIDDEN type parameter keeps the variable (s15 against s17,
+    // the default: § typeParamArrLeafIsVar547's boundary, the scan running
+    // on the name's typespec).  Where the element's struct_typespec is not
+    // found the base's array_var stays.
+    // § uStructArrInitAbstains838v (v11u838, R11V838_USTRUCTINIT_OFF; cases
+    // tools/probe/v11u838repro/cases/S i02, i03, i05) — an array declared
+    // with an initializer (`s_t k [1:0] = '{default:'0};`) keeps the base's
+    // array_var: golden's array_net carries a net declaration assignment
+    // whose pattern the shared net path writes as a tagged_pattern golden
+    // lacks, with member references named `s_t.x` for golden's
+    // `work@top.s_t.x`, as it does for the packed struct array on the base
+    // (S i01).  A gap: golden makes the net there too.
+    const bool init838v = sym.isValue() && sym.as<ValueSymbol>().getInitializer() &&
+                          fixOn(838, "R11V838_USTRUCTINIT_OFF");
+    const bool uStruct838 = lct.kind == SymbolKind::UnpackedStructType &&
+                            !(portTypeParam(sym) && portTypeParam(sym)->isOverridden()) &&
+                            !init838v &&
+                            lawOn(838, "R11U838_USTRUCTARRNET_OFF");
     // Explicit variable-only leaves stay array_var.
     if (lct.kind == SymbolKind::EnumType || lct.kind == SymbolKind::FloatingType ||
         lct.kind == SymbolKind::StringType || lct.kind == SymbolKind::ClassType ||
         lct.kind == SymbolKind::PredefinedIntegerType ||
-        lct.kind == SymbolKind::UnpackedStructType)
+        (lct.kind == SymbolKind::UnpackedStructType && !uStruct838))
         return false;
+    if (uStruct838) {
+        const UHDM::typespec* leafTs838 = nullptr;
+        if (elemTs && elemTs->UhdmType() == UHDM::uhdmstruct_typespec)
+            leafTs838 = elemTs;
+        else
+            for (auto* e838 : byId608(typedefTs, [](const auto& e) { return e.second; },
+                                      "R11U608_TDMAPORDER_OFF")) {
+                auto& [s838, ts838] = *e838;
+                if (s838->kind == SymbolKind::TypeAlias &&
+                    &s838->as<TypeAliasType>().getCanonicalType() == &lct) {
+                    leafTs838 = ts838;
+                    break;
+                }
+            }
+        bool net838 = leafTs838 &&
+                      leafTs838->UhdmType() == UHDM::uhdmstruct_typespec &&
+                      structTsIsNetLike(leafTs838);
+        lawTrace(838, "§ unpackedStructArrLeafIsNet838",
+                 std::string(sym.name) + (leafTs838 ? "" : " (no element typespec)") +
+                     (net838 ? " net" : " var"));
+        return net838;
+    }
     // A 4-state packed-struct unpacked array is a NET or a VAR purely by the
     // ELEMENT STRUCT's member composition (structTsIsNetLike below).  Whether
     // anything DRIVES the signal is irrelevant: a 2x2x3 purpose-built matrix
@@ -47350,7 +47435,11 @@ UHDM::array_net* UhdmExporter::emitArrayNet(const Symbol& sym, const std::string
         leaf = &leaf->getCanonicalType().as<FixedSizeUnpackedArrayType>().elementType;
     auto& lc = leaf->getCanonicalType();
     UHDM::typespec* structTs = nullptr;
-    if (lc.kind == SymbolKind::PackedStructType) {
+    // § unpackedStructArrLeafIsNet838: the element of an UNPACKED struct
+    // array_net is the same doubled-name struct_net (golden grid S s01, s03).
+    if (lc.kind == SymbolKind::PackedStructType ||
+        (lc.kind == SymbolKind::UnpackedStructType &&
+         lawOn(838, "R11U838_USTRUCTARRNET_OFF"))) {
         // § tdMapIdOrder608 (v11u608): the first typedef ts whose alias has the leaf's canonical type;
         // creation order, not address (LawState.h byId608).
         for (auto* e608 : byId608(typedefTs, [](const auto& e) { return e.second; },
@@ -47399,6 +47488,40 @@ UHDM::array_net* UhdmExporter::emitArrayNet(const Symbol& sym, const std::string
             int32_t kw525v = pkgStructUnpackedKw525v(sym);
             if (!laterNetDeclarator525v(sym))  // v11u525 R11V525_LATERDECL_OFF
                 sn->VpiNetType(kw525v ? kw525v : vpiWire);
+        }
+        // § uStructArrNetKeyword838v (v11u838, R11V838_USTRUCTNETKW_OFF;
+        // cases tests/probe/v11u838repro/cases/S w00 to w05, w03 under
+        // tools/probe/v11u838repro/cases/S) — the element
+        // struct_net of an UNPACKED struct array declared with a net keyword
+        // carries the keyword's net type (`wire` 1, `tri` 4: golden w01, w02
+        // against w00, the same array with no keyword) when the struct is
+        // named by a typedef: the anonymous `wire struct {..} k [1:0]`
+        // element carries none (w03 against w01).  The packed struct
+        // array's element lacks it on the base too (S p01, p03): not this
+        // law's.
+        else if (lc.kind == SymbolKind::UnpackedStructType && sym.kind == SymbolKind::Net &&
+                 sym.getSyntax() && sym.getSyntax()->parent &&
+                 sym.getSyntax()->parent->kind == syntax::SyntaxKind::NetDeclaration &&
+                 declared->getTypeSyntax() &&
+                 declared->getTypeSyntax()->kind != syntax::SyntaxKind::StructType &&
+                 fixOn(838, "R11V838_USTRUCTNETKW_OFF")) {
+            int32_t k838 = vpiWire;
+            switch (sym.as<NetSymbol>().netType.netKind) {
+                case NetType::WAnd: k838 = vpiWand; break;
+                case NetType::WOr: k838 = vpiWor; break;
+                case NetType::Tri: k838 = vpiTri; break;
+                case NetType::TriAnd: k838 = vpiTriAnd; break;
+                case NetType::TriOr: k838 = vpiTriOr; break;
+                case NetType::Tri0: k838 = vpiTri0; break;
+                case NetType::Tri1: k838 = vpiTri1; break;
+                case NetType::TriReg: k838 = vpiTriReg; break;
+                case NetType::Supply0: k838 = vpiSupply0; break;
+                case NetType::Supply1: k838 = vpiSupply1; break;
+                case NetType::UWire: k838 = vpiUwire; break;
+                default: break;
+            }
+            sn->VpiNetType(k838);
+            lawTrace(838, "§ uStructArrNetKeyword838v", std::string(sym.name));
         }
         // The ANON shared struct ts parents at the (last) element struct_net
         // and its member refs scope through the doubled net name

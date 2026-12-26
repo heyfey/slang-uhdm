@@ -26939,9 +26939,11 @@ UHDM::design* UhdmExporter::exportDesign() {
             eit != enumConstMap.end() &&
             eit->second->UhdmType() == UHDM::uhdmenum_const &&
             sym->kind == SymbolKind::EnumValue && sym->getParentScope() &&
-            anonEnumTypes653().count(&sym->getParentScope()->asSymbol()) &&
-            lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
-            lawOn(653, "R11U653_ANONENUMREF_OFF")) {
+            ((anonEnumTypes653().count(&sym->getParentScope()->asSymbol()) &&
+              lawOn(653, "R11U653_ANONENUMDIM_OFF") &&
+              lawOn(653, "R11U653_ANONENUMREF_OFF")) ||
+             // § anonEnumPortRefCopy838 (EmitHelpers.h), the deferred twin
+             anonEnumAnsiPortType838(sym->getParentScope()->asSymbol()))) {
             auto* shared = (UHDM::enum_const*)eit->second;
             std::string_view vv653 = shared->VpiValue();
             if (vv653.rfind("INT:", 0) == 0 || vv653.rfind("UINT:", 0) == 0 ||
@@ -26949,8 +26951,17 @@ UHDM::design* UhdmExporter::exportDesign() {
                 vv653.rfind("OCT:", 0) == 0 ||
                 // § anonEnumScalarLit653v (the ExprEmit arm's twin)
                 (vv653.rfind("SCAL:", 0) == 0 && fixOn(653, "R11V653_SCALARLIT_OFF"))) {
-                ref->Actual_group(anonEnumCopy653(shared, ref));
-                lawTrace(653, "§ anonEnumDimRefCopy653", "deferred " + std::string(sym->name));
+                auto* ec838 = anonEnumCopy653(shared, ref);
+                ref->Actual_group(ec838);
+                if (anonEnumTypes653().count(&sym->getParentScope()->asSymbol()))
+                    lawTrace(653, "§ anonEnumDimRefCopy653", "deferred " + std::string(sym->name));
+                else {
+                    // § anonEnumPortRefCopy838: the copy is the definition's
+                    // (ExprEmit arm; golden C c06)
+                    if (anonEnumDefRefs838().count(ref))
+                        ec838->VpiParent(ref);
+                    lawTrace(838, "§ anonEnumPortRefCopy838", "deferred " + std::string(sym->name));
+                }
                 continue;
             }
         }
