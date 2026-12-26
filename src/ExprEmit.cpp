@@ -53775,23 +53775,49 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 lawOn(724, "R11U724_GENPKGCAST_OFF")) {
                 std::string tsp724(rt->VpiFullName());
                 UHDM::typespec* cp724 = nullptr;
+                // § genCaPkgCastCopyElabListing827 (r11u827,
+                // R11U827_GENCACOPYELAB_OFF; grid tools/probe/r11u827repro,
+                // CLAUSES) -- the per-cast copy is taken from the package's
+                // ELABORATED typedef listing, the one whose ranges are
+                // folded: Surelog binds the elaborated generate scope's
+                // assignment after the packages are elaborated, so a range
+                // written over a package parameter (`enum logic [W-1:0]`,
+                // `logic [W-1:0]`, a struct member `logic [W-1:0] a`) reads
+                // `constant INT:3` in the copy, where ours copied the
+                // definition listing's `W-1` operation.  A range over
+                // literals reads the same in both listings (the base's
+                // bytes).  Only where the copy source was the definition
+                // listing of the typedef itself and the elaborated listing
+                // has the same kind.
+                const UHDM::typespec* src724 = cts;
+                if (auto d827 = typedefTs.find(expr.type);
+                    d827 != typedefTs.end() && d827->second == cts)
+                    if (auto t827 = pkgTopTypedefTs.find((const void*)expr.type);
+                        t827 != pkgTopTypedefTs.end() && t827->second &&
+                        t827->second != cts &&
+                        t827->second->UhdmType() == cts->UhdmType() &&
+                        lawOn(827, "R11U827_GENCACOPYELAB_OFF")) {
+                        lawTrace(827, "§ genCaPkgCastCopyElabListing827",
+                                 std::string(expr.type->name));
+                        src724 = t827->second;
+                    }
                 if (cts->UhdmType() == UHDM::uhdmstruct_typespec)
-                    cp724 = castAggInstCopy260(s, cts, rt, tsp724, 0);
+                    cp724 = castAggInstCopy260(s, src724, rt, tsp724, 0);
                 else if (cts->UhdmType() == UHDM::uhdmenum_typespec) {
                     auto* e724 = s.MakeEnum_typespec();
                     uint32_t id724 = e724->UhdmId();
-                    *e724 = *(const UHDM::enum_typespec*)cts;
+                    *e724 = *(const UHDM::enum_typespec*)src724;
                     e724->UhdmId(id724);
                     cp724 = e724;
                 }
                 else {
                     auto* l724 = s.MakeLogic_typespec();
                     uint32_t id724 = l724->UhdmId();
-                    *l724 = *(const UHDM::logic_typespec*)cts;
+                    *l724 = *(const UHDM::logic_typespec*)src724;
                     l724->UhdmId(id724);
                     cp724 = l724;
                 }
-                if (cp724 && cp724 != cts) {
+                if (cp724 && cp724 != src724) {
                     lawTrace(724, "§ genCaPkgTdCastCopy724", tsp724 + " " + std::string(cts->VpiName()));
                     cp724->VpiParent(rt);
                     // § genCaCastCopyKeepsParent724v (v11u724,

@@ -26985,7 +26985,80 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             // child's reading cont_assign later CLAIMS the same object
             // ('0/'x/'z) or copies it ('1).
             if (boundInit) {
-                auto& ub9 = stripImplicitConv(*boundInit);
+                const Expression* ub827 = &stripImplicitConv(*boundInit);
+                // § ovFillChainAllForms827v (v11u827, R11V827_FILLCHAIN_OFF,
+                // under R11U827_FILLHOP_OFF; grid tools/probe/v11u827repro,
+                // CLAUSES) -- the rule of § ovFillHopUnsized827 stated once,
+                // where a direct override is encoded: an
+                // override actual that names a hop parameter which is itself
+                // OVERRIDDEN by the next one's name, down to a hop overridden
+                // by a WRITTEN unbased unsized literal ('0, 'x, 'z), reads
+                // exactly as that literal written at this formal: Surelog
+                // compiles each actual in the parent and stores its Value
+                // with no adjustSize (DesignElaboration, the override loop),
+                // so the literal's unsized Value travels the whole chain and
+                // only the formal the chain ends at sizes it.  Golden at one,
+                // two and three hops is the one-hop encoding of this block
+                // (v11u827repro F2: int, int unsigned, byte, bit [3:0],
+                // logic, a typedef, a signed vector and a wider vector
+                // formal; an int, one-bit, wider and untyped hop).  Abstains
+                // (the base's bytes): a hop at its declaration default or a
+                // localparam hop (not overridden: golden renders it at the
+                // hop), a hop set by a defparam (f07: golden INT:0), an
+                // UNTYPED formal (f08: golden size -1, which the one-hop
+                // encoding of an untyped formal does not write either), a
+                // '1 (below).  The implementer's arm (the hop round trip
+                // below) held '0 through a multi-bit first hop only; golden
+                // gives 'x, 'z and a one-bit hop the one-hop encoding too
+                // (pairs F2 r_*_x_h1 / r_*_x_h2, r_h1_z0_h2 / r_hwide_z0_h2).
+                // With R11V827_FILLCHAIN_OFF set this walk is
+                // off and that arm runs (the implementer's bytes).
+                const bool typed827 =
+                    (ps.getDeclaredType() &&
+                     ps.getDeclaredType()->getTypeSyntax() &&
+                     ps.getDeclaredType()->getTypeSyntax()->kind !=
+                         syntax::SyntaxKind::ImplicitType) ||
+                    isRangedUntypedParam(ps);
+                if (overridden && typed827 &&
+                    ub827->kind == ExpressionKind::NamedValue &&
+                    lawOn(827, "R11U827_FILLHOP_OFF") &&
+                    fixOn(827, "R11V827_FILLCHAIN_OFF")) {
+                    const Expression* x827 = ub827;
+                    for (int d827 = 0;
+                         d827 < 16 && x827->kind == ExpressionKind::NamedValue;
+                         ++d827) {
+                        auto& sy827 = x827->as<NamedValueExpression>().symbol;
+                        if (sy827.kind != SymbolKind::Parameter)
+                            break;
+                        auto& pp827 = sy827.as<ParameterSymbol>();
+                        if (!isOverriddenParam(pp827) ||
+                            hopSetByDefparam755v(pp827) ||
+                            !pp827.getInitializer())
+                            break;
+                        auto& in827 = stripImplicitConv(*pp827.getInitializer());
+                        if (in827.kind ==
+                            ExpressionKind::UnbasedUnsizedIntegerLiteral) {
+                            // '1 abstains (the base's bytes): golden's value
+                            // is the one-hop encoding there too (F2 r_int_o1
+                            // h1 / h2), but this block's all-ones arm, reached
+                            // through a hop, drops the elaborated binding of
+                            // the formal's range reference in the elaborated
+                            // view (F b_hint_o1, golden equal on the base).
+                            const logic_t lv827 =
+                                in827.as<UnbasedUnsizedIntegerLiteral>()
+                                    .getLiteralValue();
+                            if (lv827.isUnknown() || lv827.value == 0) {
+                                lawTrace(827, "§ ovFillChainAllForms827v",
+                                         joinPath(prefix, ps.name) + " <- " +
+                                             std::string(pp827.name));
+                                ub827 = &in827;
+                            }
+                            break;
+                        }
+                        x827 = &in827;
+                    }
+                }
+                auto& ub9 = *ub827;
                 if (ub9.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral) {
                     logic_t bit9 = ub9.as<UnbasedUnsizedIntegerLiteral>()
                                        .getLiteralValue();
@@ -28383,7 +28456,64 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         // s07), where v1.87 two's-complemented it to INT:-6.
                         if (e8.litSg > 0 && lawOn(503, "R11U503_LITSIGN_OFF"))
                             e8.litSg = 0;
-                        srlgAdjustSize(e8, tk8, tsg8, tw8);
+                        // § ovFillHopUnsized827 (r11u827, R11U827_FILLHOP_OFF;
+                        // grid tools/probe/r11u827repro, CLAUSES) -- the
+                        // implementer's arm of the law: '0 through a first
+                        // hop wider than one bit, at the hop round trip.  By
+                        // default the chain is resolved earlier, at the
+                        // one-hop block (§ ovFillChainAllForms827v), for every
+                        // unbased unsized form; this arm is reached only with
+                        // R11V827_FILLCHAIN_OFF set (the implementer's bytes).
+                        // Surelog compiles each actual in the parent and
+                        // stores its Value with no adjustSize
+                        // (DesignElaboration, the override loop): golden
+                        // `'b0` BIN:0 sized at the formal's width.  Abstains:
+                        // a hop set by a defparam, a hop at its declaration
+                        // default, an untyped formal (golden size -1).
+                        bool fill827 = false;
+                        const bool typed827 =
+                            (ps.getDeclaredType() &&
+                             ps.getDeclaredType()->getTypeSyntax() &&
+                             ps.getDeclaredType()->getTypeSyntax()->kind !=
+                                 syntax::SyntaxKind::ImplicitType) ||
+                            isRangedUntypedParam(ps);
+                        if (typed827) {
+                            const Expression* x827 = &stripImplicitConv(*boundInit);
+                            for (int d827 = 0; d827 < 16 &&
+                                               x827->kind == ExpressionKind::NamedValue;
+                                 ++d827) {
+                                auto& sy827 = x827->as<NamedValueExpression>().symbol;
+                                if (sy827.kind != SymbolKind::Parameter)
+                                    break;
+                                auto& pp827 = sy827.as<ParameterSymbol>();
+                                if (!isOverriddenParam(pp827) ||
+                                    hopSetByDefparam755v(pp827) ||
+                                    !pp827.getInitializer())
+                                    break;
+                                auto& in827 = stripImplicitConv(*pp827.getInitializer());
+                                if (in827.kind ==
+                                    ExpressionKind::UnbasedUnsizedIntegerLiteral) {
+                                    auto& ul827 =
+                                        in827.as<UnbasedUnsizedIntegerLiteral>();
+                                    const logic_t lv827 = ul827.getLiteralValue();
+                                    fill827 = !lv827.isUnknown() && lv827.value == 0 &&
+                                              pp827.getType().getBitWidth() > 1;
+                                    break;
+                                }
+                                x827 = &in827;
+                            }
+                        }
+                        if (fill827 && lawOn(827, "R11U827_FILLHOP_OFF")) {
+                            lawTrace(827, "§ ovFillHopUnsized827",
+                                     std::string(ps.name) + " " + e8.dec + " -> 'b0 " +
+                                         std::to_string(tw8));
+                            e8.ct = vpiBinaryConst;
+                            e8.dg = "0";
+                            e8.dec = "'b0";
+                            e8.size = tw8;
+                        }
+                        else
+                            srlgAdjustSize(e8, tk8, tsg8, tw8);
                         c->VpiValue(srlgOvValue(e8));
                         c->VpiConstType(e8.ct);
                         c->VpiSize(e8.size);

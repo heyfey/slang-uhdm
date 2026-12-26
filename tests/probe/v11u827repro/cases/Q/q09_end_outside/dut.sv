@@ -1,0 +1,7 @@
+`define HEAD(n) sub n
+module dut(input logic x, input logic e, output logic y);
+  `HEAD(u_a) (.a(x), .b(e), .y(y));
+endmodule
+module sub #(parameter int W = 1) (input logic [W-1:0] a, input logic b, output logic [W-1:0] y);
+  assign y = b ? a : ~a;
+endmodule
