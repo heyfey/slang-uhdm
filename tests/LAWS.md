@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5476. Cases in the gate: 73530, tied to one law 67737, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4756;
+Laws with a commit on this branch: 4761;
 laws with cases in the gate: 4356.
 
 ## 1. Laws
@@ -5179,14 +5179,14 @@ laws with cases in the gate: 4356.
 - also mentioned by: r11u182verify
 
 ### `castWidthSiteClimb840v`
-- commits: none on this branch
+- commits: 6de04da77
 - pass: -
 - source: src/ExprEmit.cpp(3)
 - cases in the gate (tests/probe/): v11u840repro/cases/C/gfor_comb_lpexpr v11u840repro/cases/C/gfor_portn_elem v11u840repro/cases/C/gfor_portn_gvexpr v11u840repro/cases/C/gfor_portn_lpexpr v11u840repro/cases/C/gfor_portn_tdbits v11u840repro/cases/C/gfor_portp_lpexpr v11u840repro/cases/C/gif_portn_elem v11u840repro/cases/C/gif_portn_lpexpr v11u840repro/cases/C/gnest_portn_lpexpr v11u840repro/cases/C/gnest_portn_size v11u840repro/cases/C/mod_portn_elem v11u840repro/cases/C/mod_portn_lpexpr v11u840repro/cases/C/mod_portn_size v11u840repro/cases/C/mod_portn_whole v11u840repro/cases/C/mod_portp_elem v11u840repro/cases/C/rb_gen_port_bits_elem v11u840repro/cases/C/s06_gfor_port_blk_lp v11u840repro/cases/C/y11_first_uninst_inst v11u840repro/cases/C/y17_conn_blk_lp v11u840repro/cases/C/y20_conn_mod_whole_sv v11u840repro/cases/C/y21_conn_gen_case v11u840repro/cases/C/z05_gen_inst_of_gen
 - cases in the evidence (tools/probe/): none
 
 ### `castWidthSiteScopeBind840`
-- commits: none on this branch
+- commits: 6de04da77
 - pass: r11u840repro (verified by v11u840repro)
 - switches: R11U840_CASTWIDTHSCOPE_OFF R11U840_DEFGENWIDTHEXPR_OFF
 - source: src/ExprEmit.cpp(3)
@@ -9008,7 +9008,7 @@ laws with cases in the gate: 4356.
 - cases in the evidence (tools/probe/): r11u710repro/cases/BS/b01_two_readers/dut.sv r11u710repro/cases/BS/b02_narrower/dut.sv r11u710repro/cases/CS/s14_unvalued/dut.sv r11u710repro/cases/NT/n10_alias/dut.sv r11u710repro/cases/NT/n_gf1_parent_gen/dut.sv r11u710repro/cases/NT/n_gf2_parent_gen/dut.sv r11u710repro/cases/NT/n_gf3_parent_gen/dut.sv r11u710repro/cases/OV/v02/dut.sv r11u710repro/cases/SH/h01_unwritten_bit/dut.sv r11u710repro/cases/SH/h07_unwritten_bit/dut.sv r11u710repro/cases/UD/u02/dut.sv r11u710repro/cases/UD/u03/dut.sv? r11u710repro/cases/UD/u05/dut.sv? v11u710repro/landing/t02_ternary_actual_shapes/dut.sv? v11u710repro/landing/t03_replay_select_writes/dut.sv? v11u710repro/landing/t04_bin_param_readers/dut.sv?
 
 ### `connWidthIterValue840v`
-- commits: none on this branch
+- commits: 6de04da77
 - pass: -
 - source: src/ExprEmit.cpp(2)
 - cases in the gate (tests/probe/): v11u840repro/cases/C/gfor_portn_elem v11u840repro/cases/C/gfor_portn_gvexpr v11u840repro/cases/C/gfor_portn_lpexpr v11u840repro/cases/C/gfor_portn_tdbits v11u840repro/cases/C/gfor_portp_lpexpr v11u840repro/cases/C/gif_portn_elem v11u840repro/cases/C/gif_portn_lpexpr v11u840repro/cases/C/gnest_portn_lpexpr v11u840repro/cases/C/gnest_portn_size v11u840repro/cases/C/mod_portn_elem v11u840repro/cases/C/mod_portn_lpexpr v11u840repro/cases/C/mod_portn_size v11u840repro/cases/C/mod_portn_whole v11u840repro/cases/C/mod_portp_elem v11u840repro/cases/C/rb_gen_port_bits_elem v11u840repro/cases/C/s06_gfor_port_blk_lp v11u840repro/cases/C/y11_first_uninst_inst v11u840repro/cases/C/y17_conn_blk_lp v11u840repro/cases/C/y20_conn_mod_whole_sv v11u840repro/cases/C/y21_conn_gen_case v11u840repro/cases/C/z05_gen_inst_of_gen
@@ -9960,7 +9960,7 @@ laws with cases in the gate: 4356.
 - cases in the evidence (tools/probe/): none
 
 ### `defGenModTypedefAbstain840v`
-- commits: none on this branch
+- commits: 6de04da77
 - pass: -
 - source: src/ExprEmit.cpp(2)
 - cases in the gate (tests/probe/): v11u840repro/cases/T/t02_gentd v11u840repro/cases/T/t03_pkgtd v11u840repro/cases/T/t04_typesyn v11u840repro/cases/T/t05_int
@@ -10053,7 +10053,7 @@ laws with cases in the gate: 4356.
 - also mentioned by: r10earl40repro
 
 ### `defGenProcCastWidthExpr840`
-- commits: none on this branch
+- commits: 6de04da77
 - pass: r11u840repro (verified by v11u840repro)
 - switches: R11U840_CASTWIDTHSCOPE_OFF R11U840_DEFGENWIDTHEXPR_OFF R11U840_OFF
 - source: src/ExprEmit.cpp(2)
