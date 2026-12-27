@@ -1,0 +1,28 @@
+# Pass 842: clauses of the pass's laws (law | B pair or A abstention | clause | cases)
+macroBodyDeclOrder842 | B | a parameter written in a macro body orders at the macro's use in a parameter port list (the same text written plainly orders the same) | tests/probe/r11u842repro/cases/P/p01_port_list_macro | tests/probe/r11u842repro/cases/P/p02_port_list_plain
+macroBodyDeclOrder842 | B | the same in a module body | tests/probe/r11u842repro/cases/P/p03_body_macro | tests/probe/r11u842repro/cases/P/p04_body_plain
+macroBodyDeclOrder842 | B | the same for a package parameter | tests/probe/r11u842repro/cases/P/p07_pkg_param_macro | tests/probe/r11u842repro/cases/P/p08_pkg_param_plain
+macroBodyDeclOrder842 | B | a macro written last in the list keeps its place (the base already ordered it so) | tests/probe/r11u842repro/cases/P/p05_macro_last | tests/probe/r11u842repro/cases/P/p01_port_list_macro
+macroBodyDeclOrder842 | B | two declarations of one expansion order by their place in the expanded text, a macro argument at the place of its formal | tests/probe/r11u842repro/cases/P/p11_body_param_arg_and_body | tests/probe/r11u842repro/cases/P/p03_body_macro
+macroBodyDeclOrder842 | B | the other users of the order (a function, a $unit typedef, a package declared by a macro) keep golden's order | tests/probe/r11u842repro/cases/P/p09_unit_typedef_macro | tests/probe/r11u842repro/cases/P/p10_unit_typedef_plain
+macroBodyDeclOrder842 | B | a package declared by a macro orders as a plain package | tests/probe/r11u842repro/cases/P/p12_pkg_decl_macro | tests/probe/r11u842repro/cases/P/p06_func_macro
+castReducesOperand842 | B | a written $unsigned around an operation led by the parameter is entered by the reduce scan (the parameter read takes the bare clone); the net first does not | tests/probe/r11u842repro/cases/L/l07_unsigned_op_typed | tests/probe/r11u842repro/cases/L/l16_b_first
+castReducesOperand842 | B | a size cast of the operation is entered; a size cast of the parameter alone followed by a net is stopped by the net (verifier: the pair varies two things, the minimal pair is v11u842 C/c03 against C/c27) |tests/probe/r11u842repro/cases/L/l05_cast | tests/probe/r11u842repro/cases/L/l25_cast_param_alone_op
+castReducesOperand842 | B | $signed is entered; a system call other than $signed $unsigned $clog2 is not | tests/probe/r11u842repro/cases/L/l12_signed_sys | tests/probe/r11u842repro/cases/L/l18_clog2_op
+castReducesOperand842 | B | $clog2 is entered; $countones is not | tests/probe/r11u842repro/cases/L/l21_clog2_top_op | tests/probe/r11u842repro/cases/L/l18_clog2_op
+castReducesOperand842 | B | a cast to a typedef is entered | tests/probe/r11u842repro/cases/L/l17_typecast_op | tests/probe/r11u842repro/cases/L/l18_clog2_op
+castReducesOperand842 | B | a cast leading the operation is stepped over and the scan reaches the parameter after it | tests/probe/r11u842repro/cases/L/l22_cast_then_param | tests/probe/r11u842repro/cases/L/l25_cast_param_alone_op
+castReducesOperand842 | B | only a continuous assignment reduces; the same expression in an always block keeps the located typespec | tests/probe/r11u842repro/cases/L/l04_unsigned_op | tests/probe/r11u842repro/cases/L/l15_always_unsigned_op
+castReducesOperand842 | B | a parameter of type int keeps its own int_typespec | tests/probe/r11u842repro/cases/L/l14_untyped_unsigned_op | tests/probe/r11u842repro/cases/L/l13_int_unsigned_op
+castReducesOperand842 | A | a read inside a generate block takes another drain (golden keeps the parameter's int_typespec there; the base's bare clone stays) | tools/probe/r11u842repro/cases/L/l09_genfor | tools/probe/r11u842repro/cases/L/l19_genif_unsigned_op
+castReducesOperand842 | A | the cast of the parameter alone as the whole right-hand side reparents the Rhs in golden (another mechanism) | tools/probe/r11u842repro/cases/L/l03_unsigned
+castReducesOperand842 | A | a generate-if read of the bare parameter (another mechanism) | tools/probe/r11u842repro/cases/L/l10_genif
+untypedNoTsOvLitEnc842 | B | the parameter has no typespec (a replication default; a plain literal default gives an int typespec and is adjusted) | tests/probe/r11u842repro/cases/O/o01_concat_bin_sel | tests/probe/r11u842repro/cases/O/o03_lit_bin_sel
+untypedNoTsOvLitEnc842 | B | a sized decimal default gives no typespec; a sized binary default does | tests/probe/r11u842repro/cases/O/o12_sdec_default_bin | tests/probe/r11u842repro/cases/O/o04_sized_bin_sel
+untypedNoTsOvLitEnc842 | B | an expression default gives no typespec | tests/probe/r11u842repro/cases/O/o13_expr_default_bin | tests/probe/r11u842repro/cases/O/o03_lit_bin_sel
+untypedNoTsOvLitEnc842 | B | the actual keeps its own base and size: hex | tests/probe/r11u842repro/cases/O/o06_concat_hex_sel | tests/probe/r11u842repro/cases/O/o05_concat_dec_sel
+untypedNoTsOvLitEnc842 | B | the actual keeps its own base and size: sized decimal and octal | tests/probe/r11u842repro/cases/O/o09_concat_sdec | tests/probe/r11u842repro/cases/O/o11_concat_oct
+untypedNoTsOvLitEnc842 | B | a concatenation default and a read of the parameter outside a select give the same | tests/probe/r11u842repro/cases/O/o02_concat_bin_read | tests/probe/r11u842repro/cases/O/o07_concat_unsized_sel
+untypedNoTsOvLitEnc842 | B | an instance in a generate loop gives the same | tests/probe/r11u842repro/cases/O/o14_concat_bin_genfor | tests/probe/r11u842repro/cases/O/o08_repl_bin_sel
+untypedNoTsOvLitEnc842 | A | an unsized based actual (golden BIN size -1; the literal encoder does not model it) | tools/probe/r11u842repro/cases/O/o10_concat_unsized_bin
+untypedNoTsOvLitEnc842 | A | an actual that names a parameter (a hop) | tools/probe/r11u842repro/cases/O/o15_concat_param_ref

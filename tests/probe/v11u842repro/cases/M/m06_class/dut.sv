@@ -1,0 +1,12 @@
+`define LD localparam int X = 1; localparam int I = 2;
+package pk;
+  class C;
+    localparam int J0 = 0;
+    `LD
+    localparam int J = 3;
+    int v = J0 + X + I + J;
+  endclass
+endpackage
+module top(output logic [7:0] o);
+  assign o = 8'd0;
+endmodule

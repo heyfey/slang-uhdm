@@ -3973,8 +3973,8 @@ Icarus/ivltests/ptest009.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/ptest009.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/ptest010.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/ptest010.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/ptest011.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/ptest011.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/ptest011.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/ptest011.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pullupdown.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pullupdown.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pullupdown2.v,default,CMP_EQUAL,,,equal

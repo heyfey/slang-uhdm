@@ -28442,8 +28442,39 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         srcBaseOv8 = true;
                     }
                 }
+                // § untypedNoTsOvLitEnc842 (r11u842, R11U842_NOTSOVENC_OFF;
+                // grid tools/probe/r11u842repro/cases/O, CLAUSES) — an
+                // UNTYPED parameter with no typespec (no type, no range, no
+                // signing, and a default that is not a literal Surelog types:
+                // a replication, a concatenation, an expression, a sized
+                // decimal) overridden by a LITERAL keeps the literal's own
+                // Value: Surelog's size step is `if (tps)` (the text of
+                // untypedOvValueSize615), so nothing adjusts the constant
+                // the instance's Value hands to the param_assign.  Golden
+                // over `M = {2**K{1'b0}}`: `.M(4'b0110)` BIN:0110 size 4
+                // decompile `4'b0110` (O/o01, yosys_issues issue_604), `4'h6`
+                // HEX size 4 (o06), `4'd6` INT:6 size 4 (o09), `4'o6` UINT:6
+                // size 4 (o11), `6` UINT:6 size 64 (o05, as the base); over
+                // `M = 2 * 2` the same (o13).  The encoding is the producer's
+                // (srlgLitEnc through ovEnc8) without the consumer
+                // (srlgAdjustSize).  Abstains: an unsized based actual
+                // (`'b0110`, golden BIN size -1, o10: srlgLitEnc does not
+                // model it), an actual that is not a literal (o15).
+                bool noTs842 = false;
+                if (!typedParam && tw8 == 0 && tk8 == SrlgTsK::Other &&
+                    overridden && boundInit &&
+                    stripImplicitConv(*boundInit).kind == ExpressionKind::IntegerLiteral &&
+                    !isRangedUntypedParam(ps) && lawOn(842, "R11U842_NOTSOVENC_OFF")) {
+                    const syntax::DataTypeSyntax* ty842 = nullptr;
+                    if (auto d842 = ps.getDeclaredType())
+                        ty842 = d842->getTypeSyntax();
+                    noTs842 = ty842 && ty842->kind == syntax::SyntaxKind::ImplicitType &&
+                              ty842->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                              !ty842->as<syntax::ImplicitTypeSyntax>().signing.valid();
+                }
                 if (!srcBaseOv8 && !vecAliasOv8 && !strOv8 && !enumOv8 &&
-                    !enumCstOv8 && !strRefOv8 && overridden && boundInit && tw8 > 0 &&
+                    !enumCstOv8 && !strRefOv8 && overridden && boundInit &&
+                    (noTs842 || tw8 > 0) &&
                     tw8 <= 64 && iv.getBitWidth() <= 64) {
                     SrlgOvEnc e8;
                     if (ovEnc8(*boundInit, 0, e8)) {
@@ -28512,6 +28543,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             e8.dec = "'b0";
                             e8.size = tw8;
                         }
+                        else if (noTs842)
+                            lawTrace(842, "§ untypedNoTsOvLitEnc842",
+                                     std::string(ps.name) + " " + e8.dec + " " +
+                                         std::to_string(e8.size));
                         else
                             srlgAdjustSize(e8, tk8, tsg8, tw8);
                         c->VpiValue(srlgOvValue(e8));
@@ -58550,6 +58585,43 @@ bool srlgOperandsOf49(const Expression& e,
             out.push_back(&r.count());
             out.push_back(&r.concat());
             return true;
+        }
+        // § castReducesOperand842 (r11u842, R11U842_CASTREDUCEOP_OFF; grid
+        // tools/probe/r11u842repro/cases/L, CLAUSES) — two more nodes the
+        // reducer enters: a written cast is Surelog's vpiCastOp operation,
+        // whose arm reduces operands[0] (UHDM templates/ExprEval.cpp:6160-
+        // 6166), and the system calls `$signed`, `$unsigned` and `$clog2`,
+        // whose sys_func_call arm reduces the argument (:6875-6879,
+        // :6919-6927).  So a cast is an operation of the pre-scan like any
+        // other: at the top of a continuous assignment's right side its
+        // operand is reduced (golden `$unsigned(A + b)`, `$signed(A + b)`,
+        // `8'(A + b)`, `t_t'(A + b)`, `$clog2(A + b)` give A's elaborated
+        // value the loc-less bare typespec, L/l07 l12 l05 l17 l21, yosys
+        // issue_4413; `$countones(A + b)` does not, l18), and as an operand
+        // it is stepped over, not a stop (`8'(b) & A` types A, l22, as
+        // `$unsigned(b) & A` already did, l23).  The pre-scan's own rules
+        // stand inside: `$unsigned(b + A)` stops at b (l16), `8'(A) + b`
+        // and `$unsigned(A + b) & b` reach no reduction of the cast (l25,
+        // l24), a procedural read reduces nothing (l15).
+        case ExpressionKind::Conversion: {
+            static const bool on842 = lawOn(842, "R11U842_CASTREDUCEOP_OFF");
+            auto& cv = e.as<ConversionExpression>();
+            if (!on842 || cv.isImplicit())
+                return false;
+            out.push_back(&cv.operand());
+            return true;
+        }
+        case ExpressionKind::Call: {
+            static const bool on842 = lawOn(842, "R11U842_CASTREDUCEOP_OFF");
+            auto& ce = e.as<CallExpression>();
+            if (!on842 || !ce.isSystemCall())
+                return false;
+            auto nm = ce.getSubroutineName();
+            if (nm != "$signed" && nm != "$unsigned" && nm != "$clog2")
+                return false;
+            for (auto* a : ce.arguments())
+                out.push_back(a);
+            return !out.empty();
         }
         default:
             return false;

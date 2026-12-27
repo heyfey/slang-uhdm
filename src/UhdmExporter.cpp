@@ -19114,6 +19114,75 @@ bool UhdmExporter::srcOrderLess(SourceLocation a, SourceLocation b) const {
             return x.buffer() < y.buffer();
         return x.offset() < y.offset();
     };
+    // § macroBodyDeclOrder842 (r11u842, R11U842_MACROBODYORDER_OFF; grid
+    // tools/probe/r11u842repro/cases/P, CLAUSES) — a declaration whose
+    // tokens came from a macro's BODY sits, for Surelog, where the macro was
+    // used: its preprocessor expands the body in place and every compile
+    // order is the order of the preprocessed text.  Golden: `#(`PD, parameter
+    // J = 2)` lists PD's X and I before J (P/p01, slang_issues issue_972),
+    // a macro at the end after it (p05), a module body's localparams (p03),
+    // a package's parameters (p07) and a macro that takes an argument and
+    // also declares from its body (p11) the same.  So a body location is
+    // compared at its fully expanded location (the macro's use); two
+    // locations of the same expansion are compared where they stand in the
+    // expanded text: a macro ARGUMENT's token at the place its formal holds
+    // in the body (p11: `PD(X)` declaring `localparam n = 1; localparam I`
+    // lists X before I).  Against a location outside the macro an argument
+    // compares at the macro's use, as macroArgParamOrder404's original
+    // location does (nothing else stands inside the use's text).
+    static const bool body842 = lawOn(842, "R11U842_MACROBODYORDER_OFF");
+    if (body842 && (sm->isMacroLoc(a) || sm->isMacroLoc(b))) {
+        auto at842 = [&](SourceLocation l) {
+            return sm->isMacroLoc(l) ? sm->getFullyExpandedLoc(l) : l;
+        };
+        SourceLocation a2 = at842(a), b2 = at842(b);
+        if (a2 == b2) {
+            // § nestedMacroDeclOrder842v (VERIFIER FIX, v11u842repro,
+            // R11V842_NESTEDMACRO_OFF) — the expanded text holds a macro used
+            // INSIDE another macro's body at the place of that inner use:
+            // golden `define OUT X; `IN Z;` with `IN declaring I lists X, I,
+            // Z (tools/probe/v11u842repro/cases/M/m16_macro_in_macro; the
+            // plain twin m16p the same), where comparing the two macro
+            // buffers put Z before I.  Each location is walked out to the
+            // file, one expansion at a time (a macro argument to the place of
+            // its formal in the body, a body token to the place of its use),
+            // and the two walks are compared from the outside in, at the
+            // first level where they part.
+            static const bool nest842v = fixOn(842, "R11V842_NESTEDMACRO_OFF");
+            if (nest842v) {
+                auto walk842v = [&](SourceLocation l) {
+                    std::vector<SourceLocation> v{l};
+                    for (int i = 0; i < 16 && sm->isMacroLoc(l); i++) {
+                        l = sm->getExpansionLoc(l);
+                        v.push_back(l);
+                    }
+                    std::reverse(v.begin(), v.end());
+                    return v;
+                };
+                auto wa = walk842v(a), wb = walk842v(b);
+                for (size_t i = 1; i < wa.size() && i < wb.size(); i++)
+                    if (wa[i] != wb[i]) {
+                        if (wa[i].buffer() != wb[i].buffer())
+                            break;
+                        lawTrace(842, "§ nestedMacroDeclOrder842v",
+                                 std::to_string(i));
+                        return wa[i].offset() < wb[i].offset();
+                    }
+            }
+            auto inner842 = [&](SourceLocation l) {
+                for (int i = 0; i < 16 && sm->isMacroArgLoc(l); i++)
+                    l = sm->getExpansionLoc(l);
+                return l;
+            };
+            return less(inner842(a), inner842(b));
+        }
+        bool r842 = less(a2, b2);
+        if (r842 != less(a, b))
+            lawTrace(842, "§ macroBodyDeclOrder842",
+                     std::to_string(sm->getLineNumber(a2)) + " vs " +
+                         std::to_string(sm->getLineNumber(b2)));
+        return r842;
+    }
     if (argOrd404 && (sm->isMacroArgLoc(a) || sm->isMacroArgLoc(b))) {
         SourceLocation a2 = sm->isMacroArgLoc(a) ? sm->getFullyOriginalLoc(a) : a;
         SourceLocation b2 = sm->isMacroArgLoc(b) ? sm->getFullyOriginalLoc(b) : b;

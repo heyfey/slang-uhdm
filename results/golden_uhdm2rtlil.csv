@@ -3359,8 +3359,8 @@ slang_issues/issue_932_slang_refuses_always_ff_with_non,default,CMP_EQUAL,,,equa
 slang_issues/issue_932_slang_refuses_always_ff_with_non,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_944_pattern_variables_are_not_visible_from,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_944_pattern_variables_are_not_visible_from/dut.sv:16:19: error: use of undeclared identifier ,,
 slang_issues/issue_944_pattern_variables_are_not_visible_from,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_944_pattern_variables_are_not_visible_from/dut.sv:16:19: error: use of undeclared identifier ,,
-slang_issues/issue_972_slang_incorrectly_claims_that_a_parameter,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_972_slang_incorrectly_claims_that_a_parameter,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_972_slang_incorrectly_claims_that_a_parameter,default,CMP_EQUAL,,,equal
+slang_issues/issue_972_slang_incorrectly_claims_that_a_parameter,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_980_array_with_size_from_body_parameter_s1,default,CMP_EQUAL,,,equal
 slang_issues/issue_980_array_with_size_from_body_parameter_s1,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_983_wunused_but_set_net_behavior_for,default,CMP_EQUAL,,,equal
@@ -5583,8 +5583,8 @@ yosys_issues/issue_4363_spurious_warnings_select_out_of_bounds,default,CMP_EQUAL
 yosys_issues/issue_4363_spurious_warnings_select_out_of_bounds,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4407_abnormal_output,default,CMP_EQUAL,,,equal
 yosys_issues/issue_4407_abnormal_output,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_4413_yosys_right_shift_error,default,CMP_NOTEQUAL,decompile:,,
-yosys_issues/issue_4413_yosys_right_shift_error,testflags,CMP_NOTEQUAL,decompile:,,
+yosys_issues/issue_4413_yosys_right_shift_error,default,CMP_EQUAL,,,equal
+yosys_issues/issue_4413_yosys_right_shift_error,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4426_formal_produced_traces_make_it_look,default,CMP_EQUAL,,,equal
 yosys_issues/issue_4426_formal_produced_traces_make_it_look,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4442_stub_rtl_generation_feature,default,CMP_EQUAL,,,equal
@@ -5709,8 +5709,8 @@ yosys_issues/issue_6016_opt_dff_sat_significantly_slower_for,default,CMP_EQUAL,,
 yosys_issues/issue_6016_opt_dff_sat_significantly_slower_for,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6041_over_width_logical_right_shift_followed,default,CMP_EQUAL,,,equal
 yosys_issues/issue_6041_over_width_logical_right_shift_followed,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_604_yosys_fails_to_ignore_the_following,default,CMP_NOTEQUAL,decompile:,,
-yosys_issues/issue_604_yosys_fails_to_ignore_the_following,testflags,CMP_NOTEQUAL,decompile:,,
+yosys_issues/issue_604_yosys_fails_to_ignore_the_following,default,CMP_EQUAL,,,equal
+yosys_issues/issue_604_yosys_fails_to_ignore_the_following,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio,default,CMP_EQUAL,,,equal
 yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_607_x_values_not_uniformly_exported_to,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_607_x_values_not_uniformly_exported_to/dut.sv:6:19: error: identifier 'N' used before its dec,,

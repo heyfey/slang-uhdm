@@ -13250,8 +13250,32 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     items9.push_back(st9->syntax ? st9->syntax->sourceRange()
                                                  : st9->sourceRange);
                 }
+                // § bodyAnchorMacroOrder842v (VERIFIER FIX, v11u842repro,
+                // R11V842_BODYANCHORORDER_OFF) — the items of a body are in
+                // the order of the expanded text: an item written by a macro
+                // stands where the macro is used (the rule of
+                // § macroBodyDeclOrder842, whose comparison this takes), so
+                // the begin's second-item anchor is golden's.  Golden: a
+                // function `localparam J0; `LD; localparam J; return` with
+                // `LD declaring X and I anchors at X (5:5-5:26,
+                // tools/probe/v11u842repro/cases/M/m07_function; the plain
+                // twin m07p the same), `` `LD; return `` at I (4:27-4:48, m07b;
+                // plain m07c the same); the raw buffer order put every macro
+                // item after the file's.
+                static const bool anch842v =
+                    lawOn(842, "R11U842_MACROBODYORDER_OFF") &&
+                    fixOn(842, "R11V842_BODYANCHORORDER_OFF");
+                const bool mac842v =
+                    anch842v && std::any_of(items9.begin(), items9.end(),
+                                            [&](const SourceRange& r) {
+                                                return sm->isMacroLoc(r.start());
+                                            });
+                if (mac842v)
+                    lawTrace(842, "§ bodyAnchorMacroOrder842v");
                 std::stable_sort(items9.begin(), items9.end(),
-                                 [](const SourceRange& a, const SourceRange& b) {
+                                 [&](const SourceRange& a, const SourceRange& b) {
+                                     if (mac842v)
+                                         return srcOrderLess(a.start(), b.start());
                                      return a.start() < b.start();
                                  });
                 // `items9` can now only be empty when a parameter anchor was

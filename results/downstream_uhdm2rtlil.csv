@@ -2854,7 +2854,7 @@ yosys_issues/issue_5996_wide_shift_count_is_folded_as,IDENTICAL,NO_GATES,NO_GATE
 yosys_issues/issue_6002_assertion_in_hierarchy_when_elaborating_paramete,IDENTICAL,OK,OK,99,99,,
 yosys_issues/issue_6016_opt_dff_sat_significantly_slower_for,IDENTICAL,TIMEOUT,TIMEOUT,0,0,,both TIMEOUT
 yosys_issues/issue_6041_over_width_logical_right_shift_followed,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-yosys_issues/issue_604_yosys_fails_to_ignore_the_following,EQUIVALENT,OK,OK,1,1,nohier il,✅ Formal equivalence check PASSED for <work>/yosys_issues/issue_604_yosys_fails_to_ignore_the_following/equiv/issue_604_
+yosys_issues/issue_604_yosys_fails_to_ignore_the_following,IDENTICAL,OK,OK,1,1,,
 yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio,IDENTICAL,OK,OK,2,2,,
 yosys_issues/issue_607_x_values_not_uniformly_exported_to,SLANG_REJECT,,,,,,
 yosys_issues/issue_6085_cmp2lut_mis_maps_signed_comparisons_against,IDENTICAL,NO_GATES,NO_GATES,0,0,,

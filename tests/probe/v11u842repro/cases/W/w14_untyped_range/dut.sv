@@ -1,0 +1,4 @@
+module top(input logic b, output logic [7:0] o);
+  localparam [7:0] A = 160;
+  assign o = $unsigned(A + b);
+endmodule

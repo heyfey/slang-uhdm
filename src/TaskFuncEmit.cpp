@@ -13429,8 +13429,23 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             const Statement& bstmt9 = body557(sub);
             items9.push_back(bstmt9.syntax ? bstmt9.syntax->sourceRange()
                                            : bstmt9.sourceRange);
+            // § bodyAnchorMacroOrder842v (VERIFIER FIX, v11u842repro,
+            // R11V842_BODYANCHORORDER_OFF): the items in the order of the
+            // expanded text (described at its site in StmtEmit.cpp).
+            static const bool anch842v =
+                lawOn(842, "R11U842_MACROBODYORDER_OFF") &&
+                fixOn(842, "R11V842_BODYANCHORORDER_OFF");
+            const bool mac842v =
+                anch842v && std::any_of(items9.begin(), items9.end(),
+                                        [&](const SourceRange& r) {
+                                            return sm->isMacroLoc(r.start());
+                                        });
+            if (mac842v)
+                lawTrace(842, "§ bodyAnchorMacroOrder842v");
             std::stable_sort(items9.begin(), items9.end(),
-                             [](const SourceRange& a, const SourceRange& b) {
+                             [&](const SourceRange& a, const SourceRange& b) {
+                                 if (mac842v)
+                                     return srcOrderLess(a.start(), b.start());
                                  return a.start() < b.start();
                              });
             setLoc(ub9, items9.size() >= 2 ? items9[1] : items9[0]);

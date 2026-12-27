@@ -26,13 +26,13 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-401 tests that both tools compile are not EQUAL in the default mode: 344
-of the Surelog suite (S), 50 of uhdm2rtlil (U), 7 of sv-tests (V). They
+397 tests that both tools compile are not EQUAL in the default mode: 343
+of the Surelog suite (S), 47 of uhdm2rtlil (U), 7 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
 test's flags they are not equal either, except 142 commands of the batch
 tests that write no database there (`-nouhdm`, `-noelab`).
 
-376 of them are open rows, targets for the exporter:
+372 of them are open rows, targets for the exporter:
 
 - S: `Earlgrey_f49474bc` is a new test of Surelog v2.3 and the largest
   design of the suite (a golden of 558 MB, 9.2 million objects).
@@ -42,10 +42,10 @@ tests that write no database there (`-nouhdm`, `-noelab`).
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- S: 334 commands of the batch tests of the Surelog suite (Verilator
-  125, Unisim 63, YosysTests 45, Icarus 45, YosysTestSuite 14, Yosys 13,
+- S: 333 commands of the batch tests of the Surelog suite (Verilator
+  125, Unisim 63, YosysTests 45, Icarus 44, YosysTestSuite 14, Yosys 13,
   Zachjs 12, the six GoogleSet tests 17). The gate read a batch test as
-  one row without a source before: of the 5404 commands 3615 are equal,
+  one row without a source before: of the 5404 commands 3616 are equal,
   slang rejects 1259 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
@@ -55,16 +55,16 @@ tests that write no database there (`-nouhdm`, `-noelab`).
 - S: `Sv2023SoftUnionTolerance`, and U: `lrm_inside_tolerance`. Their
   sources use a construct of 1800-2023 that Surelog reads. slang-uhdm
   compiles them at 1800-2023 now, and the databases are not equal yet.
-- U: 38 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
-  16, `yosys_issues` 10, `sv_elab_issues` 7, `sv_tests` 5). The gate
-  did not discover these corpora before: of their 924 tests 838 are
-  equal and slang rejects 48. The 38 are small single-file tests.
+- U: 35 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
+  15, `yosys_issues` 8, `sv_elab_issues` 7, `sv_tests` 5). The gate
+  did not discover these corpora before: of their 924 tests 841 are
+  equal and slang rejects 48. The 35 are small single-file tests.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
   differences are a constant where the exporter keeps an operation (4
   tests) and the name of a module that a macro pastes together (3).
 
 4 more tests are open rows with the test's flags only, and are not among
-the 401:
+the 397:
 
 - S: the fourth command of the batch test `ParamLine`. Without the
   test's flags slang rejects it.
