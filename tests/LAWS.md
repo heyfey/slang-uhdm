@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5471. Cases in the gate: 73452, tied to one law 67659, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4748;
+Laws with a commit on this branch: 4756;
 laws with cases in the gate: 4351.
 
 ## 1. Laws
@@ -13903,7 +13903,7 @@ laws with cases in the gate: 4351.
 - cases in the evidence (tools/probe/): r11u784repro/cases/D/a01_pkg_display/dut.sv? r11u784repro/cases/D/a02_pkg_nodisplay/dut.sv? r11u784repro/cases/D/a03_pkg_error/dut.sv? r11u784repro/cases/D/a04_pkg_write/dut.sv? r11u784repro/cases/D/a05_pkg_strobe/dut.sv? r11u784repro/cases/D/a06_pkg_info/dut.sv? r11u784repro/cases/D/a07_pkg_warning/dut.sv? r11u784repro/cases/D/a08_pkg_displayh/dut.sv? r11u784repro/cases/D/a09_pkg_fatal/dut.sv? r11u784repro/cases/D/a10_pkg_strobeb/dut.sv? r11u784repro/cases/D/a11_pkg_two_display/dut.sv? r11u784repro/cases/D/a12_pkg_display_const/dut.sv? r11u784repro/cases/D/a13_pkg_const_nodisplay/dut.sv? r11u784repro/cases/D/a14_pkg_display_begin/dut.sv? r11u784repro/cases/D/a16_pkg_display_after/dut.sv? r11u784repro/cases/D/a17_pkg_display_after_return/dut.sv? r11u784repro/cases/D/a18_pkg_display_in_if/dut.sv? r11u784repro/cases/D/a19_pkg_finish/dut.sv? r11u784repro/cases/D/b01_oob_display/dut.sv? r11u784repro/cases/D/b02_oob_error/dut.sv? r11u784repro/cases/D/b03_inbody_display/dut.sv? r11u784repro/cases/D/b04_oob_import_display/dut.sv? r11u784repro/cases/D/b05_oob_importer_copy/dut.sv? r11u784repro/cases/D/b06_oob_prop_nodisplay/dut.sv? r11u784repro/cases/D/b07_oob_prop_display/dut.sv? r11u784repro/cases/D/b08_oob_static_prop/dut.sv? r11u784repro/cases/D/b09_oob_inherited_prop/dut.sv? r11u784repro/cases/D/b10_inbody_prop/dut.sv? r11u784repro/cases/D/b11_oob_prop_nomodule/dut.sv? r11u784repro/cases/D/b12_oob_prop_const/dut.sv? r11u784repro/cases/D/c01_loop_display/dut.sv? r11u784repro/cases/D/c02_loop_error/dut.sv? r11u784repro/cases/D/c03_loop_info/dut.sv? r11u784repro/cases/D/c04_loop_strobeb/dut.sv? r11u784repro/cases/D/c05_gen_loop_display/dut.sv? r11u784repro/cases/D/c06_loop_write/dut.sv? r11u784repro/cases/D/c07_gen_loop_nodisplay/dut.sv? r11u784repro/cases/Q/n01_port_size_high/dut.sv? r11u784repro/cases/Q/n02_port_size_low/dut.sv? r11u784repro/cases/Q/n03_port_asc_left/dut.sv? r11u784repro/cases/Q/n04_port_desc_high/dut.sv? r11u784repro/cases/Q/n05_var_size_high/dut.sv? r11u784repro/cases/Q/n06_var_asc_right/dut.sv? r11u784repro/cases/Q/n07_port_param_size/dut.sv? r11u784repro/cases/Q/n08_port_param_range/dut.sv? r11u784repro/cases/Q/n09_gen_for/dut.sv? r11u784repro/cases/Q/n10_written_assign/dut.sv? r11u784repro/cases/Q/n11_port_two_dims/dut.sv? r11u784repro/cases/Q/n12_net_array/dut.sv? r11u784repro/cases/Q/n13_gen_if/dut.sv? r11u784repro/cases/Q/n14_two_inst/dut.sv? r11u784repro/cases/Q/n15_packed_written_assign/dut.sv? r11u784repro/cases/Q/n17_port_size_right/dut.sv? r11u784repro/cases/Q/n18_port_size_left/dut.sv? r11u784repro/cases/Q/n19_narrow_net/dut.sv? r11u784repro/cases/Q/n20_iface/dut.sv? r11u784repro/cases/Q/n21_gen_written_assign/dut.sv? r11u784repro/cases/Q/n22_param_unpacked/dut.sv? v11u784repro/cases/DV/v01_monitorb/dut.sv? v11u784repro/cases/DV/v02_writeh/dut.sv? v11u784repro/cases/DV/v03_fdisplay/dut.sv? v11u784repro/cases/DV/v05_stop/dut.sv? v11u784repro/cases/DV/v06_display_noargs/dut.sv? v11u784repro/cases/DV/v07_display_postinc/dut.sv? v11u784repro/cases/DV/v08_display_call/dut.sv? v11u784repro/cases/DV/v09_void_call/dut.sv? v11u784repro/cases/DV/v10_void_cast/dut.sv? v11u784repro/cases/DV/v11_named_begin/dut.sv? v11u784repro/cases/DV/v12_if_const/dut.sv? v11u784repro/cases/DV/v13_error_after_return/dut.sv? v11u784repro/cases/DV/v14_chain/dut.sv? v11u784repro/cases/DV/v15_caller_display/dut.sv? v11u784repro/cases/DV/v16_monitor/dut.sv? v11u784repro/cases/DV/v17_displayo_writeb/dut.sv? v11u784repro/cases/DV/v21_loop_fatal/dut.sv? v11u784repro/cases/DV/v22_loop_display_var/dut.sv? v11u784repro/cases/DV/v23_display_before_loop/dut.sv? v11u784repro/cases/DV/v24_while_display/dut.sv? v11u784repro/cases/DV/v25_loop_monitorb/dut.sv? v11u784repro/cases/DV/v26_loop_gen_if/dut.sv? v11u784repro/cases/DV/v27_loop_two_inst/dut.sv? v11u784repro/cases/DV/v28_loop_if_display/dut.sv? v11u784repro/cases/DV/v29_loop_unsized/dut.sv? v11u784repro/cases/DV/v30_loop_display_only/dut.sv? v11u784repro/cases/PV/w01_const_prop/dut.sv? v11u784repro/cases/PV/w02_init_prop/dut.sv? v11u784repro/cases/PV/w03_this_prop/dut.sv? v11u784repro/cases/PV/w04_other_obj_prop/dut.sv? v11u784repro/cases/PV/w05_array_elem_prop/dut.sv? v11u784repro/cases/PV/w06_class_param/dut.sv? v11u784repro/cases/PV/w07_pkg_var/dut.sv? v11u784repro/cases/PV/w08_logic_prop/dut.sv? v11u784repro/cases/PV/w09_static_const_prop/dut.sv? v11u784repro/cases/PV/w10_two_args/dut.sv? v11u784repro/cases/PV/w11_module_class/dut.sv? v11u784repro/cases/PV/w12_local_prop/dut.sv? v11u784repro/cases/PV/w13_prop_formal_mix/dut.sv? v11u784repro/cases/PV/w14_param_class_prop/dut.sv? v11u784repro/cases/PV/w15_two_classes/dut.sv? v11u784repro/cases/QV/x04_size/dut.sv? v11u784repro/cases/QV/x07_unpacked_dimensions/dut.sv? v11u784repro/cases/QV/x08_sum/dut.sv? v11u784repro/cases/QV/x10_twice/dut.sv? v11u784repro/cases/QV/x11_size_one/dut.sv? v11u784repro/cases/QV/x12_var_init/dut.sv? v11u784repro/cases/QV/x13_struct_member/dut.sv? v11u784repro/cases/QV/x14_typedef_array/dut.sv? v11u784repro/cases/QV/x16_based_range/dut.sv? v11u784repro/cases/QV/x17_based_size/dut.sv? v11u784repro/cases/QV/x18_param_expr_size/dut.sv? v11u784repro/cases/QV/x19_signed_net/dut.sv? v11u784repro/cases/QV/x20_nonansi_port/dut.sv? v11u784repro/cases/QV/x21_int_elem/dut.sv? v11u784repro/cases/QV/x22_output_port/dut.sv? v11u784repro/cases/QV/x23_zero_range/dut.sv? v11u784repro/cases/QV/x24_gen_for_inst/dut.sv? v11u784repro/cases/QV/x25_paren_size/dut.sv? v11u784repro/cases/QV/x26_unsized_size/dut.sv? v11u784repro/cases/QV/x27_dec_range/dut.sv? v11u784repro/cases/QV/x28_packed_based_range/dut.sv? v11u784repro/cases/QV/x29_based_range_low/dut.sv? v11u784repro/cases/QV/x30_unsized_range/dut.sv?
 
 ### `evalUnaryLogOrFolds841v`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: - (verified by v11u841repro)
 - switches: R11U841_OFF R11V841_GATEFOREIGN_OFF R11V841_IMPLSIGN_OFF R11V841_LITVALUE_OFF R11V841_MOREOPS_OFF R11V841_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -15212,7 +15212,7 @@ laws with cases in the gate: 4351.
 - also mentioned by: r10earl98repro
 
 ### `gateArrBoundForeignRefAbstains841v`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: - (verified by v11u841repro)
 - switches: R11U841_OFF R11V841_GATEFOREIGN_OFF R11V841_IMPLSIGN_OFF R11V841_LITVALUE_OFF R11V841_MOREOPS_OFF R11V841_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -15220,7 +15220,7 @@ laws with cases in the gate: 4351.
 - cases in the evidence (tools/probe/): v11u841repro/cases/A/a05_caseeq/dut.sv? v11u841repro/cases/A/a06_uplus/dut.sv? v11u841repro/cases/A/a10_clog2/dut.sv? v11u841repro/cases/A/a11_bitsel/dut.sv? v11u841repro/cases/A/a13_x_lit/dut.sv? v11u841repro/cases/A/a14_z_lit/dut.sv? v11u841repro/cases/A/a15_signed_lit/dut.sv? v11u841repro/cases/A/a29_div_zero/dut.sv? v11u841repro/cases/A/a30_mod_zero/dut.sv? v11u841repro/cases/A/a36_x_param/dut.sv? v11u841repro/cases/A/a42_gate_terminal/dut.sv? v11u841repro/cases/A/a44_positional_paren/dut.sv? v11u841repro/cases/A/a46_neq_case/dut.sv? v11u841repro/cases/A/a48_xnor/dut.sv? v11u841repro/cases/A/a66_bitsel_idx/dut.sv? v11u841repro/cases/B/b02_enum/dut.sv? v11u841repro/cases/B/b03_pkg_import/dut.sv? v11u841repro/cases/B/b04_pkg_scoped/dut.sv? v11u841repro/cases/B/b05_lp_expr_value/dut.sv? v11u841repro/cases/B/b07_int_unsigned/dut.sv? v11u841repro/cases/B/b12_modport_sel/dut.sv? v11u841repro/cases/B/b13_param_integer/dut.sv? v11u841repro/cases/B/b15_paren_idx/dut.sv? v11u841repro/cases/B/b19_2d/dut.sv? v11u841repro/cases/B/b20_int_op_default/dut.sv? v11u841repro/cases/B/b21_sized_lit_default/dut.sv? v11u841repro/cases/C/c01_localparam/dut.sv? v11u841repro/cases/C/c03_clog2/dut.sv? v11u841repro/cases/C/c06_typed_logic/dut.sv? v11u841repro/cases/C/c07_enum/dut.sv? v11u841repro/cases/C/c08_pkg/dut.sv? v11u841repro/cases/C/c10_lp_derived/dut.sv? v11u841repro/cases/C/c14_ashr/dut.sv? v11u841repro/cases/C/c16_sized_lit_op/dut.sv? v11u841repro/cases/C/c18_genfor/dut.sv? v11u841repro/cases/C/c20_child_overridden/dut.sv? v11u841repro/cases/C/c21_child_default/dut.sv? v11u841repro/cases/C/c24_udp_array/dut.sv? v11u841repro/cases/C/c25_pkg_import/dut.sv? v11u841repro/cases/C/c26_pkg_explicit_import/dut.sv? v11u841repro/cases/C/c27_unit_param/dut.sv? v11u841repro/cases/C/c28_redor_bound/dut.sv? v11u841repro/cases/C/c29_lp_op_bare/dut.sv? v11u841repro/cases/D/d05_typedef_bit/dut.sv? v11u841repro/cases/D/d06_enum_bit/dut.sv? v11u841repro/cases/D/d07_struct_bit/dut.sv? v11u841repro/cases/D/d12_typedef_vec/dut.sv? v11u841repro/cases/D/d19_interface/dut.sv? v11u841repro/landing/z01/dut.sv? v11u841repro/landing/z02/dut.sv? v11u841repro/landing/z03/dut.sv?
 
 ### `gateArrBoundReduce841`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: r11u841repro (verified by v11u841repro)
 - switches: R11U841_GATEARRBOUND_OFF R11U841_IFIDXPARAM_OFF R11U841_PORTIMPLLOGIC_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -18652,7 +18652,7 @@ laws with cases in the gate: 4351.
 - cases in the evidence (tools/probe/): r11u311repro/cases/HB/b04_param_idx_ctl/dut.sv r11u311repro/cases/HB/b16_bind_path/dut.sv r11u311repro/cases/HB/b22_member_idx_ctl/dut.sv v11u311repro/cases/VH/vh02_output_lvalue_path/dut.sv v11u311repro/cases/VH/vh04_inst_array_child/dut.sv v11u311repro/cases/VH/vh17_genvar_parent_body_var/dut.sv v11u311repro/cases/VH/vh19_iface_port_path/dut.sv v11u311repro/cases/VH/vh21_func_call_idx/dut.sv v11u311repro/cases/VH/vh22_iface_child_with_port/dut.sv v11u311repro/cases/VH/vh23_child_bound_and_plain/dut.sv v11u311repro/cases/VH/vh32_const_var_idx/dut.sv
 
 ### `hcReducibleOpFolds841`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: r11u841repro (verified by v11u841repro)
 - switches: R11U841_GATEARRBOUND_OFF R11U841_HCOPFOLD_OFF R11U841_IFIDXPARAM_OFF R11U841_OFF R11U841_PORTIMPLLOGIC_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -20281,7 +20281,7 @@ laws with cases in the gate: 4351.
 - cases in the evidence (tools/probe/): r11u635repro/cases/IV/iv07/dut.sv r11u635repro/cases/IV/iv08/dut.sv r11u635repro/cases/IV/iv09/dut.sv r11u635repro/cases/IV/iv13/dut.sv r11u635repro/cases/IV/iv20/dut.sv r11u635repro/cases/MC/mc02/dut.sv r11u635repro/cases/MC/mc05/dut.sv r11u635repro/cases/MC/mc14/dut.sv r11u635repro/cases/PQ/pq06/dut.sv r11u635repro/cases/PQ/pq10/dut.sv r11u635repro/cases/PQ/pq11/dut.sv r11u635repro/cases/PQ/pq12/dut.sv r11u635repro/cases/PQ/pq18/dut.sv r11u635repro/cases/PQ/pq22/dut.sv v11u635repro/cases/G/c03_nested/dut.sv? v11u635repro/cases/G/c13_pkgvar/dut.sv? v11u635repro/cases/G/c18_pkgfunc/dut.sv? v11u635repro/cases/G/f04_pkgfunc/dut.sv? v11u635repro/cases/M/d02_sized/dut.sv? v11u635repro/cases/M/d04_expr/dut.sv? v11u635repro/cases/M/d05_pkgparam/dut.sv? v11u635repro/cases/M/d06_genvar/dut.sv? v11u635repro/cases/M/d09_task/dut.sv? v11u635repro/cases/M/d12_portactual/dut.sv? v11u635repro/cases/M/d15_genif/dut.sv? v11u635repro/cases/M/d18_hex/dut.sv? v11u635repro/cases/M/d21_genvar_expr/dut.sv? v11u635repro/cases/M/d24_space/dut.sv? v11u635repro/cases/M/d27_unsizeddec/dut.sv? v11u635repro/cases/M/d30_paramingen/dut.sv? v11u635repro/cases/M/d31_localingen/dut.sv? v11u635repro/cases/M/d33_modarray/dut.sv? v11u635repro/cases/M/e03_callbinop_genvar/dut.sv? v11u635repro/cases/Q/b15_class/dut.sv? v11u635repro/cases/Q/b17_bareimported/dut.sv? v11u635repro/cases/Q/b18_unit/dut.sv? v11u635repro/cases/Q/b19_sizedlit/dut.sv? v11u635repro/cases/Q/b22_generate/dut.sv? v11u635repro/cases/Q/b23_funclocal/dut.sv? v11u635repro/cases/Q/b29_unitscoped/dut.sv? v11u635repro/cases/Q/b30_classscoped/dut.sv? v11u635repro/cases/Q/b34_paramclass/dut.sv? v11u635repro/cases/Q/b36_pkgvar_and_member/dut.sv? v11u635repro/cases/V/a05_tdoftd/dut.sv? v11u635repro/cases/V/a06_thirdpkg/dut.sv? v11u635repro/cases/V/a10_export/dut.sv? v11u635repro/cases/V/a11_paramsame/dut.sv? v11u635repro/cases/V/a15_qualnoimp/dut.sv? v11u635repro/cases/V/a16_qualplusimp/dut.sv? v11u635repro/cases/V/a19_packeddim/dut.sv? v11u635repro/cases/V/a21_anon/dut.sv? v11u635repro/cases/V/a26_initval/dut.sv? v11u635repro/cases/V/a27_iface/dut.sv? v11u635repro/cases/V/a31_unitsamename/dut.sv? v11u635repro/cases/V/a34_transwild/dut.sv? v11u635repro/cases/V/a35_modtdsamename_diff/dut.sv? v11u635repro/cases/V/a36_unpacked/dut.sv? v11u635repro/cases/V/a37_unitimpvar/dut.sv? v11u635repro/cases/V/a38_qualtype/dut.sv? v11u635repro/cases/X/x06_paramsized_t_module/dut.sv? v11u635repro/landing/ia8_var_in_gen_block/dut.sv? v11u635repro/landing/ma2_iface_array_port/dut.sv? v11u635repro/landing/pa3_enum_elem/dut.sv?
 
 ### `ifaceElemIdxParam841`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: r11u841repro (verified by v11u841repro)
 - switches: R11U841_GATEARRBOUND_OFF R11U841_IFIDXPARAM_OFF R11U841_PORTIMPLLOGIC_OFF
 - source: src/ModuleEmit.cpp(9)
@@ -22186,7 +22186,7 @@ laws with cases in the gate: 4351.
 - also mentioned by: v11u548repro
 
 ### `implicitPortSignFromDecl841v`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: - (verified by v11u841repro)
 - switches: R11U841_OFF R11V841_GATEFOREIGN_OFF R11V841_IMPLSIGN_OFF R11V841_LITVALUE_OFF R11V841_MOREOPS_OFF R11V841_OFF
 - source: src/TypeEmit.cpp(2)
@@ -25419,7 +25419,7 @@ laws with cases in the gate: 4351.
 - also mentioned by: r10oth3repro r10oth4repro r10yoo1repro
 
 ### `mergedPortImplicitIsLogic841`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: r11u841repro (verified by v11u841repro)
 - switches: R11U841_GATEARRBOUND_OFF R11U841_PORTIMPLLOGIC_OFF
 - source: src/TypeEmit.cpp(2)
@@ -29907,7 +29907,7 @@ laws with cases in the gate: 4351.
 - also mentioned by: r11u228repro r11u252repro r11u419repro v11u228repro
 
 ### `paramValueOfLiteralOnly841v`
-- commits: none on this branch
+- commits: cbdb0f163
 - pass: - (verified by v11u841repro)
 - switches: R11U841_OFF R11V841_GATEFOREIGN_OFF R11V841_IMPLSIGN_OFF R11V841_LITVALUE_OFF R11V841_MOREOPS_OFF R11V841_OFF
 - source: src/ModuleEmit.cpp(2)
