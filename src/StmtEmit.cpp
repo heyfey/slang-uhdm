@@ -12551,7 +12551,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                     std::string n774(((const UHDM::ref_obj*)a762)->VpiName());
                                     auto* f774 = n774.empty() || n774.find(':') != std::string::npos
                                                      ? nullptr
-                                                     : hp774->as<PackageSymbol>().lookupName(n774);
+                                                     : hp774->as<PackageSymbol>().lookupName(kwName844(n774));
                                     return !f774 || f774->kind != SymbolKind::EnumValue;
                                 }
                                 return !ac762 || ac762->UhdmType() != UHDM::uhdmenum_const;
@@ -12589,7 +12589,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                                     // The name as the home package sees it
                                     // (its own members and its imports), an
                                     // enum of a TYPEDEF declared in a package.
-                                    auto* fs762 = hp762.lookupName(nm762);
+                                    auto* fs762 = hp762.lookupName(kwName844(nm762));
                                     if (!fs762 || fs762->kind != SymbolKind::EnumValue)
                                         continue;
                                     auto* et762 = fs762->getParentScope();

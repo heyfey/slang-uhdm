@@ -13,9 +13,13 @@ with its whole output kept, Surelog runs again (unless the row matches
 
   T  the translation: what the two tools were given differs (a source, a
      define, an include directory, a variable, a file list's content, the
-     language version, the working directory, the keyword set: a word slang
-     reads as a 1800-2017 keyword where Surelog, lexing the file as Verilog,
-     reads an identifier, VERILOG_MODE_IDENTIFIERS);
+     language version, the working directory, the lexing mode: Surelog in
+     full SystemVerilog mode where slang-uhdm models its Verilog lexer for a
+     non-`.sv` file, or the reverse). A word slang reads as a 1800-2017
+     keyword where Surelog, lexing the file as Verilog, reads an identifier
+     (VERILOG_MODE_IDENTIFIERS) is read by slang-uhdm under a keyword version
+     that frees it (§ verilogKeywordSet844); a row still rejected there is
+     one no keyword version reads: class S, its reason says so;
   V  a language slang does not read (VHDL);
   B  both tools report errors (Surelog wrote a database anyway, or none);
   S  slang's own diagnostic on the input Surelog had: the class is the
@@ -170,8 +174,10 @@ def rows_probe(results):
         if r['status'] not in NODB:
             continue
         d = os.path.join(REPO, 'tests', 'probe', r['case'])
+        v = cp.is_verilog_case(r['case'])
         out.append(dict(stage='probe', name=r['case'], mode='', status=r['status'], detail=r['detail'],
-                        cwd=d, sl=[a for a in cp.SL_ARGS if a not in ('-mt', '0', '-mp')], su=list(cp.SU_ARGS), env={}))
+                        cwd=d, sl=[a for a in (cp.SL_ARGS_V if v else cp.SL_ARGS) if a not in ('-mt', '0', '-mp')],
+                        su=list(cp.SU_ARGS_V if v else cp.SU_ARGS), env={}))
     return out
 
 
@@ -426,36 +432,67 @@ def definitions_check(errs, read):
 
 # The words Surelog's lexer reads as keywords only in a file it lexes as
 # SystemVerilog (grammar/SV3_1aLexer.g4, the rules guarded by `{ sverilog }?`):
-# in a file it lexes as Verilog (not `.sv`, no `-sverilog`, not named by `-sv`)
-# each is an identifier. slang reads every file with the 1800-2017 keywords.
+# in a file it lexes as Verilog each is an identifier. A file is lexed as
+# Verilog unless its extension is exactly `.sv` or Surelog runs in full SV
+# mode (`-sverilog`, or `-sv` not followed by a file); the file form `-sv
+# <file>` does not change the lexer (measured, tools/probe/r11u844repro), and
+# an included file takes its includer's mode. slang-uhdm reads such a file
+# under a keyword version that frees the words it uses where one exists
+# (§ verilogKeywordSet844); a row the audit still finds here is one no
+# keyword version of slang reads (another SystemVerilog keyword in the same
+# file, or one of the words as a type) or whose second reading holds another
+# error of slang's (an unknown module, an order of declarations), and the
+# tool printed the first reading's diagnostics: slang's limit.
 VERILOG_MODE_IDENTIFIERS = {'type', 'ref', 'new', 'byte', 'bit', 'logic', 'var', 'context', 'expect', 'soft',
                             'global', 'do', 'this', 'randomize', 'final', 'sample'}
 
 
+def full_sv_mode(sl):
+    """Surelog's full SystemVerilog mode: `-sverilog`, or `-sv` with no file
+    after it (CommandLineParser.cpp: `-sv` takes the next word as a file only
+    when it does not start with `-`)."""
+    return '-sverilog' in sl or any(a == '-sv' and (i + 1 == len(sl) or sl[i + 1].startswith('-'))
+                                    for i, a in enumerate(sl))
+
+
 def keyword_identifier(job, errs):
-    """The word of VERILOG_MODE_IDENTIFIERS a slang error points at in a file
-    Surelog lexes as Verilog, else ''. The two tools then read the file with
-    different keywords: a fault of the translation (T), not of slang."""
+    """The word of VERILOG_MODE_IDENTIFIERS a slang error points at (or ends
+    just after) in a file Surelog lexes as Verilog, else ''."""
     sl = job.get('sl') or []
     cwd = job.get('cwd', '')
-    if '-sverilog' in sl:
+    if full_sv_mode(sl):
         return ''
-    sv = {os.path.realpath(os.path.join(cwd, sl[i + 1])) for i, a in enumerate(sl[:-1]) if a == '-sv'}
     for e in errs:
         m = re.match(r'(.+?):(\d+):(\d+): (?:fatal )?error:', e)
         if not m:
             continue
         p = os.path.join(cwd, m.group(1))
-        if p.endswith('.sv') or os.path.realpath(p) in sv:
+        if p.endswith('.sv'):
             continue
         try:
             line = open(p, errors='replace').read().split('\n')[int(m.group(2)) - 1]
         except (OSError, IndexError):
             continue
-        w = re.match(r'[A-Za-z_][A-Za-z0-9_$]*', line[int(m.group(3)) - 1:])
+        col = int(m.group(3)) - 1
+        w = re.match(r'[A-Za-z_][A-Za-z0-9_$]*', line[col:])
         if w and w.group(0) in VERILOG_MODE_IDENTIFIERS:
             return w.group(0)
+        b = re.search(r'([A-Za-z_][A-Za-z0-9_$]*)\s*$', line[:col])
+        if b and b.group(1) in VERILOG_MODE_IDENTIFIERS:
+            return b.group(1)
     return ''
+
+
+def lexing_mode_differs(job):
+    """Surelog in full SV mode while slang-uhdm models the Verilog lexer (no
+    `--sverilog`), or the reverse: the two tools read a non-`.sv` file in
+    different modes (a uhdm2rtlil test whose `top` directive puts `-sv` before
+    `-top` gives Surelog full SV mode)."""
+    sl, su = job.get('sl') or [], job.get('su') or []
+    cwd = job.get('cwd', '')
+    srcs = [a for a in su if not a.startswith(('-', '+')) and not a.endswith('.sv')
+            and os.path.isfile(os.path.join(cwd, a))]
+    return bool(srcs) and full_sv_mode(sl) != ('--sverilog' in su)
 
 
 def classify(job, res):
@@ -503,10 +540,14 @@ def classify(job, res):
         return ('T', 'source name with white space: ' + reason, inputs, sl_txt)
     if missing:
         return ('T', 'input differs: ' + reason, inputs, sl_txt)
+    if lexing_mode_differs(job):
+        return ('T', 'lexing mode: Surelog reads %s non-.sv source in %s mode: ' % (
+            'a', 'SystemVerilog' if full_sv_mode(job['sl']) else 'Verilog') + reason, inputs, sl_txt)
     kw = keyword_identifier(job, errs)
     if kw:
-        return ('T', "keyword set: '%s' is an identifier in a file Surelog lexes as Verilog: " % kw + reason,
-                inputs, sl_txt)
+        return ('S', "keyword set, slang's limit: '%s' is an identifier in a file Surelog lexes as Verilog "
+                "and the reading under a keyword version that frees it was not kept (no keyword version "
+                "reads the file, or that reading holds another error of slang's): " % kw + reason, inputs, sl_txt)
     if job['stage'] == 'svtests' and st == 'BOTH_REJECT':
         return ('B', reason, inputs, sl_txt)
     if sl and sl_txt != 'clean' and not sl_txt.startswith('errors=0'):

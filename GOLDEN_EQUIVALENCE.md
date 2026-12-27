@@ -109,15 +109,32 @@ is run on, that every file Surelog read reached slang-uhdm, and gives a row
 class T where they did not (tests/rejects_audit.csv; the rows of the designs
 too large to run beside a gate are classified from slang's output alone).
 
-One difference of input stands that the translation cannot remove yet: the
-keyword set. Surelog lexes a file that is not `.sv` (without `-sverilog` and
-not named by `-sv`) as Verilog, where sixteen words (`type`, `ref`, `new`,
-`byte`, `bit`, `logic`, `var`, `context`, `expect`, `soft`, `global`, `do`,
-`this`, `randomize`, `final`, `sample`: the rules of grammar/SV3_1aLexer.g4
-guarded by `sverilog`) are identifiers and every other SystemVerilog keyword
-stays a keyword; slang reads every file with the 1800-2017 keywords. A row
-whose `.v` file uses one of the sixteen as a name is a fault of the
-translation (class T of the audit), not a rejection by slang.
+The keyword set is part of the input. Surelog lexes a file whose extension
+is not exactly `.sv` as Verilog unless it runs in full SystemVerilog mode
+(`-sverilog`, or `-sv` with no file after it; the file form `-sv <file>` does
+not change the lexer), and an included file takes its includer's mode. There
+sixteen words (`type`, `ref`, `new`, `byte`, `bit`, `logic`, `var`,
+`context`, `expect`, `soft`, `global`, `do`, `this`, `randomize`, `final`,
+`sample`: the rules of grammar/SV3_1aLexer.g4 guarded by `sverilog`) are
+identifiers and every other SystemVerilog keyword stays a keyword. slang has
+no such keyword set: its versions free `soft` (1800-2009), `soft` and
+`global` (1800-2005), or every SystemVerilog keyword (1364-2005). slang-uhdm
+therefore reads every file with the 1800-2017 keywords and, only when that
+parse fails in Verilog-lexed files at words of the sixteen, reads those files
+(and the files they include) again under the newest version that frees the
+words they use, keeping the second reading only when it has no error, lexes
+no other SystemVerilog keyword as a name, names no net or variable `this`
+(Surelog reports that as an error) and compiles without an error
+(§ verilogKeywordSet844). When the second reading is not kept, the first
+stands: the tool prints the diagnostics of the 1800-2017 reading and exits as
+it did before. A user's `--map-keyword-version`, `--sverilog` or `--std`
+decides alone. A file that uses one of the sixteen as a name beside a
+SystemVerilog keyword the freeing version does not have (`bit` beside
+`always_comb`), or beside one of the sixteen written as a type (`logic [1:0]
+x;` beside `wire new;`, which Surelog reads), is read by no version of slang:
+slang's limit, the row stays rejected (class S of the audit). A name that is
+a keyword, spelled as an escaped identifier (`\type `), is looked up as that
+name in every run.
 
 ### 2.3 Never drop a UHDM-relevant flag silently
 
@@ -399,10 +416,10 @@ exists.
 
 | Corpus | Mode | Total | Status breakdown | Comparable | Judge-equal | Strict-equal (`CMP_EQUAL`) |
 |---|---|---|---|---|---|---|
-| Surelog suite | default | 6396 | CMP_EQUAL=4244 SLANG_REJECT=1569 CMP_NOTEQUAL=316 SURELOG_FAIL=221 STRICT_NOTEQUAL=27 VHDL=15 DEFERRED=4 | 4587 | 4271 (93.1%) | 4244 (92.5%) |
-| Surelog suite | testflags | 6396 | CMP_EQUAL=2800 NO_DATABASE=1974 SLANG_REJECT=1261 CMP_NOTEQUAL=190 SURELOG_FAIL=137 VHDL=15 STRICT_NOTEQUAL=12 DEFERRED=4 UNTRANSLATABLE=2 NO_UHDM=1 | 3002 | 2812 (93.7%) | 2800 (93.3%) |
-| uhdm2rtlil | default | 2886 | CMP_EQUAL=2442 SLANG_REJECT=397 CMP_NOTEQUAL=37 STRICT_NOTEQUAL=10 | 2489 | 2452 (98.5%) | 2442 (98.1%) |
-| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2442 SLANG_REJECT=394 CMP_NOTEQUAL=40 STRICT_NOTEQUAL=10 | 2492 | 2452 (98.4%) | 2442 (98.0%) |
+| Surelog suite | default | 6396 | CMP_EQUAL=4249 SLANG_REJECT=1559 CMP_NOTEQUAL=320 SURELOG_FAIL=221 STRICT_NOTEQUAL=28 VHDL=15 DEFERRED=4 | 4597 | 4277 (93.0%) | 4249 (92.4%) |
+| Surelog suite | testflags | 6396 | CMP_EQUAL=2805 NO_DATABASE=1974 SLANG_REJECT=1252 CMP_NOTEQUAL=193 SURELOG_FAIL=137 VHDL=15 STRICT_NOTEQUAL=13 DEFERRED=4 UNTRANSLATABLE=2 NO_UHDM=1 | 3011 | 2818 (93.6%) | 2805 (93.2%) |
+| uhdm2rtlil | default | 2886 | CMP_EQUAL=2443 SLANG_REJECT=394 CMP_NOTEQUAL=39 STRICT_NOTEQUAL=10 | 2492 | 2453 (98.4%) | 2443 (98.0%) |
+| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2443 SLANG_REJECT=391 CMP_NOTEQUAL=42 STRICT_NOTEQUAL=10 | 2495 | 2453 (98.3%) | 2443 (97.9%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.

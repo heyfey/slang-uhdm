@@ -7455,9 +7455,9 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         if (ws234 && ws234->kind == syntax::SyntaxKind::NamedType)
                             if (auto& wn234 = *ws234->as<syntax::NamedTypeSyntax>().name;
                                 wn234.kind == syntax::SyntaxKind::IdentifierName)
-                                if (auto* ls234 = retAlias->getParentScope()->lookupName(
+                                if (auto* ls234 = retAlias->getParentScope()->lookupName(kwName844(
                                         wn234.as<syntax::IdentifierNameSyntax>()
-                                            .identifier.valueText());
+                                            .identifier.valueText()));
                                     ls234 && (ls234->kind == SymbolKind::TypeParameter ||
                                               ls234->kind == SymbolKind::TypeAlias))
                                     tpEl234 = true;  // a type parameter, or a typedef
@@ -7516,7 +7516,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                 // (in a class specialization the name finds the
                                 // type parameter's own alias, declared by a
                                 // TypeAssignment of the parameter port list)
-                                if (auto* ls204 = sc204->lookupName(nm204);
+                                if (auto* ls204 = sc204->lookupName(kwName844(nm204));
                                     ls204 && (ls204->kind == SymbolKind::TypeParameter ||
                                               (ls204->kind == SymbolKind::TypeAlias &&
                                                ls204->getSyntax() &&
@@ -18172,7 +18172,7 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                                 auto tk = n.childToken(i);
                                 if (tk.kind != slang::parsing::TokenKind::Identifier)
                                     continue;
-                                auto* ls = sc->lookupName(tk.valueText());
+                                auto* ls = sc->lookupName(kwName844(tk.valueText()));
                                 if (ls && ls->kind == SymbolKind::Parameter) {
                                     auto* in = ls->as<slang::ast::ParameterSymbol>().getInitializer();
                                     if (!in || stripImplicitConv(*in).kind !=

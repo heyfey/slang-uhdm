@@ -2771,8 +2771,8 @@ port_order_follows_decl,default,CMP_EQUAL,,,equal
 port_order_follows_decl,testflags,CMP_EQUAL,,,equal
 port_resize_mark,default,CMP_EQUAL,,,equal
 port_resize_mark,testflags,CMP_EQUAL,,,equal
-port_sign_extend,default,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:11: error: expected a declaration name,,
-port_sign_extend,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/port_sign_extend/dut.v:75:11: error: expected a declaration name,,
+port_sign_extend,default,CMP_NOTEQUAL,decompile:,,
+port_sign_extend,testflags,CMP_NOTEQUAL,decompile:,,
 portsel_struct_param,default,CMP_EQUAL,,,equal
 portsel_struct_param,testflags,CMP_EQUAL,,,equal
 posedge_iff_enable,default,CMP_EQUAL,,,equal
@@ -4031,8 +4031,8 @@ sv_tests/basic-unpacked,default,CMP_EQUAL,,,equal
 sv_tests/basic-unpacked,testflags,CMP_EQUAL,,,equal
 sv_tests/basic-unpacked-structures,default,CMP_EQUAL,,,equal
 sv_tests/basic-unpacked-structures,testflags,CMP_EQUAL,,,equal
-sv_tests/begin-keywords,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-sv_tests/begin-keywords,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
+sv_tests/begin-keywords,default,CMP_EQUAL,,,equal
+sv_tests/begin-keywords,testflags,CMP_EQUAL,,,equal
 sv_tests/bits_function,default,CMP_EQUAL,,,equal
 sv_tests/bits_function,testflags,CMP_EQUAL,,,equal
 sv_tests/bits_type_function,default,CMP_EQUAL,,,equal
@@ -5065,8 +5065,8 @@ VarInFor,default,CMP_EQUAL,,,equal
 VarInFor,testflags,CMP_EQUAL,,,equal
 various_abc9,default,CMP_EQUAL,,,equal
 various_abc9,testflags,CMP_EQUAL,,,equal
-various_port_sign_extend,default,SLANG_REJECT,third_party/uhdm2rtlil/test/various_port_sign_extend/dut.v:75:11: error: expected a declaration name,,
-various_port_sign_extend,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/various_port_sign_extend/dut.v:75:11: error: expected a declaration name,,
+various_port_sign_extend,default,CMP_NOTEQUAL,decompile:,,
+various_port_sign_extend,testflags,CMP_NOTEQUAL,decompile:,,
 various_struct_access,default,SLANG_REJECT,third_party/uhdm2rtlil/test/various_struct_access/dut.sv:24:17: error: invalid member access for type 'logic[1:0]',,
 various_struct_access,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/various_struct_access/dut.sv:24:17: error: invalid member access for type 'logic[1:0]',,
 VarPassedTo2Submodules,default,CMP_EQUAL,,,equal

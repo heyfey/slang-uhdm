@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The probe-case regression check: every tests/probe/**/dut.sv is exported by
+"""The probe-case regression check: every tests/probe/**/dut.sv (and every
+dut.v of a directory with no dut.sv: a case Surelog lexes as Verilog) is exported by
 slang-uhdm (single unit, no builtins) and judged by uhdm-cmp against the
 golden the pinned Surelog writes for it. Goldens are not committed: the
 first use builds each one with Surelog and stores it in the same golden
@@ -38,11 +39,32 @@ import verify_golden as vg  # noqa: E402
 ROOT = os.path.join(vg.REPO_ROOT, 'tests', 'probe')
 SL_ARGS = ['-parse', '-nobuiltin', '-nocache', '-sv', 'dut.sv', '-mt', '0', '-mp', '0']
 SU_ARGS = ['dut.sv', '--single-unit', '--nobuiltin']
+# A case directory with `dut.v` and no `dut.sv` is a Verilog-lexed case:
+# Surelog lexes a file whose extension is not `.sv` as Verilog (sixteen words
+# are identifiers there, grammar/SV3_1aLexer.g4), so it is given the file
+# alone, without `-sv`, and slang-uhdm gets the same file
+# (tools/probe/r11u844repro/README.md). The arguments of a `dut.sv` case, and
+# with them its golden-cache key, are the ones above.
+SL_ARGS_V = ['-parse', '-nobuiltin', '-nocache', 'dut.v', '-mt', '0', '-mp', '0']
+SU_ARGS_V = ['dut.v', '--single-unit', '--nobuiltin']
+
+
+def is_verilog_case(rel):
+    d = os.path.join(ROOT, rel)
+    return not os.path.isfile(os.path.join(d, 'dut.sv')) and os.path.isfile(os.path.join(d, 'dut.v'))
+
+
+def sl_args(rel):
+    """Surelog's arguments for a case, and how many of them name it in the key."""
+    return (SL_ARGS_V, 4) if is_verilog_case(rel) else (SL_ARGS, 5)
 
 
 def cases(pattern):
     out = []
-    for g in sorted(glob.glob(os.path.join(ROOT, '**', 'dut.sv'), recursive=True)):
+    found = set(glob.glob(os.path.join(ROOT, '**', 'dut.sv'), recursive=True))
+    found |= {g for g in glob.glob(os.path.join(ROOT, '**', 'dut.v'), recursive=True)
+              if not os.path.isfile(os.path.join(os.path.dirname(g), 'dut.sv'))}
+    for g in sorted(found):
         rel = os.path.relpath(os.path.dirname(g), ROOT)
         if pattern and not re.search(pattern, rel):
             continue
@@ -68,7 +90,8 @@ def cache_dir(rel):
             if fn != 'LAW':
                 with open(os.path.join(dp, fn), 'rb') as f:
                     src.update(os.path.relpath(os.path.join(dp, fn), d).encode() + b'\0' + f.read() + b'\0')
-    key = hashlib.sha1('\0'.join([_IDENTITY, 'tests/probe/' + rel] + SL_ARGS[:5] + [src.hexdigest()])
+    args, keyed = sl_args(rel)
+    key = hashlib.sha1('\0'.join([_IDENTITY, 'tests/probe/' + rel] + args[:keyed] + [src.hexdigest()])
                        .encode()).hexdigest()[:20]
     return os.path.join(vg.cache_base(), key)
 
@@ -86,7 +109,7 @@ def golden(rel, workdir, timeout):
     shutil.rmtree(w, ignore_errors=True)
     os.makedirs(w)
     try:
-        subprocess.run([vg.SURELOG] + SL_ARGS + ['-o', w], cwd=os.path.join(ROOT, rel),
+        subprocess.run([vg.SURELOG] + sl_args(rel)[0] + ['-o', w], cwd=os.path.join(ROOT, rel),
                        capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return None, 'surelog timeout'
@@ -113,7 +136,7 @@ def check(rel, workdir, timeout):
     except FileNotFoundError:
         pass
     try:
-        su = subprocess.run([vg.SLANG_UHDM] + SU_ARGS + ['-o', out], cwd=d,
+        su = subprocess.run([vg.SLANG_UHDM] + (SU_ARGS_V if is_verilog_case(rel) else SU_ARGS) + ['-o', out], cwd=d,
                             capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return rel, 'TIMEOUT', 'slang-uhdm', '', built

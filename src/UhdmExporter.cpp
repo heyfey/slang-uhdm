@@ -12412,8 +12412,8 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                         const bool lit408 = me->kind == syntax::SyntaxKind::IntegerLiteralExpression;
                         const ParameterSymbol* pm408 = nullptr;
                         if (me->kind == syntax::SyntaxKind::IdentifierName)
-                            if (auto* ps = cls.lookupName(
-                                    me->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                            if (auto* ps = cls.lookupName(kwName844(
+                                    me->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
                                 ps && ps->kind == SymbolKind::Parameter)
                                 pm408 = &ps->as<ParameterSymbol>();
                         // The fold's constant type is ExprEval::reduceExpr's:
@@ -12426,9 +12426,9 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                                 case syntax::SyntaxKind::IntegerLiteralExpression:
                                     return true;
                                 case syntax::SyntaxKind::IdentifierName: {
-                                    auto* ps = cls.lookupName(
+                                    auto* ps = cls.lookupName(kwName844(
                                         e->as<syntax::IdentifierNameSyntax>()
-                                            .identifier.valueText());
+                                            .identifier.valueText()));
                                     return ps && ps->kind == SymbolKind::Parameter;
                                 }
                                 case syntax::SyntaxKind::ParenthesizedExpression:
@@ -12616,8 +12616,8 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                     const bool lit = me->kind == syntax::SyntaxKind::IntegerLiteralExpression;
                     const ParameterSymbol* pm = nullptr;
                     if (me->kind == syntax::SyntaxKind::IdentifierName)
-                        if (auto* ps = cls.lookupName(
-                                me->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                        if (auto* ps = cls.lookupName(kwName844(
+                                me->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
                             ps && ps->kind == SymbolKind::Parameter)
                             pm = &ps->as<ParameterSymbol>();
                     std::function<bool(const syntax::ExpressionSyntax*)> uns =
@@ -12626,9 +12626,9 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
                             case syntax::SyntaxKind::IntegerLiteralExpression:
                                 return true;
                             case syntax::SyntaxKind::IdentifierName: {
-                                auto* ps = cls.lookupName(
+                                auto* ps = cls.lookupName(kwName844(
                                     e->as<syntax::IdentifierNameSyntax>()
-                                        .identifier.valueText());
+                                        .identifier.valueText()));
                                 return ps && ps->kind == SymbolKind::Parameter;
                             }
                             case syntax::SyntaxKind::ParenthesizedExpression:
@@ -16658,7 +16658,7 @@ static bool thisTdRegForeignBefore474v(const slang::ast::Scope* ps,
         if (auto* cn = nt->name->as_if<syntax::ClassNameSyntax>()) {
             if (!cn->parameters)
                 continue;
-            const ast::Symbol* r = ps->lookupName(cn->identifier.valueText());
+            const ast::Symbol* r = ps->lookupName(kwName844(cn->identifier.valueText()));
             if (r && (r->kind == ast::SymbolKind::GenericClassDef ||
                       r->kind == ast::SymbolKind::ClassType))
                 home = r->getParentScope();
@@ -16709,7 +16709,7 @@ static bool thisTdRegDefView474(const slang::ast::GenericClassDefSymbol* gc,
         }
         if (!named)
             continue;
-        const ast::Symbol* r = ps->lookupName(cn->identifier.valueText());
+        const ast::Symbol* r = ps->lookupName(kwName844(cn->identifier.valueText()));
         if (!r || (r->kind != ast::SymbolKind::GenericClassDef &&
                    r->kind != ast::SymbolKind::ClassType))
             continue;  // (the lookup can hand back the class type itself)
@@ -16748,7 +16748,7 @@ static std::string specValueArgRefObj470(const slang::syntax::ExpressionSyntax* 
     std::string_view r = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
     if (l.empty() || r.empty())
         return {};
-    const ast::Symbol* ls = sc->lookupName(l);
+    const ast::Symbol* ls = sc->lookupName(kwName844(l));
     if (!ls)
         return {};
     if (ls->kind == ast::SymbolKind::TypeAlias)
@@ -22616,7 +22616,7 @@ UHDM::design* UhdmExporter::exportDesign() {
                         auto* scope9 = ps.getParentScope();
                         if (!scope9)
                             return false;
-                        auto* sym9 = scope9->lookupName(nm9);
+                        auto* sym9 = scope9->lookupName(kwName844(nm9));
                         if (!sym9 || !unitParamMap.count(sym9))
                             return false;
                         // § unitXFileBoundResolves527 (TypeEmit.cpp) at the
@@ -23075,9 +23075,9 @@ UHDM::design* UhdmExporter::exportDesign() {
                                 if (!cat798)
                                     return;
                                 if (n798.kind == syntax::SyntaxKind::IdentifierName) {
-                                    auto* sy798 = ps.getParentScope()->lookupName(
+                                    auto* sy798 = ps.getParentScope()->lookupName(kwName844(
                                         n798.as<syntax::IdentifierNameSyntax>()
-                                            .identifier.valueText());
+                                            .identifier.valueText()));
                                     if (!sy798 || !unitParamMap.count(sy798))
                                         return;
                                     if (rootFilePath(sy798->location) != psRoot9) {

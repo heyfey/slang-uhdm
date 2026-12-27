@@ -1,0 +1,2 @@
+dut.sv -y lib +libext+.v
+dut.sv -y lib --libext .v --single-unit

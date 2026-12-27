@@ -11786,7 +11786,7 @@ bool UhdmExporter::scopedCallKeyIsAnyRegistration32v(
     //     scope, carrying an OUT-OF-BODY member of the final name.
     if (!qualScope32)
         return false;
-    auto* qs32 = qualScope32->lookupName(f12);
+    auto* qs32 = qualScope32->lookupName(kwName844(f12));
     if (!qs32 || qs32->kind != SymbolKind::ClassType)
         return false;
     auto& qc32 = qs32->as<ClassType>();
@@ -13948,7 +13948,7 @@ static bool r9DimNamesResolved(const slang::syntax::SyntaxNode& n,
                       .identifier.valueText()
                 : n.as<slang::syntax::IdentifierSelectNameSyntax>()
                       .identifier.valueText();
-        auto* sym = scope->lookupName(nm);
+        auto* sym = scope->lookupName(kwName844(nm));
         if (!sym)
             return false;
         if (sym->kind == SymbolKind::Genvar)
@@ -14115,7 +14115,7 @@ bool UhdmExporter::syntaxReadsUnitParam(const slang::syntax::SyntaxNode& n,
     if (n.kind == SK::IdentifierName) {
         auto nm = n.as<slang::syntax::IdentifierNameSyntax>()
                       .identifier.valueText();
-        if (auto* sym = scope->lookupName(nm))
+        if (auto* sym = scope->lookupName(kwName844(nm)))
             return unitParamMap.count(sym) > 0;
         return false;
     }
@@ -14733,7 +14733,7 @@ static bool readsClassParam61(const slang::syntax::SyntaxNode& n,
                       .identifier.valueText()
                 : n.as<slang::syntax::IdentifierSelectNameSyntax>()
                       .identifier.valueText();
-        auto* sym = scope->lookupName(nm);
+        auto* sym = scope->lookupName(kwName844(nm));
         if (!sym)
             return false;
         if (sym->kind != SymbolKind::Parameter &&
@@ -16247,7 +16247,7 @@ bool UhdmExporter::srlgIdxHasGenvar14(const slang::syntax::ExpressionSyntax& e,
                 return;
             if (n.kind == sx::SyntaxKind::IdentifierName) {
                 auto nm = n.as<sx::IdentifierNameSyntax>().identifier.valueText();
-                if (auto* sym = scope->lookupName(nm)) {
+                if (auto* sym = scope->lookupName(kwName844(nm))) {
                     if (sym->kind == slang::ast::SymbolKind::Genvar)
                         found = true;
                     else if (sym->kind == slang::ast::SymbolKind::Parameter &&
@@ -35932,7 +35932,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     auto tk = n.childToken(i);
                                     if (tk.kind != parsing::TokenKind::Identifier)
                                         continue;
-                                    auto* ps = sc516->lookupName(tk.valueText());
+                                    auto* ps = sc516->lookupName(kwName844(tk.valueText()));
                                     if (ps && ps->kind == SymbolKind::Parameter) {
                                         auto* in = ps->as<ParameterSymbol>().getInitializer();
                                         if (!in || stripImplicitConv(*in).kind !=
@@ -47255,7 +47255,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // va53), so only a non-variable symbol abstains.
                         const Symbol* vis481v =
                             (body481 && fixOn(481, "R11V481_VISPARAM_OFF"))
-                                ? body481->lookupName(nv.symbol.name)
+                                ? body481->lookupName(kwName844(nv.symbol.name))
                                 : nullptr;
                         if (vis481v && vis481v->kind != SymbolKind::Variable) {
                             lawTrace(481, "visibleParamAbstain481v",
@@ -55192,7 +55192,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 // enum constant is valued the same way (ve01); the
                                 // callee package's parameters do not shadow (va18)
                                 if (auto* hit = cps300->lookupName(
-                                        nm, cloc457);
+                                        kwName844(nm), cloc457);
                                     hit && (hit->kind == SymbolKind::Parameter ||
                                             hit->kind == SymbolKind::EnumValue))
                                     return true;

@@ -3083,10 +3083,10 @@ Icarus/contrib/add32.v,default,SLANG_REJECT,third_party/Surelog/third_party/test
 Icarus/contrib/add32.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/contrib/add32.v:14:12: error: lvalue of procedural assign/deassign must be a variable or concat,,
 Icarus/contrib/div16.v,default,CMP_EQUAL,,,equal
 Icarus/contrib/div16.v,testflags,CMP_EQUAL,,,equal
-Icarus/contrib/fifo.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/contrib/fifo.v:190:14: error: expected a declaration name,,
-Icarus/contrib/fifo.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/contrib/fifo.v:190:14: error: expected a declaration name,,
-Icarus/contrib/gencrc.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/contrib/gencrc.v:226:17: error: expected a declaration name,,
-Icarus/contrib/gencrc.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/contrib/gencrc.v:226:17: error: expected a declaration name,,
+Icarus/contrib/fifo.v,default,CMP_NOTEQUAL,decompile:,,
+Icarus/contrib/fifo.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/contrib/gencrc.v,default,CMP_EQUAL,,,equal
+Icarus/contrib/gencrc.v,testflags,CMP_EQUAL,,,equal
 Icarus/contrib/mult16.v,default,CMP_EQUAL,,,equal
 Icarus/contrib/mult16.v,testflags,CMP_EQUAL,,,equal
 Icarus/contrib/onehot.v,default,CMP_EQUAL,,,equal
@@ -3433,8 +3433,8 @@ Icarus/ivltests/drive_strength1.v,default,STRICT_NOTEQUAL,differ:line(36),,diffe
 Icarus/ivltests/drive_strength1.v,testflags,STRICT_NOTEQUAL,differ:line(36),,differ:line(36)
 Icarus/ivltests/drive_strength2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength2.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/drive_strength3.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/drive_strength3.v:27:12: error: expected a declaration name,,
-Icarus/ivltests/drive_strength3.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/drive_strength3.v:27:12: error: expected a declaration name,,
+Icarus/ivltests/drive_strength3.v,default,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/drive_strength3.v,testflags,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/dummy7.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/dummy7.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/dumpvars.v,default,CMP_EQUAL,,,equal
@@ -4067,8 +4067,8 @@ Icarus/ivltests/scope3.v,default,SLANG_REJECT,    a a0( z; x ); // Error should 
 Icarus/ivltests/scope3.v,testflags,SLANG_REJECT,    a a0( z; x ); // Error should be caught here,,
 Icarus/ivltests/scope4.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/scope4.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/scope5.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/scope5.v:17:11: error: expected a declaration name,,
-Icarus/ivltests/scope5.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/scope5.v:17:11: error: expected a declaration name,,
+Icarus/ivltests/scope5.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/scope5.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/sdw_always1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/sdw_always1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/sdw_always2.v,default,CMP_EQUAL,,,equal
@@ -4307,8 +4307,8 @@ Icarus/ivltests/udp_bx.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_bx.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_jkff.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_jkff.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/udp_lfsr.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/udp_lfsr.v:61:14: error: expected a declaration name,,
-Icarus/ivltests/udp_lfsr.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/udp_lfsr.v:61:14: error: expected a declaration name,,
+Icarus/ivltests/udp_lfsr.v,default,STRICT_NOTEQUAL,differ:endcol(8),,differ:endcol(8)
+Icarus/ivltests/udp_lfsr.v,testflags,STRICT_NOTEQUAL,differ:endcol(8),,differ:endcol(8)
 Icarus/ivltests/udp_prop.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_prop.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_sched.v,default,CMP_NOTEQUAL,decompile:,,
@@ -4617,8 +4617,8 @@ IODataTypes,default,SLANG_REJECT,third_party/Surelog/tests/IODataTypes/dut.sv:2:
 IODataTypes,testflags,SLANG_REJECT,third_party/Surelog/tests/IODataTypes/dut.sv:2:1: error: can't use port declaration in module with ANSI style port list,,
 JKFlipflop,default,CMP_EQUAL,,,equal
 JKFlipflop,testflags,CMP_EQUAL,,,equal
-Keywords1364,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Keywords1364,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
+Keywords1364,default,CMP_NOTEQUAL,decompile:,,
+Keywords1364,testflags,CMP_NOTEQUAL,decompile:,,
 Kmac,default,CMP_EQUAL,,,equal
 Kmac,testflags,CMP_EQUAL,,,equal
 LargeConst,default,CMP_EQUAL,,,equal
@@ -9357,7 +9357,7 @@ YosysOldSystem,default,CMP_EQUAL,,,equal
 YosysOldSystem,testflags,CMP_EQUAL,,,equal
 YosysOldUsb,default,CMP_EQUAL,,,equal
 YosysOldUsb,testflags,CMP_EQUAL,,,equal
-YosysOpenSparc,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysOpenSparc/t2.v:269093:6: error: expected a declaration name,,
+YosysOpenSparc,default,CMP_NOTEQUAL,decompile:,,
 YosysOpenSparc,testflags,NO_DATABASE,test suppresses UHDM output,-nocomp,
 YosysRiscv,default,CMP_EQUAL,,,equal
 YosysRiscv,testflags,CMP_EQUAL,,,equal
@@ -9623,8 +9623,8 @@ YosysTests/architecture/xilinx_ug901_synthesis_examples/asym_ram_tdp_write_first
 YosysTests/architecture/xilinx_ug901_synthesis_examples/asym_ram_tdp_write_first.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/black_box_1.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/black_box_1.v,testflags,CMP_EQUAL,,,equal
-YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_ram_1b.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_ram_1b.v:11:44: error: expected iden,,
-YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_ram_1b.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_ram_1b.v:11:44: error: expected iden,,
+YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_ram_1b.v,default,CMP_EQUAL,,,equal
+YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_ram_1b.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_tdp_ram_nc.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_tdp_ram_nc.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/bytewrite_tdp_ram_readfirst2.v,default,CMP_EQUAL,,,equal
@@ -11229,8 +11229,8 @@ YosysTests/regression/issue_00781/testbench.v,default,SLANG_REJECT,third_party/S
 YosysTests/regression/issue_00781/testbench.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00781/testbench.v:28:9: error: unknown module 'top',,
 YosysTests/regression/issue_00781/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00781/top.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_00785/top.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00785/top.v:14:12: error: expected expression,,
-YosysTests/regression/issue_00785/top.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00785/top.v:14:12: error: expected expression,,
+YosysTests/regression/issue_00785/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00785/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00790/testbench.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00790/testbench.v:31:5: error: unknown module 'top',,
 YosysTests/regression/issue_00790/testbench.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00790/testbench.v:31:5: error: unknown module 'top',,
 YosysTests/regression/issue_00790/top.v,default,CMP_EQUAL,,,equal
@@ -11865,8 +11865,8 @@ YosysTests/simple/wreduce_memx/testbench_.v,default,SLANG_REJECT,third_party/Sur
 YosysTests/simple/wreduce_memx/testbench_.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/simple/wreduce_memx/testbench_.v:25:5: error: unknown module 'top',,
 YosysTests/simple/wreduce_memx/top.v,default,CMP_EQUAL,,,equal
 YosysTests/simple/wreduce_memx/top.v,testflags,CMP_EQUAL,,,equal
-YosysTests/simple/wreduce_memx/top_.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/simple/wreduce_memx/top_.v:1:22: error: expected identifier,,
-YosysTests/simple/wreduce_memx/top_.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/simple/wreduce_memx/top_.v:1:22: error: expected identifier,,
+YosysTests/simple/wreduce_memx/top_.v,default,CMP_EQUAL,,,equal
+YosysTests/simple/wreduce_memx/top_.v,testflags,CMP_EQUAL,,,equal
 YosysTests/simple/wreduce_mul/testbench.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/simple/wreduce_mul/testbench.v:19:5: error: unknown module 'top',,
 YosysTests/simple/wreduce_mul/testbench.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/simple/wreduce_mul/testbench.v:19:5: error: unknown module 'top',,
 YosysTests/simple/wreduce_mul/top.v,default,CMP_EQUAL,,,equal

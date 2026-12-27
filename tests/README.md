@@ -16,7 +16,7 @@ after the first run.
 | `results/golden_svtests.csv` | the committed sv-tests baseline: one row per test of the chipsalliance sv-tests suite (`case,status,detail,strict`; see the sv-tests stage below) |
 | `results/downstream_uhdm2rtlil.csv` | the downstream verdicts (see the downstream gate below) |
 | `results/gate_uhdm2rtlil.csv` | the uhdm2rtlil testflags rows alone (the older gate, v1.87 matrix) |
-| `tests/probe/<pass>/<grid>/<case>/dut.sv` | the probe-case regression set, judged by uhdm-cmp and uhdm-strictcmp against cached Surelog goldens (see tests/probe/README.md) |
+| `tests/probe/<pass>/<grid>/<case>/dut.sv` (or a lone `dut.v`, lexed as Verilog) | the probe-case regression set, judged by uhdm-cmp and uhdm-strictcmp against cached Surelog goldens (see tests/probe/README.md) |
 | `tools/probe/` | per-pass evidence (READMEs, scripts, measurements, and the cases that still judge NOT_EQUAL) |
 
 Two modes per test. In `default` mode both tools get only the sources. In
@@ -66,11 +66,20 @@ database, runs both tools again with their whole output kept and gives each
 row one class (T: the two tools were given different inputs; V: VHDL; B: both
 tools report errors; S: slang's own diagnostic on the input Surelog read);
 `tests/rejects_audit.csv` is its table (`--results` names the baselines or a
-sweep's work directory). One input difference stands: Surelog lexes a file
-that is not `.sv` as Verilog, where sixteen SystemVerilog words are
-identifiers (`VERILOG_MODE_IDENTIFIERS` in the script), and slang reads every
-file with the 1800-2017 keywords; the rows whose `.v` file uses one of them as
-a name are class T (`keyword set`), faults of the translation still open.
+sweep's work directory). The lexing of a file that is not `.sv` is part of
+the tool's input: Surelog lexes it as Verilog (unless `-sverilog`, or `-sv`
+with no file after it, puts it in full SystemVerilog mode), where sixteen
+SystemVerilog words are identifiers (`VERILOG_MODE_IDENTIFIERS` in the
+script). slang-uhdm reads such a file with the 1800-2017 keywords and, when
+that parse fails at those words, again under the newest keyword version that
+frees the words it uses (§ verilogKeywordSet844 in uhdm_main.cpp); when that
+second reading is not kept, the row prints the diagnostics of the first. A row
+still rejected there is one no keyword version of slang reads (the file also
+uses a SystemVerilog keyword that version does not have, or one of the
+sixteen as a type) or one whose second reading holds another error of
+slang's (an unknown module, a name used before its declaration): class S, its reason says `keyword set, slang's limit`. A row whose Surelog command is in full
+SystemVerilog mode while slang-uhdm is not given `--sverilog` (or the reverse)
+is class T (`lexing mode`).
 
 **The gate's equality is strict (since 2026-09-24).** A row is `CMP_EQUAL`
 only when `uhdm-cmp` finds no difference between the two databases AND

@@ -4435,9 +4435,9 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     if (nm183.kind == syntax::SyntaxKind::IdentifierName && !dims183 &&
                         tpName186)
                         if (auto* sc183 = declSymbol.getParentScope())
-                            if (auto* tp183 = sc183->lookupName(
+                            if (auto* tp183 = sc183->lookupName(kwName844(
                                     nm183.as<syntax::IdentifierNameSyntax>()
-                                        .identifier.valueText());
+                                        .identifier.valueText()));
                                 tp183 &&
                                 (tp183->kind == SymbolKind::TypeParameter ||
                                  tp183->kind == SymbolKind::TypeAlias) &&
@@ -5753,7 +5753,7 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                 // slang resolves a class type parameter's
                                 // name to the TypeAliasType it owns, in the
                                 // specialization's ClassType scope
-                                if (auto* hit = lsc428->lookupName(nm);
+                                if (auto* hit = lsc428->lookupName(kwName844(nm));
                                     hit && (hit->kind == SymbolKind::TypeParameter ||
                                             hit->kind == SymbolKind::TypeAlias) &&
                                     hit->getParentScope() &&
@@ -15481,7 +15481,7 @@ static bool clsScopedRangeKept474(const syntax::SyntaxNode* bsyn, const Scope* s
                 return;
             }
             std::string_view l = sc.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
-            const Symbol* ls = l.empty() ? nullptr : scope->lookupName(l);
+            const Symbol* ls = l.empty() ? nullptr : scope->lookupName(kwName844(l));
             if (ls && ls->kind == SymbolKind::TypeAlias)
                 ls = &ls->as<TypeAliasType>().targetType.getType().getCanonicalType();
             if (ls && (ls->kind == SymbolKind::ClassType ||
@@ -23851,7 +23851,7 @@ void UhdmExporter::pkgImportCloneLastWriter32() {
                         if (tdKey176 && curPkg176 &&
                             fp.dataType->as<syntax::NamedTypeSyntax>().name->kind ==
                                 syntax::SyntaxKind::IdentifierName)
-                            if (auto* rs176 = curPkg176->lookupName(tn);
+                            if (auto* rs176 = curPkg176->lookupName(kwName844(tn));
                                 rs176 && rs176->kind == SymbolKind::TypeAlias) {
                                 auto& s176 = formalAtSym176[{k, rs176}];
                                 s176.files.push_back(fullFilePath(r.start()));
@@ -31288,7 +31288,7 @@ bool boundedQTdParamShape442(const slang::ast::TypeAliasType& ta) {
     auto* mc = sp->as<syntax::QueueDimensionSpecifierSyntax>().maxSizeClause;
     if (!mc || mc->expr->kind != syntax::SyntaxKind::IdentifierName)
         return false;
-    auto* ps = psc->lookupName(mc->expr->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+    auto* ps = psc->lookupName(kwName844(mc->expr->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
     if (!ps || ps->kind != ast::SymbolKind::Parameter)
         return false;
     auto* el = &ct.as<ast::QueueType>().elementType;
@@ -31572,7 +31572,7 @@ UHDM::array_typespec* UhdmExporter::buildUnpackedArrayTypedefTs(
             if (auto tsc = ta.getParentScope()) {
                 std::string nm6(rawText(szSyn->sourceRange()));
                 if (!tsc->find(nm6))
-                    if (auto* f6 = tsc->lookupName(nm6);
+                    if (auto* f6 = tsc->lookupName(kwName844(nm6));
                         f6 && f6->kind == SymbolKind::Parameter) {
                         impP = &f6->as<ParameterSymbol>();
                         symSize = false;
@@ -31820,9 +31820,9 @@ UHDM::array_typespec* UhdmExporter::buildUnpackedArrayTypedefTs(
                                     lawOn(406, "R11U406_ASSOCIDXPARAM_OFF"))
                                     if (auto* psc0 = ta.getParentScope();
                                         psc0 && psc0->asSymbol().kind != SymbolKind::CompilationUnit)
-                                        if (auto* ps0 = psc0->lookupName(
+                                        if (auto* ps0 = psc0->lookupName(kwName844(
                                                 bs->as<syntax::IdentifierNameSyntax>()
-                                                    .identifier.valueText());
+                                                    .identifier.valueText()));
                                             ps0 && ps0->kind == SymbolKind::Parameter) {
                                             auto* ro = s.MakeRef_obj();
                                             ro->VpiName(ps0->name);
@@ -31863,9 +31863,9 @@ UHDM::array_typespec* UhdmExporter::buildUnpackedArrayTypedefTs(
                                     lawOn(406, "R11U406_ASSOCIDXPARAM_OFF"))
                                     if (auto* psc = ta.getParentScope();
                                         psc && psc->asSymbol().kind == SymbolKind::CompilationUnit)
-                                        if (auto* ps = psc->lookupName(
+                                        if (auto* ps = psc->lookupName(kwName844(
                                                 bs->as<syntax::IdentifierNameSyntax>()
-                                                    .identifier.valueText());
+                                                    .identifier.valueText()));
                                             ps && ps->kind == SymbolKind::Parameter) {
                                             auto& pp = ps->as<ParameterSymbol>();
                                             UHDM::typespec* pts = nullptr;
@@ -35395,7 +35395,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // `logic [PW-1:0]`; the module-scope a02 folds it).
             if (defGenLpScope745()) {
                 const Symbol* sy745 =
-                    ((const Scope*)defGenLpScope745())->lookupName(name);
+                    ((const Scope*)defGenLpScope745())->lookupName(kwName844(name));
                 if (sy745 && sy745->kind == SymbolKind::ExplicitImport)
                     sy745 = sy745->as<ExplicitImportSymbol>().importedSymbol();
                 if (sy745 && sy745->kind == SymbolKind::Parameter &&
@@ -35429,7 +35429,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             // dangling ref_obj — the same root-file test that decided the
             // init was unfoldable in the first place.
             if (unitSubstScope) {
-                if (auto* usym9 = unitSubstScope->lookupName(name)) {
+                if (auto* usym9 = unitSubstScope->lookupName(kwName844(name))) {
                     auto rit9 = unitParamRhs.find(usym9);
                     if (rit9 != unitParamRhs.end() && rit9->second &&
                         rootFilePath(usym9->location) == unitSubstRoot) {
@@ -35477,7 +35477,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 // select index the iteration's constant), at the use site's
                 // span and typed by the parameter's own declaration typespec
                 // (the elabMisevalSpliceDeclTs290 typing).
-                if (auto* msym704 = misevalSubstScope->lookupName(name);
+                if (auto* msym704 = misevalSubstScope->lookupName(kwName844(name));
                     msym704 && msym704->kind == SymbolKind::Parameter &&
                     lawOn(704, "R11U704_OVBITSSELMEM_OFF"))
                     if (auto ait704 = ovBitsAct704().find(msym704);
@@ -35660,7 +35660,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                             return sub704;
                         }
                     }
-                if (auto* msym8 = misevalSubstScope->lookupName(name);
+                if (auto* msym8 = misevalSubstScope->lookupName(kwName844(name));
                     msym8 && msym8->kind == SymbolKind::Parameter)
                     if (auto oit8 = elabOvMisevalRhs.find(msym8);
                         oit8 != elabOvMisevalRhs.end() && oit8->second)
@@ -35756,7 +35756,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                             return cl8;
                         }
                     }
-                if (auto* msym9 = misevalSubstScope->lookupName(name);
+                if (auto* msym9 = misevalSubstScope->lookupName(kwName844(name));
                     msym9 && msym9->kind == SymbolKind::Parameter &&
                     elabMisevalParams.count(msym9))
                     if (auto ds9 = msym9->getSyntax();
@@ -35860,7 +35860,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 // symbolic tree AND SCR1_NBYTES's constant (INT:4 size 64) —
                 // only the $unit leaves stay dangling.  Same leaf/composite
                 // span split as everywhere else.
-                if (auto* rsym7 = misevalSubstScope->lookupName(name);
+                if (auto* rsym7 = misevalSubstScope->lookupName(kwName844(name));
                     rsym7 && rsym7->kind == SymbolKind::Parameter &&
                     !elabMisevalParams.count(rsym7) &&
                     !unitParamMap.count(rsym7))
@@ -36109,7 +36109,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             bool condPatRef745 = false;
             if (genCondImportFold9 && currentScope &&
                 lawOn(745, "R11U745_GENCONDPATREF_OFF")) {
-                const Symbol* cs745 = currentScope->lookupName(name);
+                const Symbol* cs745 = currentScope->lookupName(kwName844(name));
                 if (cs745 && cs745->kind == SymbolKind::ExplicitImport)
                     cs745 = cs745->as<ExplicitImportSymbol>().importedSymbol();
                 if (cs745 && cs745->kind == SymbolKind::Parameter &&
@@ -37984,10 +37984,10 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                         bool spliceIdArg9 = false;
                         if (misevalSubstScope && ae &&
                             ae->kind == syntax::SyntaxKind::IdentifierName)
-                            if (auto* asy9 = misevalSubstScope->lookupName(
+                            if (auto* asy9 = misevalSubstScope->lookupName(kwName844(
                                     std::string(
                                         ae->as<syntax::IdentifierNameSyntax>()
-                                            .identifier.valueText()));
+                                            .identifier.valueText())));
                                 asy9 && asy9->kind == SymbolKind::Parameter)
                                 spliceIdArg9 = elabMisevalParams.count(asy9) ||
                                                elabOvMisevalRhs.count(asy9);
@@ -40406,7 +40406,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 lawOn(137, "R11U137_PATHBASE_OFF")) {
                 const Scope* sc137 = currentScope ? currentScope : defNetTsScope;
                 if (sc137)
-                    if (auto* bs137 = sc137->lookupName(parts[0].first))
+                    if (auto* bs137 = sc137->lookupName(kwName844(parts[0].first)))
                         paramBase137 = bs137->kind == SymbolKind::Parameter;
             }
             // § constPathBaseAnyKind146 (r11u146) — § structParamPathBase
@@ -40435,7 +40435,7 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                 bool valueBase146 = false;
                 const Scope* sc146 = currentScope ? currentScope : defNetTsScope;
                 if (sc146)
-                    if (auto* bs146 = sc146->lookupName(parts[0].first))
+                    if (auto* bs146 = sc146->lookupName(kwName844(parts[0].first)))
                         valueBase146 = bs146->kind == SymbolKind::Variable ||
                                        bs146->kind == SymbolKind::Net;
                 if (!valueBase146)
@@ -41641,8 +41641,8 @@ bool UhdmExporter::misevalDimBound(const syntax::SyntaxNode* n) {
     std::function<bool(const syntax::SyntaxNode&)> mis0 =
         [&](const syntax::SyntaxNode& n0) -> bool {
         if (n0.kind == syntax::SyntaxKind::IdentifierName) {
-            auto* sy0 = currentScope->lookupName(std::string(
-                n0.as<syntax::IdentifierNameSyntax>().identifier.valueText()));
+            auto* sy0 = currentScope->lookupName(kwName844(std::string(
+                n0.as<syntax::IdentifierNameSyntax>().identifier.valueText())));
             return sy0 && sy0->kind == SymbolKind::Parameter &&
                    elabMisevalParams.count(sy0);
         }
@@ -42072,7 +42072,7 @@ static bool callLeafSyn723(const std::string& nm, const slang::ast::Scope* scope
     using namespace slang::ast;
     if (!scope || nm.empty())
         return false;
-    const Symbol* sy = scope->lookupName(nm);
+    const Symbol* sy = scope->lookupName(kwName844(nm));
     if (!sy && nm.find(':') == std::string::npos)
         sy = Lookup::unqualified(*scope, nm);
     if (!sy || sy->kind != SymbolKind::Parameter)
@@ -42119,7 +42119,7 @@ int32_t UhdmExporter::dimRedCt79(const slang::syntax::ExpressionSyntax& e0,
                     nm79 += ch;
             if (nm79.empty())
                 return vpiUIntConst;
-            const Symbol* sy79 = scope->lookupName(nm79);
+            const Symbol* sy79 = scope->lookupName(kwName844(nm79));
             if (!sy79 && nm79.find(':') == std::string::npos)
                 sy79 = Lookup::unqualified(*scope, nm79);
             // § enumConstReducesInt648 (r11u648, R11U648_ENUMCONSTINT_OFF) —
@@ -42560,7 +42560,7 @@ int32_t UhdmExporter::dimRedSzP33(const slang::syntax::ExpressionSyntax& e0,
                     nm33 += ch;
             if (nm33.empty())
                 return -1;
-            const Symbol* sy33 = scope->lookupName(nm33);
+            const Symbol* sy33 = scope->lookupName(kwName844(nm33));
             if (!sy33 && nm33.find(':') == std::string::npos)
                 sy33 = Lookup::unqualified(*scope, nm33);
             if (!sy33 || sy33->kind != SymbolKind::Parameter)
@@ -42984,7 +42984,7 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                                     if (!sc9)
                                         return;
                                     auto* tg9 = sc9->lookupName(
-                                        std::string(ro9->VpiName()));
+                                        kwName844(std::string(ro9->VpiName())));
                                     if (!tg9)
                                         return;
                                     if (auto ai9 = paramRhsObj.find(tg9);
@@ -43331,7 +43331,7 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                          parent->UhdmType() == UHDM::uhdmio_decl) &&
                         lawOn(650, "R11U650_PORTDIMENUM_OFF"))
                         if (auto sc650 = sym.getParentScope())
-                            if (auto* u650 = sc650->lookupName(nm);
+                            if (auto* u650 = sc650->lookupName(kwName844(nm));
                                 u650 && u650->kind == SymbolKind::EnumValue)
                                 if (auto e650 = enumConstMap.find(u650);
                                     e650 != enumConstMap.end() && e650->second &&
@@ -44324,7 +44324,7 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                         // A WILDCARD-imported size param (import pack::*)
                         // is not a direct member: fall back to name lookup.
                         if (!f7)
-                            f7 = sc7->lookupName(nm7);
+                            f7 = sc7->lookupName(kwName844(nm7));
                         if (f7 && f7->kind == SymbolKind::Parameter)
                             tp7 = &f7->as<ParameterSymbol>();
                     }
@@ -44461,9 +44461,9 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                       fixOn(650, "R11V650_DIMFOLDPARAM_OFF")) &&
                     lawOn(650, "R11U650_DIMENUMFOLD_OFF"))
                     if (auto sc650 = sym.getParentScope())
-                        if (auto* u650 = sc650->lookupName(
+                        if (auto* u650 = sc650->lookupName(kwName844(
                                 sizeSyn->as<syntax::IdentifierNameSyntax>()
-                                    .identifier.valueText());
+                                    .identifier.valueText()));
                             u650 && u650->kind == SymbolKind::EnumValue)
                             if (auto e650 = enumConstMap.find(u650);
                                 e650 != enumConstMap.end() && e650->second &&
@@ -46748,8 +46748,8 @@ UHDM::array_var* UhdmExporter::emitDynArrayVar(const Symbol& sym,
         if (const syntax::ExpressionSyntax* me = qd.maxSizeClause->expr;
             me->kind == syntax::SyntaxKind::IdentifierName)
             if (auto* psc = sym.getParentScope())
-                if (auto* ps = psc->lookupName(
-                        me->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                if (auto* ps = psc->lookupName(kwName844(
+                        me->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
                     ps && ps->kind == SymbolKind::Parameter)
                     rc->VpiSize((int32_t)ps->as<ParameterSymbol>().getType().getBitWidth());
         r->Left_expr(l);

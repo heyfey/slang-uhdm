@@ -6161,7 +6161,7 @@ static bool r191ConstCallPoison(const slang::ast::Expression& rhs0) {
                         nm191.erase(nm191.begin());
                     while (!nm191.empty() && isspace((unsigned char)nm191.back()))
                         nm191.pop_back();
-                    if (auto* ls191 = sub.lookupName(nm191);
+                    if (auto* ls191 = sub.lookupName(kwName844(nm191));
                         ls191 && (ls191->kind == SymbolKind::TypeAlias ||
                                   ls191->isType()))
                         sizeCast = false;
@@ -19051,7 +19051,7 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
                     if (o->UhdmType() == UHDM::uhdmref_obj) {
                         auto* r = (UHDM::ref_obj*)o;
                         if (!r->Actual_group() && scB)
-                            if (auto* sy = scB->lookupName(r->VpiName()))
+                            if (auto* sy = scB->lookupName(kwName844(r->VpiName())))
                                 if (auto nit = nets.find(sy); nit != nets.end())
                                     r->Actual_group(nit->second);
                         return;
@@ -25984,7 +25984,7 @@ void UhdmExporter::mintUnitEnumNets(const InstanceBodySymbol& body,
             if (n.kind == syntax::SyntaxKind::IdentifierName) {
                 auto nm = n.as<syntax::IdentifierNameSyntax>()
                               .identifier.valueText();
-                const Symbol* sym = nm.empty() ? nullptr : body.lookupName(nm);
+                const Symbol* sym = nm.empty() ? nullptr : body.lookupName(kwName844(nm));
                 // An enum member's own scope is the ENUM TYPE; the home that
                 // decides resolvability is the enclosing declaration scope.
                 bool unitHome = false;
@@ -26241,7 +26241,7 @@ void UhdmExporter::collectTypeParamLateBindNets37(
         // Does THIS module see the name without the compilation unit's help?
         // (`lateBinding` searches the component, never $unit.)
         auto ownScope37 = [&](std::string_view nm) {
-            const Symbol* sym = body.lookupName(nm);
+            const Symbol* sym = body.lookupName(kwName844(nm));
             if (!sym)
                 return false;
             for (auto* sc = sym->getParentScope(); sc;
@@ -26272,7 +26272,7 @@ void UhdmExporter::collectTypeParamLateBindNets37(
         };
         // A name the module DECLARES as a signal binds that signal (v2).
         auto declaredSignal37 = [&](std::string_view nm) {
-            const Symbol* sym = body.lookupName(nm);
+            const Symbol* sym = body.lookupName(kwName844(nm));
             return sym && (sym->kind == SymbolKind::Net ||
                            sym->kind == SymbolKind::Variable ||
                            sym->kind == SymbolKind::Port);
@@ -26294,7 +26294,7 @@ void UhdmExporter::collectTypeParamLateBindNets37(
         auto fileType615 = [&](std::string_view nm) {
             if (!lawOn(615, "R11U615_UNITTYPENONET_OFF"))
                 return false;
-            const Symbol* sym = body.lookupName(nm);
+            const Symbol* sym = body.lookupName(kwName844(nm));
             if (!sym || (!sym->isType() && sym->kind != SymbolKind::GenericClassDef))
                 return false;
             const auto* sc = sym->getParentScope();
@@ -26458,14 +26458,14 @@ void UhdmExporter::collectTypeParamLateBindNets37(
                                             // folds, and a name the CHILD
                                             // declares binds the child's net.
                                             const Symbol* sy =
-                                                body.lookupName(nm);
+                                                body.lookupName(kwName844(nm));
                                             if (!sy ||
                                                 (sy->kind != SymbolKind::Net &&
                                                  sy->kind !=
                                                      SymbolKind::Variable &&
                                                  sy->kind != SymbolKind::Port))
                                                 return;
-                                            if (cbody.lookupName(nm))
+                                            if (cbody.lookupName(kwName844(nm)))
                                                 return;
                                             add37(&cdef, nm, q.sourceRange());
                                             return;
@@ -27858,7 +27858,7 @@ static void elemConcatNames422(
         auto* r = (UHDM::ref_obj*)o;
         r->VpiFullName(sc + "." + std::string(r->VpiName()));
                 if (r->Actual_group() && scope && nets)
-            if (auto* sy = scope->lookupName(r->VpiName()))
+            if (auto* sy = scope->lookupName(kwName844(r->VpiName())))
                 if (auto it = nets->find(sy); it != nets->end() && it->second)
                     r->Actual_group(it->second);
     } else if (o->UhdmType() == UHDM::uhdmbit_select ||
@@ -28854,7 +28854,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 else if (!fn307.empty()) {
                     // `.name`: the implicit actual is the name itself, looked
                     // up in the instantiating scope.
-                    if (auto* sym307 = psc307->lookupName(fn307))
+                    if (auto* sym307 = psc307->lookupName(kwName844(fn307)))
                         if (sym307->isValue()) {
                             auto* nv307 = ctx307.getCompilation()
                                               .emplace<NamedValueExpression>(
@@ -28870,7 +28870,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 if (ax307 && ax307->kind == syntax::SyntaxKind::IdentifierName) {
                     auto in307 = ax307->as<syntax::IdentifierNameSyntax>()
                                      .identifier.valueText();
-                    if (auto* is307 = psc307->lookupName(in307);
+                    if (auto* is307 = psc307->lookupName(kwName844(in307));
                         is307 && is307->kind == SymbolKind::Instance &&
                         useInterfacePath(is307->as<InstanceSymbol>())) {
                         auto* r307 = s.MakeRef_obj();
@@ -28900,7 +28900,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // interface_inst); the law left the port with no
                     // HighConn (the name binds no expression; vd02 chain
                     // away 1).  Switch R11V307_STUBIFPORT_OFF.
-                    if (auto* ip307 = psc307->lookupName(in307);
+                    if (auto* ip307 = psc307->lookupName(kwName844(in307));
                         ip307 && ip307->kind == SymbolKind::InterfacePort &&
                         fixOn(307, "R11V307_STUBIFPORT_OFF"))
                         if (auto pv307 = ifacePortViewMap.find(ip307);
@@ -41729,7 +41729,7 @@ bool UhdmExporter::genLoopUnitMiseval(const GenerateBlockArraySymbol& arr) {
             if (n->kind == syntax::SyntaxKind::IdentifierName) {
                 auto nm = n->as<syntax::IdentifierNameSyntax>()
                               .identifier.valueText();
-                auto* sym = look->lookupName(nm);
+                auto* sym = look->lookupName(kwName844(nm));
                 if (!sym)
                     return;
                 // § unitCatGenValued798 (UhdmExporter.cpp): a loop bound reads
@@ -51380,7 +51380,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     if (l9->UhdmType() == UHDM::uhdmref_obj &&
                         !((UHDM::ref_obj*)l9)->Actual_group())
                         if (auto* lsym9 = blk.lookupName(
-                                ((UHDM::ref_obj*)l9)->VpiName()))
+                                kwName844(((UHDM::ref_obj*)l9)->VpiName())))
                             if (auto lit9 = netMap.find(lsym9);
                                 lit9 != netMap.end()) {
                                 ((UHDM::ref_obj*)l9)->Actual_group(lit9->second);
@@ -90781,7 +90781,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             [&](const syntax::SyntaxNode& n) {
                 if (n.kind == syntax::SyntaxKind::IdentifierName) {
                     auto nm = n.as<syntax::IdentifierNameSyntax>().identifier.valueText();
-                    const Symbol* sym = nm.empty() ? nullptr : body.lookupName(nm);
+                    const Symbol* sym = nm.empty() ? nullptr : body.lookupName(kwName844(nm));
                     if (!sym || sym->kind != SymbolKind::Variable || !sym->getParentScope() ||
                         sym->getParentScope()->asSymbol().kind != SymbolKind::CompilationUnit ||
                         imported556.count(sym) ||  // § unitVarImportedSignal556
@@ -95201,7 +95201,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                                       .getParentScope();
                                     cu590 && cu590->asSymbol().kind ==
                                                  SymbolKind::CompilationUnit)
-                                    usym590 = cu590->lookupName(tn590);
+                                    usym590 = cu590->lookupName(kwName844(tn590));
                         }
                         const Type* ua590 = nullptr;   // a unit typedef
                         const Type* uc590 = nullptr;   // a unit class
@@ -95633,7 +95633,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                                                         .getParentScope();
                                                         cu9 && cu9->asSymbol().kind ==
                                                                    SymbolKind::CompilationUnit)
-                                                        cs9 = cu9->lookupName(mn590);
+                                                        cs9 = cu9->lookupName(kwName844(mn590));
                                                 if (cs9 && cs9->kind == SymbolKind::TypeAlias &&
                                                     cs9->as<TypeAliasType>().getCanonicalType().kind !=
                                                         SymbolKind::ClassType)
@@ -96206,7 +96206,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                                       .getParentScope();
                                     cu634 && cu634->asSymbol().kind ==
                                                  SymbolKind::CompilationUnit)
-                                    u634 = cu634->lookupName(tn634);
+                                    u634 = cu634->lookupName(kwName844(tn634));
                             scal634 = !blk634 && !u634 &&
                                       tn634.find("::") == std::string::npos;
                             lawTrace(634, "§ defGenPackedNamedScalarStmt634",
@@ -100880,7 +100880,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
             // struct member `t f` of `$bits(s_t)`; bits_cfg_struct)
             if (type607 && n.kind == syntax::SyntaxKind::IdentifierName) {
                 auto nm607 = n.as<syntax::IdentifierNameSyntax>().identifier.valueText();
-                const Symbol* ts607 = at498 ? at498->lookupName(nm607) : is.body.find(nm607);
+                const Symbol* ts607 = at498 ? at498->lookupName(kwName844(nm607)) : is.body.find(nm607);
                 if (ts607 && ts607->kind == SymbolKind::TypeAlias &&
                     (ts607->getParentScope() == &is.body || ts607->getParentScope() == at498))
                     if (auto* tsx607 = ts607->getSyntax();
@@ -100972,7 +100972,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                             if (ft607.kind == parsing::TokenKind::Identifier &&
                                 ft607.location() == lt607.location()) {
                                 auto nm607 = ft607.valueText();
-                                q607 = at498 ? at498->lookupName(nm607) : is.body.find(nm607);
+                                q607 = at498 ? at498->lookupName(kwName844(nm607)) : is.body.find(nm607);
                                 if (q607 && q607->getParentScope() != &is.body &&
                                     q607->getParentScope() != at498)
                                     q607 = nullptr;
@@ -101037,7 +101037,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                                     auto tn607 = t607->as<syntax::NamedTypeSyntax>()
                                                      .name->as<syntax::IdentifierNameSyntax>()
                                                      .identifier.valueText();
-                                    const Symbol* ta607 = at498 ? at498->lookupName(tn607)
+                                    const Symbol* ta607 = at498 ? at498->lookupName(kwName844(tn607))
                                                                 : is.body.find(tn607);
                                     t607 = nullptr;
                                     if (ta607 && ta607->kind == SymbolKind::TypeAlias &&
@@ -101106,7 +101106,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                         auto bn = in.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
                         auto an = in.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
                         auto cn = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
-                        const Symbol* sym = at498 ? at498->lookupName(bn) : is.body.find(bn);
+                        const Symbol* sym = at498 ? at498->lookupName(kwName844(bn)) : is.body.find(bn);
                         if (at498 && sym && sym->getParentScope() != &is.body)
                             sym = nullptr;
                         // only an OVERRIDDEN struct parameter: a default
@@ -101169,7 +101169,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
             }
             if (int r = readOf(n, nm, mem)) {
                 if (r == 1 && inPar) {
-                    const Symbol* sym = at498 ? at498->lookupName(nm) : is.body.find(nm);
+                    const Symbol* sym = at498 ? at498->lookupName(kwName844(nm)) : is.body.find(nm);
                     if (at498 && sym && sym->getParentScope() != &is.body)
                         sym = nullptr;  // a generate block's own parameter shadows (b29)
                     if (sym && sym->kind == SymbolKind::Parameter) {
@@ -101264,7 +101264,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                                             // a member read of an instance
                                             // parameter (the read itself, or
                                             // another one: `P.a || P.b`)
-                                            const Symbol* s2 = at498 ? at498->lookupName(nm2)
+                                            const Symbol* s2 = at498 ? at498->lookupName(kwName844(nm2))
                                                                      : is.body.find(nm2);
                                             if (s2 && s2->getParentScope() == &is.body &&
                                                 s2->kind == SymbolKind::Parameter &&
@@ -101324,7 +101324,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                                             // iteration
                                             auto gn = x683->as<syntax::IdentifierNameSyntax>()
                                                           .identifier.valueText();
-                                            const Symbol* g2 = at498 ? at498->lookupName(gn)
+                                            const Symbol* g2 = at498 ? at498->lookupName(kwName844(gn))
                                                                      : nullptr;
                                             if (g2 && g2->kind == SymbolKind::Parameter &&
                                                 g2->as<ParameterSymbol>().isFromGenvar()) {
@@ -101571,7 +101571,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                                 sn.right->kind == syntax::SyntaxKind::IdentifierName) {
                                 auto nm = sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
                                 auto mem = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
-                                const Symbol* sym = sc.lookupName(nm);
+                                const Symbol* sym = sc.lookupName(kwName844(nm));
                                 // § patMemberReadValueTs530, verifier fix
                                 // (v11u530): the member value keeps its own
                                 // typespec only under a declared type that
@@ -101900,7 +101900,7 @@ static void stampInPlace498(UHDM::Serializer& s, UHDM::design* d, Compilation& c
                                 mem = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
                             else if (sn.right->kind == syntax::SyntaxKind::IdentifierSelectName)
                                 mem = sn.right->as<syntax::IdentifierSelectNameSyntax>().identifier.valueText();
-                            if (auto* ps = m.getParentScope()->lookupName(nm); ps && !mem.empty())
+                            if (auto* ps = m.getParentScope()->lookupName(kwName844(nm)); ps && !mem.empty())
                                 dimRead624.insert({ps, mem});
                         }
                     }

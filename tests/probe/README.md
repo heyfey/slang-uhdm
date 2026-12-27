@@ -69,7 +69,10 @@ Check (part of `tests/sweep.sh`):
     python3 scripts/check_probe.py [--jobs N] [--filter REGEX]
 
 Each case is exported with `dut.sv --single-unit --nobuiltin` and compared
-with `uhdm-cmp <golden> <out>`; an "unsupported constructs" exit with a
+with `uhdm-cmp <golden> <out>` (Surelog gets `-sv dut.sv`). A case directory
+that holds a `dut.v` and no `dut.sv` is a case Surelog lexes as Verilog: both
+tools get `dut.v` (Surelog without `-sv`), and its golden-cache key holds
+those arguments; the key of a `dut.sv` case is the one it always had; an "unsupported constructs" exit with a
 written database is judged like any other, as the corpus harness does.
 A case is EQUAL only when `uhdm-cmp` and `uhdm-strictcmp` both read
 equal; a judge-equal case the strict comparator rejects reads

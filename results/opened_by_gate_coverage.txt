@@ -13702,3 +13702,32 @@ CONVERSION lrm_soft_union testflags SLANG_REJECT -> CMP_EQUAL
 CHANGE lrm_inside_tolerance default SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE lrm_inside_tolerance testflags SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE lrm_inside_tolerance SLANG_REJECT -> EQUIVALENT
+#
+# A third correction of the gate's coverage, measured in one sweep of all
+# five stages. No database of a row that was compared before changed.
+#
+# 7. A file that Surelog lexes as Verilog (every file name but `.sv`,
+#    without `-sv`) may use a SystemVerilog keyword as a name (`bit`, `do`,
+#    `type`, `ref`, `new`). slang-uhdm read every file with the keywords of
+#    1800-2017 and rejected such a source. It reads the file again under the
+#    keyword version that frees the words. Of the 13 tests this lets
+#    through, 6 are equal (5 commands of batch tests and uhdm2rtlil's
+#    sv_tests/begin-keywords) and 7 are not equal: open rows (13 rows of the
+#    baselines: YosysOpenSparc writes no database with its test's flags).
+#
+# The lines are the gate's compare lines of the rows that are not equal,
+# in the form described above. The downstream verdict of port_sign_extend,
+# various_port_sign_extend and sv_tests/begin-keywords is IDENTICAL.
+CHANGE Icarus/contrib/fifo.v default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE Icarus/contrib/fifo.v testflags SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE Icarus/ivltests/drive_strength3.v default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE Icarus/ivltests/drive_strength3.v testflags SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE Icarus/ivltests/udp_lfsr.v default SLANG_REJECT -> STRICT_NOTEQUAL differ:endcol(8)
+CHANGE Icarus/ivltests/udp_lfsr.v testflags SLANG_REJECT -> STRICT_NOTEQUAL differ:endcol(8)
+CHANGE Keywords1364 default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE Keywords1364 testflags SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE YosysOpenSparc default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE port_sign_extend default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE port_sign_extend testflags SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE various_port_sign_extend default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE various_port_sign_extend testflags SLANG_REJECT -> CMP_NOTEQUAL

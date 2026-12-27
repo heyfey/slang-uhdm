@@ -774,7 +774,7 @@ static bool clsScopedOvActual483(const slang::ast::ParameterSymbol& ps,
     const Symbol* ls = nullptr;
     if (sc.left->kind == syntax::SyntaxKind::IdentifierName) {
         cls = sc.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
-        ls = cls.empty() ? nullptr : ovScope->lookupName(cls);
+        ls = cls.empty() ? nullptr : ovScope->lookupName(kwName844(cls));
     }
     else if (sc.left->kind == syntax::SyntaxKind::ScopedName) {
         // `p::K::w` -- golden names it `p::w` (OV/ov22)
@@ -828,7 +828,7 @@ static bool clsScopedLeaf485(const slang::syntax::ScopedNameSyntax& sc,
     const Symbol* ls = nullptr;
     if (sc.left->kind == syntax::SyntaxKind::IdentifierName) {
         cls = sc.left->as<syntax::IdentifierNameSyntax>().identifier.valueText();
-        ls = cls.empty() ? nullptr : ovScope->lookupName(cls);
+        ls = cls.empty() ? nullptr : ovScope->lookupName(kwName844(cls));
     }
     else if (sc.left->kind == syntax::SyntaxKind::ScopedName) {
         auto& sc2 = sc.left->as<syntax::ScopedNameSyntax>();
@@ -50086,7 +50086,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
         }
         if (!pb643)
             return false;
-        const Symbol* f643 = isc643->lookupName(nm643);
+        const Symbol* f643 = isc643->lookupName(kwName844(nm643));
         if (!f643 || f643->kind != SymbolKind::Parameter)
             return false;
         for (const Scope* sc643 = f643->getParentScope(); sc643;) {
@@ -57281,7 +57281,7 @@ bool UhdmExporter::srlgMisevalSyntax(const syntax::SyntaxNode* n0,
                     n9->as<syntax::IdentifierNameSyntax>().identifier.valueText();
                 if (nm9.empty())
                     return;
-                auto* sy9 = look9->lookupName(nm9);
+                auto* sy9 = look9->lookupName(kwName844(nm9));
                 if (!sy9)
                     return;
                 // § unitCatGenValued798 (UhdmExporter.cpp): while a generate
@@ -57654,7 +57654,7 @@ bool UhdmExporter::srlgGenIfCondUnvalued(const syntax::SyntaxNode* n0,
                     n7->as<syntax::IdentifierNameSyntax>().identifier.valueText();
                 if (nm7.empty())
                     return;
-                auto* sy7 = look0->lookupName(nm7);
+                auto* sy7 = look0->lookupName(kwName844(nm7));
                 if (sy7 && sy7->kind == SymbolKind::Parameter &&
                     srlgParamCallUnvalued(sy7->as<ParameterSymbol>()))
                     hit7 = true;
@@ -57736,7 +57736,7 @@ int32_t UhdmExporter::srlgRangedElabWidth(const ParameterSymbol& ps) {
                 auto nm9 =
                     n9.as<syntax::IdentifierNameSyntax>().identifier.valueText();
                 if (!nm9.empty())
-                    if (auto* sy9 = scope->lookupName(nm9))
+                    if (auto* sy9 = scope->lookupName(kwName844(nm9)))
                         if (unitParamMap.count(sy9) &&
                             rootFilePath(sy9->location) != own)
                             cross = true;
@@ -62855,7 +62855,7 @@ static bool funcCfgPatSized195(const slang::ast::ParameterSymbol& ps) {
             n.as<sx::ScopedNameSyntax>().separator.kind == slang::parsing::TokenKind::DoubleColon) {
             std::string q = n.toString();
             q.erase(std::remove_if(q.begin(), q.end(), ::isspace), q.end());
-            if (auto* sym = psc->lookupName(q); sym && sym->kind == SymbolKind::Parameter) {
+            if (auto* sym = psc->lookupName(kwName844(q)); sym && sym->kind == SymbolKind::Parameter) {
                 int r = reach(sym->as<ParameterSymbol>(), 0);
                 if (r != 0)
                     verdict = verdict < 0 || r < 0 ? -1 : 1;
@@ -62864,7 +62864,7 @@ static bool funcCfgPatSized195(const slang::ast::ParameterSymbol& ps) {
         }
         if (n.kind == sx::SyntaxKind::IdentifierName) {
             auto nm = n.as<sx::IdentifierNameSyntax>().identifier.valueText();
-            if (auto* sym = psc->lookupName(nm); sym && sym->kind == SymbolKind::Parameter) {
+            if (auto* sym = psc->lookupName(kwName844(nm)); sym && sym->kind == SymbolKind::Parameter) {
                 int r = reach(sym->as<ParameterSymbol>(), 0);
                 if (r != 0)
                     verdict = verdict < 0 || r < 0 ? -1 : 1;
@@ -67967,7 +67967,7 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
             if (!sc)
                 return -1;
             const ast::Symbol* s =
-                sc->lookupName(e->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                sc->lookupName(kwName844(e->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
             if (!s || s->kind != ast::SymbolKind::Parameter)
                 return s ? 0 : -1;
             const auto& p = s->as<ast::ParameterSymbol>();
@@ -68075,7 +68075,7 @@ void UhdmExporter::drainUnsizedBasedRhs106() {
                     if (!sc)
                         return false;
                     const ast::Symbol* s =
-                        sc->lookupName(e->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                        sc->lookupName(kwName844(e->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
                     if (!s || s->kind != ast::SymbolKind::Parameter)
                         return s != nullptr;  // an enum constant, a genvar (RF/r06, LC/l09)
                     const auto& p = s->as<ast::ParameterSymbol>();
@@ -71504,7 +71504,7 @@ UHDM::package* UhdmExporter::emitPackage(const PackageSymbol& pkg, bool topView)
                                 if (!isspace((unsigned char)ch))
                                     nm658 += ch;
                             const Symbol* sy658 =
-                                ta.getParentScope() ? ta.getParentScope()->lookupName(nm658)
+                                ta.getParentScope() ? ta.getParentScope()->lookupName(kwName844(nm658))
                                                     : nullptr;
                             if (sy658 && sy658->kind == SymbolKind::EnumValue)
                                 if (auto* d658 = sy658->getSyntax();

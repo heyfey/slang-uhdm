@@ -36,6 +36,7 @@
 #include "slang/diagnostics/GeneralDiags.h"
 #include "slang/diagnostics/LookupDiags.h"
 #include "slang/driver/Driver.h"
+#include "slang/parsing/LexerFacts.h"
 #include "slang/syntax/AllSyntax.h"
 #include "slang/syntax/SyntaxTree.h"
 #include "slang/util/VersionInfo.h"
@@ -624,6 +625,317 @@ static int realMain(int argc, char** argv) {
         return 2;
 
     bool ok = driver.parseAllSources();
+
+    // § verilogKeywordSet844 — A FILE SURELOG LEXES AS VERILOG IS READ UNDER
+    // THE KEYWORDS SURELOG READS THERE.
+    //
+    // Surelog's lexer guards sixteen keywords with `{ sverilog }?`
+    // (grammar/SV3_1aLexer.g4: type ref new byte bit logic var context expect
+    // soft global do this randomize final sample), and the flag is set once
+    // per ROOT file: its extension is exactly `.sv`, or `-sverilog` (or `-sv`
+    // alone) was given (ParseFile.cpp); an included file takes its includer's
+    // mode, a library file (`-v`, `-y` with `+libext+`) its own name's; the
+    // file form `-sv <file>` does not change it (golden grid
+    // tools/probe/r11u844repro/README.md, step 0).  In such a file the words
+    // are names, at every place (net, variable, port, parameter, instance,
+    // module, subroutine, genvar, block label; `this` not as a net or a
+    // variable, Surelog's PA0208), and golden writes them as written.  slang
+    // reads every file with the 1800-2017 keywords, so it reports a syntax
+    // error there.  No keyword version of slang is Surelog's Verilog set:
+    // 1800-2009 frees `soft`, 1800-2005 also `global`, 1364-2005 every
+    // SystemVerilog keyword.  Mapping every Verilog-named file from the start
+    // rejects rows that compile today (`logic` written as a type, which
+    // Surelog's Verilog lexer reads as a type NAME).  So the first parse
+    // stands unless it holds parse errors, ALL of them in files Surelog lexes
+    // as Verilog and each such file holding one of the sixteen as a slang
+    // keyword; then those files and the files they include are parsed again
+    // under the newest version that frees the words they use, and the second
+    // parse is kept only when it holds no parse error and lexes no other word
+    // differently from Surelog (no 1800-2017 keyword outside the sixteen read
+    // as an identifier, none of the sixteen read as a keyword).  A run whose
+    // first parse is clean never reaches the branch.  A `--map-keyword-version`,
+    // `--sverilog` or `--std` (which sets slang's default keyword version) of
+    // the user's decides alone.  Switch R11U844_VERILOGKEYWORDS_OFF: the
+    // 1800-2017 reading of every file.
+    if (ok && svAllFiles != true && driver.options.keywordMapping.empty() &&
+        !driver.options.languageVersion.has_value() &&
+        slang_uhdm::lawOn(844, "R11U844_VERILOGKEYWORDS_OFF")) {
+        using parsing::KeywordVersion;
+        using parsing::LexerFacts;
+        using parsing::TokenKind;
+        auto& sm844 = driver.sourceManager;
+        static const std::set<std::string_view> words844 = {
+            "type",   "ref",    "new",  "byte", "bit",  "logic",     "var",   "context",
+            "expect", "soft",   "global", "do", "this", "randomize", "final", "sample"};
+        auto* kw2017 = LexerFacts::getKeywordTable(KeywordVersion::v1800_2017);
+        auto rootOf844 = [&](SourceLocation loc) -> BufferID {
+            if (loc == SourceLocation::NoLocation || !loc.buffer().valid())
+                return BufferID();
+            if (sm844.isMacroLoc(loc))
+                loc = sm844.getFullyOriginalLoc(loc);
+            auto buf = loc.buffer();
+            for (int guard = 0; guard < 64 && buf.valid(); guard++) {
+                auto up = sm844.getIncludedFrom(buf);
+                if (up == SourceLocation::NoLocation || !up.buffer().valid())
+                    break;
+                buf = up.buffer();
+            }
+            return buf;
+        };
+        auto verilogLexed844 = [&](BufferID b) {
+            if (!b.valid())
+                return false;
+            auto& p = sm844.getFullPath(b);
+            return !p.empty() && p.extension().string() != ".sv";
+        };
+        auto errorsOf844 = [&](const std::vector<std::shared_ptr<syntax::SyntaxTree>>& trees,
+                               std::set<BufferID>& roots) {
+            bool other = false;
+            for (auto& tree : trees)
+                for (auto& dg : tree->diagnostics()) {
+                    if (driver.diagEngine.getSeverity(dg.code, dg.location) <
+                        DiagnosticSeverity::Error)
+                        continue;
+                    auto r = rootOf844(dg.location);
+                    if (verilogLexed844(r))
+                        roots.insert(r);
+                    else
+                        other = true;
+                }
+            return other;
+        };
+        // Every token of the trees (error recovery's skipped tokens too), with
+        // the root file it was lexed in.
+        auto eachToken844 = [&](const std::vector<std::shared_ptr<syntax::SyntaxTree>>& trees,
+                                const std::function<void(parsing::Token, BufferID)>& fn) {
+            std::function<void(const syntax::SyntaxNode&)> node;
+            std::function<void(parsing::Token)> tok = [&](parsing::Token t) {
+                for (auto& tv : t.trivia()) {
+                    if (tv.kind == parsing::TriviaKind::SkippedTokens)
+                        for (auto st : tv.getSkippedTokens())
+                            tok(st);
+                    else if (tv.kind == parsing::TriviaKind::SkippedSyntax && tv.syntax())
+                        node(*tv.syntax());
+                }
+                fn(t, rootOf844(t.location()));
+            };
+            node = [&](const syntax::SyntaxNode& n) {
+                for (size_t k = 0; k < n.getChildCount(); k++) {
+                    if (auto* cn = n.childNode(k))
+                        node(*cn);
+                    else if (auto ct = n.childToken(k))
+                        tok(ct);
+                }
+            };
+            for (auto& tree : trees)
+                node(tree->root());
+        };
+        std::set<BufferID> errRoots;
+        bool otherErr = errorsOf844(driver.syntaxTrees, errRoots);
+        if (!otherErr && !errRoots.empty()) {
+            std::map<BufferID, std::set<std::string_view>> used;
+            eachToken844(driver.syntaxTrees, [&](parsing::Token t, BufferID r) {
+                if (t.kind != TokenKind::Identifier && errRoots.count(r) &&
+                    words844.count(t.rawText()) && kw2017->count(t.rawText()))
+                    used[r].insert(t.rawText());
+            });
+            bool mappable = used.size() == errRoots.size();
+            // The files each root includes take its mode, as in Surelog.
+            std::map<BufferID, std::set<std::string>> files;
+            for (auto r : errRoots)
+                files[r].insert(sm844.getFullPath(r).string());
+            for (auto& tree : driver.syntaxTrees)
+                for (auto& inc : tree->getIncludeDirectives()) {
+                    if (!inc.syntax || !inc.buffer.id.valid())
+                        continue;
+                    auto r = rootOf844(inc.syntax->sourceRange().start());
+                    if (errRoots.count(r))
+                        files[r].insert(sm844.getFullPath(inc.buffer.id).string());
+                }
+            std::vector<std::pair<std::string, KeywordVersion>> mapping;
+            for (auto& [r, fs] : files) {
+                auto& w = used[r];
+                bool onlySoft = w.size() == 1 && w.count("soft");
+                bool softGlobal = std::all_of(w.begin(), w.end(), [](std::string_view s) {
+                    return s == "soft" || s == "global";
+                });
+                auto ver = onlySoft     ? KeywordVersion::v1800_2009
+                           : softGlobal ? KeywordVersion::v1800_2005
+                                        : KeywordVersion::v1364_2005;
+                for (auto& f : fs) {
+                    // slang matches the mapping as a glob: a path holding a
+                    // wildcard cannot be named exactly.
+                    if (f.find_first_of("*?") != std::string::npos ||
+                        f.find("...") != std::string::npos)
+                        mappable = false;
+                    mapping.emplace_back(f, ver);
+                }
+            }
+            if (mappable) {
+                auto first844 = driver.syntaxTrees;
+                driver.options.keywordMapping = mapping;
+                auto bag844 = driver.createParseOptionBag();
+                driver.syntaxTrees = driver.sourceLoader.loadAndParseSources(bag844, nullptr);
+                std::set<std::string> mapped;
+                for (auto& m : mapping)
+                    mapped.insert(m.first);
+                // slang's library search (`-y`) reads a file only when the
+                // source manager has not cached it (SourceLoader::findBuffer),
+                // so the second load finds none of the first's: they are
+                // carried over, a mapped one parsed again, as the search
+                // parses it (a library unit, the single unit's macros).
+                {
+                    std::set<BufferID> have;
+                    // § libraryCarryByPath844v (v11u844, R11V844_LIBPATH_OFF) —
+                    // a `-v` library file is named on the command line, so the
+                    // second load reads it again under a new buffer: the first
+                    // parse's tree of the same file is not carried over a
+                    // second time (it was, and slang reported `duplicate
+                    // definition` of its module where golden reads the row:
+                    // tools/probe/v11u844repro/cases/lib/v_file against
+                    // tools/probe/v11u844repro/cases/lib/y_dir, where the `-y`
+                    // search reads nothing again and the carry stands).
+                    const bool byPath844v = slang_uhdm::fixOn(844, "R11V844_LIBPATH_OFF");
+                    std::set<std::string> havePath844v;
+                    for (auto& t : driver.syntaxTrees)
+                        for (auto b : t->getSourceBufferIds()) {
+                            have.insert(b);
+                            if (byPath844v)
+                                havePath844v.insert(sm844.getFullPath(b).string());
+                        }
+                    std::span<const syntax::DefineDirectiveSyntax* const> inh;
+                    if (driver.options.singleUnit == true)
+                        for (auto& t : driver.syntaxTrees)
+                            if (!t->isLibraryUnit)
+                                inh = t->getDefinedMacros();
+                    for (auto& t : first844) {
+                        auto ids = t->getSourceBufferIds();
+                        if (!t->isLibraryUnit || ids.empty() || have.count(ids[0]) ||
+                            havePath844v.count(sm844.getFullPath(ids[0]).string()))
+                            continue;
+                        if (mapped.count(sm844.getFullPath(ids[0]).string())) {
+                            SourceBuffer sb{sm844.getSourceText(ids[0]), sm844.getLibraryFor(ids[0]),
+                                            ids[0]};
+                            auto nt = syntax::SyntaxTree::fromBuffer(sb, sm844, bag844, inh);
+                            nt->isLibraryUnit = true;
+                            driver.syntaxTrees.push_back(nt);
+                        }
+                        else
+                            driver.syntaxTrees.push_back(t);
+                    }
+                }
+                std::set<BufferID> errRoots2;
+                bool keep = !errorsOf844(driver.syntaxTrees, errRoots2) && errRoots2.empty();
+                if (keep)
+                    eachToken844(driver.syntaxTrees, [&](parsing::Token t, BufferID r) {
+                        if (!keep || !r.valid() || !mapped.count(sm844.getFullPath(r).string()))
+                            return;
+                        auto txt = t.rawText();
+                        if (t.kind == TokenKind::Identifier ? (kw2017->count(txt) && !words844.count(txt))
+                                                            : (words844.count(txt) && kw2017->count(txt)))
+                            keep = false;
+                    });
+                // § thisNamesNoVariable844v (v11u844, R11V844_THISDECL_OFF) —
+                // Surelog's identifier listener (SV3_1aTreeShapeListener.cpp,
+                // PA_RESERVED_KEYWORD) reports `this` as the name of a variable
+                // or a net (a Variable_decl_assignment or Net_decl_assignment:
+                // `wire`, `tri`, `reg`, `integer`, `real`, a function's or a
+                // block's local, `wire this = ...`, a non-ANSI `reg this`) as an
+                // error, in a file it lexes as Verilog too, and the harness
+                // reads that golden as none; as a port (ANSI or not), a
+                // subroutine's formal, a parameter, a genvar, an instance, a
+                // module, a subroutine or a block label it is a name
+                // (tests/probe/v11u844repro/this, tools/probe/v11u844repro/cases/this).
+                // So the second parse is not kept when it reads `this` as the
+                // name of a data or net declaration of a mapped file: the first
+                // parse stands (a rejection, the base's diagnostics).
+                if (keep && slang_uhdm::fixOn(844, "R11V844_THISDECL_OFF")) {
+                    std::function<void(const syntax::SyntaxNode&)> walkThis =
+                        [&](const syntax::SyntaxNode& n) {
+                            if (!keep)
+                                return;
+                            const syntax::SeparatedSyntaxList<syntax::DeclaratorSyntax>* ds = nullptr;
+                            if (n.kind == syntax::SyntaxKind::DataDeclaration)
+                                ds = &n.as<syntax::DataDeclarationSyntax>().declarators;
+                            else if (n.kind == syntax::SyntaxKind::NetDeclaration)
+                                ds = &n.as<syntax::NetDeclarationSyntax>().declarators;
+                            if (ds)
+                                for (auto* d : *ds) {
+                                    if (!d || d->name.kind != TokenKind::Identifier ||
+                                        d->name.rawText() != "this")
+                                        continue;
+                                    auto r = rootOf844(d->name.location());
+                                    if (r.valid() && mapped.count(sm844.getFullPath(r).string()))
+                                        keep = false;
+                                }
+                            for (size_t k = 0; k < n.getChildCount(); k++)
+                                if (auto* cn = n.childNode(k))
+                                    walkThis(*cn);
+                        };
+                    for (auto& t : driver.syntaxTrees)
+                        walkThis(t->root());
+                    if (!keep)
+                        slang_uhdm::lawTrace(844, "§ thisNamesNoVariable844v", "abstain");
+                }
+                // § secondParseCompiles844v (v11u844, R11V844_TRIALCOMPILE_OFF) —
+                // the second parse is kept only when its compilation holds no
+                // error.  A file Surelog lexes as Verilog can use a word as a
+                // name AND another of the sixteen as a type (`logic [1:0] x;`
+                // beside `wire new;`): Surelog reads both (golden), the
+                // 1364-2005 reading parses both and its elaboration reports
+                // `use of undeclared identifier 'logic'`; no keyword version of
+                // slang reads the file.  Kept, that second parse's diagnostic
+                // replaced the first's (`expected a declaration name` at the
+                // name) on a row that is rejected either way; not kept, the row
+                // prints the base's diagnostics and exit status, byte for byte
+                // (tools/probe/v11u844repro/cases/y04, m04, m06, m07).
+                if (keep && slang_uhdm::fixOn(844, "R11V844_TRIALCOMPILE_OFF")) {
+                    auto trial844 = driver.createCompilation();
+                    for (auto& dg : trial844->getAllDiagnostics())
+                        if (driver.diagEngine.getSeverity(dg.code, dg.location) >=
+                            DiagnosticSeverity::Error) {
+                            keep = false;
+                            break;
+                        }
+                    if (!keep)
+                        slang_uhdm::lawTrace(844, "§ secondParseCompiles844v", "abstain");
+                }
+                if (keep) {
+                    for (auto& m : mapping)
+                        slang_uhdm::lawTrace(844, "§ verilogKeywordSet844",
+                                             std::string(m.second == KeywordVersion::v1800_2009   ? "1800-2009"
+                                                         : m.second == KeywordVersion::v1800_2005 ? "1800-2005"
+                                                                                                  : "1364-2005") +
+                                                 " " + m.first);
+                }
+                else {
+                    driver.options.keywordMapping.clear();
+                    driver.syntaxTrees = first844;
+                    slang_uhdm::lawTrace(844, "§ verilogKeywordSet844", "abstain: second parse");
+                }
+            }
+        }
+    }
+    // § keywordNameLookup844 — the exporter's name lookups when a source is
+    // read under another keyword version than 1800-2017: a mapping (the law
+    // above's, or the user's), or a `begin_keywords directive (LawState.h
+    // kwName844; the rows Keywords1364 and sv_tests/begin-keywords were
+    // rejected by the lookup, not by slang).  Switch R11U844_KWLOOKUP_OFF.
+    if (slang_uhdm::lawOn(844, "R11U844_KWLOOKUP_OFF")) {
+        bool other844 = !driver.options.keywordMapping.empty();
+        for (auto& tree : driver.syntaxTrees) {
+            if (other844)
+                break;
+            for (auto b : tree->getSourceBufferIds())
+                if (driver.sourceManager.getSourceText(b).find("`begin_keywords") !=
+                    std::string_view::npos) {
+                    other844 = true;
+                    break;
+                }
+        }
+        if (other844)
+            slang_uhdm::kwMapped844() = true;
+    }
 
     // § fpAbstainOnMatcherSplit120v (v11u120, the verifier) — L6 STANDS ONLY
     // WHERE slang's translate-off MATCHER AND SURELOG'S AGREE.

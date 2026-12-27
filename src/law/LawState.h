@@ -13,6 +13,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -33,6 +34,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include "slang/parsing/LexerFacts.h"
 #include "slang/text/SourceLocation.h"
 #include "LawSwitch.h"
 
@@ -4189,6 +4191,101 @@ inline std::vector<std::pair<void*, const void*>>& patCloneTs828() {
 inline std::set<const void*>& anonEnumDefRefs838() {
     static std::set<const void*> v;
     return v;
+}
+
+// ---------------------------------------------------------------- pass 844
+// § keywordNameLookup844 (r11u844, R11U844_KWLOOKUP_OFF): set by uhdm_main
+// when a source of the run is read under another keyword version than
+// 1800-2017 (§ verilogKeywordSet844, the user's --map-keyword-version, or a
+// `begin_keywords directive in a source).
+inline bool& kwMapped844() {
+    static bool v = false;
+    return v;
+}
+// The name handed to slang's Scope::lookupName, which parses it with the
+// DEFAULT keywords (Compilation::parseName: 1800-2017) and throws on a name
+// that is a keyword there (`source:1:1: error: expected identifier`, exit 3).
+// Under another keyword version an object can be named by a 1800-2017
+// keyword (`bit`, `expect`, `do` in a file Surelog lexes as Verilog; `int`,
+// `logic`, `instance` in a `begin_keywords "1364-2001" region); each
+// identifier segment of the name that is a 1800-2017 keyword is handed over
+// escaped (`\bit `), whose value text is the word, so the lookup finds the
+// object the source names.  In a dotted or scoped name `this`, `super`,
+// `local` and `new` keep their meaning.  Every other name, and every name of a
+// run read under 1800-2017 alone, is handed over unchanged.
+struct KwName844 {
+    std::string_view name;
+    std::string escaped;
+    operator std::string_view() const {
+        return escaped.empty() ? name : std::string_view(escaped);
+    }
+};
+// § escapedKeywordLookup844v (v11u844, R11V844_ESCLOOKUP_OFF): a run read
+// under 1800-2017 alone names an object by a keyword through an escaped
+// identifier (`wire \type ;`, `\int `: Surelog suite Verilator/t_var_escape.v,
+// YosysTests issue_00981); its lookup threw the same `expected identifier`
+// and the row was rejected where golden writes the name (`type`).  So the
+// lookup escapes a keyword segment in every run; outside a mapped run `this`
+// and `new` keep their meaning wherever they stand and `super` and `local`
+// inside a dotted or scoped name (the lookups the base made with them stay as
+// they were; a lone `super` or `local` is no name slang's parseName reads, the
+// base rejected it: `wire \local ;`, tests/probe/v11u844repro/escaped/local).
+inline bool escKwLookup844v() {
+    static const bool on = fixOn(844, "R11V844_ESCLOOKUP_OFF") && lawOn(844, "R11U844_KWLOOKUP_OFF");
+    return on;
+}
+inline KwName844 kwName844(std::string_view n) {
+    KwName844 r{n, {}};
+    const bool mapped844 = kwMapped844();
+    if (!mapped844 && !escKwLookup844v())
+        return r;
+    static const auto* words =
+        slang::parsing::LexerFacts::getKeywordTable(slang::parsing::KeywordVersion::v1800_2017);
+    const bool single = n.find_first_of(".:") == std::string_view::npos;
+    auto idStart = [](char c) { return std::isalpha((unsigned char)c) || c == '_'; };
+    auto idChar = [](char c) {
+        return std::isalnum((unsigned char)c) || c == '_' || c == '$';
+    };
+    std::string out;
+    bool changed = false;
+    size_t i = 0;
+    while (i < n.size()) {
+        char c = n[i];
+        if (c == '\\') {  // an escaped identifier: copied to its whitespace
+            size_t e = i;
+            while (e < n.size() && !std::isspace((unsigned char)n[e]))
+                e++;
+            if (e < n.size())
+                e++;
+            out.append(n.substr(i, e - i));
+            i = e;
+            continue;
+        }
+        if (idStart(c) && (i == 0 || (!idChar(n[i - 1]) && n[i - 1] != '$'))) {
+            size_t e = i;
+            while (e < n.size() && idChar(n[e]))
+                e++;
+            auto w = n.substr(i, e - i);
+            const bool special = w == "this" || w == "super" || w == "local" || w == "new";
+            if (words->count(w) &&
+                (mapped844 ? (single || !special)
+                           : (!special || (single && (w == "super" || w == "local"))))) {
+                out += '\\';
+                out.append(w);
+                out += ' ';
+                changed = true;
+            }
+            else
+                out.append(w);
+            i = e;
+            continue;
+        }
+        out += c;
+        i++;
+    }
+    if (changed)
+        r.escaped = std::move(out);
+    return r;
 }
 
 }  // namespace slang_uhdm

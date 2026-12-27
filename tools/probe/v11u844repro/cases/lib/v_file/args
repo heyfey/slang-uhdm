@@ -1,0 +1,2 @@
+dut.sv -v sub.v
+dut.sv -v sub.v --single-unit
