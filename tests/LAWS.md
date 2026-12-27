@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5471. Cases in the gate: 73452, tied to one law 67659, listed with `?`
+Laws: 5476. Cases in the gate: 73530, tied to one law 67737, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
 Laws with a commit on this branch: 4756;
-laws with cases in the gate: 4351.
+laws with cases in the gate: 4356.
 
 ## 1. Laws
 
@@ -4948,7 +4948,7 @@ laws with cases in the gate: 4351.
 - corpus tests: Earlgrey Earlgrey_0_1
 - cases in the gate (tests/probe/): r10earl57repro/a1_earl57 r10earl57repro/v1_paramkinds57 r10earl57repro/v2_contexts57
 - cases in the evidence (tools/probe/): r10earl57repro/v3_gengrid57.sv
-- also mentioned by: r10earl106repro r10earl83repro r11u411repro r11u643repro v11u506repro
+- also mentioned by: r10earl106repro r10earl83repro r11u411repro r11u643repro r11u840repro v11u506repro
 
 ### `castSizeGenFence405`
 - commits: 83aee5dc9
@@ -4994,6 +4994,7 @@ laws with cases in the gate: 4351.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 FuncStructVal LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx01_unit? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx02_module? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx03_unit_unbased? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx04_pkg? r11u401repro/evidence/sister_faces/NX_unit_param_xz/nx05_unit_untyped? r11u401repro/evidence/sister_faces/VI_module_var_init/vi01_castreal? r11u401repro/evidence/sister_faces/VI_module_var_init/vi02_castint? r11u401repro/evidence/sister_faces/VI_module_var_init/vi03_plainop? r11u401repro/evidence/sister_faces/VI_module_var_init/vi04_plain? r11u401repro/evidence/sister_faces/VI_module_var_init/vi05_bitstream? r11u401repro/evidence/withdrawn/ML/ml01_macro_paste_lit?
 - cases in the evidence (tools/probe/): v11u401repro/cases/SC/vs01_task_class/dut.sv
+- also mentioned by: r11u840repro
 
 ### `castStructInstCopy260`
 - commits: d019d9dd9
@@ -5176,6 +5177,21 @@ laws with cases in the gate: 4351.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r11u182verify/cases/A/a01_formal_three_files/a_pkg.sv r11u182verify/cases/A/a02_netend_three_files/a_pkg.sv r11u182verify/cases/A/a02_netend_three_files/m2.sv r11u182verify/cases/A/a03_samepos_three_rev/a_pkg.sv r11u182verify/cases/A/a04_qualified_and_plain/a_pkg.sv r11u182verify/cases/A/a05_include_of_include/a_pkg.sv r11u182verify/cases/A/a06_module_fn_formal/a_pkg.sv r11u182verify/cases/A/a07_enum_formal_and_net/a_pkg.sv r11u182verify/cases/A/a08_task_formal_nested/a_pkg.sv r11u182verify/cases/D/d01_union_in_struct_pkg_otherfile/a_pkg.sv r11u182verify/cases/D/d02_union_typedef_chain/a_pkg.sv r11u182verify/cases/E/e01_union_struct_chain_include/a_pkg.sv r11u182verify/cases/X/x01_file_x_mlarg_macro_actual/a_pkg.sv
 - also mentioned by: r11u182verify
+
+### `castWidthSiteClimb840v`
+- commits: none on this branch
+- pass: -
+- source: src/ExprEmit.cpp(3)
+- cases in the gate (tests/probe/): v11u840repro/cases/C/gfor_comb_lpexpr v11u840repro/cases/C/gfor_portn_elem v11u840repro/cases/C/gfor_portn_gvexpr v11u840repro/cases/C/gfor_portn_lpexpr v11u840repro/cases/C/gfor_portn_tdbits v11u840repro/cases/C/gfor_portp_lpexpr v11u840repro/cases/C/gif_portn_elem v11u840repro/cases/C/gif_portn_lpexpr v11u840repro/cases/C/gnest_portn_lpexpr v11u840repro/cases/C/gnest_portn_size v11u840repro/cases/C/mod_portn_elem v11u840repro/cases/C/mod_portn_lpexpr v11u840repro/cases/C/mod_portn_size v11u840repro/cases/C/mod_portn_whole v11u840repro/cases/C/mod_portp_elem v11u840repro/cases/C/rb_gen_port_bits_elem v11u840repro/cases/C/s06_gfor_port_blk_lp v11u840repro/cases/C/y11_first_uninst_inst v11u840repro/cases/C/y17_conn_blk_lp v11u840repro/cases/C/y20_conn_mod_whole_sv v11u840repro/cases/C/y21_conn_gen_case v11u840repro/cases/C/z05_gen_inst_of_gen
+- cases in the evidence (tools/probe/): none
+
+### `castWidthSiteScopeBind840`
+- commits: none on this branch
+- pass: r11u840repro (verified by v11u840repro)
+- switches: R11U840_CASTWIDTHSCOPE_OFF R11U840_DEFGENWIDTHEXPR_OFF
+- source: src/ExprEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u840repro/cases/G/g01_for_always r11u840repro/cases/G/g02_for_assign r11u840repro/cases/G/g03_for_func r11u840repro/cases/G/g04_for_localparam r11u840repro/cases/G/g05_for_always_3it r11u840repro/cases/G/g07_if_always_lp r11u840repro/cases/G/g08_if_assign_lp r11u840repro/cases/G/g09_named_begin_lp r11u840repro/cases/G/g10_for_always_gvexpr r11u840repro/cases/G/g11_for_always_clog2 r11u840repro/cases/G/g12_for_always_size r11u840repro/cases/G/g15_for_always_lp r11u840repro/cases/G/g16_for_initial r11u840repro/cases/G/g18_for_gvbits r11u840repro/cases/G/g22_for_nobegin r11u840repro/cases/G/g23_for_nested r11u840repro/cases/G/g24_for_procblock r11u840repro/cases/G/g25_case_always r11u840repro/cases/G/g27_for_ff r11u840repro/cases/G/g30_blk_var r11u840repro/cases/M/m01_whole r11u840repro/cases/M/m02_elem_const r11u840repro/cases/M/m03_slice r11u840repro/cases/M/m04_member r11u840repro/cases/M/m05_type r11u840repro/cases/M/m06_param r11u840repro/cases/M/m07_elem_param r11u840repro/cases/M/m08_assign r11u840repro/cases/M/m10_paramdefault r11u840repro/cases/M/m11_localparam r11u840repro/cases/M/m13_func_local r11u840repro/cases/P/p01_blk_lp r11u840repro/cases/P/p02_mod_lp r11u840repro/cases/P/p03_gv_bare r11u840repro/cases/P/p04_gv_expr r11u840repro/cases/P/p06_blk_lp_expr r11u840repro/cases/W/w00_gen_elem
+- cases in the evidence (tools/probe/): r11u840repro/cases/G/g17_for_inst/dut.sv? r11u840repro/cases/G/g19_for_always_lpbare/dut.sv? r11u840repro/cases/G/g20_if_always_lpbare/dut.sv? r11u840repro/cases/G/g21_named_begin_lpbare/dut.sv? r11u840repro/cases/G/g26_for_task/dut.sv? r11u840repro/cases/P/p05_blk_lp_bare/dut.sv? v11u840repro/cases/C/gfor_netdecl_lpexpr/dut.sv? v11u840repro/cases/C/gfor_portn_size/dut.sv? v11u840repro/cases/C/gfor_portn_whole/dut.sv? v11u840repro/cases/C/q1_mid_conn_litcast/dut.sv? v11u840repro/cases/C/s07_mod_port_subP/dut.sv? v11u840repro/cases/C/y10_mid_hier/dut.sv? v11u840repro/cases/C/y13_gate/dut.sv? v11u840repro/cases/C/y16_ifc_inst_conn/dut.sv? v11u840repro/cases/K/l2_let_litcast/dut.sv? v11u840repro/cases/K/r7_loopvar_bits_net/dut.sv? v11u840repro/cases/K/r7_matches_constpat/dut.sv? v11u840repro/cases/K/y07_let_bits/dut.sv? v11u840repro/cases/T/t01_modtd/dut.sv? v11u840repro/cases/T/t06_gif_modtd/dut.sv? v11u840repro/cases/T/t07_modtd_expr/dut.sv? v11u840repro/landing/z01/dut.sv? v11u840repro/landing/z02/dut.sv? v11u840repro/landing/z03/dut.sv? v11u840repro/landing/z04/dut.sv?
 
 ### `catParamLeftoverReduce28`
 - commits: 948af3ea0
@@ -8991,6 +9007,13 @@ laws with cases in the gate: 4351.
 - cases in the gate (tests/probe/): r11u710repro/cases/NT/n11_pass_through r11u710repro/cases/NT/n_gi_parent_gen r11u710repro/cases/OV/v01 r11u710repro/cases/OV/v04 r11u710repro/cases/TA/g01 r11u710repro/cases/TA/g02 r11u710repro/cases/TA/g03 r11u710repro/cases/TA/g05 r11u710repro/cases/TA/g06 r11u710repro/cases/TA/g07 r11u710repro/cases/TA/g09 r11u710repro/cases/TA/g10 r11u710repro/cases/TA/g11 r11u710repro/cases/TA/g12 r11u710repro/cases/TA/g_gf1 r11u710repro/cases/TA/g_gf2 r11u710repro/cases/TA/g_in2 r11u710repro/cases/UD/u10? r11u710repro/cases/UD/u11? r11u710repro/cases/UD/u12 v11u710repro/cases/T/t_bit_arm v11u710repro/cases/T/t_cast_arm v11u710repro/cases/T/t_gen_genvar v11u710repro/cases/T/t_gen_if v11u710repro/cases/T/t_lit_arm v11u710repro/cases/T/t_member_arm v11u710repro/cases/T/t_name_KJ v11u710repro/cases/T/t_name_L v11u710repro/cases/T/t_name_P v11u710repro/cases/T/t_name_P_false v11u710repro/cases/T/t_name_bits v11u710repro/cases/T/t_nested v11u710repro/cases/T/t_op_arm v11u710repro/cases/T/t_paren v11u710repro/cases/T/t_part_arm v11u710repro/cases/T/t_sel_arm v11u710repro/cases/T/t_struct_arm v11u710repro/cases/T/t_top_level v11u710repro/cases/T/t_unsized_arm v11u710repro/landing/t01_child_out_port_shapes?
 - cases in the evidence (tools/probe/): r11u710repro/cases/BS/b01_two_readers/dut.sv r11u710repro/cases/BS/b02_narrower/dut.sv r11u710repro/cases/CS/s14_unvalued/dut.sv r11u710repro/cases/NT/n10_alias/dut.sv r11u710repro/cases/NT/n_gf1_parent_gen/dut.sv r11u710repro/cases/NT/n_gf2_parent_gen/dut.sv r11u710repro/cases/NT/n_gf3_parent_gen/dut.sv r11u710repro/cases/OV/v02/dut.sv r11u710repro/cases/SH/h01_unwritten_bit/dut.sv r11u710repro/cases/SH/h07_unwritten_bit/dut.sv r11u710repro/cases/UD/u02/dut.sv r11u710repro/cases/UD/u03/dut.sv? r11u710repro/cases/UD/u05/dut.sv? v11u710repro/landing/t02_ternary_actual_shapes/dut.sv? v11u710repro/landing/t03_replay_select_writes/dut.sv? v11u710repro/landing/t04_bin_param_readers/dut.sv?
 
+### `connWidthIterValue840v`
+- commits: none on this branch
+- pass: -
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u840repro/cases/C/gfor_portn_elem v11u840repro/cases/C/gfor_portn_gvexpr v11u840repro/cases/C/gfor_portn_lpexpr v11u840repro/cases/C/gfor_portn_tdbits v11u840repro/cases/C/gfor_portp_lpexpr v11u840repro/cases/C/gif_portn_elem v11u840repro/cases/C/gif_portn_lpexpr v11u840repro/cases/C/gnest_portn_lpexpr v11u840repro/cases/C/gnest_portn_size v11u840repro/cases/C/mod_portn_elem v11u840repro/cases/C/mod_portn_lpexpr v11u840repro/cases/C/mod_portn_size v11u840repro/cases/C/mod_portn_whole v11u840repro/cases/C/mod_portp_elem v11u840repro/cases/C/rb_gen_port_bits_elem v11u840repro/cases/C/s06_gfor_port_blk_lp v11u840repro/cases/C/y11_first_uninst_inst v11u840repro/cases/C/y17_conn_blk_lp v11u840repro/cases/C/y20_conn_mod_whole_sv v11u840repro/cases/C/y21_conn_gen_case v11u840repro/cases/C/z05_gen_inst_of_gen
+- cases in the evidence (tools/probe/): none
+
 ### `constAdjustAtTarget835`
 - commits: 658545759
 - pass: r11u835repro (verified by v11u835repro)
@@ -9936,6 +9959,13 @@ laws with cases in the gate: 4351.
 - cases in the gate (tests/probe/): v11u319repro/cases/VG/vg03_mod_paren
 - cases in the evidence (tools/probe/): none
 
+### `defGenModTypedefAbstain840v`
+- commits: none on this branch
+- pass: -
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u840repro/cases/T/t02_gentd v11u840repro/cases/T/t03_pkgtd v11u840repro/cases/T/t04_typesyn v11u840repro/cases/T/t05_int
+- cases in the evidence (tools/probe/): none
+
 ### `defGenNestSelEscBase317v`
 - commits: 0fe8b3bb5
 - pass: - (verified by v11u317repro)
@@ -10021,6 +10051,14 @@ laws with cases in the gate: 4351.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10earl39repro/v1_r2sep.sv
 - also mentioned by: r10earl40repro
+
+### `defGenProcCastWidthExpr840`
+- commits: none on this branch
+- pass: r11u840repro (verified by v11u840repro)
+- switches: R11U840_CASTWIDTHSCOPE_OFF R11U840_DEFGENWIDTHEXPR_OFF R11U840_OFF
+- source: src/ExprEmit.cpp(2)
+- cases in the gate (tests/probe/): r11u840repro/cases/D/d02_param_expr r11u840repro/cases/D/d03_pkg_param r11u840repro/cases/D/d04_bits_type r11u840repro/cases/D/d05_param r11u840repro/cases/D/d07_if_bits r11u840repro/cases/D/d08_if_param r11u840repro/cases/D/d09_literal_expr r11u840repro/cases/D/d10_bits_whole r11u840repro/cases/D/d11_paren_param_expr r11u840repro/cases/G/g01_for_always r11u840repro/cases/G/g05_for_always_3it r11u840repro/cases/G/g06_if_always_const r11u840repro/cases/G/g07_if_always_lp r11u840repro/cases/G/g10_for_always_gvexpr r11u840repro/cases/G/g11_for_always_clog2 r11u840repro/cases/G/g12_for_always_size r11u840repro/cases/G/g13_for_always_param r11u840repro/cases/G/g14_for_always_bitswhole r11u840repro/cases/G/g15_for_always_lp r11u840repro/cases/G/g16_for_initial r11u840repro/cases/G/g18_for_gvbits r11u840repro/cases/G/g22_for_nobegin r11u840repro/cases/G/g24_for_procblock r11u840repro/cases/G/g25_case_always r11u840repro/cases/G/g27_for_ff r11u840repro/cases/G/g28_inst_in_for r11u840repro/cases/P/p04_gv_expr r11u840repro/cases/P/p07_gen_proc_bits r11u840repro/cases/P/p08_mod_proc_bits r11u840repro/cases/W/w00_gen_elem
+- cases in the evidence (tools/probe/): r11u840repro/cases/D/d01_paren_param/dut.sv r11u840repro/cases/D/d06_bits_param/dut.sv r11u840repro/cases/G/g17_for_inst/dut.sv? r11u840repro/cases/G/g19_for_always_lpbare/dut.sv? r11u840repro/cases/G/g20_if_always_lpbare/dut.sv? r11u840repro/cases/G/g21_named_begin_lpbare/dut.sv? r11u840repro/cases/G/g26_for_task/dut.sv? r11u840repro/cases/G/g29_foreach/dut.sv r11u840repro/cases/M/m09_func/dut.sv r11u840repro/cases/M/m12_loopvar/dut.sv r11u840repro/cases/P/p05_blk_lp_bare/dut.sv? v11u840repro/cases/C/gfor_netdecl_lpexpr/dut.sv? v11u840repro/cases/C/gfor_portn_size/dut.sv? v11u840repro/cases/C/gfor_portn_whole/dut.sv? v11u840repro/cases/C/q1_mid_conn_litcast/dut.sv? v11u840repro/cases/C/s07_mod_port_subP/dut.sv? v11u840repro/cases/C/y10_mid_hier/dut.sv? v11u840repro/cases/C/y13_gate/dut.sv? v11u840repro/cases/C/y16_ifc_inst_conn/dut.sv? v11u840repro/cases/K/l2_let_litcast/dut.sv? v11u840repro/cases/K/r7_loopvar_bits_net/dut.sv? v11u840repro/cases/K/r7_matches_constpat/dut.sv? v11u840repro/cases/K/y07_let_bits/dut.sv? v11u840repro/cases/T/t01_modtd/dut.sv? v11u840repro/cases/T/t06_gif_modtd/dut.sv? v11u840repro/cases/T/t07_modtd_expr/dut.sv? v11u840repro/landing/z01/dut.sv? v11u840repro/landing/z02/dut.sv? v11u840repro/landing/z03/dut.sv? v11u840repro/landing/z04/dut.sv?
 
 ### `defGenProcWildcardPkgParamNoFold19`
 - commits: none on this branch
@@ -18487,10 +18525,11 @@ laws with cases in the gate: 4351.
 - commits: c64f995fd
 - pass: r11u411repro (verified by v11u411repro)
 - switches: R11U411_GENVARCAST_OFF R11U411_PKGALIASCAST_OFF R11U411_PKGENUMCAST_OFF
-- source: src/ExprEmit.cpp(1)
+- source: src/ExprEmit.cpp(2)
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam hier_path stamped_gen_param
 - cases in the gate (tests/probe/): r11u411repro/cases/GC/gc01 r11u411repro/cases/GC/gc02 r11u411repro/cases/GC/gc03 r11u411repro/cases/GC/gc04 r11u411repro/cases/GC/gc06 r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs03? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps01? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps02? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps03? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps04? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps05? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps06? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps07? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps08? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps09? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps10? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps11? r11u411repro/evidence/residue_cases/PS_sister_defgen_conn_bitsel/ps12? v11u411repro/cases/VG/vg01 v11u411repro/cases/VG/vg02 v11u411repro/cases/VG/vg03 v11u411repro/cases/VG/vg05
 - cases in the evidence (tools/probe/): r11u411repro/cases/GC/gc05/dut.sv r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs01/dut.sv? r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs02/dut.sv? r11u411repro/evidence/residue_cases/GS_genlp_selidx_fullname/gs04/dut.sv? r11u411repro/evidence/residue_cases/VT_sister_varinit/vt01/dut.sv? v11u411repro/cases/VG/vg04/dut.sv v11u411repro/cases/VG/vg06/dut.sv
+- also mentioned by: r11u840repro
 
 ### `genvarConnFold`
 - commits: none on this branch
@@ -48225,6 +48264,7 @@ lists it under the law).
 | r11u837repro |  | `bitsAliasOfAliasKeeps837` `caConstVarFoldReducibleInit837` `caSysCallUnreducedShares837` `untypedParamTsFromDefault837` | 44 | 12 |
 | r11u838repro |  | `anonEnumAnsiPortVar838` `anonEnumPortRefCopy838` `implicitRangeFoldBareTs838` `unpackedStructArrLeafIsNet838` | 52 | 24 |
 | r11u83repro |  | `caIfaceBodyCaFoldKeepsDriveFields83v` `caIfaceBodyCaFolds83` `caIfaceImportedPkgHoist83` | 2 | 20 |
+| r11u840repro |  | `castWidthSiteScopeBind840` `defGenProcCastWidthExpr840` | 52 | 11 |
 | r11u841repro |  | `gateArrBoundReduce841` `hcReducibleOpFolds841` `ifaceElemIdxParam841` `mergedPortImplicitIsLogic841` | 67 | 6 |
 | r11u84repro |  | `caPkgCloneListingComesFirst84` `caPkgCloneReadsTheElaboratedEntry84` `caPkgExplicitImportClonesItsOneEntry84` | 0 | 6 |
 | r11u85repro |  | `caIfaceCaCloneKeepsDriveFields85` `caIfaceCaFoldCastOperandNoDecompile85` `caIfaceCaFoldNestedOperandWidth85` | 3 | 50 |
@@ -48892,6 +48932,7 @@ lists it under the law).
 | v11u836repro | r11u836repro | `explPortNameAbstains836v` `macroInstConnInRange836` `memberSpanSkipsAttrs836` `memberSpanSkipsAttrs836v` `modAttrValue836` `portDeclAttrsOnPort836` | 101 | 24 |
 | v11u837repro | r11u837repro | `bitsAliasGenScopeAbstains837v` `bitsAliasNdaPkgTargetLoc837v` `bitsAliasOfAliasKeeps837` `bitsAliasScopedIfaceAbstains837v` `caConstVarByteTimeAbstains837v` `caConstVarFoldReducibleInit837` `caSysCallUnreducedShares837` `untypedParamDecimalDefault837v` `untypedParamPlainStrDefault837v` `untypedParamStrDefparam837v` `untypedParamTsFromDefault837` | 71 | 538 |
 | v11u838repro | r11u838repro | `anonEnumAnsiPortVar838` `anonEnumPortRefCopy838` `anonEnumPortRefModOnly838v` `implicitRangeDefparamAbstains838v` `implicitRangeFoldBareTs838` `implicitRangeNegBoundAbstains838v` `uStructArrInitAbstains838v` `uStructArrNetKeyword838v` `unpackedStructArrLeafIsNet838` | 73 | 54 |
+| v11u840repro | r11u840repro | `castWidthSiteScopeBind840` `defGenProcCastWidthExpr840` | 26 | 19 |
 | v11u841repro | r11u841repro | `evalUnaryLogOrFolds841v` `gateArrBoundForeignRefAbstains841v` `gateArrBoundReduce841` `hcReducibleOpFolds841` `ifaceElemIdxParam841` `implicitPortSignFromDecl841v` `mergedPortImplicitIsLogic841` `paramValueOfLiteralOnly841v` | 90 | 51 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 36 | 11 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 31 | 14 |

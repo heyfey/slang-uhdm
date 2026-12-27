@@ -14152,6 +14152,97 @@ bool UhdmExporter::syntaxReadsUnitParam(const slang::syntax::SyntaxNode& n,
 // generate block too): the same logic_typespec, anchored from the base name
 // to the end of the member select, its Left_expr's first operand the
 // hier_path `Cfg.M` compileExpression builds.  Grid cases/D.
+// § castWidthSiteScopeBind840 (r11u840, R11U840_CASTWIDTHSCOPE_OFF) — the
+// innermost scope below `start` whose syntax encloses `site`: a statement
+// block (named or unnamed begin, the implicit block of a `for` with a
+// declaration or of a `foreach`), a generate block (a generate-if or case
+// branch; of a generate loop the first instantiated iteration, the copy the
+// definition view lists) or a subroutine.  Descends member by member along
+// the syntax parents of `site`, so the answer is the scope slang itself bound
+// the cast's operand in.  The law is at its one use in the size-cast arm.
+static const slang::ast::Scope* castSiteInnerScope840(const slang::ast::Scope& start,
+                                                      const slang::syntax::SyntaxNode& site,
+                                                      bool* viaInst = nullptr) {
+    using namespace slang::ast;
+    std::set<const slang::syntax::SyntaxNode*> anc;
+    for (const slang::syntax::SyntaxNode* p = site.parent; p; p = p->parent)
+        anc.insert(p);
+    const Scope* cur = &start;
+    // § castWidthSiteClimb840v (v11u840, R11V840_SITECLIMB_OFF) — a start
+    // scope whose syntax does not enclose the cast is left upward first: an
+    // instance body goes to the scope its instance is written in (the
+    // instance's parameter overrides and port connections are written in the
+    // PARENT: `sub u (.d($bits(a[i])'(b)))` in a generate loop, the emit
+    // knowing only sub's body), any other scope to its parent, until a scope
+    // whose syntax encloses the cast; the descent below starts there.  A start
+    // that already encloses, or a climb that reaches no enclosing scope, keeps
+    // the start (the law's bytes).  Golden v11u840repro cases/X (portn, portp,
+    // instarr, povrn, povrp): the integer_typespec with the width's argument;
+    // the base wrote the `$bits` call without vpiArgument the adjuster dies on.
+    if (fixOn(840, "R11V840_SITECLIMB_OFF")) {
+        auto encl = [&](const Scope* sc) {
+            auto* sy = sc->asSymbol().getSyntax();
+            return sy && anc.count(sy);
+        };
+        const Scope* up = &start;
+        bool inst = false;
+        for (int k = 0; up && !encl(up) && k < 256; ++k) {
+            auto& sym = up->asSymbol();
+            if (sym.kind == SymbolKind::InstanceBody) {
+                auto* pi = sym.as<InstanceBodySymbol>().parentInstance;
+                up = pi ? pi->getParentScope() : nullptr;
+                inst = true;
+            }
+            else
+                up = sym.getParentScope();
+        }
+        if (up && up != &start && encl(up)) {
+            lawTrace(840, "§ castWidthSiteClimb840v",
+                     std::string(start.asSymbol().name) + " -> " +
+                         std::string(up->asSymbol().name));
+            cur = up;
+            if (viaInst)
+                *viaInst = inst;
+        }
+    }
+    for (int depth = 0; depth < 256; ++depth) {
+        const Scope* next = nullptr;
+        for (auto& m : cur->members()) {
+            auto* ms = m.getSyntax();
+            if (!ms || !anc.count(ms))
+                continue;
+            if (m.kind == SymbolKind::GenerateBlockArray) {
+                const GenerateBlockSymbol* pick = nullptr;
+                for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                    if (e && !e->isUninstantiated) {
+                        pick = e;
+                        break;
+                    }
+                if (!pick)
+                    for (auto* e : m.as<GenerateBlockArraySymbol>().entries)
+                        if (e) {
+                            pick = e;
+                            break;
+                        }
+                if (pick)
+                    next = pick;
+            }
+            else if (m.kind == SymbolKind::StatementBlock)
+                next = &m.as<StatementBlockSymbol>();
+            else if (m.kind == SymbolKind::GenerateBlock)
+                next = &m.as<GenerateBlockSymbol>();
+            else if (m.kind == SymbolKind::Subroutine)
+                next = &m.as<SubroutineSymbol>();
+            if (next)
+                break;
+        }
+        if (!next || next == cur)
+            return cur;
+        cur = next;
+    }
+    return cur;
+}
+
 static bool sizeCastBareParam506(const slang::syntax::CastExpressionSyntax& ce,
                                  const slang::ast::Symbol* symp) {
     using SK = slang::syntax::SyntaxKind;
@@ -52191,6 +52282,95 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             cts = uts411;
                         }
                     }
+                    // § castWidthSiteScopeBind840 (r11u840,
+                    // R11U840_CASTWIDTHSCOPE_OFF) — the width of a size cast
+                    // binds in the scope the cast is written in.  The arm
+                    // above binds it in the module body (or the instance
+                    // body, the subroutine, a generate block's continuous
+                    // assignment); a cast in a PROCESS whose width names
+                    // something only a narrower scope declares (a genvar or a
+                    // localparam of a generate block, a localparam of a
+                    // statement block, a `for` / `foreach` loop variable) was
+                    // left a failed bind.  The definition view wrote an
+                    // unsupported_typespec named by the width's text, and the
+                    // elaborated listing an integer_typespec whose vpiExpr is
+                    // the width with its operands dropped: a `$bits` /
+                    // `$size` call without vpiArgument, which UHDM's
+                    // UhdmAdjuster (listenSys_func_call ->
+                    // updateParentWithReducedExpression -> ExprEval::
+                    // reduceExpr) reads into a null: the `--elabuhdm` death of
+                    // uhdm2rtlil slang_issues/issue_1126_..._v1.  Golden
+                    // writes the integer_typespec with the whole width (grid
+                    // tools/probe/r11u840repro/cases/G: the `$bits` argument
+                    // `a[i]`, `$clog2(i+2)`'s operation, `(i+1)`; folded to
+                    // its value where Surelog folds it, the named-block and
+                    // loop-variable cells), so the width is bound again in the
+                    // innermost scope enclosing the cast's syntax, searched
+                    // from the scopes this emit knows (the elaborated
+                    // generate block, the instance body, the subroutine, the
+                    // module), and the arms below shape it as any width that
+                    // bound.  Only a bind that failed everywhere above is
+                    // retried; a bare genvar width keeps
+                    // § genvarCastTgtUnsupTs411's placeholder (`!cts`).
+                    // A width written as a bare NAME abstains (cases/G g19,
+                    // g20, g21 `K'(x)` of a block's localparam: golden's
+                    // logic_typespec or unsupported_typespec, the bound name
+                    // would mint an int_typespec named K golden lacks).
+                    if (!cts && sizeExprP9->bad() &&
+                        leftSyn->kind != syntax::SyntaxKind::IdentifierName &&
+                        lawOn(840, "R11U840_CASTWIDTHSCOPE_OFF")) {
+                        const Scope* st840[4] = {
+                            currentGenBlkScope, castSiteScope57,
+                            currentSubSym ? (const Scope*)currentSubSym : nullptr,
+                            &bindSc9};
+                        for (auto* sc840 : st840) {
+                            if (!sc840)
+                                continue;
+                            bool viaInst840 = false;
+                            const Scope* in840 =
+                                castSiteInnerScope840(*sc840, cesyn, &viaInst840);
+                            ASTContext bctx840(*in840, LookupLocation::max);
+                            auto& re840 = Expression::bind(*cesyn.left, bctx840);
+                            if (!re840.bad()) {
+                                lawTrace(840, "§ castWidthSiteScopeBind840",
+                                         std::string(rawText(leftSyn->sourceRange())) +
+                                             " in " + std::string(in840->asSymbol().name));
+                                sizeExprP9 = &re840;
+                                // § connWidthIterValue840v (v11u840,
+                                // R11V840_CONNWIDTHVALUE_OFF) — a width the
+                                // climb of § castWidthSiteClimb840v bound out
+                                // of an INSTANCE BODY is written in that
+                                // instance's parameter overrides or port
+                                // connections: the elaborated copy of a
+                                // connection, which golden writes as an
+                                // integer_typespec holding the width's VALUE
+                                // and no vpiExpr (v11u840repro cases/X
+                                // gfor_portn_lpexpr UINT:4 / UINT:5 per
+                                // iteration, gfor_portn_gvexpr UINT:1..3,
+                                // gfor_portn_size UINT:3; the same width in a
+                                // process, gfor_comb_lpexpr, keeps its
+                                // operation).  A width slang cannot fold keeps
+                                // the expression.
+                                if (viaInst840 &&
+                                    fixOn(840, "R11V840_CONNWIDTHVALUE_OFF")) {
+                                    auto cv840 = bctx840.tryEval(re840);
+                                    if (cv840.isInteger() &&
+                                        !cv840.integer().hasUnknown() &&
+                                        !cv840.integer().isNegative()) {
+                                        auto* its840 = s.MakeInteger_typespec();
+                                        setLoc(its840, leftSyn->sourceRange());
+                                        its840->VpiValue(
+                                            "UINT:" + cv840.integer().toString(
+                                                          LiteralBase::Decimal, false));
+                                        lawTrace(840, "§ connWidthIterValue840v",
+                                                 std::string(rawText(leftSyn->sourceRange())));
+                                        cts = its840;
+                                    }
+                                }
+                                break;
+                            }
+                        }
+                    }
                     auto& sizeExpr = *sizeExprP9;
                     auto lr = leftSyn->sourceRange();
                     // § paramSizeCastLogicTs506 / § dottedSizeCastLogicTs506
@@ -52452,7 +52632,68 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // cts is set here so the param-fold branches below (all
                     // gated on !cts) are skipped, and the shared ref_typespec
                     // wrap emits it.
-                    if (defGenProcessEmit) {
+                    // § defGenProcCastWidthExpr840 (r11u840,
+                    // R11U840_DEFGENWIDTHEXPR_OFF) — only a width written as
+                    // a bare NAME (`P'(x)`, `(P)'(x)`: golden cases/D d05,
+                    // d01, d08) is that placeholder.  A width written as an
+                    // expression (`(P+0)'(x)` d11, `(16+16)'(x)` d09,
+                    // `$bits(a[i])'(x)` the uhdm2rtlil test
+                    // slang_issues/issue_1126_..._v1, `$bits(a)` d10,
+                    // `$bits(logic [7:0])` d04, `$clog2(i+2)` G g11, a
+                    // generate-if d07) is golden's integer_typespec as in
+                    // every other view: its vpiExpr the width, or its value
+                    // where Surelog folds it (d04 UINT:8).  The arms below
+                    // build it as they do for the elaborated copies.
+                    // Surelog CompileType.cpp:2378-2395 (paConstant_expression
+                    // as a cast type): a width compiled to a ref_obj goes back
+                    // to compileTypespec of the name (unresolved there: the
+                    // placeholder); any other expression is an
+                    // integer_typespec holding its value or the expression.
+                    const bool nameW840 =
+                        leftSyn->kind == syntax::SyntaxKind::IdentifierName;
+                    // § defGenModTypedefAbstain840v (v11u840,
+                    // R11V840_DEFGENMODTD_OFF) — a width that names a typedef
+                    // of the MODULE body (`$bits(t_t)'(b)`, `($bits(t_t)+1)'(b)`
+                    // with `typedef ... t_t;` outside the generate block) is
+                    // golden's integer_typespec holding the unfolded call in
+                    // this view (v11u840repro cases/T t01, t06, t07), where
+                    // the arms below fold it to its value; the same typedef
+                    // declared in the generate block (t02), a package's (t03),
+                    // a type written out (t04) or a builtin (t05) folds in
+                    // golden too.  The law abstains there: the base's
+                    // placeholder stays, a named residue.
+                    bool modTd840 = false;
+                    if (defGenProcessEmit && !nameW840 &&
+                        fixOn(840, "R11V840_DEFGENMODTD_OFF")) {
+                        const Scope* ls840 = castSiteInnerScope840(bindSc9, cesyn);
+                        std::vector<const syntax::SyntaxNode*> st840v{leftSyn};
+                        while (!st840v.empty() && !modTd840) {
+                            auto* n840 = st840v.back();
+                            st840v.pop_back();
+                            if (n840->kind == syntax::SyntaxKind::IdentifierName) {
+                                auto nm840 = n840->as<syntax::IdentifierNameSyntax>()
+                                                 .identifier.valueText();
+                                if (auto* sy840 = Lookup::unqualified(*ls840, nm840);
+                                    sy840 && sy840->kind == SymbolKind::TypeAlias &&
+                                    sy840->getParentScope() &&
+                                    sy840->getParentScope()->asSymbol().kind ==
+                                        SymbolKind::InstanceBody)
+                                    modTd840 = true;
+                                continue;
+                            }
+                            for (size_t i840 = 0; i840 < n840->getChildCount(); ++i840)
+                                if (auto* c840 = n840->childNode(i840))
+                                    st840v.push_back(c840);
+                        }
+                        if (modTd840)
+                            lawTrace(840, "§ defGenModTypedefAbstain840v",
+                                     std::string(rawText(lr)));
+                    }
+                    if (defGenProcessEmit && !nameW840 && !modTd840 &&
+                        lawOn(840, "R11U840_DEFGENWIDTHEXPR_OFF"))
+                        lawTrace(840, "§ defGenProcCastWidthExpr840",
+                                 std::string(rawText(lr)));
+                    else if (defGenProcessEmit) {
                         auto* uts = s.MakeUnsupported_typespec();
                         uts->VpiName(std::string(rawText(lr)));
                         setLoc(uts, lr);

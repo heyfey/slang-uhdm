@@ -1,0 +1,10 @@
+module sub #(parameter int P = 2) (input logic [7:0] d, output logic [7:0] q);
+  assign q = d + 8'(P);
+endmodule
+module top #(parameter int P = 4) (input logic [3:0] a [3], input logic [7:0] b);
+  typedef logic [4:0] t_t;
+  if (P > 2) begin : g
+    localparam int L = 4;
+    logic [7:0] v; sub u (.d($bits(a[1])'(b)), .q(v));
+  end
+endmodule
