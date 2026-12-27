@@ -8924,13 +8924,49 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
         lawTrace(436, "cgArrayElemUnsupportedTs436", std::string(declSymbol.name));
         return u436;
     }
-    if (fsLeaf0 && fsLeaf0->isIntegral() && !fsLeaf0->isFourState())
+    // § mergedPortImplicitIsLogic841 — a PORT whose non-ANSI declaration
+    // writes no data type (`output o;`, `output [3:0] o;`, `input i;`) and
+    // whose body re-declares it two-state (`bit o;`, `bit [3:0] o;`) keeps
+    // the PORT declaration's typespec: Surelog compiles the port
+    // declaration's implicit type, a logic_typespec at the port declaration
+    // (golden tests/probe/r11u841repro/cases/NP p01 scalar, p04 vector, p06
+    // input, p07 signed, p08 one of two declarators, p09 a child module;
+    // both views), and only the body variable is bit (its own bit_typespec
+    // at the body keyword); ours read the body's two-state type and wrote a
+    // bit_typespec under the port.  The four-state body (`logic`, `reg`,
+    // p02/p03) and an integer-atom body (`int`, p05, the r11u180 arm above)
+    // were already logic; a port declaration that names its type, with no
+    // body declaration (`output bit o;`, p12) or ANSI (p11), is the written
+    // keyword, bit, as on the base.  Switch R11U841_PORTIMPLLOGIC_OFF.
+    const bool implLogic841 =
+        mergedPort && portDeclTypeSyn &&
+        portDeclTypeSyn->kind == syntax::SyntaxKind::ImplicitType &&
+        fsLeaf0 && fsLeaf0->isIntegral() && !fsLeaf0->isFourState() &&
+        lawOn(841, "R11U841_PORTIMPLLOGIC_OFF");
+    if (implLogic841)
+        lawTrace(841, "§ mergedPortImplicitIsLogic841", std::string(declSymbol.name));
+    if (fsLeaf0 && fsLeaf0->isIntegral() && !fsLeaf0->isFourState() && !implLogic841)
         ts0 = s.MakeBit_typespec();
     else
         ts0 = s.MakeLogic_typespec();
     auto* ts = (UHDM::logic_typespec*)ts0;
+    // § implicitPortSignFromDecl841v (v11u841, R11V841_IMPLSIGN_OFF; cases
+    // tests/probe/v11u841repro/cases/D, CLAUSES) — the logic_typespec of
+    // mergedPortImplicitIsLogic841 is the PORT declaration's implicit type,
+    // so its signing is the port declaration's too, not the body's: golden
+    // `output o; bit signed o;` writes the port's logic_typespec unsigned
+    // (d04, against p07 `output signed [3:0] o; bit [3:0] o;`: signed) and
+    // only the body's bit_typespec signed (d04, d14 `bit signed [3:0]`).
+    const bool sign841v = implLogic841 && fixOn(841, "R11V841_IMPLSIGN_OFF");
+    if (sign841v) {
+        if (portDeclTypeSyn->as<syntax::ImplicitTypeSyntax>().signing.kind ==
+                parsing::TokenKind::SignedKeyword &&
+            !netKeywordAnchor)
+            ts->VpiSigned(true);
+        lawTrace(841, "§ implicitPortSignFromDecl841v", std::string(declSymbol.name));
+    }
     // Net-keyword-anchored typespecs omit the signed flag.
-    if (declared && declared->getType().isSigned() && !netKeywordAnchor)
+    else if (declared && declared->getType().isSigned() && !netKeywordAnchor)
         ts->VpiSigned(true);
     setLoc(ts, range);
     // § implicitTsEndCrossesLineBreak200 (r11u200, SVSwitch's endline face) —

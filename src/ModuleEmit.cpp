@@ -17534,6 +17534,142 @@ void hcBoundCloneDrain809(UHDM::Serializer& s) {
     hcBound809().clear();
 }
 
+// § hcReducibleOpFolds841 — the fold shared by the Reduce::Yes sites that
+// compile a tree and fold it after (the elaborated port actual of
+// hcConstFolds809, the elaborated gate array's range): law text at
+// hcConstFolds809.
+static bool foldableOp841(int32_t t) {
+    switch (t) {
+        case vpiAddOp: case vpiSubOp: case vpiMultOp: case vpiDivOp:
+        case vpiModOp: case vpiPowerOp: case vpiBitAndOp: case vpiBitOrOp:
+        case vpiBitXorOp: case vpiRShiftOp: case vpiArithRShiftOp:
+        case vpiEqOp: case vpiNeqOp: case vpiLtOp: case vpiLeOp:
+        case vpiGtOp: case vpiGeOp: case vpiLogAndOp: case vpiMinusOp:
+        case vpiBitNegOp: case vpiConditionOp:
+            return true;
+        // § evalUnaryLogOrFolds841v (v11u841, R11V841_MOREOPS_OFF; cases
+        // tests/probe/v11u841repro/cases/A, CLAUSES) — the operators UHDM's
+        // evaluator reduces (ExprEval.cpp reduceExpr: vpiNotOp :5382, the six
+        // reductions :5421-5537, vpiLogOrOp :5190) fold as the others: golden
+        // `!W` UINT:0 of vpiSize 1 at the operator token (a01), `&W`, `^W`,
+        // `|W`, `~&W`, `~|W`, `~^W` (a02, a03, a55 to a58), `W || 0` UINT:1
+        // of vpiSize 1 at `W` (a04).  The operators the evaluator has no arm
+        // for (`===`, `!==`, `~^` binary, unary `+`) stay out: golden keeps
+        // the operation there (a05, a46, a48, a06).
+        case vpiNotOp: case vpiUnaryAndOp: case vpiUnaryNandOp: case vpiUnaryOrOp:
+        case vpiUnaryNorOp: case vpiUnaryXorOp: case vpiUnaryXNorOp: case vpiLogOrOp:
+            return fixOn(841, "R11V841_MOREOPS_OFF");
+        default:
+            return false;
+    }
+}
+
+// An untyped parameter (`parameter P = 2`): no type keyword, no signing, no
+// dimensions.
+static bool untypedParam841(const ParameterSymbol& ps) {
+    const syntax::DataTypeSyntax* ts =
+        ps.getDeclaredType() ? ps.getDeclaredType()->getTypeSyntax() : nullptr;
+    return !ts || (ts->kind == syntax::SyntaxKind::ImplicitType &&
+                   !ts->as<syntax::ImplicitTypeSyntax>().signing.valid() &&
+                   ts->as<syntax::ImplicitTypeSyntax>().dimensions.empty());
+}
+
+// The first child of every binary and prefix-unary expression under `n`, by
+// the expression's span (the key setLoc gives the operation): the left
+// operand with its parentheses, the operator token.
+static void firstChildSpans841(const syntax::SyntaxNode* n,
+                               std::map<std::array<uint32_t, 4>, SourceRange>& out,
+                               const std::function<void(SourceRange, uint32_t (&)[4])>& key) {
+    if (!n)
+        return;
+    if (syntax::BinaryExpressionSyntax::isKind(n->kind)) {
+        uint32_t k[4];
+        key(n->sourceRange(), k);
+        out[{k[0], k[1], k[2], k[3]}] = n->as<syntax::BinaryExpressionSyntax>().left->sourceRange();
+    }
+    else if (syntax::PrefixUnaryExpressionSyntax::isKind(n->kind)) {
+        uint32_t k[4];
+        key(n->sourceRange(), k);
+        out[{k[0], k[1], k[2], k[3]}] =
+            n->as<syntax::PrefixUnaryExpressionSyntax>().operatorToken.range();
+    }
+    for (size_t i = 0; i < n->getChildCount(); i++)
+        firstChildSpans841(n->childNode(i), out, key);
+}
+
+// The operation `op`, each parameter read replaced by `pValue`'s constant
+// (placed at the reference's span), handed to UHDM's ExprEval::reduceExpr.
+// A constant the evaluator makes (line 0) is placed at the first child of
+// the operation's expression; the evaluator's selected operand keeps its
+// own span (a selected parameter value only when `substOk` admits its
+// parameter).  nullptr: no fold (a leaf that is not a constant or a known
+// parameter, an operation with a typespec, an invalid value, no first
+// child).
+static UHDM::expr* reduceYesFold841(
+    UHDM::Serializer& s, UHDM::operation* op,
+    const std::map<std::array<uint32_t, 4>, SourceRange>& first,
+    const std::function<UHDM::constant*(const UHDM::any*)>& pValue,
+    const std::function<bool(const std::string&)>& substOk,
+    const std::function<void(UHDM::BaseClass*, SourceRange)>& place) {
+    std::map<const UHDM::any*, std::string> subs;
+    std::function<UHDM::expr*(UHDM::any*)> sub = [&](UHDM::any* x) -> UHDM::expr* {
+        if (!x)
+            return nullptr;
+        switch (x->UhdmType()) {
+            case UHDM::uhdmconstant:
+                return (UHDM::expr*)x;
+            case UHDM::uhdmref_obj: {
+                auto* c = pValue(x);
+                if (!c)
+                    return nullptr;
+                c->VpiLineNo(x->VpiLineNo());
+                c->VpiColumnNo(x->VpiColumnNo());
+                c->VpiEndLineNo(x->VpiEndLineNo());
+                c->VpiEndColumnNo(x->VpiEndColumnNo());
+                cpFile125(c, x);
+                subs[c] = std::string(x->VpiName());
+                return c;
+            }
+            case UHDM::uhdmoperation: {
+                auto* o = (UHDM::operation*)x;
+                if (!o->Operands() || o->Operands()->empty() || o->Typespec())
+                    return nullptr;
+                auto* t = s.MakeOperation();
+                t->VpiOpType(o->VpiOpType());
+                auto* ov = s.MakeAnyVec();
+                for (auto* e : *o->Operands()) {
+                    auto* se = sub(e);
+                    if (!se)
+                        return nullptr;
+                    ov->push_back(se);
+                }
+                t->Operands(ov);
+                return t;
+            }
+            default:
+                return nullptr;
+        }
+    };
+    UHDM::expr* t = sub(op);
+    if (!t)
+        return nullptr;
+    UHDM::ExprEval eval(true);
+    bool inv = false;
+    UHDM::expr* r = eval.reduceExpr(t, inv, nullptr, nullptr, true);
+    if (inv || !r || r->UhdmType() != UHDM::uhdmconstant)
+        return nullptr;
+    if (auto it = subs.find(r); it != subs.end() && !substOk(it->second))
+        return nullptr;
+    if (r->VpiLineNo() == 0) {
+        auto it = first.find({(uint32_t)op->VpiLineNo(), (uint32_t)op->VpiColumnNo(),
+                              (uint32_t)op->VpiEndLineNo(), (uint32_t)op->VpiEndColumnNo()});
+        if (it == first.end())
+            return nullptr;
+        place(r, it->second);
+    }
+    return r;
+}
+
 // § hcConstShiftFolds809 (r11u809, R11U809_HCSHIFTFOLD_OFF; cases
 // tests/probe/r11u809repro/cases/B, CLAUSES) — A LEFT SHIFT IN AN
 // ELABORATED CHILD'S PORT ACTUAL WHOSE OPERANDS REDUCE TO CONSTANTS FOLDS TO
@@ -17568,7 +17704,8 @@ void UhdmExporter::hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
     const InstanceBodySymbol* enc = enclosingInstBody(inst);
     const bool clone809 = lawOn(809, "R11U809_HCBOUNDCLONE_OFF");
     const bool shift809 = lawOn(809, "R11U809_HCSHIFTFOLD_OFF");
-    if (!enc || (!clone809 && !shift809))
+    const bool fold841 = lawOn(841, "R11U841_HCOPFOLD_OFF");
+    if (!enc || (!clone809 && !shift809 && !fold841))
         return;
     // A bare parameter of the instance body with an integer value (the
     // test of foldBareParamBound).
@@ -17637,6 +17774,99 @@ void UhdmExporter::hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
             }
             v.visitDefault(be);
         }));
+    // § hcReducibleOpFolds841 (r11u841, R11U841_HCOPFOLD_OFF; cases
+    // tests/probe/r11u841repro/cases/HC, CLAUSES) — EVERY OTHER OPERATION OF
+    // AN ELABORATED CHILD'S PORT ACTUAL WHOSE OPERANDS REDUCE TO CONSTANTS
+    // FOLDS TO THE EVALUATOR'S CONSTANT, AT THE SPAN OF ITS FIRST CHILD.
+    // The same Reduce::Yes compile of the actual as the two 809 laws above
+    // (NetlistElaboration.cpp:1632, `compileExpression(parent_comp, fC,
+    // Expression, ..., Reduce::Yes, nullptr, parent)`): each parameter read
+    // is replaced by its value (the instance's param_assign constant: value,
+    // decompile, vpiSize and kind, no typespec, at the reference's span) and
+    // the outermost operation whose operands are all such constants is
+    // handed to UHDM's `ExprEval::reduceExpr`, whose per-operator arm gives
+    // the kind and the size (ExprEval.cpp:4888-5700: `+` `|` `&` `^` `>>`
+    // UINT, `-` `*` `/` `%` `**` INT of 64 bits, `-x` the operand's size,
+    // comparisons BIN of 1 bit, a conditional its selected operand itself).
+    // A constant the evaluator makes is located by populateCoreMembers at
+    // the expression node's FIRST CHILD: the left operand of a binary
+    // operator (with its parentheses), the operator token of a unary one.
+    // Golden, cells HC (both views): `x & (2**P - 1)` INT:3 at `2**P` (h01,
+    // the shape of issue_896), `P + 1` UINT:3 at `P` (h02 whole, h03), h04
+    // to h15, h28 to h34 (every operator above), `-P` INT:-2 of 32 bits at
+    // `-` (h12), `~P` (h31), `4'd3 + 4'd2` size 4 (h14), `(P + 1) * 2` INT:6
+    // at `(P + 1)` (h26), the selected arm (h16, h39: P's value at its own
+    // span), in a generate-if and each iteration of a generate-for (h18,
+    // h19), a typed, a sized and an overridden parameter (h20, h25, h21),
+    // positional (h22). An operation over a net keeps the tree (h27).
+    // Not: a left shift (§ hcConstShiftFolds809 decides it), a
+    // concatenation (§ hcConcatReducesWhole814), the condition of a
+    // conditional whose arms do not reduce (golden keeps it: h36), a
+    // parameter not among the instance's param_assigns (a package
+    // parameter the emitter already wrote as a constant folds: `pk::Q + 1`,
+    // h38), a selected arm that is the value of a typed parameter (h40:
+    // golden's copy carries a typespec; the law abstains).
+    std::map<std::array<uint32_t, 4>, SourceRange> first841;
+    if (fold841)
+        actual.visit(makeVisitor(
+            [&](auto& v, const BinaryExpression& be) {
+                if (auto* sy = unparen809(be.syntax);
+                    sy && syntax::BinaryExpressionSyntax::isKind(sy->kind)) {
+                    std::string f;
+                    uint32_t k[4];
+                    locKey497(sy->sourceRange(), f, k);
+                    first841[{k[0], k[1], k[2], k[3]}] =
+                        sy->as<syntax::BinaryExpressionSyntax>().left->sourceRange();
+                }
+                v.visitDefault(be);
+            },
+            [&](auto& v, const UnaryExpression& ue) {
+                if (auto* sy = unparen809(ue.syntax);
+                    sy && syntax::PrefixUnaryExpressionSyntax::isKind(sy->kind)) {
+                    std::string f;
+                    uint32_t k[4];
+                    locKey497(sy->sourceRange(), f, k);
+                    first841[{k[0], k[1], k[2], k[3]}] =
+                        sy->as<syntax::PrefixUnaryExpressionSyntax>().operatorToken.range();
+                }
+                v.visitDefault(ue);
+            }));
+    // A parameter read's value: the instance's param_assign constant (value,
+    // decompile, vpiSize and kind, no typespec) at the reference's span.
+    auto pValue841 = [&](const UHDM::any* x) -> UHDM::constant* {
+        if (!parentM || !parentM->Param_assigns())
+            return nullptr;
+        std::string rn(x->VpiName());
+        for (auto* q : *parentM->Param_assigns())
+            if (q && q->Lhs() && q->Lhs()->UhdmType() == UHDM::uhdmparameter &&
+                q->Lhs()->VpiName() == rn) {
+                if (!q->Rhs() || q->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                    return nullptr;
+                auto* pc = (const UHDM::constant*)q->Rhs();
+                auto* c = s.MakeConstant();
+                c->VpiValue(pc->VpiValue());
+                c->VpiDecompile(pc->VpiDecompile());
+                c->VpiSize(pc->VpiSize());
+                c->VpiConstType(pc->VpiConstType());
+                return c;
+            }
+        return nullptr;
+    };
+    // The selected arm is a parameter's value: golden's copy carries a
+    // typespec for a parameter declared with a type (h40 `int P`: a
+    // ref_typespec onto a fresh int_typespec), none for an untyped one (h39).
+    // Only the untyped one is written.
+    auto substOk841 = [&](const std::string& nm) -> bool {
+        for (auto* sc = inst.getParentScope(); sc; sc = sc->asSymbol().getParentScope()) {
+            if (auto* f = sc->find(nm))
+                return f->kind == SymbolKind::Parameter &&
+                       untypedParam841(f->as<ParameterSymbol>());
+            if (sc->asSymbol().kind == SymbolKind::InstanceBody)
+                break;
+        }
+        return false;
+    };
+    auto place841 = [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); };
     std::function<void(UHDM::any*&, UHDM::BaseClass*, bool)> walk809 =
         [&](UHDM::any*& slot, UHDM::BaseClass* parent, bool nested) {
         if (!slot)
@@ -17747,11 +17977,145 @@ void UhdmExporter::hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
                 return;
             }
         }
+        // § hcReducibleOpFolds841 (law text above sub841)
+        if (fold841 && foldableOp841(ot) && red809(op) &&
+            !(parent && parent->UhdmType() == UHDM::uhdmoperation &&
+              red809((const UHDM::any*)parent))) {
+            bool cond841 = false;
+            if (parent && parent->UhdmType() == UHDM::uhdmoperation &&
+                ((const UHDM::operation*)parent)->VpiOpType() == vpiConditionOp)
+                if (auto* pos = ((const UHDM::operation*)parent)->Operands();
+                    pos && !pos->empty() && (*pos)[0] == slot)
+                    cond841 = true;
+            UHDM::expr* r841 =
+                cond841 ? nullptr
+                        : reduceYesFold841(s, op, first841, pValue841, substOk841, place841);
+            if (r841) {
+                r841->VpiParent(parent);
+                lawTrace(841, "§ hcReducibleOpFolds841",
+                         std::to_string(ot) + " " + std::string(r841->VpiDecompile()));
+                slot = r841;
+                return;
+            }
+            lawTrace(841, "HCOPFOLD_ABSTAIN", std::to_string(ot));
+        }
         if (auto* os = op->Operands())
             for (auto& o : *os)
                 walk809(o, op, true);
     };
     walk809(h, port, false);
+}
+
+// § ifaceElemIdxParam841 (r11u841, R11U841_IFIDXPARAM_OFF; cases
+// tests/probe/r11u841repro/cases/IX, CLAUSES) — THE INDEX OF AN
+// INTERFACE-ARRAY ELEMENT ACTUAL THAT NAMES A PARAMETER IS THE COMPILED
+// INDEX, NOT ITS TEXT.  Both the definition's and the elaborated
+// bit_select were built from the index's source text (`UINT:K`, decompile
+// `K`), right only for a literal.  Surelog compiles the select
+// (compileSelectExpression under the instance's compile): the definition
+// view (Reduce::No) keeps the name, a ref_obj named through the instance
+// (`work@top.u.K`, no actual); the elaborated view (high_conn's
+// Reduce::Yes) takes the parameter's value through getValue: UINT of the
+// value, vpiSize 32, and for a parameter declared `int` a ref_typespec
+// named by the bit_select onto a fresh, unplaced, signed int_typespec.
+// Golden (cells IX, both views): x01 (`localparam int K = 1`) against x02
+// (untyped `K = 1`: no typespec) against x04 (`arr[1]`, the literal the
+// base already writes); a module parameter (x03), positional (x06), a
+// modport port (x07), in a generate-if (x08); issue_191 r26 and issue_259.
+// The elaborated view abstains for an overridden parameter (x10: golden
+// vpiSize 64, against x11 not overridden) and for a parameter of another
+// type or width (x09 `[3:0]`: golden INT of vpiSize 4); the definition's
+// ref_obj stands there too.  An index that is an expression (x05: golden
+// keeps the operation, named through the array) abstains in both views.
+static const ParameterSymbol* ifaceIdxParam841(const Scope* sc, const std::string& idx) {
+    if (idx.empty() || !(std::isalpha((unsigned char)idx[0]) || idx[0] == '_'))
+        return nullptr;
+    for (char ch : idx)
+        if (!(std::isalnum((unsigned char)ch) || ch == '_' || ch == '$'))
+            return nullptr;
+    if (!lawOn(841, "R11U841_IFIDXPARAM_OFF"))
+        return nullptr;
+    for (; sc; sc = sc->asSymbol().getParentScope()) {
+        if (auto* f = sc->find(idx))
+            return f->kind == SymbolKind::Parameter ? &f->as<ParameterSymbol>() : nullptr;
+        if (sc->asSymbol().kind == SymbolKind::InstanceBody)
+            break;
+    }
+    return nullptr;
+}
+
+// The typespec of a parameter value read under Reduce::Yes for a parameter
+// declared `int` (§ ifaceElemIdxParam841, § gateArrBoundReduce841): a
+// ref_typespec named by the object being compiled onto a fresh, unplaced,
+// unparented, signed int_typespec (golden IX/x01, GA/g10).
+static void valueIntTs841(UHDM::Serializer& s, UHDM::constant* c, const std::string& owner) {
+    auto* it = s.MakeInt_typespec();
+    it->VpiSigned(true);
+    auto* rt = s.MakeRef_typespec();
+    rt->VpiParent(c);
+    rt->VpiFullName(owner);
+    rt->Actual_typespec(it);
+    c->Typespec(rt);
+}
+
+// A declared `int` parameter type: the keyword alone (no signing, no
+// dimensions).
+static bool intParam841(const ParameterSymbol& ps) {
+    const syntax::DataTypeSyntax* ts =
+        ps.getDeclaredType() ? ps.getDeclaredType()->getTypeSyntax() : nullptr;
+    return ts && ts->kind == syntax::SyntaxKind::IntType &&
+           !ts->as<syntax::IntegerTypeSyntax>().signing.valid() &&
+           ts->as<syntax::IntegerTypeSyntax>().dimensions.empty();
+}
+
+// § paramValueOfLiteralOnly841v (v11u841, R11V841_LITVALUE_OFF; cases
+// tools/probe/v11u841repro/cases/B and C, CLAUSES) — the value that
+// § ifaceElemIdxParam841 and § gateArrBoundReduce841 write for a parameter
+// (UINT of vpiSize 32) is the value of a parameter whose default is a plain
+// integer literal (`localparam K = 1`, IX/x02, GA/g02); golden writes the
+// parameter's own value encoding, and for a default that is an operation
+// that is the evaluator's (`localparam K = 3 - 1`: INT:2 of vpiSize 64,
+// v11u841 B/b05; `localparam L = 8 - 1` as a bare gate bound, C/c29), where
+// the laws wrote UINT:2 of 32.  Both laws abstain there in the elaborated
+// view; the base's constant stays (the definition view's reference is
+// unchanged).
+static bool literalDefault841v(const ParameterSymbol& ps) {
+    if (!fixOn(841, "R11V841_LITVALUE_OFF"))
+        return true;
+    const syntax::ExpressionSyntax* is =
+        ps.getDeclaredType() ? ps.getDeclaredType()->getInitializerSyntax() : nullptr;
+    const bool lit = is && is->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+    if (!lit)
+        lawTrace(841, "§ paramValueOfLiteralOnly841v", std::string(ps.name));
+    return lit;
+}
+
+// The elaborated index constant of § ifaceElemIdxParam841: false where the
+// law abstains (the base's text constant stays).
+static bool ifaceIdxParamElab841(UHDM::Serializer& s, UHDM::constant* ic,
+                                 const ParameterSymbol& ps, const std::string& bsFull) {
+    if (ps.isOverridden() || !literalDefault841v(ps))
+        return false;
+    auto& cv = ps.getValue();
+    if (!cv.isInteger() || cv.integer().hasUnknown() || cv.integer().getBitWidth() != 32 ||
+        (cv.integer().isSigned() && cv.integer().isNegative()))
+        return false;
+    auto u = cv.integer().as<uint64_t>();
+    if (!u)
+        return false;
+    bool isInt = intParam841(ps);
+    bool untyped = untypedParam841(ps);
+    if (!isInt && !untyped)
+        return false;
+    std::string d = std::to_string(*u);
+    ic->VpiValue("UINT:" + d);
+    ic->VpiDecompile(d);
+    ic->VpiSize(32);
+    ic->VpiConstType(vpiUIntConst);
+    if (isInt)
+        valueIntTs841(s, ic, bsFull);
+    lawTrace(841, "§ ifaceElemIdxParam841 elab", bsFull + " " + d);
+    return true;
 }
 
 // An INSTANCE ARRAY (myif arr[N]) is a module_array (vpiModuleArray) — the
@@ -19812,6 +20176,20 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                             SourceRange ixr9 = ifaceElemIndexRange(
                                 defRange518 ? *defRange518 : expr->sourceRange);
                             setLoc(bs, ixr9);
+                            // § ifaceElemIdxParam841 (definition view: the
+                            // name, a ref_obj named through the instance)
+                            if (ifaceIdxParam841(child.getParentScope(), idxS)) {
+                                auto* ir = s.MakeRef_obj();
+                                ir->VpiName(idxS);
+                                ir->VpiFullName(prefix + "." + std::string(child.name) +
+                                                "." + idxS);
+                                ir->VpiParent(bs);
+                                setLoc(ir, ixr9);
+                                bs->VpiIndex(ir);
+                                lawTrace(841, "§ ifaceElemIdxParam841 def",
+                                         std::string(ir->VpiFullName()));
+                            }
+                            else {
                             auto* ic = s.MakeConstant();
                             ic->VpiValue("UINT:" + idxS);
                             ic->VpiDecompile(idxS);
@@ -19820,6 +20198,7 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                             ic->VpiParent(bs);
                             setLoc(ic, ixr9);
                             bs->VpiIndex(ic);
+                            }
                             h = bs;
                             }
                         }
@@ -33741,6 +34120,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         if (iconn && connectionExpr(*iconn))
                             setLoc(ic, ifaceElemIndexRange(
                                            (connRange518 ? *connRange518 : connectionExpr(*iconn)->sourceRange)));
+                        // § ifaceElemIdxParam841 (elaborated view: the
+                        // parameter's value; law text at the helper)
+                        if (auto* ps841 = ifaceIdxParam841(inst.getParentScope(), idxS))
+                            ifaceIdxParamElab841(s, ic, *ps841, std::string(bs->VpiFullName()));
                         // § genvarIdxFoldRerender14.  The three lines above
                         // are the SOURCE TEXT of the index: right for the
                         // literal `arr[0]` this site was written for, and
@@ -64576,8 +64959,153 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                     setLoc(c, bs->sourceRange());
                 return c;
             };
-            rng->Left_expr(mkBound(leftSyn, arr.range.left));
-            rng->Right_expr(mkBound(rightSyn, arr.range.right));
+            // § gateArrBoundReduce841 (r11u841, R11U841_GATEARRBOUND_OFF;
+            // cases tests/probe/r11u841repro/cases/GA, CLAUSES) — A GATE
+            // ARRAY'S RANGE IS THE COMPILED BOUND, KEPT IN THE DEFINITION
+            // AND FOLDED BY Reduce::Yes IN THE ELABORATED VIEW.  The base
+            // wrote both bounds as slang's value at the bound's span.
+            // Surelog compiles the range of a gate instantiation with the
+            // compile phase's flag: the definition (Reduce::No) keeps the
+            // written expression, a reference named through the array
+            // (`work@top.X.N`, as § modArrayBoundRefArrayPath146 names a
+            // module array's); the elaborated gate array
+            // (NetlistElaboration.cpp:1237-1277, Reduce::Yes) folds it by
+            // § hcReducibleOpFolds841's fold: `N-1` INT:7 at `N` (g01, the
+            // shape of issue_70), `N*2-1` (g04), the right bound (g06), an
+            // `and` array (g05); a bare `N` is the parameter's value, UINT of
+            // vpiSize 32 (g02 against g09's literal), for a parameter
+            // declared `int` with a ref_typespec named by the gate array onto
+            // a fresh int_typespec (g10, § ifaceElemIdxParam841's value).  A
+            // literal bound keeps the base's constant (g03, equal).  The
+            // elaborated view abstains for a parameter of another type or
+            // width and for an overridden one (unmeasured here; another
+            // site's golden sizes an override's value 64, IX/x10); the base's
+            // constant stays.
+            auto bound841 = [&](const syntax::ExpressionSyntax* bs,
+                                int32_t v) -> UHDM::expr* {
+                if (!bs || bs->kind == syntax::SyntaxKind::IntegerLiteralExpression ||
+                    bs->kind == syntax::SyntaxKind::IntegerVectorExpression ||
+                    !lawOn(841, "R11U841_GATEARRBOUND_OFF"))
+                    return mkBound(bs, v);
+                // § gateArrBoundForeignRefAbstains841v (v11u841,
+                // R11V841_GATEFOREIGN_OFF; cases tools/probe/v11u841repro/
+                // cases/C, CLAUSES) — a bound that reads a name declared
+                // outside the gate array's instance (a package parameter,
+                // scoped `pk::Q` or imported) abstains in both views: golden's
+                // definition view replaces it by the package's value (a
+                // constant UINT:8 with a ref_typespec onto the package
+                // parameter's int_typespec, c08), where the law wrote a
+                // ref_obj `pk::Q` golden lacks; against c01, a localparam of
+                // the module, kept as a ref_obj.  The base's constant stays.
+                if (fixOn(841, "R11V841_GATEFOREIGN_OFF")) {
+                    bool foreign = false;
+                    std::function<void(const syntax::SyntaxNode*)> fw =
+                        [&](const syntax::SyntaxNode* n) {
+                        if (!n || foreign)
+                            return;
+                        if (n->kind == syntax::SyntaxKind::ScopedName) {
+                            foreign = true;
+                            return;
+                        }
+                        if (n->kind == syntax::SyntaxKind::IdentifierName) {
+                            std::string_view nm =
+                                n->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                            const Symbol* f = nullptr;
+                            for (auto* sc = arr.getParentScope(); sc && !f;
+                                 sc = sc->asSymbol().getParentScope()) {
+                                f = sc->find(nm);
+                                if (sc->asSymbol().kind == SymbolKind::InstanceBody)
+                                    break;
+                            }
+                            if (!f || f->kind == SymbolKind::ExplicitImport)
+                                foreign = true;
+                            return;
+                        }
+                        for (size_t i = 0; i < n->getChildCount(); i++)
+                            fw(n->childNode(i));
+                    };
+                    fw(bs);
+                    if (foreign) {
+                        lawTrace(841, "§ gateArrBoundForeignRefAbstains841v", afull);
+                        return mkBound(bs, v);
+                    }
+                }
+                std::string sp841 = syntaxRefPrefix;
+                syntaxRefPrefix = prefix + "." + std::string(arr.name);
+                auto* e = (UHDM::expr*)emitSyntaxExpr(*bs, rng);
+                syntaxRefPrefix = sp841;
+                if (!e)
+                    return mkBound(bs, v);
+                if (!topView) {
+                    lawTrace(841, "§ gateArrBoundReduce841 def", afull);
+                    return e;
+                }
+                const ParameterSymbol* last841 = nullptr;
+                auto pv = [&](const UHDM::any* x) -> UHDM::constant* {
+                    std::string nm(x->VpiName());
+                    for (auto* sc = arr.getParentScope(); sc;
+                         sc = sc->asSymbol().getParentScope()) {
+                        if (auto* f = sc->find(nm)) {
+                            if (f->kind != SymbolKind::Parameter)
+                                return nullptr;
+                            auto& ps = f->as<ParameterSymbol>();
+                            auto& cv = ps.getValue();
+                            if (!(untypedParam841(ps) || intParam841(ps)) || ps.isOverridden() ||
+                                !literalDefault841v(ps) ||
+                                !cv.isInteger() || cv.integer().hasUnknown() ||
+                                cv.integer().getBitWidth() != 32)
+                                return nullptr;
+                            last841 = &ps;
+                            auto u = cv.integer().as<int64_t>();
+                            if (!u || *u < 0)
+                                return nullptr;
+                            auto* c = s.MakeConstant();
+                            std::string d = std::to_string(*u);
+                            c->VpiValue("UINT:" + d);
+                            c->VpiDecompile(d);
+                            c->VpiSize(32);
+                            c->VpiConstType(vpiUIntConst);
+                            return c;
+                        }
+                        if (sc->asSymbol().kind == SymbolKind::InstanceBody)
+                            break;
+                    }
+                    return nullptr;
+                };
+                UHDM::expr* r = nullptr;
+                if (e->UhdmType() == UHDM::uhdmref_obj) {
+                    if (auto* c = pv(e)) {
+                        c->VpiLineNo(e->VpiLineNo());
+                        c->VpiColumnNo(e->VpiColumnNo());
+                        c->VpiEndLineNo(e->VpiEndLineNo());
+                        c->VpiEndColumnNo(e->VpiEndColumnNo());
+                        cpFile125(c, e);
+                        if (last841 && intParam841(*last841))
+                            valueIntTs841(s, c, afull);
+                        r = c;
+                    }
+                }
+                else if (e->UhdmType() == UHDM::uhdmoperation &&
+                         foldableOp841(((UHDM::operation*)e)->VpiOpType())) {
+                    std::map<std::array<uint32_t, 4>, SourceRange> first;
+                    firstChildSpans841(bs, first, [&](SourceRange sr, uint32_t (&k)[4]) {
+                        std::string f;
+                        locKey497(sr, f, k);
+                    });
+                    r = reduceYesFold841(
+                        s, (UHDM::operation*)e, first, pv,
+                        [](const std::string&) { return true; },
+                        [&](UHDM::BaseClass* o, SourceRange sr) { setLoc(o, sr); });
+                }
+                if (!r)
+                    return mkBound(bs, v);
+                r->VpiParent(rng);
+                lawTrace(841, "§ gateArrBoundReduce841 elab",
+                         afull + " " + std::string(r->VpiDecompile()));
+                return r;
+            };
+            rng->Left_expr(bound841(leftSyn, arr.range.left));
+            rng->Right_expr(bound841(rightSyn, arr.range.right));
             auto* rvec = s.MakeRangeVec();
             rvec->push_back(rng);
             ga->Ranges(rvec);

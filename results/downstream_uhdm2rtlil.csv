@@ -1672,7 +1672,7 @@ slang_issues/issue_874_unexpected_statementblock_member_in_syntax_tree,IDENTICAL
 slang_issues/issue_875_allow_post_elaboration_diagnostics_with_missing_s1,SLANG_REJECT,,,,,,
 slang_issues/issue_888_coerced_ports_not_reflected_in_json,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_895_potential_misinterpretation_of_assignment_types_,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-slang_issues/issue_896_width_port_trunc_not_flagging_for,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 2 common constant assignments match
+slang_issues/issue_896_width_port_trunc_not_flagging_for,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_907_assertoff_gets_errors_when_passed_a,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_918_warnings_to_capture_binary_operations_width,IDENTICAL,OK,OK,661,661,,
 slang_issues/issue_923_range_selection_in_unpacked_arrays_triggers,IDENTICAL,NO_GATES,NO_GATES,0,0,,

@@ -1,0 +1,58 @@
+# pass 841: one line per clause (law, B boundary or A abstention, clause, cases)
+hcReducibleOpFolds841 | B | an operation folds when every operand reduces to a constant; one with a net operand is kept | tests/probe/r11u841repro/cases/HC/h03_add | tests/probe/r11u841repro/cases/HC/h27_net_operand
+hcReducibleOpFolds841 | B | the outermost reducible operation folds whole; under a kept operation each reducible operand folds | tests/probe/r11u841repro/cases/HC/h01_pow_sub | tests/probe/r11u841repro/cases/HC/h43_cmp_under_and
+hcReducibleOpFolds841 | B | the whole actual folds as an operand does | tests/probe/r11u841repro/cases/HC/h02_add_whole | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | the constant takes the span of the first child: a binary operation's left operand with its parentheses | tests/probe/r11u841repro/cases/HC/h26_nested | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | the first child of a prefix unary operation is its operator token | tests/probe/r11u841repro/cases/HC/h12_neg | tests/probe/r11u841repro/cases/HC/h31_bitneg
+hcReducibleOpFolds841 | B | the kind and size are the evaluator's per operator: a comparison gives a 1-bit BIN | tests/probe/r11u841repro/cases/HC/h15_eq | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | the other comparisons as the equality | tests/probe/r11u841repro/cases/HC/h28_neq | tests/probe/r11u841repro/cases/HC/h29_lt
+hcReducibleOpFolds841 | B | a less-or-equal as a less-than | tests/probe/r11u841repro/cases/HC/h34_le | tests/probe/r11u841repro/cases/HC/h29_lt
+hcReducibleOpFolds841 | B | a logical operator gives a 1-bit UINT, a bitwise one 32 | tests/probe/r11u841repro/cases/HC/h33_logand | tests/probe/r11u841repro/cases/HC/h10_and
+hcReducibleOpFolds841 | B | a subtraction, multiplication, division, modulo or power gives INT | tests/probe/r11u841repro/cases/HC/h04_sub | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | multiplication and power as subtraction | tests/probe/r11u841repro/cases/HC/h05_mul | tests/probe/r11u841repro/cases/HC/h07_pow
+hcReducibleOpFolds841 | B | division and modulo as subtraction | tests/probe/r11u841repro/cases/HC/h08_div | tests/probe/r11u841repro/cases/HC/h09_mod
+hcReducibleOpFolds841 | B | a negative result is INT | tests/probe/r11u841repro/cases/HC/h13_sub_negative | tests/probe/r11u841repro/cases/HC/h04_sub
+hcReducibleOpFolds841 | B | a bitwise or, exclusive or, right shift or arithmetic right shift gives UINT | tests/probe/r11u841repro/cases/HC/h11_or | tests/probe/r11u841repro/cases/HC/h30_xor
+hcReducibleOpFolds841 | B | the right shifts as the or | tests/probe/r11u841repro/cases/HC/h06_shr | tests/probe/r11u841repro/cases/HC/h32_ashr
+hcReducibleOpFolds841 | B | sized literal operands give the operand width | tests/probe/r11u841repro/cases/HC/h14_sized_lits | tests/probe/r11u841repro/cases/HC/h23_lits_only
+hcReducibleOpFolds841 | B | a conditional returns its selected operand itself: a literal arm | tests/probe/r11u841repro/cases/HC/h16_cond | tests/probe/r11u841repro/cases/HC/h36_cond_net_arm
+hcReducibleOpFolds841 | B | a selected arm that is an untyped parameter is its value with no typespec | tests/probe/r11u841repro/cases/HC/h39_cond_param_arm | tests/probe/r11u841repro/cases/HC/h16_cond
+hcReducibleOpFolds841 | B | a whole conditional actual as an operand | tests/probe/r11u841repro/cases/HC/h37_cond_whole | tests/probe/r11u841repro/cases/HC/h16_cond
+hcReducibleOpFolds841 | B | an int parameter operand reads as an untyped one | tests/probe/r11u841repro/cases/HC/h20_int_param | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | a sized parameter operand | tests/probe/r11u841repro/cases/HC/h25_sized_param | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | an overridden parameter operand is its value | tests/probe/r11u841repro/cases/HC/h21_overridden | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | an instance in a generate if or for scope folds in each scope | tests/probe/r11u841repro/cases/HC/h18_genif | tests/probe/r11u841repro/cases/HC/h19_genfor
+hcReducibleOpFolds841 | B | a parameter of the generate block | tests/probe/r11u841repro/cases/HC/h41_gen_localparam | tests/probe/r11u841repro/cases/HC/h18_genif
+hcReducibleOpFolds841 | B | a positional connection as a named one | tests/probe/r11u841repro/cases/HC/h22_positional | tests/probe/r11u841repro/cases/HC/h03_add
+hcReducibleOpFolds841 | B | a left shift stays hcConstShiftFolds809's | tests/probe/r11u841repro/cases/HC/h44_shl | tests/probe/r11u841repro/cases/HC/h06_shr
+hcReducibleOpFolds841 | A | a selected conditional arm that is the value of a typed parameter (golden's copy carries a typespec) | tools/probe/r11u841repro/cases/HC/h40_cond_int_param_arm
+hcReducibleOpFolds841 | A | a package parameter operand: the fold reads the base's 64-bit package constant where golden's value is 32 bits | tools/probe/r11u841repro/cases/HC/h38_pkg_param
+ifaceElemIdxParam841 | B | an index that names a parameter: the definition view a ref_obj, the elaborated view the value UINT of 32 bits | tests/probe/r11u841repro/cases/IX/x02_untyped_lp | tests/probe/r11u841repro/cases/IX/x04_literal
+ifaceElemIdxParam841 | B | a parameter declared int adds a ref_typespec onto a fresh int_typespec | tests/probe/r11u841repro/cases/IX/x01_int_lp | tests/probe/r11u841repro/cases/IX/x02_untyped_lp
+ifaceElemIdxParam841 | B | a module parameter as a localparam | tests/probe/r11u841repro/cases/IX/x03_module_param | tests/probe/r11u841repro/cases/IX/x02_untyped_lp
+ifaceElemIdxParam841 | B | a module parameter not overridden | tests/probe/r11u841repro/cases/IX/x11_not_overridden | tests/probe/r11u841repro/cases/IX/x03_module_param
+ifaceElemIdxParam841 | B | a positional connection as a named one | tests/probe/r11u841repro/cases/IX/x06_positional | tests/probe/r11u841repro/cases/IX/x01_int_lp
+ifaceElemIdxParam841 | B | a modport port as an interface port | tests/probe/r11u841repro/cases/IX/x07_modport | tests/probe/r11u841repro/cases/IX/x01_int_lp
+ifaceElemIdxParam841 | B | an instance in a generate scope | tests/probe/r11u841repro/cases/IX/x08_genif | tests/probe/r11u841repro/cases/IX/x01_int_lp
+ifaceElemIdxParam841 | A | an overridden parameter (golden's value is 64 bits) | tools/probe/r11u841repro/cases/IX/x10_overridden
+ifaceElemIdxParam841 | A | a sized parameter (golden INT of the declared width) | tools/probe/r11u841repro/cases/IX/x09_sized_lp
+ifaceElemIdxParam841 | A | an index that is an operation | tools/probe/r11u841repro/cases/IX/x05_op_index
+gateArrBoundReduce841 | B | a bound written over a parameter: the definition view keeps the expression, a literal bound stays the constant | tests/probe/r11u841repro/cases/GA/g01_sub | tests/probe/r11u841repro/cases/GA/g03_literal
+gateArrBoundReduce841 | B | a bare parameter bound is its value, UINT of 32 bits at its span | tests/probe/r11u841repro/cases/GA/g02_bare | tests/probe/r11u841repro/cases/GA/g09_bare_literal
+gateArrBoundReduce841 | B | an operation bound folds as hcReducibleOpFolds841 at its first child | tests/probe/r11u841repro/cases/GA/g01_sub | tests/probe/r11u841repro/cases/GA/g02_bare
+gateArrBoundReduce841 | B | a multiplication bound as a subtraction | tests/probe/r11u841repro/cases/GA/g04_mul | tests/probe/r11u841repro/cases/GA/g01_sub
+gateArrBoundReduce841 | B | the right bound as the left | tests/probe/r11u841repro/cases/GA/g06_right_op | tests/probe/r11u841repro/cases/GA/g01_sub
+gateArrBoundReduce841 | B | an and gate array as an xor one | tests/probe/r11u841repro/cases/GA/g05_and_gate | tests/probe/r11u841repro/cases/GA/g01_sub
+gateArrBoundReduce841 | B | a parameter declared int adds a ref_typespec onto a fresh int_typespec | tests/probe/r11u841repro/cases/GA/g10_int_param | tests/probe/r11u841repro/cases/GA/g02_bare
+gateArrBoundReduce841 | B | an overridden parameter keeps the base's constant in the elaborated view; one not overridden is its value | tests/probe/r11u841repro/cases/GA/g11_overridden | tests/probe/r11u841repro/cases/GA/g13_not_overridden
+gateArrBoundReduce841 | A | a sized parameter (golden INT of the declared width) | tools/probe/r11u841repro/cases/GA/g12_sized_param
+mergedPortImplicitIsLogic841 | B | a non-ANSI port declared with no data type and re-declared two-state in the body: logic_typespec under the port | tests/probe/r11u841repro/cases/NP/p01_bit | tests/probe/r11u841repro/cases/NP/p02_logic
+mergedPortImplicitIsLogic841 | B | a four-state body was logic already | tests/probe/r11u841repro/cases/NP/p03_reg | tests/probe/r11u841repro/cases/NP/p01_bit
+mergedPortImplicitIsLogic841 | B | an integer-atom body was logic already | tests/probe/r11u841repro/cases/NP/p05_int | tests/probe/r11u841repro/cases/NP/p01_bit
+mergedPortImplicitIsLogic841 | B | a packed range in the port declaration | tests/probe/r11u841repro/cases/NP/p04_bit_vec | tests/probe/r11u841repro/cases/NP/p01_bit
+mergedPortImplicitIsLogic841 | B | an input as an output | tests/probe/r11u841repro/cases/NP/p06_input_bit | tests/probe/r11u841repro/cases/NP/p01_bit
+mergedPortImplicitIsLogic841 | B | a signed port declaration keeps its signing | tests/probe/r11u841repro/cases/NP/p07_signed_vec | tests/probe/r11u841repro/cases/NP/p04_bit_vec
+mergedPortImplicitIsLogic841 | B | one of two declarators of one port declaration | tests/probe/r11u841repro/cases/NP/p08_two_declarators | tests/probe/r11u841repro/cases/NP/p01_bit
+mergedPortImplicitIsLogic841 | B | a child module's ports as the top's | tests/probe/r11u841repro/cases/NP/p09_child | tests/probe/r11u841repro/cases/NP/p01_bit
+mergedPortImplicitIsLogic841 | B | a port declaration that names bit, with no body declaration, stays bit | tests/probe/r11u841repro/cases/NP/p12_nonansi_bit_kw | tests/probe/r11u841repro/cases/NP/p01_bit
+mergedPortImplicitIsLogic841 | B | an ANSI bit port stays bit | tests/probe/r11u841repro/cases/NP/p11_ansi_bit | tests/probe/r11u841repro/cases/NP/p01_bit
