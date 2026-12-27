@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5487. Cases in the gate: 73742, tied to one law 67949, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4766;
+Laws with a commit on this branch: 4772;
 laws with cases in the gate: 4366.
 
 ## 1. Laws
@@ -13554,7 +13554,7 @@ laws with cases in the gate: 4366.
 - cases in the evidence (tools/probe/): r11u295repro/cases/ES/e05_iface_inst/dut.sv r11u295repro/cases/ES/e14_iface_port_named/dut.sv r11u295repro/cases/ES/e15_ifc_array_inst/dut.sv r11u295repro/cases/ES/e23_iface_named_formal/dut.sv r11u295repro/cases/ES/e25_uninst_parent/dut.sv v11u295repro/cases/VE/ve17_modport_esc_formal/dut.sv v11u295repro/cases/VE/ve18_iface_esc_formal/dut.sv v11u295repro/cases/VE/ve28_iface_ifport_esc/dut.sv
 
 ### `escapedKeywordLookup844v`
-- commits: none on this branch
+- commits: 17a4e933b
 - pass: - (verified by v11u844repro)
 - switches: R11U844_OFF R11V844_ESCLOOKUP_OFF R11V844_LIBPATH_OFF R11V844_OFF R11V844_THISDECL_OFF R11V844_TRIALCOMPILE_OFF
 - source: not in the source
@@ -23558,7 +23558,7 @@ laws with cases in the gate: 4366.
 - cases in the evidence (tools/probe/): r11u522repro/cases/C/c12_struct_target/dut.sv? r11u522repro/cases/C/c13_gen_scope/dut.sv? r11u522repro/cases/C/c16_param_ctx/dut.sv? r11u522repro/cases/C/c17_pkd_typedef/dut.sv? r11u522repro/cases/C/c20_param_kw/dut.sv? r11u522repro/cases/T/t02_pkg_noca/dut.sv? r11u522repro/cases/T/t04_untyped/dut.sv? r11u522repro/cases/T/t06_single_index/dut.sv? v11u522repro/cases/B/b01_chd/dut.sv? v11u522repro/cases/B/b01_top/dut.sv? v11u522repro/cases/B/b02_chd/dut.sv? v11u522repro/cases/B/b02_top/dut.sv? v11u522repro/cases/B/b03_chd/dut.sv? v11u522repro/cases/B/b03_top/dut.sv? v11u522repro/cases/B/b04_chd/dut.sv? v11u522repro/cases/B/b04_top/dut.sv? v11u522repro/cases/B/b05_chd/dut.sv? v11u522repro/cases/B/b05_top/dut.sv? v11u522repro/cases/B/b07_chd/dut.sv? v11u522repro/cases/B/b07_top/dut.sv? v11u522repro/cases/B/b08_chd/dut.sv? v11u522repro/cases/B/b08_top/dut.sv? v11u522repro/cases/B/b09_chd/dut.sv? v11u522repro/cases/B/b09_top/dut.sv? v11u522repro/cases/B/b10_chd/dut.sv? v11u522repro/cases/B/b10_top/dut.sv? v11u522repro/cases/N/n01_chd/dut.sv? v11u522repro/cases/N/n02_chd/dut.sv? v11u522repro/cases/N/n03_chd/dut.sv? v11u522repro/cases/N/n07_chd/dut.sv? v11u522repro/cases/N/n07_top/dut.sv? v11u522repro/cases/N/n08_chd/dut.sv? v11u522repro/cases/N/n09_chd/dut.sv? v11u522repro/cases/N/n10_chd/dut.sv? v11u522repro/cases/N/n10_top/dut.sv? v11u522repro/cases/N/n13_chd/dut.sv? v11u522repro/cases/N/n14_chd/dut.sv? v11u522repro/cases/N/n14_top/dut.sv? v11u522repro/cases/N/n15_chd/dut.sv? v11u522repro/cases/N/n15_top/dut.sv? v11u522repro/cases/N/n18_top/dut.sv? v11u522repro/cases/N/n19_top/dut.sv? v11u522repro/cases/N/n20_top/dut.sv? v11u522repro/cases/N/n21_top/dut.sv? v11u522repro/cases/N/n22_top/dut.sv? v11u522repro/cases/N/n24_chd/dut.sv? v11u522repro/cases/N/n24_top/dut.sv? v11u522repro/cases/N/n25_chd/dut.sv? v11u522repro/cases/N/n25_top/dut.sv? v11u522repro/cases/N/n26_chd/dut.sv? v11u522repro/cases/N/n27_chd/dut.sv? v11u522repro/cases/N/n30_chd/dut.sv? v11u522repro/cases/N/n31_chd/dut.sv? v11u522repro/cases/N/n34_chd/dut.sv? v11u522repro/cases/N/n34_top/dut.sv? v11u522repro/cases/N/n36_top/dut.sv? v11u522repro/cases/N/n37_top/dut.sv? v11u522repro/cases/N/n38_top/dut.sv? v11u522repro/cases/N/n39_top/dut.sv? v11u522repro/cases/N/n40_top/dut.sv? v11u522repro/cases/N/n42_chd/dut.sv? v11u522repro/cases/N/n42_top/dut.sv?
 
 ### `keywordNameLookup844`
-- commits: none on this branch
+- commits: 17a4e933b
 - pass: r11u844repro (verified by v11u844repro)
 - switches: R11U844_KWLOOKUP_OFF R11U844_VERILOGKEYWORDS_OFF
 - source: uhdm_main.cpp(1)
@@ -24168,7 +24168,7 @@ laws with cases in the gate: 4366.
 - cases in the evidence (tools/probe/): none
 
 ### `libraryCarryByPath844v`
-- commits: none on this branch
+- commits: 17a4e933b
 - pass: - (verified by v11u844repro)
 - switches: R11U844_OFF R11V844_ESCLOOKUP_OFF R11V844_LIBPATH_OFF R11V844_OFF R11V844_THISDECL_OFF R11V844_TRIALCOMPILE_OFF
 - source: uhdm_main.cpp(1)
@@ -37600,7 +37600,7 @@ laws with cases in the gate: 4366.
 - cases in the evidence (tools/probe/): v11u822repro/cases/B/b05_H128/dut.sv? v11u822repro/cases/B/b06_sh128/dut.sv? v11u822repro/cases/B/b07_underscore/dut.sv? v11u822repro/cases/B/b14_hexA/dut.sv? v11u822repro/cases/F/f02_scoped/dut.sv? v11u822repro/cases/F/f06_type_cast/dut.sv? v11u822repro/cases/O/o04_wide_lit/dut.sv? v11u822repro/cases/P/p02_sub/dut.sv? v11u822repro/cases/P/p03_mul/dut.sv? v11u822repro/cases/P/p07_eq/dut.sv? v11u822repro/cases/R/r01_param_reads/dut.sv? v11u822repro/cases/R/r03_select/dut.sv? v11u822repro/cases/S/s03_interface/dut.sv? v11u822repro/cases/S/s04_class/dut.sv? v11u822repro/cases/S/s06_cont_assign/dut.sv? v11u822repro/cases/S/s12_range_bound/dut.sv? v11u822repro/cases/T/t06_struct/dut.sv? v11u822repro/cases/X/x01_scoped_own/dut.sv? v11u822repro/cases/X/x02_scoped_other/dut.sv? v11u822repro/cases/X/x06_op65/dut.sv? v11u822repro/cases/X/x09_op_wide_add/dut.sv? v11u822repro/cases/X/x10_scoped_own_or/dut.sv? v11u822repro/cases/Y/y15_iface_two/dut.sv? v11u822repro/cases/Y/y18_nested_cast/dut.sv? v11u822repro/cases/Y/y24_shift_64d/dut.sv? v11u822repro/landing/z01/dut.sv? v11u822repro/landing/z02/dut.sv?
 
 ### `secondParseCompiles844v`
-- commits: none on this branch
+- commits: 17a4e933b
 - pass: - (verified by v11u844repro)
 - switches: R11U844_OFF R11V844_ESCLOOKUP_OFF R11V844_LIBPATH_OFF R11V844_OFF R11V844_THISDECL_OFF R11V844_TRIALCOMPILE_OFF
 - source: uhdm_main.cpp(2)
@@ -41034,7 +41034,7 @@ laws with cases in the gate: 4366.
 - also mentioned by: r10uvm219repro r10uvm56repro r11u240repro r11u243repro r11u451repro r11u452repro v11u608repro
 
 ### `thisNamesNoVariable844v`
-- commits: none on this branch
+- commits: 17a4e933b
 - pass: - (verified by v11u844repro)
 - switches: R11U844_OFF R11V844_ESCLOOKUP_OFF R11V844_LIBPATH_OFF R11V844_OFF R11V844_THISDECL_OFF R11V844_TRIALCOMPILE_OFF
 - source: uhdm_main.cpp(2)
@@ -46443,7 +46443,7 @@ laws with cases in the gate: 4366.
 - cases in the evidence (tools/probe/): r11u525repro/cases/T/t10_vec_td_pav/dut.sv r11u525repro/cases/T/t11_vec_td_pav2/dut.sv v11u525repro/cases/A/a08_genfor/dut.sv? v11u525repro/cases/A/a09_alias2/dut.sv? v11u525repro/cases/A/a11_packunp/dut.sv? v11u525repro/cases/A/a15_unpstruct/dut.sv? v11u525repro/cases/A/a17_2d_alias/dut.sv? v11u525repro/cases/B/b02_genfor_wire/dut.sv? v11u525repro/cases/B/b07c_gen_struct_inline/dut.sv? v11u525repro/cases/B/b11_imported_local/dut.sv? v11u525repro/cases/C/c03_varint/dut.sv? v11u525repro/cases/C/c04_varimplicit/dut.sv? v11u525repro/cases/C/c05_varpkg/dut.sv? v11u525repro/cases/C/c12_vartd/dut.sv? v11u525repro/cases/C/c15_varsigned/dut.sv? v11u525repro/cases/D/d02_tri/dut.sv? v11u525repro/cases/D/d03_unpdim/dut.sv? v11u525repro/cases/D/d04_init/dut.sv? v11u525repro/cases/D/d06_multi/dut.sv? v11u525repro/cases/D/d07_gen/dut.sv? v11u525repro/cases/D/d08_iface/dut.sv? v11u525repro/cases/D/d12_vectd/dut.sv? v11u525repro/cases/D/d13_param/dut.sv? v11u525repro/cases/D/d14_wor/dut.sv? v11u525repro/cases/D/d16_portwire/dut.sv? v11u525repro/cases/D/d19_multi3/dut.sv? v11u525repro/cases/E/e01_three_vec/dut.sv? v11u525repro/cases/E/e02_three_vec_rev/dut.sv? v11u525repro/cases/E/e04_forward/dut.sv? v11u525repro/cases/E/e05_pkgchain/dut.sv? v11u525repro/cases/E/e06_pkgchain_import/dut.sv? v11u525repro/cases/E/e07_crossscope/dut.sv? v11u525repro/cases/E/e09_tp_three/dut.sv? v11u525repro/cases/E/e11_struct_chain_wire/dut.sv? v11u525repro/cases/E/e12_iface_chain/dut.sv? v11u525repro/cases/E/e13_gen_chain/dut.sv? v11u525repro/cases/E/e16_tp_wire/dut.sv? v11u525repro/cases/E/e17_pkgchain_unp/dut.sv? v11u525repro/cases/E/e19_tp_out/dut.sv? v11u525repro/cases/E/e20_chain_var/dut.sv? v11u525repro/cases/E/e21_chain_unpacked/dut.sv? v11u525repro/cases/K/k_gen_unp_case/dut.sv? v11u525repro/cases/K/k_tri0_nodim/dut.sv? v11u525repro/cases/K/k_tri1_nodim/dut.sv? v11u525repro/cases/K/k_tri_gen/dut.sv? v11u525repro/cases/K/k_tri_iface/dut.sv? v11u525repro/cases/K/k_tri_inport/dut.sv? v11u525repro/cases/K/k_tri_local/dut.sv? v11u525repro/cases/K/k_tri_multi_first/dut.sv? v11u525repro/cases/K/k_tri_nodim/dut.sv? v11u525repro/cases/K/k_triand_nodim/dut.sv? v11u525repro/cases/K/k_trior_nodim/dut.sv? v11u525repro/cases/K/k_uwire_nodim/dut.sv? v11u525repro/cases/K/k_var_gen/dut.sv? v11u525repro/cases/K/k_wand_nodim/dut.sv? v11u525repro/cases/K/k_wire_multi3/dut.sv? v11u525repro/cases/K/k_wor_nodim/dut.sv?
 
 ### `verilogKeywordSet844`
-- commits: none on this branch
+- commits: 17a4e933b
 - pass: r11u844repro (verified by v11u844repro)
 - switches: R11U844_KWLOOKUP_OFF R11U844_OFF R11U844_VERILOGKEYWORDS_OFF R11V844_ESCLOOKUP_OFF R11V844_LIBPATH_OFF R11V844_OFF R11V844_THISDECL_OFF R11V844_TRIALCOMPILE_OFF
 - source: uhdm_main.cpp(3)
