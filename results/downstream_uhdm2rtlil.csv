@@ -1898,7 +1898,7 @@ sv_elab_issues/issue_70_feature_unimplemented_xor_x_n_1,IDENTICAL,OK,OK,8,8,,
 sv_elab_issues/issue_72_simpler_sourcing_of_technology_libraries_in_s2,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_73_oss_cad_suite_apparently_distributing_stale,IDENTICAL,OK,OK,2,2,,
 sv_elab_issues/issue_76_modules_with_assert_property_fail,IDENTICAL,OK,OK,1,1,,
-sv_elab_issues/issue_78_width_cast_of_expression_not_propagating_v0,EQUIVALENT,OK,OK,12,12,nohier il,✅ Formal equivalence check PASSED for <work>/sv_elab_issues/issue_78_width_cast_of_expression_not_propagating_v0/equiv/i
+sv_elab_issues/issue_78_width_cast_of_expression_not_propagating_v0,IDENTICAL,OK,OK,12,12,,
 sv_elab_issues/issue_78_width_cast_of_expression_not_propagating_v3,IDENTICAL,OK,OK,12,12,,
 sv_elab_issues/issue_80_module_port_wires_attributes_discarded_and,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_87_optimize_out_self_assignment_from_dff,IDENTICAL,OK,OK,1,1,,

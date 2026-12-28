@@ -6319,6 +6319,35 @@ static bool r191ConstCallPoison(const slang::ast::Expression& rhs0) {
         }));
     return hit;
 }
+// § classCallNoFold850 (r11u850, R11U850_CLSCALLFOLD_OFF) — a continuous
+// assignment whose whole right side is a call of a CLASS's static function
+// is not reduced: the elaborated view keeps the call (golden
+// tests/probe/r11u850repro/cases/K k01 `assign a = C::f(3);`, k03 a package
+// class `p::C::f(3)`, k04 a specialization `C#(3)::f(3)`; a module
+// function's `g(3)` folds, k05).  UhdmWriter::writeCont_assign reduces the
+// right side through reduceExpr, whose func_call arm looks the callee up by
+// its NAME in the instance (UHDM templates/ExprEval.cpp, `getTaskFunc(name,
+// inst)`): `C::f` names no module or package function, evalFunc is handed
+// no function and sets invalidValue, and the written tree stays.  Read by
+// the module and generate-scope keep lists and by constCallFold.  An
+// operation over such a call (golden keeps it too) abstains: the
+// re-emitted operation would mint a second class-method copy golden does
+// not have (tools/probe/r11u850repro/cases/KA).
+static bool classCallKeeps850(const slang::ast::Expression& rhs) {
+    using namespace slang::ast;
+    auto& rc = stripImplicitConv(rhs);
+    if (rc.kind != ExpressionKind::Call || rc.as<CallExpression>().isSystemCall())
+        return false;
+    auto* sp = std::get_if<const SubroutineSymbol*>(&rc.as<CallExpression>().subroutine);
+    if (!sp || !*sp)
+        return false;
+    auto* ps = (*sp)->getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::ClassType ||
+        !lawOn(850, "R11U850_CLSCALLFOLD_OFF"))
+        return false;
+    lawTrace(850, "§ classCallNoFold850", "call kept");
+    return true;
+}
 static bool r191ConstCallKeeps(const slang::ast::Expression& rhs) {
     if (!r191ME("R11U191_CONSTCALL_OFF"))
         return false;
@@ -52839,6 +52868,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             const bool evalKeepGen148 =
                 !rhs && (evalFuncSelectKeepsCall148(ae.right(), "genscope", fullName) ||
                          r191ConstCallKeeps(ae.right()) ||
+                         classCallKeeps850(ae.right()) ||
                          r196OmittedDefaultKeeps(ae.right(), /*genScope660=*/true) ||
                          r237PkgSelKeeps(ae.right(), "genscope", fullName) ||
                          r287EvalKeeps(ae.right(), "genscope", fullName) ||
@@ -55059,6 +55089,26 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 caRhs671() = nullptr;
                 caLhsOuterName671v() = false;
                 caLhsBlockName671v() = false;
+                // § clsKeepArgParent850v (v11u850, R11V850_KEEPARGPAR_OFF) —
+                // the class call § classCallNoFold850 keeps in a generate
+                // scope is a new object (the base folded it): its literal
+                // actuals are parented at the call, as golden's (tests/probe/
+                // v11u850repro/cases/K kp01 `assign t = C#(4)::f(1);` in a
+                // generate-if, 9:25 under func_call C::f), where the
+                // class-call arm leaves a literal unparented (the base's
+                // residue R1 at module scope, where the call is the
+                // definition's own object).
+                if (rhs && rhs->UhdmType() == UHDM::uhdmfunc_call &&
+                    evalKeepGen148 && classCallKeeps850(ae.right()) &&
+                    fixOn(850, "R11V850_KEEPARGPAR_OFF")) {
+                    auto* fc850 = (UHDM::func_call*)rhs;
+                    if (fc850->Tf_call_args())
+                        for (auto* a850 : *fc850->Tf_call_args())
+                            if (a850->UhdmType() == UHDM::uhdmconstant && !a850->VpiParent()) {
+                                ((UHDM::constant*)a850)->VpiParent(fc850);
+                                lawTrace(850, "§ clsKeepArgParent850v", fullName);
+                            }
+                }
                 }
                 if (genTernLitParent626 && rhs)
                     ((UHDM::expr*)rhs)->VpiParent(ca);
@@ -71161,6 +71211,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             topView && (evalFuncSelectKeepsCall148(ae.right(), "module", prefix,
                                                    clob559.has_value()) ||
                         r191ConstCallKeeps(ae.right()) ||
+                        classCallKeeps850(ae.right()) ||
                         r196OmittedDefaultKeeps(ae.right(), false, &ae.left()) ||
                         r237PkgSelKeeps(ae.right(), "module", prefix) ||
                         r287EvalKeeps(ae.right(), "module", prefix) ||
@@ -81448,6 +81499,8 @@ UhdmExporter::CallFold UhdmExporter::constCallFold(const Expression& expr) {
     auto& call = expr.as<CallExpression>();
     auto subp = std::get_if<const SubroutineSymbol*>(&call.subroutine);
     if (!subp)
+        return none;
+    if (classCallKeeps850(expr))  // § classCallNoFold850
         return none;
     if (subWritesNonLocal(**subp))
         return none;

@@ -14904,14 +14904,148 @@ static std::set<const ClassType*> g_invalidSpec408;
 // The class to list for a generic class with no default specialization, or
 // null.  Abstains on a type parameter and on a property whose type the unset
 // parameters leave in error (GC gc04, gc05: no shape for them).
+// § genClsNoDefTypeParam850 (r11u850, R11U850_GENCLSTP_OFF) — a default-less
+// TYPE parameter does not keep the class out of the listing: Surelog compiles
+// the declaration (golden tests/probe/r11u850repro/cases/G g01-g03: the
+// class_defn, its `type_parameter` named and located with NO typespec, its
+// methods), as § genericClassNoDefaultListed408 measured for value
+// parameters.  The class abstains where a member's type is in error in the
+// invalid specialization (a property, a typedef, a subroutine's return or
+// argument typed by the unset parameter: § 408's gc04 `T x;`,
+// tools/probe/r11u850repro/cases/GA), and where a type parameter has a
+// default (slang then has a default specialization, pair g01 / g04).
+// § genClsTpDefaultTs850v (v11u850, R11V850_TPDEFAULT_OFF) — slang's invalid
+// specialization forces EVERY type parameter to the error type, the ones
+// with a written default too; golden writes such a parameter with its
+// default's typespec (tests/probe/v11u850repro/cases/G gd01 `class D #(type
+// T = int, type U)`: `int_typespec` 1:20 at work@D::T, against gd03 where
+// the default names the other, unset parameter `type T = U`: no typespec, as
+// for a parameter without default).  A built-in default (a keyword, a vector
+// of a keyword) is written; a default that names a typedef, a class, an enum
+// or a struct keeps the class out of the listing, as the base did
+// (tools/probe/v11u850repro/cases/GR gr01).
+static const Type* tpDefaultType850v(const ClassType& ct, const TypeParameterSymbol& tps) {
+    auto* syn = tps.targetType.getTypeSyntax();
+    if (!syn)
+        return nullptr;
+    ASTContext ac(ct, LookupLocation::max);
+    return &ct.getCompilation().getType(*syn, ac);
+}
+static bool tpDefaultBuiltin850v(const Type& t) {
+    auto& c = t.getCanonicalType();
+    if (t.kind == SymbolKind::TypeAlias)
+        return false;
+    switch (c.kind) {
+        case SymbolKind::PredefinedIntegerType:
+        case SymbolKind::ScalarType:
+        case SymbolKind::FloatingType:
+        case SymbolKind::StringType:
+            return true;
+        case SymbolKind::PackedArrayType: {
+            const Type* e = &c;
+            while (e->kind == SymbolKind::PackedArrayType)
+                e = &e->as<PackedArrayType>().elementType.getCanonicalType();
+            return e->kind == SymbolKind::ScalarType;
+        }
+        default:
+            return false;
+    }
+}
+// § genClsBodyErr850v (v11u850, R11V850_BODYERR_OFF) — a method BODY that
+// uses the unset type parameter (a local `T v;`, a cast `T'(2)`) holds an
+// error type in the invalid specialization: golden writes the local or the
+// cast with no typespec (tools/probe/v11u850repro/cases/GR gr02, gr03), the
+// listing would write a logic_typespec there golden lacks.  Such a class
+// abstains, as one whose member type is in error.
+struct BodyErr850v : public ASTVisitor<BodyErr850v, VisitFlags::Symbols | VisitFlags::Statements |
+                                                        VisitFlags::Expressions | VisitFlags::Bad> {
+    bool bad = false;
+    void handle(const InvalidExpression&) { bad = true; }
+    void handle(const InvalidStatement&) { bad = true; }
+    void handle(const VariableSymbol& v) {
+        if (v.getType().isError())
+            bad = true;
+        visitDefault(v);
+    }
+    void handle(const ConversionExpression& e) {
+        if (!e.type || e.type->isError() || e.operand().type->isError())
+            bad = true;
+        visitDefault(e);
+    }
+};
+static bool noDefTypeParamOk850(const ClassType& ct) {
+    bool tp = false;
+    for (auto& m : ct.members()) {
+        switch (m.kind) {
+            case SymbolKind::TypeParameter: {
+                auto& tps = m.as<TypeParameterSymbol>();
+                if (!tps.targetType.getType().isError())
+                    return false;
+                // § genClsTpDefaultTs850v — a default that resolves to
+                // anything but a built-in type keeps the class out.
+                if (auto* dt = tpDefaultType850v(ct, tps);
+                    dt && !dt->isError() && !tpDefaultBuiltin850v(*dt) &&
+                    fixOn(850, "R11V850_TPDEFAULT_OFF"))
+                    return false;
+                tp = true;
+                break;
+            }
+            // § genClsEnumTd850v (v11u850, R11V850_ENUMTD_OFF) — the
+            // listing of an invalid specialization writes an enum typedef
+            // member unnamed and unlisted (the base's defect for a value
+            // parameter without default too: tools/probe/v11u850repro/cases/GR
+            // gr04 `class D #(int N)` and gr05 `class D #(type T)`, golden
+            // the named `enum_typespec e_t` in the class's vpiTypedef); such a
+            // class abstains, as the base did.  (Read at the enum's
+            // constants, which every enum member of the class brings.)
+            case SymbolKind::TransparentMember:
+                if (m.as<TransparentMemberSymbol>().wrapped.kind == SymbolKind::EnumValue &&
+                    fixOn(850, "R11V850_ENUMTD_OFF"))
+                    return false;
+                break;
+            case SymbolKind::ClassProperty:
+                if (m.as<ClassPropertySymbol>().getType().isError())
+                    return false;
+                break;
+            case SymbolKind::TypeAlias:
+                if (m.as<TypeAliasType>().targetType.getType().isError())
+                    return false;
+                break;
+            case SymbolKind::Subroutine: {
+                auto& sub = m.as<SubroutineSymbol>();
+                if (sub.getReturnType().isError())
+                    return false;
+                for (auto* a : sub.getArguments())
+                    if (a->getType().isError())
+                        return false;
+                // § genClsBodyErr850v — the body.
+                if (fixOn(850, "R11V850_BODYERR_OFF")) {
+                    BodyErr850v be;
+                    sub.visit(be);
+                    if (be.bad)
+                        return false;
+                }
+                break;
+            }
+            case SymbolKind::Parameter:
+                break;
+            default:
+                return false;
+        }
+    }
+    return tp && lawOn(850, "R11U850_GENCLSTP_OFF");
+}
 static const ClassType* genericClassNoDefault408(const GenericClassDefSymbol& gc) {
     if (!lawOn(408, "R11U408_GENCLSNODEF_OFF"))
         return nullptr;
     auto& isp = gc.getInvalidSpecialization();
     if (isp.kind != SymbolKind::ClassType)
         return nullptr;
+    const bool tp850 = noDefTypeParamOk850(isp.as<ClassType>());
+    if (tp850)
+        lawTrace(850, "§ genClsNoDefTypeParam850", std::string(gc.name));
     for (auto& m408 : isp.as<ClassType>().members())
-        if (m408.kind == SymbolKind::TypeParameter ||
+        if ((m408.kind == SymbolKind::TypeParameter && !tp850) ||
             (m408.kind == SymbolKind::ClassProperty &&
              m408.as<ClassPropertySymbol>().getType().isError() &&
              // § genClsNoDefPropRange436 (TypeEmit.cpp) — a vector property
@@ -14962,6 +15096,27 @@ void UhdmExporter::emitClassParameters(const ClassType& cls, UHDM::class_defn* c
             if (typeParamLocalKeyword18(tps))
                 tp->VpiLocalParam(true);
             setLoc(tp, nameSpan(tps.location, tps.name));
+            // § genClsNoDefTypeParam850 — the default-less type parameter of
+            // a listed invalid specialization has no typespec (golden cases/G).
+            if (g_invalidSpec408.count(&cls) && tps.targetType.getType().isError() &&
+                lawOn(850, "R11U850_GENCLSTP_OFF")) {
+                // § genClsTpDefaultTs850v — a built-in default keeps its
+                // typespec, at the default, parented at the parameter.
+                if (auto* dt850 = tpDefaultType850v(cls, tps);
+                    dt850 && !dt850->isError() && tpDefaultBuiltin850v(*dt850) &&
+                    fixOn(850, "R11V850_TPDEFAULT_OFF"))
+                    if (auto* its850 =
+                            makeTypeParamDefaultTs(*tps.targetType.getTypeSyntax(), cls)) {
+                        lawTrace(850, "§ genClsTpDefaultTs850v", std::string(tps.name));
+                        its850->VpiParent(tp);
+                        auto* rt850 = s.MakeRef_typespec();
+                        rt850->VpiParent(tp);
+                        rt850->Actual_typespec(its850);
+                        tp->Typespec(rt850);
+                    }
+                params->push_back(tp);
+                continue;
+            }
             auto* rt = s.MakeRef_typespec();
             rt->VpiParent(tp);
             auto& dt = tps.targetType.getType();

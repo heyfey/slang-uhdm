@@ -4234,6 +4234,151 @@ static bool constOpArgBare750(const Expression& arg, const CallExpression& call)
     lawTrace(750, "§ constOpArgBare750");
     return true;
 }
+// § litOpArgBare850 (r11u850, R11U850_LITOPARG_OFF) — evalFunc's "set args"
+// loop (third_party/Surelog/third_party/UHDM/templates/ExprEval.cpp 9132-9200)
+// reduces every actual with reduceExpr and stamps the formal's typespec on
+// what reduceExpr RETURNS: an operation that folds returns a NEW constant, so
+// the written operation keeps no typespec; one that does not fold (a net or
+// variable operand) is itself returned and stamped.  An operation whose every
+// leaf is a literal always folds, for every operator (golden
+// tests/probe/r11u850repro/cases/C and the grids of the pass README
+// tools/probe/r11u850repro: arithmetic, power, division,
+// modulo, shifts, bitwise, logical, comparison, reduction, a conditional, a
+// concatenation, a replication, a real or an unbased literal, an inner cast
+// or `$clog2` of a literal; module and package callee), where the base
+// stamped it for a module function (§ constOpArgBare750 holds the package
+// callee's parameter operands).  A cast at the top keeps its own typespec
+// (the cast's, not the formal's) and abstains.  A parameter leaf abstains:
+// Surelog's reduceExpr does not fold every operation over a parameter
+// (`P + 1` keeps the stamp, `P - 1` does not: tools/probe/r11u850repro/
+// cases/CP).  Only the module-scope arm (no subroutine body: there golden
+// stamps the same actual, pair c01 / c09).
+// A literal leaf counts only when it is WRITTEN in the actual: a port-less
+// let read slang expands to its body's literal is a name Surelog does not
+// reduce (§ bareLetReadIsName645: golden tests/probe/v11u645repro/cases/AC
+// c04 `g(A + 1)` keeps the formal's typespec).
+static bool litLeafTree850(const Expression& e0, bool top, const SourceRange& in) {
+    auto& e = stripImplicitConv(e0);
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral:
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+        case ExpressionKind::RealLiteral: {
+            const SourceRange r = e.sourceRange;
+            return !top && r.start().buffer() == in.start().buffer() &&
+                   r.start().offset() >= in.start().offset() &&
+                   r.end().offset() <= in.end().offset();
+        }
+        case ExpressionKind::Conversion:
+            return !top && litLeafTree850(e.as<ConversionExpression>().operand(), false, in);
+        case ExpressionKind::UnaryOp:
+            return litLeafTree850(e.as<UnaryExpression>().operand(), false, in);
+        case ExpressionKind::BinaryOp:
+            return litLeafTree850(e.as<BinaryExpression>().left(), false, in) &&
+                   litLeafTree850(e.as<BinaryExpression>().right(), false, in);
+        case ExpressionKind::ConditionalOp: {
+            auto& ce = e.as<ConditionalExpression>();
+            for (auto& c : ce.conditions)
+                if (c.pattern || !litLeafTree850(*c.expr, false, in))
+                    return false;
+            return litLeafTree850(ce.left(), false, in) && litLeafTree850(ce.right(), false, in);
+        }
+        case ExpressionKind::Concatenation:
+            for (auto* o : e.as<ConcatenationExpression>().operands())
+                if (!litLeafTree850(*o, false, in))
+                    return false;
+            return !e.as<ConcatenationExpression>().operands().empty();
+        case ExpressionKind::Replication:
+            return litLeafTree850(e.as<ReplicationExpression>().count(), false, in) &&
+                   litLeafTree850(e.as<ReplicationExpression>().concat(), false, in);
+        case ExpressionKind::Call: {
+            auto& c = e.as<CallExpression>();
+            if (top || !c.isSystemCall() || c.getSubroutineName() != "$clog2")
+                return false;
+            for (auto* a : c.arguments())
+                if (!litLeafTree850(*a, false, in))
+                    return false;
+            return !c.arguments().empty();
+        }
+        default:
+            return false;
+    }
+}
+// § litOpArgKnown850v (v11u850, R11V850_LITKNOWN_OFF) — only an operation
+// whose value is KNOWN folds: a literal leaf with an x or z bit (`4'bx + 1`,
+// `8'hzz & 8'h0f`), a division by zero (`1 / 0`) and a conditional whose
+// condition is x (`1'bx ? 2 : 3`, alone or under an operation) keep the
+// formal's typespec in golden, as the base wrote (tests/probe/v11u850repro/
+// cases/L lx01-lx05, against c01's `1 + 2`).  Read on slang's value of the
+// actual and of every condition.
+static bool litKnown850v(const Expression& e0, const ASTContext& cx) {
+    bool ok = true;
+    e0.visit(makeVisitor(
+        [&](auto&, const IntegerLiteral& l) {
+            if (l.getValue().hasUnknown())
+                ok = false;
+        },
+        [&](auto& v, const ConditionalExpression& ce) {
+            for (auto& c : ce.conditions) {
+                auto cv = tryEval557(cx, *c.expr);
+                if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+                    ok = false;
+            }
+            v.visitDefault(ce);
+        }));
+    if (!ok)
+        return false;
+    auto cv = tryEval557(cx, e0);
+    if (!cv)
+        return false;
+    if (cv.isInteger())
+        return !cv.integer().hasUnknown();
+    return cv.isReal() || cv.isShortReal();
+}
+// § litOpArgCondArm850v (v11u850, R11V850_CONDARM_OFF) — a conditional AT THE
+// TOP of the actual reduces to the arm its condition selects, and that arm
+// object itself is what the formal's typespec goes on: a selected LITERAL arm
+// is stamped (golden `f(1 ? 2 : 3)`: the constant `2` with the formal's
+// typespec, sized at the formal), a selected OPERATION arm folds and stays
+// bare (`f(1 ? 2 + 1 : 3)`, c04).  The law abstains on the first (the base
+// stamps the conditional: residue tools/probe/v11u850repro/cases/LR lr01),
+// pair tests/probe/v11u850repro/cases/L lc01 / lc02.
+static bool condSelectsLit850v(const Expression& e0, const ASTContext& cx) {
+    const Expression* e = &stripImplicitConv(e0);
+    if (e->kind != ExpressionKind::ConditionalOp)
+        return false;
+    while (e->kind == ExpressionKind::ConditionalOp) {
+        auto& ce = e->as<ConditionalExpression>();
+        if (ce.conditions.size() != 1)
+            return true;
+        auto cv = tryEval557(cx, *ce.conditions[0].expr);
+        if (!cv || !cv.isInteger() || cv.integer().hasUnknown())
+            return true;
+        e = &stripImplicitConv((bool)cv.isTrue() ? ce.left() : ce.right());
+    }
+    switch (e->kind) {
+        case ExpressionKind::IntegerLiteral:
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+        case ExpressionKind::RealLiteral:
+            return true;
+        default:
+            return false;
+    }
+}
+static bool litOpArgBare850(const Expression& arg, const Scope& root) {
+    if (!litLeafTree850(arg, true, arg.sourceRange) || !lawOn(850, "R11U850_LITOPARG_OFF"))
+        return false;
+    ASTContext cx850(root, LookupLocation::max);
+    if (!litKnown850v(arg, cx850) && fixOn(850, "R11V850_LITKNOWN_OFF")) {
+        lawTrace(850, "§ litOpArgKnown850v", "abstain");
+        return false;
+    }
+    if (condSelectsLit850v(arg, cx850) && fixOn(850, "R11V850_CONDARM_OFF")) {
+        lawTrace(850, "§ litOpArgCondArm850v", "abstain");
+        return false;
+    }
+    lawTrace(850, "§ litOpArgBare850");
+    return true;
+}
 // (v11u236) The context both call-argument laws
 // of this pass were measured in: the call, or the chain of calls it is an
 // actual of, is the right side of a continuous assignment (`assign o = h(.y(b),
@@ -18780,6 +18925,57 @@ bool UhdmExporter::castTgtDefaultIsLiteral(const ParameterSymbol& ps) {
         default:
             return false;
     }
+}
+
+// § castParenParamDeclTs850, the reference clause (r11u850,
+// R11U850_PARENCASTNAME_OFF) — the vpiExpr ref_obj a parenthesized parameter
+// width `(W)'(a)` hangs on the parameter's declaration int_typespec has NO
+// full name when the parameter is UNTYPED with a LITERAL default (`localparam
+// W = 8`: Surelog's int_typespec for it is the one its value compile minted;
+// golden tests/probe/r11u850repro/cases/B b03, b05), where a typed parameter
+// (`localparam int W = 8`, b06) and an untyped one with a computed default
+// (`localparam W = N + 0`, b07) keep `work@<mod>.W.W`.
+static bool parenCastRefNoName850(const syntax::CastExpressionSyntax& ce,
+                                  const ParameterSymbol& ps, bool litDefault) {
+    if (ce.left->kind != syntax::SyntaxKind::ParenthesizedExpression || !litDefault)
+        return false;
+    const syntax::DataTypeSyntax* ts = ps.getDeclaredType()->getTypeSyntax();
+    if (ts) {
+        if (ts->kind != syntax::SyntaxKind::ImplicitType)
+            return false;
+        auto& it = ts->as<syntax::ImplicitTypeSyntax>();
+        if (it.signing.valid() || !it.dimensions.empty())
+            return false;
+    }
+    if (!lawOn(850, "R11U850_PARENCASTNAME_OFF"))
+        return false;
+    lawTrace(850, "§ castParenParamDeclTs850", "ref no name " + std::string(ps.name));
+    return true;
+}
+// A cast written in a declaration's initializer (`wire [7:0] w = (W)'(a);`,
+// `logic [7:0] v = ...`): § castParenParamDeclTs850 abstains there.
+static bool inDeclInit850(const syntax::CastExpressionSyntax& ce) {
+    for (const syntax::SyntaxNode* u = ce.parent; u; u = u->parent) {
+        switch (u->kind) {
+            case syntax::SyntaxKind::Declarator:
+            case syntax::SyntaxKind::NetDeclaration:
+            case syntax::SyntaxKind::DataDeclaration:
+                return true;
+            case syntax::SyntaxKind::ContinuousAssign:
+            case syntax::SyntaxKind::ModuleDeclaration:
+            case syntax::SyntaxKind::InterfaceDeclaration:
+            case syntax::SyntaxKind::ProgramDeclaration:
+            case syntax::SyntaxKind::PackageDeclaration:
+            case syntax::SyntaxKind::FunctionDeclaration:
+            case syntax::SyntaxKind::TaskDeclaration:
+                return false;
+            default:
+                if (syntax::StatementSyntax::isKind(u->kind))
+                    return false;
+                break;
+        }
+    }
+    return false;
 }
 
 const Expression* UhdmExporter::unpackedParamPatternLeaf(const Expression& sel) {
@@ -53780,6 +53976,148 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             }
                         }
                     }
+                    // § castParenParamDeclTs850 (r11u850,
+                    // R11U850_PARENCASTTS_OFF) — a size cast whose width is a
+                    // PARENTHESIZED name of a module parameter (`(W)'(a)`)
+                    // takes the parameter's declaration typespec in the
+                    // elaborated (re-emitted) view too, as the definition arm
+                    // below does: Surelog CompileType.cpp (paConstant_expression
+                    // as a cast type) compiles the parenthesized primary to the
+                    // parameter and reuses its typespec, and the elaboration
+                    // clones that object under the cast's ref_typespec,
+                    // keeping its vpiExpr (golden tests/probe/r11u850repro
+                    // cases/B b01 b03: an int_typespec at the declaration,
+                    // typed or untyped, literal or computed default, in a top
+                    // module's and in an instance's continuous assignment),
+                    // where this fallback deferred an integer_typespec at the
+                    // name.  A bare name keeps the arms above (golden's named
+                    // int_typespec, pair b01 / b02); a generate block keeps §
+                    // genCaParenParamCastFolds668 (pair b03 / b04); a
+                    // declaration's initializer abstains (golden a fresh
+                    // integer_typespec, tools/probe/r11u850repro/cases/BR
+                    // r01); a declaration typespec of another kind takes §
+                    // castParenParamKinds850v below.
+                    // (v11u850) The reference a parenthesized width hangs on
+                    // the parameter's declaration int_typespec has ONE writer
+                    // for both views: the definition arm further down reuses
+                    // the object, this arm copies it.
+                    auto parenRef850 = [&](const Symbol& psym850, UHDM::int_typespec* d,
+                                           const decltype(defMap)::mapped_type& di) {
+                        if (d->Cast_to_expr())
+                            return;
+                        UHDM::parameter* pobj = nullptr;
+                        if (di.mod && di.mod->Parameters())
+                            for (auto* pp : *di.mod->Parameters())
+                                if (pp->VpiName() == psym850.name)
+                                    pobj = (UHDM::parameter*)pp;
+                        auto* r = s.MakeRef_obj();
+                        r->VpiName(psym850.name);
+                        r->VpiParent(d);
+                        if (pobj) {
+                            // § castParenParamDeclTs850, the reference
+                            // clause (parenCastRefNoName850).
+                            if (!parenCastRefNoName850(
+                                    cesyn, psym850.as<ParameterSymbol>(),
+                                    castTgtDefaultIsLiteral(psym850.as<ParameterSymbol>())))
+                                r->VpiFullName(std::string(pobj->VpiFullName()) + "." +
+                                               std::string(psym850.name));
+                            r->Actual_group(pobj);
+                        }
+                        d->Cast_to_expr(r);
+                    };
+                    if (!cts && !defGenProcessEmit && reemitting && !inGenScopeCaRhs &&
+                        !inGenScopeProc && !currentGenBlkScope &&
+                        cesyn.left->kind == syntax::SyntaxKind::ParenthesizedExpression &&
+                        !inDeclInit850(cesyn) && lawOn(850, "R11U850_PARENCASTTS_OFF")) {
+                        auto& c850 = stripImplicitConv(sizeExpr);
+                        const Symbol* ps850 = c850.kind == ExpressionKind::NamedValue
+                                                  ? &c850.as<NamedValueExpression>().symbol
+                                                  : nullptr;
+                        const Scope* sc850 = ps850 ? ps850->getParentScope() : nullptr;
+                        bool genFn850 = false;
+                        if (currentSubSym)
+                            for (auto g850 = currentSubSym->getParentScope(); g850;
+                                 g850 = g850->asSymbol().getParentScope()) {
+                                auto k850 = g850->asSymbol().kind;
+                                if (k850 == SymbolKind::GenerateBlock ||
+                                    k850 == SymbolKind::GenerateBlockArray) {
+                                    genFn850 = true;
+                                    break;
+                                }
+                                if (k850 == SymbolKind::InstanceBody)
+                                    break;
+                            }
+                        if (ps850 && ps850->kind == SymbolKind::Parameter && !genFn850 &&
+                            !ps850->as<ParameterSymbol>().isFromGenvar() && sc850 &&
+                            sc850->asSymbol().kind == SymbolKind::InstanceBody) {
+                            auto dit850 = defMap.find(
+                                &sc850->asSymbol().as<InstanceBodySymbol>().getDefinition());
+                            UHDM::typespec* t850 = nullptr;
+                            if (dit850 != defMap.end()) {
+                                if (auto p850 = dit850->second.paramTs.find(ps850);
+                                    p850 != dit850->second.paramTs.end())
+                                    t850 = p850->second;
+                                else if (ps850->getSyntax())
+                                    if (auto q850 = dit850->second.paramTsSyn.find(
+                                            ps850->getSyntax());
+                                        q850 != dit850->second.paramTsSyn.end())
+                                        t850 = q850->second;
+                            }
+                            if (t850 && t850->UhdmType() == UHDM::uhdmint_typespec) {
+                                auto* d850 = (UHDM::int_typespec*)t850;
+                                parenRef850(*ps850, d850, dit850->second);
+                                auto* c850ts = s.MakeInt_typespec();
+                                uint32_t id850 = c850ts->UhdmId();
+                                *c850ts = *d850;
+                                c850ts->UhdmId(id850);
+                                lawTrace(850, "§ castParenParamDeclTs850",
+                                         "elab " + std::string(ps850->name));
+                                cts = c850ts;
+                            }
+                            // § castParenParamKinds850v (v11u850,
+                            // R11V850_CASTKIND_OFF) — the same copy for a
+                            // declaration typespec of another kind, without
+                            // the int_typespec's vpiExpr: golden
+                            // `parameter logic [3:0] LW`, `(LW)'(a)` in a
+                            // continuous assignment binds a logic_typespec at
+                            // the declaration with its range (tests/probe/
+                            // v11u850repro/cases/B bk01), `localparam integer
+                            // W` an integer_typespec at the declaration (bk02),
+                            // `bit [3:0]` a bit_typespec (bk03), where the
+                            // fallback below minted an integer_typespec at the
+                            // name.
+                            else if (t850 && fixOn(850, "R11V850_CASTKIND_OFF") &&
+                                     (t850->UhdmType() == UHDM::uhdmlogic_typespec ||
+                                      t850->UhdmType() == UHDM::uhdminteger_typespec ||
+                                      t850->UhdmType() == UHDM::uhdmbit_typespec)) {
+                                UHDM::typespec* k850 = nullptr;
+                                if (t850->UhdmType() == UHDM::uhdmlogic_typespec) {
+                                    auto* c = s.MakeLogic_typespec();
+                                    uint32_t id = c->UhdmId();
+                                    *c = *(const UHDM::logic_typespec*)t850;
+                                    c->UhdmId(id);
+                                    k850 = c;
+                                }
+                                else if (t850->UhdmType() == UHDM::uhdminteger_typespec) {
+                                    auto* c = s.MakeInteger_typespec();
+                                    uint32_t id = c->UhdmId();
+                                    *c = *(const UHDM::integer_typespec*)t850;
+                                    c->UhdmId(id);
+                                    k850 = c;
+                                }
+                                else {
+                                    auto* c = s.MakeBit_typespec();
+                                    uint32_t id = c->UhdmId();
+                                    *c = *(const UHDM::bit_typespec*)t850;
+                                    c->UhdmId(id);
+                                    k850 = c;
+                                }
+                                lawTrace(850, "§ castParenParamKinds850v",
+                                         "elab " + std::string(ps850->name));
+                                cts = k850;
+                            }
+                        }
+                    }
                     if (!cts && !defGenProcessEmit && reemitting) {
                         auto* rt0 = s.MakeRef_typespec();
                         rt0->VpiFullName(prefix);
@@ -54110,24 +54448,30 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 if (pit != dit->second.paramTs.end() &&
                                     pit->second->UhdmType() == UHDM::uhdmint_typespec) {
                                     auto* ipts = (UHDM::int_typespec*)pit->second;
-                                    if (!ipts->Cast_to_expr()) {
-                                        UHDM::parameter* pobj = nullptr;
-                                        if (dit->second.mod && dit->second.mod->Parameters())
-                                            for (auto* pp : *dit->second.mod->Parameters())
-                                                if (pp->VpiName() == psym.name)
-                                                    pobj = (UHDM::parameter*)pp;
-                                        auto* r = s.MakeRef_obj();
-                                        r->VpiName(psym.name);
-                                        r->VpiParent(ipts);
-                                        if (pobj) {
-                                            r->VpiFullName(
-                                                std::string(pobj->VpiFullName()) + "." +
-                                                std::string(psym.name));
-                                            r->Actual_group(pobj);
-                                        }
-                                        ipts->Cast_to_expr(r);
-                                    }
+                                    // the one writer of the width's reference
+                                    // (§ castParenParamDeclTs850's reference
+                                    // clause), shared with the elaborated arm
+                                    parenRef850(psym, ipts, dit->second);
                                     cts = ipts;
+                                }
+                                // § castParenParamDeclTs850 (r11u850,
+                                // R11U850_PARENCASTTS_OFF) — the same reuse
+                                // for a declaration typespec of another kind
+                                // (`parameter logic [3:0] W`, `(W)'(a)`:
+                                // golden the parameter's logic_typespec with
+                                // its range, where the arm above fell to an
+                                // integer_typespec at the name; case B b08).
+                                // A parenthesized width only, never a
+                                // declaration's initializer (golden fresh
+                                // there: residue cases/BR r01).
+                                else if (pit != dit->second.paramTs.end() &&
+                                         cesyn.left->kind ==
+                                             syntax::SyntaxKind::ParenthesizedExpression &&
+                                         !inDeclInit850(cesyn) &&
+                                         lawOn(850, "R11U850_PARENCASTTS_OFF")) {
+                                    lawTrace(850, "§ castParenParamDeclTs850",
+                                             std::string(psym.name));
+                                    cts = pit->second;
                                 }
                             }
                         }
@@ -61936,6 +62280,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                            a->UhdmType() ==
                                                UHDM::uhdmoperation &&
                                            constOpArgBare750(*arg, call)) &&
+                                         !(a->UhdmType() ==
+                                               UHDM::uhdmoperation &&
+                                           litOpArgBare850(*arg, comp.getRoot())) &&
                                          (refArg || callArgDepth == 1 ||
                                           nestArg2Evald546)));
                         // Pkg-scoped param refs (pkg::P) carry no formal ts.
