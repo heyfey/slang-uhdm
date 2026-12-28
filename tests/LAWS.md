@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5518. Cases in the gate: 74237, tied to one law 68444, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4791;
+Laws with a commit on this branch: 4803;
 laws with cases in the gate: 4391.
 
 ## 1. Laws
@@ -12710,7 +12710,7 @@ laws with cases in the gate: 4391.
 - also mentioned by: r11u182verify
 
 ### `elabTaskEveryScope846`
-- commits: none on this branch
+- commits: ca828e699
 - pass: r11u846repro (verified by v11u846repro)
 - switches: R11U846_ELABTASK_OFF R11U846_GENREGIONALWAYS_OFF R11U846_PKGLETWIDTH_OFF
 - source: src/ModuleEmit.cpp(7)
@@ -17995,7 +17995,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): r11u546repro/cases/G/g10_wire_init/dut.sv? r11u546repro/cases/N/n10_nest_formal_unused/dut.sv? r11u546repro/cases/P/p03_wildcard/dut.sv? r11u546repro/cases/P/p05_nda/dut.sv? r11u546repro/cases/P/p08_genblk/dut.sv? v11u546repro/cases/A/a04_nested_writer/dut.sv? v11u546repro/cases/A/a06_nda_in_gen/dut.sv? v11u546repro/cases/A/a11_two_insts/dut.sv? v11u546repro/cases/A/a13_signed_init/dut.sv? v11u546repro/cases/A/a16_nested_lhs_ca/dut.sv? v11u546repro/cases/A/a25_nda_for/dut.sv? v11u546repro/cases/A/a26_nda_logic/dut.sv? v11u546repro/cases/B/b03_port_actual/dut.sv? v11u546repro/cases/B/b07b_bitsel/dut.sv? v11u546repro/cases/B/b14_param_fold/dut.sv? v11u546repro/cases/B/b16_nda_fold/dut.sv? v11u546repro/cases/B/b18_port_fold/dut.sv? v11u546repro/cases/B/b19_param_arg_fold/dut.sv? v11u546repro/cases/B/b20_repl/dut.sv? v11u546repro/cases/B/b24_three_deep_const/dut.sv? v11u546repro/cases/B/b26_op_outer_op_inner/dut.sv? v11u546repro/cases/C/c01_bitsel/dut.sv? v11u546repro/cases/C/c01b_bitsel_direct/dut.sv? v11u546repro/cases/C/c03_cond/dut.sv? v11u546repro/cases/C/c04_concat/dut.sv? v11u546repro/cases/C/c11_nested/dut.sv? v11u546repro/cases/C/c14_and_two/dut.sv? v11u546repro/cases/C/c16_ipsel/dut.sv? v11u546repro/cases/C/c18_bitsel_arg/dut.sv? v11u546repro/cases/C/c20_port_actual/dut.sv? v11u546repro/cases/D/d02_struct/dut.sv? v11u546repro/cases/D/d02b_struct_whole/dut.sv? v11u546repro/cases/D/d03_enum/dut.sv? v11u546repro/cases/D/d06_wide_to_narrow/dut.sv? v11u546repro/cases/D/d07_port_actual/dut.sv? v11u546repro/cases/D/d09_nested/dut.sv? v11u546repro/cases/D/d10_two_params/dut.sv? v11u546repro/cases/D/d11_untyped/dut.sv? v11u546repro/cases/D/d13_signed/dut.sv? v11u546repro/cases/D/d14_genfor/dut.sv? v11u546repro/cases/D/d16_explicit_import/dut.sv? v11u546repro/cases/D/d18_select/dut.sv? v11u546repro/cases/D/d20_int_to_vec/dut.sv? v11u546repro/cases/D/d23_pkg_func_pkg_struct/dut.sv? v11u546repro/cases/D/d24_lp_in_pkg_param_dep/dut.sv? v11u546repro/cases/E/e01_modparam/dut.sv? v11u546repro/cases/E/e02_litop/dut.sv? v11u546repro/cases/E/e03_lp_op/dut.sv? v11u546repro/cases/E/e04_pkgparam/dut.sv? v11u546repro/cases/E/e06_lit_lp/dut.sv? v11u546repro/cases/E/e13_lp_nda/dut.sv? v11u546repro/cases/E/e15_lp_sizedlit/dut.sv? v11u546repro/cases/E/e20_pkg_impldim/dut.sv? v11u546repro/cases/E/e21_impldim_samename/dut.sv? v11u546repro/cases/E/e23_logic_sized/dut.sv? v11u546repro/cases/E/e24_int_sized/dut.sv? v11u546repro/cases/E/e25_untyped_hex/dut.sv? v11u546repro/cases/E/e27_ovr_dec/dut.sv?
 
 ### `genRegionAlwaysListed846`
-- commits: none on this branch
+- commits: ca828e699
 - pass: r11u846repro (verified by v11u846repro)
 - switches: R11U846_ELABTASK_OFF R11U846_GENREGIONALWAYS_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -24216,7 +24216,7 @@ laws with cases in the gate: 4391.
 - also mentioned by: r11u274repro r11u302repro v11u694repro
 
 ### `letActualFromCall846v`
-- commits: none on this branch
+- commits: ca828e699
 - pass: - (verified by v11u846repro)
 - switches: R11V846_FORMALBODY_OFF R11V846_GENNOCLONE_OFF R11V846_LETACTUALBIND_OFF R11V846_LETCALLMATCH_OFF R11V846_LETCASTPKG_OFF R11V846_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24233,7 +24233,7 @@ laws with cases in the gate: 4391.
 - also mentioned by: r11u563repro r11u574repro r11u846repro v11u846repro
 
 ### `letCallLocatedByActual846v`
-- commits: none on this branch
+- commits: ca828e699
 - pass: - (verified by v11u846repro)
 - switches: R11V846_FORMALBODY_OFF R11V846_GENNOCLONE_OFF R11V846_LETACTUALBIND_OFF R11V846_LETCALLMATCH_OFF R11V846_LETCASTPKG_OFF R11V846_OFF
 - source: src/ExprEmit.cpp(3)
@@ -24241,7 +24241,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): v11u846repro/cases/B/bare_port/dut.sv? v11u846repro/cases/D/d04_defonly_two/dut.sv? v11u846repro/cases/D/d05_proc_cast_call/dut.sv? v11u846repro/cases/F/f05_reg_info_two_inst/dut.sv? v11u846repro/cases/K/k01_imp_par/dut.sv?
 
 ### `letCastNameUnsupported846`
-- commits: none on this branch
+- commits: ca828e699
 - pass: r11u846repro (verified by v11u846repro)
 - switches: R11U846_LETCASTNAME_OFF R11U846_LETCLONESCOPE_OFF R11U846_LETDEFAULTNOFOLD_OFF R11U846_PKGLETWIDTH_OFF R11V846_FORMALBODY_OFF R11V846_GENNOCLONE_OFF R11V846_LETACTUALBIND_OFF R11V846_LETCALLMATCH_OFF R11V846_LETCASTPKG_OFF R11V846_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24249,7 +24249,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): r11u846repro/cases/L/l15_pkg_par/dut.sv? r11u846repro/cases/L/l16_pkg_lit/dut.sv? r11u846repro/cases/L/l18_gen_call/dut.sv? r11u846repro/cases/L/l25_pkg_par_nested/dut.sv? r11u846repro/cases/L/l26_sel_default_port/dut.sv? v11u846repro/cases/B/bare_port/dut.sv? v11u846repro/cases/D/d04_defonly_two/dut.sv? v11u846repro/cases/D/d05_proc_cast_call/dut.sv? v11u846repro/cases/F/f05_reg_info_two_inst/dut.sv? v11u846repro/cases/K/k01_imp_par/dut.sv?
 
 ### `letCastPkgInstance846v`
-- commits: none on this branch
+- commits: ca828e699
 - pass: - (verified by v11u846repro)
 - switches: R11U846_LETFORMAL_OFF R11V846_FORMALBODY_OFF R11V846_GENNOCLONE_OFF R11V846_LETACTUALBIND_OFF R11V846_LETCALLMATCH_OFF R11V846_LETCASTPKG_OFF R11V846_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24257,7 +24257,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): v11u846repro/cases/B/bare_port/dut.sv? v11u846repro/cases/D/d04_defonly_two/dut.sv? v11u846repro/cases/D/d05_proc_cast_call/dut.sv? v11u846repro/cases/F/f05_reg_info_two_inst/dut.sv? v11u846repro/cases/K/k01_imp_par/dut.sv?
 
 ### `letCloneCallScope846`
-- commits: none on this branch
+- commits: ca828e699
 - pass: r11u846repro (verified by v11u846repro)
 - switches: R11U846_LETCASTNAME_OFF R11U846_LETCLONESCOPE_OFF R11U846_LETDEFAULTNOFOLD_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24265,7 +24265,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): r11u846repro/cases/L/l15_pkg_par/dut.sv? r11u846repro/cases/L/l16_pkg_lit/dut.sv? r11u846repro/cases/L/l18_gen_call/dut.sv? r11u846repro/cases/L/l25_pkg_par_nested/dut.sv? r11u846repro/cases/L/l26_sel_default_port/dut.sv? v11u846repro/cases/B/bare_port/dut.sv? v11u846repro/cases/D/d04_defonly_two/dut.sv? v11u846repro/cases/D/d05_proc_cast_call/dut.sv? v11u846repro/cases/F/f05_reg_info_two_inst/dut.sv? v11u846repro/cases/K/k01_imp_par/dut.sv?
 
 ### `letDefaultNoFold846`
-- commits: none on this branch
+- commits: ca828e699
 - pass: r11u846repro (verified by v11u846repro)
 - switches: R11U846_LETCASTNAME_OFF R11U846_LETCLONESCOPE_OFF R11U846_LETDEFAULTNOFOLD_OFF R11U846_PKGLETWIDTH_OFF
 - source: src/ExprEmit.cpp(4)
@@ -24281,7 +24281,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): r11u574repro/cases/gt/gt04_op_ctl/dut.sv? r11u574repro/cases/gt/gt07_param/dut.sv? r11u574repro/cases/hb/hb13_gen_bsel/dut.sv? r11u574repro/cases/ik/ik02_union/dut.sv? r11u574repro/cases/pk/pk09_ansi_unpacked_ctl/dut.sv? r11u574repro/cases/pk/pk11_ansi_wire/dut.sv? r11u574repro/cases/ta/ta10_interface/dut.sv? v11u574repro/cases/bs/b12_sysfunc_arg/dut.sv? v11u574repro/cases/bs/b15_unary/dut.sv? v11u574repro/cases/gt/g04_strength_delay/dut.sv? v11u574repro/cases/gt/g08_param_term/dut.sv? v11u574repro/cases/gt/g09_const_expr/dut.sv? v11u574repro/cases/gt/g12_const_out_first/dut.sv? v11u574repro/cases/hb/h06_three_comp/dut.sv? v11u574repro/cases/hb/h11_pkg_param/dut.sv? v11u574repro/cases/ic/i08_two_insts/dut.sv? v11u574repro/cases/ic/i09_generic_port/dut.sv? v11u574repro/cases/icx/m01_mod_named/dut.sv? v11u574repro/cases/icx/m03_mod_three/dut.sv? v11u574repro/cases/ik/k01_union/dut.sv? v11u574repro/cases/lt/l02_default/dut.sv? v11u574repro/cases/lt/l03_gen/dut.sv? v11u574repro/cases/lt/l08_in_call/dut.sv? v11u574repro/cases/lt/l14_two_inst/dut.sv? v11u574repro/cases/pk/k04_unpacked_too/dut.sv? v11u574repro/cases/pk/k06_iface_port/dut.sv? v11u574repro/cases/pk/k07_net_kw/dut.sv? v11u574repro/cases/ta/t02_iface_param/dut.sv? v11u574repro/cases/ta/t04_qualified_formal/dut.sv?
 
 ### `letFormalBodyActual846v`
-- commits: none on this branch
+- commits: ca828e699
 - pass: - (verified by v11u846repro)
 - switches: R11V846_FORMALBODY_OFF R11V846_GENNOCLONE_OFF R11V846_LETACTUALBIND_OFF R11V846_LETCALLMATCH_OFF R11V846_LETCASTPKG_OFF R11V846_OFF
 - source: src/ExprEmit.cpp(4)
@@ -24289,7 +24289,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): v11u846repro/cases/B/bare_nd/dut.sv v11u846repro/cases/B/bare_port/dut.sv? v11u846repro/cases/D/d04_defonly_two/dut.sv? v11u846repro/cases/D/d05_proc_cast_call/dut.sv? v11u846repro/cases/F/f05_reg_info_two_inst/dut.sv? v11u846repro/cases/K/k01_imp_par/dut.sv? v11u846repro/cases/R/r01_bare/dut.sv v11u846repro/cases/R/r02_paren/dut.sv
 
 ### `letFormalReadByName846`
-- commits: none on this branch
+- commits: ca828e699
 - pass: r11u846repro (verified by v11u846repro)
 - switches: R11U846_LETFORMAL_OFF R11U846_OFF R11V846_OFF
 - source: src/ExprEmit.cpp(23)
@@ -24297,7 +24297,7 @@ laws with cases in the gate: 4391.
 - cases in the evidence (tools/probe/): r11u846repro/cases/L/l15_pkg_par/dut.sv? r11u846repro/cases/L/l16_pkg_lit/dut.sv? r11u846repro/cases/L/l18_gen_call/dut.sv? r11u846repro/cases/L/l25_pkg_par_nested/dut.sv? r11u846repro/cases/L/l26_sel_default_port/dut.sv? v11u846repro/cases/B/bare_port/dut.sv? v11u846repro/cases/D/d04_defonly_two/dut.sv? v11u846repro/cases/D/d05_proc_cast_call/dut.sv? v11u846repro/cases/F/f05_reg_info_two_inst/dut.sv? v11u846repro/cases/K/k01_imp_par/dut.sv?
 
 ### `letGenCallNotCloned846v`
-- commits: none on this branch
+- commits: ca828e699
 - pass: - (verified by v11u846repro)
 - switches: R11V846_FORMALBODY_OFF R11V846_GENNOCLONE_OFF R11V846_LETACTUALBIND_OFF R11V846_LETCALLMATCH_OFF R11V846_LETCASTPKG_OFF R11V846_OFF
 - source: src/ExprEmit.cpp(2)
@@ -32664,7 +32664,7 @@ laws with cases in the gate: 4391.
 - also mentioned by: r11u563repro v11u563repro
 
 ### `pkgLetCastWidthBind846`
-- commits: none on this branch
+- commits: ca828e699
 - pass: r11u846repro (verified by v11u846repro)
 - switches: R11U846_ELABTASK_OFF R11U846_LETCASTNAME_OFF R11U846_LETDEFAULTNOFOLD_OFF R11U846_PKGLETWIDTH_OFF
 - source: src/ExprEmit.cpp(2)
