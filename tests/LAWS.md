@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5506. Cases in the gate: 74166, tied to one law 68373, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4786;
+Laws with a commit on this branch: 4791;
 laws with cases in the gate: 4381.
 
 ## 1. Laws
@@ -1919,7 +1919,7 @@ laws with cases in the gate: 4381.
 - also mentioned by: r11u421repro
 
 ### `bitsParamElabFolds845`
-- commits: none on this branch
+- commits: c21f28ff6
 - pass: r11u845repro (verified by v11u845repro)
 - switches: R11U845_BITSPARAM_OFF R11U845_CONDARMKIND_OFF R11U845_OFF R11U845_PATDEFELEM_OFF R11V845_BITSUNTYPED_OFF R11V845_CONDNEST_OFF R11V845_GENCONNSYN_OFF R11V845_PATDECL_OFF R11V845_PATFORMS_OFF
 - source: src/ExprEmit.cpp(2)
@@ -2014,7 +2014,7 @@ laws with cases in the gate: 4381.
 - cases in the evidence (tools/probe/): v11u500repro/cases/a09_range/dut.sv? v11u500repro/cases/a11_portconn/dut.sv? v11u500repro/cases/a12_contassign_arith/dut.sv? v11u500repro/cases/a13_function/dut.sv? v11u500repro/cases/a19_sig_member/dut.sv? v11u500repro/cases/a20_sig_unpacked/dut.sv? v11u500repro/cases/a22_typedef_over_tp/dut.sv? v11u500repro/cases/a23_pkg_tp/dut.sv? v11u500repro/cases/a25_struct_default_tp/dut.sv? v11u500repro/cases/a28_sig_default_name_order/dut.sv? v11u500repro/cases/a30_class_tp/dut.sv? v11u500repro/cases/a32_shadow_name/dut.sv? v11u500repro/cases/a33_pkg_tp_from_module/dut.sv? v11u500repro/cases/a37_iface_sig/dut.sv? v11u500repro/cases/a38_sig_member_select/dut.sv? v11u500repro/cases/a39_union_default/dut.sv? v11u500repro/cases/a40_pkg_tp_iface/dut.sv?
 
 ### `bitsUntypedLitOnly845v`
-- commits: none on this branch
+- commits: c21f28ff6
 - pass: - (verified by v11u845repro)
 - switches: R11U845_BITSPARAM_OFF R11U845_CONDARMKIND_OFF R11U845_OFF R11U845_PATDEFELEM_OFF R11V845_BITSUNTYPED_OFF R11V845_CONDNEST_OFF R11V845_GENCONNSYN_OFF R11V845_OFF R11V845_PATDECL_OFF R11V845_PATFORMS_OFF
 - source: src/ExprEmit.cpp(1)
@@ -8608,7 +8608,7 @@ laws with cases in the gate: 4381.
 - cases in the evidence (tools/probe/): v11u795repro/cases/C/c08_ternary_ret/dut.sv? v11u795repro/cases/C/c10_formal_lit_write/dut.sv? v11u795repro/cases/C/c11_formal_expr_write/dut.sv? v11u795repro/cases/C/c12_formal_write_in_arm/dut.sv? v11u795repro/cases/C/c13_formal_loop_write/dut.sv? v11u795repro/cases/C/c14_formal_compound/dut.sv? v11u795repro/cases/C/c15_formal_incr/dut.sv? v11u795repro/cases/C/c17_call_in_arm/dut.sv? v11u795repro/cases/C/c19_local_cond/dut.sv? v11u795repro/cases/C/c23_local_hex_arm/dut.sv? v11u795repro/cases/C/c25_while_before/dut.sv? v11u795repro/cases/R/r03_pkg_localparam/dut.sv? v11u795repro/cases/R/r04_unit_localparam/dut.sv? v11u795repro/cases/R/r06_dim_bound/dut.sv? v11u795repro/cases/R/r07_gen_cond/dut.sv? v11u795repro/cases/R/r08_genfor_genvar/dut.sv? v11u795repro/cases/R/r12_param_actual/dut.sv? v11u795repro/cases/R/r13_cast_actual/dut.sv? v11u795repro/cases/R/r16_interface_func/dut.sv? v11u795repro/cases/V/v17_unsigned_gt_neg/dut.sv? v11u795repro/cases/V/v19_xactual/dut.sv? v11u795repro/cases/V/v20_unsigned_sub_eq0/dut.sv? v11u795repro/cases/V/v24_inside/dut.sv? v11u795repro/cases/V/v26_bitnot_sized/dut.sv? v11u795repro/cases/V/v28_add_wrap/dut.sv? v11u795repro/cases/V/v36_wrap_actual_gt0/dut.sv? v11u795repro/cases/V/v39_int_overflow/dut.sv? v11u795repro/cases/W/w03_unsized_ones/dut.sv? v11u795repro/cases/W/w05_string/dut.sv? v11u795repro/cases/W/w06_real/dut.sv? v11u795repro/cases/W/w09_octal/dut.sv? v11u795repro/cases/W/w10_unsized_hex/dut.sv? v11u795repro/cases/W/w11_bin_x/dut.sv? v11u795repro/cases/W/w14_wide_ret_narrow_lit/dut.sv? v11u795repro/cases/W/w15_enum_ret/dut.sv? v11u795repro/cases/W/w16_pkg_param_ret/dut.sv? v11u795repro/cases/W/w19_member_write_arm/dut.sv? v11u795repro/cases/W/w21_plusassign_arm/dut.sv? v11u795repro/cases/Y/y10_pkg_one_reader_logic8/dut.sv? v11u795repro/cases/Y/y13_pkg_two_body_logic8/dut.sv? v11u795repro/cases/Y/y14_pkg_elem_and_gen/dut.sv? v11u795repro/cases/Y/y15_pkg_elem_one/dut.sv? v11u795repro/cases/Y/y18_pkg_elem_and_gen_straight/dut.sv? v11u795repro/cases/Y/y1_pkg_one_reader/dut.sv? v11u795repro/cases/Y/y2_pkg_two_readers_body/dut.sv? v11u795repro/cases/Y/y3_pkg_body_and_gen/dut.sv? v11u795repro/cases/Y/y4_pkg_body_and_gen_labels/dut.sv? v11u795repro/cases/Y/y6_pkg_gen_only/dut.sv? v11u795repro/cases/Y/y7_pkg_if_body_and_gen/dut.sv? v11u795repro/cases/Y/y9_pkg_body_and_gen_logic8/dut.sv?
 
 ### `condArmNested845v`
-- commits: none on this branch
+- commits: c21f28ff6
 - pass: - (verified by v11u845repro)
 - switches: R11U845_BITSPARAM_OFF R11U845_CONDARMKIND_OFF R11U845_OFF R11V845_BITSUNTYPED_OFF R11V845_CONDNEST_OFF R11V845_GENCONNSYN_OFF R11V845_OFF R11V845_PATDECL_OFF R11V845_PATFORMS_OFF
 - source: src/ParamEmit.cpp(2)
@@ -8624,7 +8624,7 @@ laws with cases in the gate: 4381.
 - cases in the evidence (tools/probe/): v11u795repro/cases/C/c08_ternary_ret/dut.sv? v11u795repro/cases/C/c10_formal_lit_write/dut.sv? v11u795repro/cases/C/c11_formal_expr_write/dut.sv? v11u795repro/cases/C/c12_formal_write_in_arm/dut.sv? v11u795repro/cases/C/c13_formal_loop_write/dut.sv? v11u795repro/cases/C/c14_formal_compound/dut.sv? v11u795repro/cases/C/c15_formal_incr/dut.sv? v11u795repro/cases/C/c17_call_in_arm/dut.sv? v11u795repro/cases/C/c19_local_cond/dut.sv? v11u795repro/cases/C/c23_local_hex_arm/dut.sv? v11u795repro/cases/C/c25_while_before/dut.sv? v11u795repro/cases/R/r03_pkg_localparam/dut.sv? v11u795repro/cases/R/r04_unit_localparam/dut.sv? v11u795repro/cases/R/r06_dim_bound/dut.sv? v11u795repro/cases/R/r07_gen_cond/dut.sv? v11u795repro/cases/R/r08_genfor_genvar/dut.sv? v11u795repro/cases/R/r12_param_actual/dut.sv? v11u795repro/cases/R/r13_cast_actual/dut.sv? v11u795repro/cases/R/r16_interface_func/dut.sv? v11u795repro/cases/V/v17_unsigned_gt_neg/dut.sv? v11u795repro/cases/V/v19_xactual/dut.sv? v11u795repro/cases/V/v20_unsigned_sub_eq0/dut.sv? v11u795repro/cases/V/v24_inside/dut.sv? v11u795repro/cases/V/v26_bitnot_sized/dut.sv? v11u795repro/cases/V/v28_add_wrap/dut.sv? v11u795repro/cases/V/v36_wrap_actual_gt0/dut.sv? v11u795repro/cases/V/v39_int_overflow/dut.sv? v11u795repro/cases/W/w03_unsized_ones/dut.sv? v11u795repro/cases/W/w05_string/dut.sv? v11u795repro/cases/W/w06_real/dut.sv? v11u795repro/cases/W/w09_octal/dut.sv? v11u795repro/cases/W/w10_unsized_hex/dut.sv? v11u795repro/cases/W/w11_bin_x/dut.sv? v11u795repro/cases/W/w14_wide_ret_narrow_lit/dut.sv? v11u795repro/cases/W/w15_enum_ret/dut.sv? v11u795repro/cases/W/w16_pkg_param_ret/dut.sv? v11u795repro/cases/W/w19_member_write_arm/dut.sv? v11u795repro/cases/W/w21_plusassign_arm/dut.sv? v11u795repro/cases/Y/y10_pkg_one_reader_logic8/dut.sv? v11u795repro/cases/Y/y13_pkg_two_body_logic8/dut.sv? v11u795repro/cases/Y/y14_pkg_elem_and_gen/dut.sv? v11u795repro/cases/Y/y15_pkg_elem_one/dut.sv? v11u795repro/cases/Y/y18_pkg_elem_and_gen_straight/dut.sv? v11u795repro/cases/Y/y1_pkg_one_reader/dut.sv? v11u795repro/cases/Y/y2_pkg_two_readers_body/dut.sv? v11u795repro/cases/Y/y3_pkg_body_and_gen/dut.sv? v11u795repro/cases/Y/y4_pkg_body_and_gen_labels/dut.sv? v11u795repro/cases/Y/y6_pkg_gen_only/dut.sv? v11u795repro/cases/Y/y7_pkg_if_body_and_gen/dut.sv? v11u795repro/cases/Y/y9_pkg_body_and_gen_logic8/dut.sv?
 
 ### `condArmValueKind845`
-- commits: none on this branch
+- commits: c21f28ff6
 - pass: r11u845repro (verified by v11u845repro)
 - switches: R11U845_BITSPARAM_OFF R11U845_CONDARMKIND_OFF R11U845_OFF R11V845_BITSUNTYPED_OFF R11V845_CONDNEST_OFF R11V845_GENCONNSYN_OFF
 - source: src/ParamEmit.cpp(4)
@@ -9819,7 +9819,7 @@ laws with cases in the gate: 4381.
 - cases in the evidence (tools/probe/): v11u416repro/cases/VD/vd01_func_arg_in_concat/dut.sv v11u416repro/cases/VD/vd07_streaming/dut.sv v11u416repro/cases/VD/vd14_call_in_binary/dut.sv v11u416repro/cases/VD/vd16_param_array_in_concat/dut.sv
 
 ### `defGenConnSyntaxActual845v`
-- commits: none on this branch
+- commits: c21f28ff6
 - pass: - (verified by v11u845repro)
 - switches: R11U845_BITSPARAM_OFF R11U845_CONDARMKIND_OFF R11U845_OFF R11U845_PATDEFELEM_OFF R11V845_BITSUNTYPED_OFF R11V845_CONDNEST_OFF R11V845_GENCONNSYN_OFF R11V845_PATDECL_OFF R11V845_PATFORMS_OFF
 - source: src/ModuleEmit.cpp(3)
