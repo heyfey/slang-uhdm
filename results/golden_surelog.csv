@@ -3447,16 +3447,16 @@ Icarus/ivltests/else2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/else2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/else3.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/else3.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/escape1.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape1.v,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape2a.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape2a.v,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape2b.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape2b.v,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape2c.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape2c.v,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-Icarus/ivltests/escape3.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/escape3.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/escape1.v,default,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/escape1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/escape2a.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/escape2a.v,testflags,CMP_EQUAL,,,equal
+Icarus/ivltests/escape2b.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/escape2b.v,testflags,CMP_EQUAL,,,equal
+Icarus/ivltests/escape2c.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/escape2c.v,testflags,CMP_EQUAL,,,equal
+Icarus/ivltests/escape3.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/escape3.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/escape4.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/escape4.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/escape4b.v,default,CMP_EQUAL,,,equal
@@ -3627,8 +3627,8 @@ Icarus/ivltests/lh_varindx4.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/lh_varindx4.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/lh_varindx5.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/lh_varindx5.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/mangle.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected directive name,,
-Icarus/ivltests/mangle.v,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected directive name,,
+Icarus/ivltests/mangle.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/mangle.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/mangle_1.v,default,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/mangle_1.v,testflags,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/many_drivers.v,default,CMP_EQUAL,,,equal
@@ -8671,7 +8671,7 @@ Verilator/t_var_dup3.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_dup3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_var_dup_bad.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_var_dup_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_var_escape.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
+Verilator/t_var_escape.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_escape.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_var_in_assign.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_in_assign.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -11315,8 +11315,8 @@ YosysTests/regression/issue_00938/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00938/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00940/SuperTopEntity.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00940/SuperTopEntity.v:38:5: error: unknown module 'TopEntity',,
 YosysTests/regression/issue_00940/SuperTopEntity.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00940/SuperTopEntity.v:38:5: error: unknown module 'TopEntity',,
-YosysTests/regression/issue_00940/TopEntity.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-YosysTests/regression/issue_00940/TopEntity.v,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
+YosysTests/regression/issue_00940/TopEntity.v,default,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00940/TopEntity.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00954/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00954/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00955/top.v,default,CMP_EQUAL,,,equal
@@ -11327,8 +11327,8 @@ YosysTests/regression/issue_00961/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00961/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00968/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00968/top.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_00981/top.v,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-YosysTests/regression/issue_00981/top.v,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
+YosysTests/regression/issue_00981/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00981/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00982/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00982/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00987/top.v,default,CMP_NOTEQUAL,decompile:,,

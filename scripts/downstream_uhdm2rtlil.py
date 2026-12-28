@@ -17,6 +17,9 @@ hierarchy, hierarchy/proc/opt, RTLIL, synth, gate-level netlist). Verdicts:
                  netlists equivalent (gold = surelog lane, gate = slang lane)
   DIVERGENT      texts differ and equivalence fails or cannot be checked
   SLANG_REJECT   slang-uhdm wrote no database (the allowed exception)
+  SLANG_CRASH    slang-uhdm died on a signal, or its export failed after a
+                 clean compile (exit 5, detail `exception: <message>`):
+                 never excused unless the baseline records it
   SURELOG_FAIL   Surelog wrote no database (no reference; skipped)
   STATUS_DIFF    the two lanes' Yosys statuses differ (OK/NO_GATES/READ_FAIL/
                  CRASH/TIMEOUT)
@@ -112,11 +115,17 @@ def slang_db(dirpath, su_args, work, timeout):
     if os.path.exists(out):
         os.unlink(out)
     try:
-        subprocess.run([vg.SLANG_UHDM] + su_args + ['-o', out], cwd=dirpath,
-                       capture_output=True, text=True, timeout=timeout)
+        su = subprocess.run([vg.SLANG_UHDM] + su_args + ['-o', out], cwd=dirpath,
+                            capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        return None
-    return out if os.path.isfile(out) and os.path.getsize(out) > 0 else None
+        return None, ''
+    # As in verify_golden.py: a run a signal ended, or the export's own
+    # failure after a clean compile, is a crash of the tool, not a rejection.
+    if su.returncode < 0:
+        return None, f'signal {-su.returncode}'
+    db = out if os.path.isfile(out) and os.path.getsize(out) > 0 else None
+    tf = vg.tool_failure(su.returncode, su.stderr)
+    return db, (vg._short(tf, 120) if tf and not db else '')
 
 
 def gate_count(path):
@@ -318,7 +327,10 @@ def one(name, dirpath, parts, workroot, timeout):
     if not sdb:
         row.update(verdict='SURELOG_FAIL', detail='no reference database')
         return row
-    gdb = slang_db(dirpath, su_args, work, timeout)
+    gdb, crash = slang_db(dirpath, su_args, work, timeout)
+    if crash:
+        row.update(verdict='SLANG_CRASH', detail=crash)
+        return row
     if not gdb:
         row.update(verdict='SLANG_REJECT')
         return row

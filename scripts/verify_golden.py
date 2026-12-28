@@ -37,9 +37,10 @@ Corpora:
 
 Statuses: CMP_EQUAL, STRICT_NOTEQUAL, CMP_NOTEQUAL, SLANG_REJECT, SLANG_CRASH,
 SURELOG_FAIL, NO_UHDM, UNTRANSLATABLE, NO_DATABASE, TIMEOUT, DEFERRED.
-SLANG_CRASH is a run of slang-uhdm that a signal ended (detail `signal <n>`):
-never a rejection, and a regression unless the baseline records the crash
-(an open row).
+SLANG_CRASH is a run of slang-uhdm that a signal ended (detail `signal <n>`)
+or that the export's own failure ended after slang compiled the design without
+an error (exit 5, detail `exception: <message>`): never a rejection, and a
+regression unless the baseline records the crash (an open row).
 Since the strict flip (2026-09-24) a row is CMP_EQUAL only when uhdm-cmp reads
 the pair equal AND uhdm-strictcmp reads it STRICT_EQUAL; a pair uhdm-cmp reads
 equal that the strict comparator does not is STRICT_NOTEQUAL, with the strict
@@ -982,6 +983,25 @@ def reject_reason(output):
     return min((l for l in tail if 'error' in l.lower()), default=tail[-1] if tail else '')
 
 
+# slang-uhdm's exit status when the export threw after slang compiled the
+# design without an error (uhdm_main.cpp, § toolFailureExit848): a failure of
+# the tool, not a rejection by slang. Every stage reads it SLANG_CRASH (in
+# sv-tests and downstream the stage's own crash status), detail
+# `exception: <message>`, as it reads a run a signal ended.
+TOOL_FAILURE_RC = 5
+
+
+def tool_failure(rc, output):
+    """`exception: <message>` when the run ended by the tool's own failure
+    (exit TOOL_FAILURE_RC with its `slang-uhdm: exception:` line), else None."""
+    if rc != TOOL_FAILURE_RC:
+        return None
+    for l in (output or '').splitlines():
+        if l.startswith('slang-uhdm: exception: '):
+            return 'exception: ' + l[len('slang-uhdm: exception: '):].strip()
+    return None
+
+
 def define_env(su_args):
     """(environment of the slang-uhdm run, the variables added to it).
 
@@ -1081,8 +1101,15 @@ def compare(name, mode, dirpath, sl_args, su_args, workroot, timeout):
     # read SLANG_CRASH, which compare_results.py takes as a regression (unless
     # the baseline records the crash as an open row); before
     # this, a killed run with no database read `SLANG_REJECT rc=-9`.
+    # The exit status goes into the row's log (an exit 4, unsupported
+    # constructs with a database written, is found there).
+    with open(os.path.join(work, 'cmds.txt'), 'at') as f:
+        f.write(f'slang-rc: {su.returncode}\n')
     if su.returncode < 0:
         return (name, mode, 'SLANG_CRASH', f'signal {-su.returncode}', '', '')
+    tf = tool_failure(su.returncode, su.stderr)
+    if tf and not os.path.exists(slang_out):
+        return (name, mode, 'SLANG_CRASH', _short(tf), '', '')
     if not os.path.exists(slang_out):
         return (name, mode, 'SLANG_REJECT',
                 _short(reject_reason(su.stderr or su.stdout)) or f'rc={su.returncode}', '', '')

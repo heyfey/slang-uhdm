@@ -22,6 +22,12 @@ with its whole output kept, Surelog runs again (unless the row matches
      one no keyword version reads: class S, its reason says so;
   V  a language slang does not read (VHDL);
   B  both tools report errors (Surelog wrote a database anyway, or none);
+  X  a failure of slang-uhdm itself, not of slang: a signal ended the run,
+     or the export threw after slang compiled the design without an error
+     (exit 5 with its `slang-uhdm: exception:` line, § toolFailureExit848;
+     an older binary printed the same exception as `slang-uhdm: error:`
+     with a diagnostic at `source:`, the buffer Compilation::parseName
+     reads a lookup's name from, never a file of the test);
   S  slang's own diagnostic on the input Surelog had: the class is the
      diagnostic (its warning option, else its message with names elided);
   ?  slang-uhdm writes a database now (with --slang-extra: the `verdict`
@@ -37,8 +43,10 @@ Surelog preprocessed and every include file it opened (its `PP0122` and
 arguments, the files of its file lists, its library directories and files,
 its include directories); a file Surelog read that slang-uhdm could not find
 is printed in the `inputs` column. Rows the --surelog-skip pattern excludes
-(the designs too large to run beside a gate) are classified from slang's
-output alone and say so in the `inputs` column.
+(the designs too large to run beside a gate; DEFAULT_SKIP when the option is
+not given) and rows on which Surelog gave no answer (its timeout, a signal)
+are classified from slang's output alone and say so in the `inputs` and
+`surelog` columns.
 
 Writes DIR/audit.csv (one line per row) and prints the totals per stage and
 class. Takes its locations from the harness (SURELOG_ROOT, UHDM2RTLIL_TESTS,
@@ -67,7 +75,18 @@ def portable(text):
     return vg.portable(text, **{'sv-tests': vg.svtests_root()})
 
 
-NODB = {'SLANG_REJECT', 'BOTH_REJECT', 'SURELOG_ONLY', 'SLANG_FAIL', 'UNTRANSLATABLE',
+# The rows Surelog is not run on unless --surelog-skip says otherwise: the
+# designs too large to run beside a gate (the UVM rows, Earlgrey, ibex, Tnoc,
+# rggen, BlackBePipeInt, black-parrot, rp32, YosysOpenSparc, BuildUVMPkg) and
+# the two batch commands on which Surelog allocates without end.  A default,
+# so two runs of the script without the option read the same rows from
+# Surelog's log (a row not run is classified from slang's output alone: class
+# S where a run of Surelog that reports errors reads B; a skip pattern given
+# in one run and not in the next flipped 112 rows between B and S).
+DEFAULT_SKIP = (r'(?i)uvm|earlgrey|ibex|tnoc|rggen|BlackBePipeInt|black-parrot|black_parrot|rp32|'
+                r'YosysOpenSparc|t_func_const_bad\.v|t_gen_self_return\.v')
+
+NODB = {'SLANG_REJECT', 'SLANG_CRASH', 'BOTH_REJECT', 'SURELOG_ONLY', 'SLANG_FAIL', 'UNTRANSLATABLE',
         'NO_DATABASE', 'NO_UHDM', 'DEFERRED', 'TIMEOUT', 'SURELOG_CRASH', 'VHDL'}
 NOT_RUN = {'UNTRANSLATABLE', 'NO_DATABASE', 'DEFERRED', 'SURELOG_CRASH', 'VHDL'}
 VHDL_EXT = ('.vhd', '.vhdl', '.vho')
@@ -495,6 +514,22 @@ def lexing_mode_differs(job):
     return bool(srcs) and full_sv_mode(sl) != ('--sverilog' in su)
 
 
+def tool_failure_of(res):
+    """The run's failure of slang-uhdm itself (class X), else None."""
+    rc = res.get('slang_rc')
+    if isinstance(rc, int) and rc < 0:
+        return 'signal %d' % -rc
+    try:
+        log = open(res['slang_log'], errors='replace').read().split('\n', 1)[-1]
+    except (OSError, KeyError, TypeError):
+        return None
+    tf = vg.tool_failure(rc if isinstance(rc, int) else vg.TOOL_FAILURE_RC, log)
+    if tf:
+        return tf
+    m = re.search(r'^slang-uhdm: error: (source:\d+:\d+: .*)$', log, re.M)
+    return ('exception: ' + m.group(1)) if m else None
+
+
 def classify(job, res):
     """-> (class, reason, inputs, surelog)."""
     st = job['status']
@@ -506,6 +541,15 @@ def classify(job, res):
     reason = min(errs) if errs else ''
     sl = surelog_counts(res['surelog_log']) if res.get('surelog_log') else None
     sl_txt, inputs = '', 'not run (--surelog-skip)'
+    # A Surelog run that gave no answer (its timeout, a signal: the machine's
+    # as much as Surelog's) is not a clean run: its empty log read `clean`
+    # and made a row of class B read S in one run and B in the next.  It is
+    # read as a row Surelog was not run on, and says so.
+    src = res.get('surelog_rc')
+    if sl and (src == 'TIMEOUT' or (isinstance(src, int) and src < 0)):
+        sl = None
+        sl_txt = 'no answer (%s)' % (src if src == 'TIMEOUT' else 'signal %d' % -src)
+        inputs = 'not compared (Surelog gave no answer)'
     missing = []
     if sl:
         c, files, incs, first = sl
@@ -525,6 +569,9 @@ def classify(job, res):
     allsrc = [a for a in job['su'] if not a.startswith(('-', '+'))]
     if res.get('slang_db'):
         return ('?', 'slang-uhdm wrote a database now', inputs, sl_txt)
+    tf = tool_failure_of(res)
+    if tf:
+        return ('X', "slang-uhdm's own failure: " + tf, inputs, sl_txt)
     if any(is_vhdl(a) for a in allsrc) or any(re.search(r'\.vhdl?:\d+', e) for e in errs):
         return ('V', 'VHDL source', inputs, sl_txt)
     whole = '\n'.join(errs)
@@ -561,7 +608,9 @@ def main():
     ap.add_argument('--results', default=os.path.join(REPO, 'results'))
     ap.add_argument('--jobs', type=int, default=3)
     ap.add_argument('--stages', default='surelog,uhdm2rtlil,svtests,probe,downstream')
-    ap.add_argument('--surelog-skip', default='', help='regex on name, Surelog arguments and tags: rows Surelog is not run on')
+    ap.add_argument('--surelog-skip', default=DEFAULT_SKIP,
+                    help="regex on name, Surelog arguments and tags: rows Surelog is not run on (default: the designs "
+                         "too large to run beside a gate, DEFAULT_SKIP; '' runs Surelog on every row)")
     ap.add_argument('--no-surelog', action='store_true')
     ap.add_argument('--svtests-control', default='', help='a sweep directory of the sv-tests stage (its matrix.csv)')
     ap.add_argument('--slang-extra', default='', help='options added to every slang-uhdm run')

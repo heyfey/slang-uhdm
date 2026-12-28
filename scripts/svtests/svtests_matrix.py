@@ -27,7 +27,8 @@ Classes (column `agreement`):
   BOTH_REJECT      neither tool produced an accepted database
   SLANG_ONLY       slang-uhdm accepted, Surelog rejected (or wrote no db)
   SURELOG_ONLY     Surelog accepted, slang-uhdm rejected
-  SLANG_CRASH      slang-uhdm died on a signal
+  SLANG_CRASH      slang-uhdm died on a signal, or its export failed after a
+                   clean compile (exit 5: verify_golden.tool_failure)
   SURELOG_CRASH    Surelog died on a signal
   TIMEOUT          one side timed out (and neither died on a signal)
 
@@ -259,6 +260,8 @@ def one(task):
         su_st = 'TIMEOUT'
     elif isinstance(rc, int) and rc < 0:
         su_st = 'CRASH'
+    elif rc == vg.TOOL_FAILURE_RC and not os.path.exists(out):
+        su_st = 'CRASH'
     elif os.path.exists(out) and rc == 0:
         su_st = 'OK'
     elif os.path.exists(out):
@@ -275,7 +278,7 @@ def one(task):
             log = open(os.path.join(work, 'slang.log'), errors='replace').read().split('\n', 1)[-1]
         except OSError:
             log = ''
-        row['slang_msg'] = vg.reject_reason(log).strip()[:600]
+        row['slang_msg'] = (vg.tool_failure(rc, log) or vg.reject_reason(log)).strip()[:600]
 
     # compare
     cmp_st, strict = '', ''

@@ -13731,3 +13731,23 @@ CHANGE port_sign_extend default SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE port_sign_extend testflags SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE various_port_sign_extend default SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE various_port_sign_extend testflags SLANG_REJECT -> CMP_NOTEQUAL
+#
+# A fourth correction of the gate's coverage, measured in one sweep of all
+# five stages. No database of a row that was compared before changed, but
+# that of Icarus/ivltests/escape3.v, which is equal now.
+#
+# 8. A source that declares an escaped identifier whose text is no simple
+#    name (`\9num `, `\a.b `, `\$10 `) compiled in slang without an error,
+#    and the export then failed in a name lookup: the gate recorded a
+#    rejection by slang. The exporter looks such a name up as the escaped
+#    identifier now. Of the 9 tests this lets through, 7 are equal (6
+#    commands of batch tests and uhdm2rtlil's sv_tests/escaped-identifiers)
+#    and 2 are not equal: open rows (4 rows of the baselines).
+#
+# The lines are the gate's compare lines of the rows that are not equal,
+# in the form described above. The downstream verdict of
+# sv_tests/escaped-identifiers is IDENTICAL.
+CHANGE Icarus/ivltests/escape1.v default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE Icarus/ivltests/escape1.v testflags SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE YosysTests/regression/issue_00940/TopEntity.v default SLANG_REJECT -> CMP_NOTEQUAL
+CHANGE YosysTests/regression/issue_00940/TopEntity.v testflags SLANG_REJECT -> CMP_NOTEQUAL

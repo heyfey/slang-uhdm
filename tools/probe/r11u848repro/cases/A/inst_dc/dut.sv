@@ -1,0 +1,7 @@
+// task 848 grid A: kind inst, escaped name \a::b
+module sub(input logic a, output logic b);
+  assign b = a;
+endmodule
+module top(input logic i, output logic o);
+  sub \a::b (.a(i), .b(o));
+endmodule

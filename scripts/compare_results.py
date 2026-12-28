@@ -20,7 +20,9 @@ count delta when the first field is the same). A row only in the fresh csv
 must be judge-equal (CMP_EQUAL / EQUAL, or STRICT_NOTEQUAL with its strict
 verdict printed), else it is a regression. A fresh row of status SLANG_CRASH
 (a run of slang-uhdm that a signal ended: a crash of the exporter, or a kill
-by the machine, which is a row that was not measured) is a regression,
+by the machine, which is a row that was not measured; or the export's own
+failure after slang compiled the design without an error, detail
+`exception: <message>`) is a regression,
 unless the baseline records SLANG_CRASH for that row: a crash that is known
 and not fixed yet is an open row, as a row that is not equal is. A baseline row the fresh
 csv lacks is a regression too (a test or case that was not run, or that the

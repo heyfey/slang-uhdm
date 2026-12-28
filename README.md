@@ -38,19 +38,19 @@ its tag.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 6396 | 4597 | 4249 | 92.4% |
-| uhdm2rtlil | 2886 | 2492 | 2443 | 98.0% |
+| Surelog suite | 6396 | 4605 | 4256 | 92.4% |
+| uhdm2rtlil | 2886 | 2493 | 2444 | 98.0% |
 | sv-tests | 2346 | 1959 | 1952 | 99.6% |
-| uhdm2rtlil downstream synthesis | 2886 | 2499 | 2491 | 99.7% |
-| probe cases, `uhdm-cmp` | 73742 | 73742 | 73413 | 99.6% |
-| probe cases, strict | 73742 | 73742 | 71378 | 96.8% |
+| uhdm2rtlil downstream synthesis | 2886 | 2500 | 2492 | 99.7% |
+| probe cases, `uhdm-cmp` | 73881 | 73881 | 73552 | 99.6% |
+| probe cases, strict | 73881 | 73881 | 71517 | 96.8% |
 
 - A test of the Surelog suite that runs a batch of commands counts once
   per command: 5404 commands of 18 tests, which entered the gate with
   this measurement.
-- 404 tests of the three suites compile in both tools and are not equal.
-  In 25 the cause lies in slang or in Surelog. 379 are gaps of the
-  exporter: 336 commands of the batch tests, 35 small tests of the four
+- 405 tests of the three suites compile in both tools and are not equal.
+  In 25 the cause lies in slang or in Surelog. 380 are gaps of the
+  exporter: 337 commands of the batch tests, 35 small tests of the four
   nested corpora of uhdm2rtlil (`sv_tests`, `yosys_issues`,
   `sv_elab_issues`, `slang_issues`), 2 designs of the Surelog suite,
   2 tests of a construct of 1800-2023 and 4 tests whose Verilog files

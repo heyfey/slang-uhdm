@@ -288,6 +288,190 @@ void elabCloneFullNameUnstored137(UHDM::design* d, UHDM::Serializer& s) {
     for (auto& [o, acc] : clear)
         acc.set(o, std::string_view());
 }
+
+// § escapedPathNames848 (r11u848, R11U848_ESCPATHNAME_OFF) — golden names a
+// hierarchical path and each of its elements by the VALUE text of an escaped
+// identifier: Surelog's preprocessor writes `\abc ` as `#~@abc#~@`
+// (SV3_1aPpTreeShapeListener::enterEscaped_identifier) and every name read
+// from the parse tree has the sequence removed (SV3_1aTreeShapeListener,
+// `regex_replace(ident, EscapeSequence, "")`), so `\$I178 .a.rcv` is the path
+// `$I178.a.rcv` of the elements `$I178`, `a`, `rcv`, `u.\9num ` is `u.9num`
+// with the element `9num` (full name `work@top.9num`), whatever the escaped
+// text holds (a leading digit, `$`, an operator, a backtick, a keyword, a name
+// a simple identifier could spell).  Every builder of a hier_path names it and
+// its elements from the SOURCE text of the path (rawText and the element
+// split), where an escaped identifier keeps its backslash and the white space
+// that ends it; the names of every other object come from slang's symbols,
+// whose names are value texts already.  So the rule stands here, once, for
+// every hier_path the export wrote, before the elaborator clones and binds
+// them (golden binds `9num` of `\9num .w` to the generate scope `9num`):
+// in the name and full name of the path and of each element, an escaped
+// identifier (a `\` at the start of the name or after a `.`, up to white
+// space or the end) is written as its text without the backslash, and the
+// white space after it is dropped.  Abstains (the path keeps the base's
+// names): a path in which an escaped identifier holds `.`, `[`, `]` or `:`
+// (`\a.b .w`, `\a[0] .w`, `\a::b .w`): the builders cut the source text
+// there, so the elements are not golden's (`a.b` is one element in golden);
+// and a path with a `\` anywhere else (an escaped name as a select's index,
+// `u.mem[\abc ]`, whose builder drops the white space that ends it, so the
+// text no longer says where it ends; golden `u.mem[abc]`).
+// Grid tools/probe/r11u848repro/cases/A (genblk, hier), B and C.
+std::string escValueText848(std::string_view t, bool& cut) {
+    std::string out;
+    out.reserve(t.size());
+    for (size_t i = 0; i < t.size();) {
+        if (t[i] != '\\') {
+            out += t[i++];
+            continue;
+        }
+        if (i != 0 && t[i - 1] != '.') {
+            cut = true;  // inside a select (`u.mem[\abc]`), after `::` or `@`
+            out += t[i++];
+            continue;
+        }
+        size_t e = i + 1;
+        while (e < t.size() && !std::isspace((unsigned char)t[e]))
+            e++;
+        auto v = t.substr(i + 1, e - i - 1);
+        if (v.find_first_of(".[]:") != std::string_view::npos)
+            cut = true;
+        out.append(v);
+        while (e < t.size() && std::isspace((unsigned char)t[e]))
+            e++;
+        i = e;
+    }
+    return out;
+}
+// § pathSourceForm848v (v11u848, R11V848_PATHSRC_OFF): not every hier_path
+// builder names the path from its source text.  A path through struct members
+// is joined from the members' names, which are value texts already: the member
+// `\\x ` (value `\x`) gives the path `v.\x`, which reads like the source form of
+// the escaped identifier `\x `, and the rewrite above made it `v.` with an
+// element named `` where golden writes `v.\x` and the element `\x` (and the
+// base wrote golden's names: cases tools/probe/v11u848repro/cases/Q q_mem,
+// q_memmid; the same text in a path through an instance, a generate block or
+// an interface port is source text, q_hier, q_gen, q_ifc).  The text alone
+// cannot tell the two apart, the source can: the rewrite takes a path only when
+// its name stands as a whole token in the source text of the path's own lines
+// (the file the path or its nearest parent names; cell
+// tools/probe/v11u848repro/cases/Y/y02, a path after four escaped identifiers
+// on its line, shows the columns are not the source's there); else the path
+// keeps the base's names.
+bool pathSourceForm848v(const UHDM::hier_path* hp, std::string_view name,
+                        std::map<std::string, std::vector<std::string>>& files) {
+    std::string_view file;
+    const UHDM::BaseClass* o = hp;
+    for (int g = 0; o && g < 256; g++, o = o->VpiParent())
+        if (!o->VpiFile().empty()) {
+            file = o->VpiFile();
+            break;
+        }
+    if (file.empty())
+        return false;
+    auto it = files.find(std::string(file));
+    if (it == files.end()) {
+        std::vector<std::string> lines;
+        if (FILE* fp = fopen(std::string(file).c_str(), "rb")) {
+            std::string cur;
+            int ch;
+            while ((ch = fgetc(fp)) != EOF) {
+                if (ch == '\n') {
+                    lines.push_back(cur);
+                    cur.clear();
+                }
+                else
+                    cur += (char)ch;
+            }
+            lines.push_back(cur);
+            fclose(fp);
+        }
+        it = files.emplace(std::string(file), std::move(lines)).first;
+    }
+    const auto& lines = it->second;
+    const int l = hp->VpiLineNo();
+    const int el = std::max(l, (int)hp->VpiEndLineNo());
+    if (l < 1 || (size_t)l > lines.size() || name.empty())
+        return false;
+    auto lastDot = name.rfind('.');
+    const bool escLast = name.substr(lastDot == std::string_view::npos ? 0 : lastDot + 1).starts_with("\\");
+    auto identCh = [](unsigned char ch) {
+        return std::isalnum(ch) || ch == '_' || ch == '$' || ch == '\\';
+    };
+    // The columns are not the source's on a line that holds an escaped
+    // identifier (the exporter writes Surelog's preprocessed columns there),
+    // so the name is looked for on the path's lines, as a whole token: it
+    // starts after a character no identifier holds and ends where the source's
+    // name ends (an escaped last segment at white space: `v.\` of `v.\\ ` is
+    // no source form; a simple one at a character no identifier holds).
+    for (int k = l; k <= el && (size_t)k <= lines.size(); k++) {
+        const std::string& ln = lines[k - 1];
+        for (size_t p = ln.find(name); p != std::string::npos; p = ln.find(name, p + 1)) {
+            if (p > 0 && identCh((unsigned char)ln[p - 1]))
+                continue;
+            const size_t e = p + name.size();
+            if (e >= ln.size())
+                return true;
+            const unsigned char nx = (unsigned char)ln[e];
+            if (escLast ? std::isspace(nx) != 0 : !identCh(nx))
+                return true;
+        }
+    }
+    return false;
+}
+void escPathNames848(UHDM::Serializer& s) {
+    if (!slang_uhdm::lawOn(848, "R11U848_ESCPATHNAME_OFF"))
+        return;
+    const bool srcForm = slang_uhdm::fixOn(848, "R11V848_PATHSRC_OFF");
+    std::map<std::string, std::vector<std::string>> files;
+    auto isRef = [](const UHDM::BaseClass* o) {
+        switch (o->UhdmType()) {
+        case UHDM::uhdmref_obj:
+        case UHDM::uhdmbit_select:
+        case UHDM::uhdmpart_select:
+        case UHDM::uhdmindexed_part_select:
+        case UHDM::uhdmvar_select:
+            return true;
+        default:
+            return false;
+        }
+    };
+    std::vector<UHDM::hier_path*> paths;
+    for (auto& kv : s.AllObjects())
+        if (kv.first && kv.first->UhdmType() == UHDM::uhdmhier_path &&
+            kv.first->VpiName().find('\\') != std::string_view::npos)
+            paths.push_back((UHDM::hier_path*)kv.first);
+    for (auto* hp : paths) {
+        bool cut = false;
+        std::string n = escValueText848(hp->VpiName(), cut);
+        std::string f = escValueText848(hp->VpiFullName(), cut);
+        std::vector<std::pair<UHDM::ref_obj*, std::pair<std::string, std::string>>> el;
+        if (auto* pe = hp->Path_elems())
+            for (auto* e : *pe)
+                if (e && isRef(e)) {
+                    auto* r = (UHDM::ref_obj*)e;
+                    el.push_back({r, {escValueText848(r->VpiName(), cut),
+                                      escValueText848(r->VpiFullName(), cut)}});
+                }
+        if (cut) {
+            slang_uhdm::lawTrace(848, "§ escapedPathNames848 abstains (cut)", std::string(hp->VpiName()));
+            continue;
+        }
+        if (srcForm && !pathSourceForm848v(hp, hp->VpiName(), files)) {
+            slang_uhdm::lawTrace(848, "§ pathSourceForm848v abstains", std::string(hp->VpiName()));
+            continue;
+        }
+        slang_uhdm::lawTrace(848, "§ escapedPathNames848", std::string(hp->VpiName()) + " -> " + n);
+        hp->VpiName(n);
+        if (!hp->VpiFullName().empty())
+            hp->VpiFullName(f);
+        for (auto& [r, nf] : el) {
+            if (r->VpiName() != nf.first)
+                r->VpiName(nf.first);
+            if (!r->VpiFullName().empty() && r->VpiFullName() != nf.second)
+                r->VpiFullName(nf.second);
+        }
+    }
+}
 }  // namespace
 
 static int realMain(int argc, char** argv) {
@@ -2115,6 +2299,7 @@ static int realMain(int argc, char** argv) {
 
     driver.reportCompilation(*compilation, /* quiet */ true);
     ok &= driver.reportDiagnostics(/* quiet */ true);
+    const bool clean848 = ok;  // § toolFailureExit848: no error of slang's
     if (!ok && !bindInstRanges.empty()) {
         // Surelog accepts an unresolvable hierarchical name in a bind's port
         // connections leniently -- it emits an unresolved hier_path and keeps
@@ -2151,6 +2336,8 @@ static int realMain(int argc, char** argv) {
     }
     if (!ok)
         return 3;
+    slang_uhdm::cleanCompile848() = clean848;
+    slang_uhdm::nameComp848v() = compilation.get();  // § parseNameCheck848v
 
     UHDM::Serializer serializer;
     // § saveCollectsUnreached669 — Surelog saves through UHDM's
@@ -2195,6 +2382,7 @@ static int realMain(int argc, char** argv) {
     if (elabUhdm == true)
         exporter.setElabUhdmView121();
     UHDM::design* design = exporter.exportDesign();
+    escPathNames848(serializer);  // § escapedPathNames848, before the elaborator
     // § ovPat2DBindsParamTs729 — the override tree of a parameter with two or
     // more unpacked dimensions binds the elaborated parameter's own array
     // typespec, which the exporter's deferred drains mint after the tree.
@@ -3999,6 +4187,18 @@ int main(int argc, char** argv) {
         return realMain(argc, argv);
     }
     catch (const std::exception& e) {
+        // § toolFailureExit848 (r11u848, R11U848_TOOLFAIL_OFF) — an exception
+        // of the export after slang compiled the design without an error is a
+        // failure of this tool, not a rejection of the source by slang: it
+        // exits 5 (no database is written) with `slang-uhdm: exception: `
+        // and the message, and the harnesses read the row SLANG_CRASH
+        // (detail `exception: <message>`), a regression like a signal.  An
+        // exception before that point, or while slang reported errors (the
+        // unresolved bind-port paths realMain lets go on), still exits 3.
+        if (slang_uhdm::cleanCompile848() && slang_uhdm::lawOn(848, "R11U848_TOOLFAIL_OFF")) {
+            fprintf(stderr, "slang-uhdm: exception: %s\n", e.what());
+            return 5;
+        }
         fprintf(stderr, "slang-uhdm: error: %s\n", e.what());
         return 3;
     }

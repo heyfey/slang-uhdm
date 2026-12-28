@@ -4161,8 +4161,8 @@ sv_tests/enum_xx,default,CMP_EQUAL,,,equal
 sv_tests/enum_xx,testflags,CMP_EQUAL,,,equal
 sv_tests/equality_op,default,CMP_EQUAL,,,equal
 sv_tests/equality_op,testflags,CMP_EQUAL,,,equal
-sv_tests/escaped-identifiers,default,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
-sv_tests/escaped-identifiers,testflags,SLANG_REJECT,slang-uhdm: error: source:1:1: error: expected identifier,,
+sv_tests/escaped-identifiers,default,CMP_EQUAL,,,equal
+sv_tests/escaped-identifiers,testflags,CMP_EQUAL,,,equal
 sv_tests/event_comma_op,default,CMP_EQUAL,,,equal
 sv_tests/event_comma_op,testflags,CMP_EQUAL,,,equal
 sv_tests/event_conditional,default,CMP_EQUAL,,,equal

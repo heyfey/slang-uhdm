@@ -19,6 +19,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <slang/ast/Compilation.h>
 #include <slang/numeric/SVInt.h>
 #include <string>
 #include <string_view>
@@ -4234,8 +4235,145 @@ inline bool escKwLookup844v() {
     static const bool on = fixOn(844, "R11V844_ESCLOOKUP_OFF") && lawOn(844, "R11U844_KWLOOKUP_OFF");
     return on;
 }
-inline KwName844 kwName844(std::string_view n) {
+// ---------------------------------------------------------------- pass 848
+// § escapedNameLookup848 (r11u848, R11U848_ESCLOOKUP_OFF): the text of a
+// name in source form, as slang's Compilation::parseName reads it: segments
+// joined by `.` or `::`, each a simple identifier, an escaped identifier
+// (`\` up to white space), `$unit` or `$root`, each with any number of
+// bracketed selects and a `#(...)` parameter list, white space between
+// tokens.  A text of any other shape is no name parseName reads: it throws
+// (`9num`, `$10`, `-clock`, `` `x ``: `source:1:1: error: expected
+// identifier`, `expected directive name`) or reads the leading name alone
+// and drops the rest (`busa+index` looks up `busa`).
+inline bool nameText848(std::string_view n) {
+    auto idStart = [](char c) { return std::isalpha((unsigned char)c) || c == '_'; };
+    auto idChar = [](char c) { return std::isalnum((unsigned char)c) || c == '_' || c == '$'; };
+    auto sp = [](char c) { return std::isspace((unsigned char)c) != 0; };
+    size_t i = 0;
+    auto skipWs = [&] {  // white space and comments: trivia the lexer skips
+        while (i < n.size()) {
+            if (sp(n[i]))
+                i++;
+            else if (n.substr(i, 2) == "//") {
+                while (i < n.size() && n[i] != '\n')
+                    i++;
+            }
+            else if (n.substr(i, 2) == "/*") {
+                auto e = n.find("*/", i + 2);
+                i = e == std::string_view::npos ? n.size() : e + 2;
+            }
+            else
+                break;
+        }
+    };
+    auto skipGroup = [&](char open, char close) {  // a balanced group at n[i]
+        int depth = 0;
+        for (; i < n.size(); i++) {
+            if (n[i] == open)
+                depth++;
+            else if (n[i] == close && --depth == 0) {
+                i++;
+                return true;
+            }
+        }
+        return false;
+    };
+    skipWs();
+    if (i == n.size())
+        return true;  // the empty text: every caller's own business
+    while (true) {
+        skipWs();
+        if (i == n.size())
+            return false;
+        if (n[i] == '\\') {
+            while (i < n.size() && !sp(n[i]))
+                i++;
+        }
+        else if (n[i] == '$') {
+            size_t e = i + 1;
+            while (e < n.size() && idChar(n[e]))
+                e++;
+            auto w = n.substr(i, e - i);
+            if (w != "$unit" && w != "$root")
+                return false;
+            i = e;
+        }
+        else if (idStart(n[i])) {
+            while (i < n.size() && idChar(n[i]))
+                i++;
+        }
+        else
+            return false;
+        while (true) {
+            skipWs();
+            if (i < n.size() && n[i] == '[') {
+                if (!skipGroup('[', ']'))
+                    return false;
+                continue;
+            }
+            if (i < n.size() && n[i] == '#') {
+                i++;
+                skipWs();
+                if (i == n.size() || n[i] != '(' || !skipGroup('(', ')'))
+                    return false;
+                continue;
+            }
+            break;
+        }
+        if (i == n.size())
+            return true;
+        if (n[i] == '.')
+            i++;
+        else if (n.substr(i, 2) == "::")
+            i += 2;
+        else
+            return false;
+    }
+}
+// A text that is no name in source form is the value text of ONE identifier
+// (a Token's valueText(), a Symbol's name, a VpiName the exporter wrote: an
+// escaped identifier's text without its backslash, which IEEE 1800-2017
+// 5.6.1 lets hold any printable character but white space); it is handed
+// over as that escaped identifier, whose value text is the text, so the
+// lookup finds the object the source names and parseName reads it whole
+// (grid tools/probe/r11u848repro/cases/A: every kind of object the exporter
+// looks up, both views; the rows Icarus escape2a/b/c.v, mangle.v,
+// Verilator t_var_escape.v, YosysTests issue_00981 and uhdm2rtlil
+// sv_tests/escaped-identifiers).  A text that IS a name in source form (a
+// path, a select, `a.b` of `\a.b `, `a[0]` of `\a[0] `, a raw text with its
+// escapes and trivia) is handed over as before: the text alone does not say
+// whether its dot is a separator.
+inline bool escNameLookup848() {
+    static const bool on = lawOn(848, "R11U848_ESCLOOKUP_OFF");
+    return on;
+}
+// § toolFailureExit848 (r11u848, R11U848_TOOLFAIL_OFF; uhdm_main.cpp): set
+// once slang compiled the design without an error, before the export.
+inline bool& cleanCompile848() {
+    static bool v = false;
+    return v;
+}
+// § parseNameCheck848v (v11u848, R11V848_PARSECHECK_OFF): the compilation
+// whose Compilation::tryParseName kwName844 asks (set by uhdm_main.cpp before
+// the export).
+inline slang::ast::Compilation*& nameComp848v() {
+    static slang::ast::Compilation* c = nullptr;
+    return c;
+}
+inline bool parseNameCheck848v() {
+    static const bool on = fixOn(848, "R11V848_PARSECHECK_OFF") && escNameLookup848();
+    return on;
+}
+inline KwName844 kwName844Text848v(std::string_view n) {
     KwName844 r{n, {}};
+    if (escNameLookup848() && !n.empty() && !nameText848(n)) {
+        r.escaped.reserve(n.size() + 2);
+        r.escaped += '\\';
+        r.escaped.append(n);
+        r.escaped += ' ';
+        lawTrace(848, "§ escapedNameLookup848", r.escaped);
+        return r;
+    }
     const bool mapped844 = kwMapped844();
     if (!mapped844 && !escKwLookup844v())
         return r;
@@ -4286,6 +4424,54 @@ inline KwName844 kwName844(std::string_view n) {
     if (changed)
         r.escaped = std::move(out);
     return r;
+}
+// § parseNameCheck848v (v11u848, R11V848_PARSECHECK_OFF): nameText848's
+// grammar calls a text a name where Compilation::parseName still throws: the
+// value text of an escaped identifier that holds a select or a parameter list
+// whose content is no expression (`\a[\b] `, `\a['] `, `\a["] `, `` \a[`x] ``,
+// `\a[1:] `, `\a[+] `, `\a[*] `, `\a[[]] `, `\a#(=) `, `\a#(.x) `, `\a#(()) `,
+// `\a[//] `) or a lone backslash (`\\ `): the export died in the catch
+// (grid tools/probe/v11u848repro/cases/H, 14 texts, both views).  So the text
+// kwName844 hands over (after the keyword escapes of pass 844) is read with
+// slang's own parser, Compilation::tryParseName (the parse lookupName makes,
+// diagnostics collected instead of thrown), when it holds anything but a
+// letter, digit or `_`; a text whose parse reports a diagnostic is handed
+// over as the one escaped identifier `\` + text + ` `, which parseName reads
+// whole (a text without white space; an identifier holds none).  A text the
+// parse accepts is handed over as before, so no run the base finished moves.
+inline KwName844 kwName844(std::string_view n) {
+    KwName844 r = kwName844Text848v(n);
+    if (!parseNameCheck848v() || n.empty() || !nameComp848v())
+        return r;
+    if (!r.escaped.empty() && r.escaped.size() == n.size() + 2 && r.escaped[0] == '\\' &&
+        std::string_view(r.escaped).substr(1, n.size()) == n)
+        return r;  // escapedNameLookup848 already handed over the one identifier
+    std::string_view t = r;
+    bool plain = true;
+    for (char c : t)
+        if (!std::isalnum((unsigned char)c) && c != '_') {
+            plain = false;
+            break;
+        }
+    if (plain)
+        return r;
+    slang::Diagnostics diags;
+    nameComp848v()->tryParseName(t, diags);
+    if (diags.empty())
+        return r;
+    KwName844 e{n, {}};
+    e.escaped.reserve(n.size() + 2);
+    e.escaped += '\\';
+    e.escaped.append(n);
+    e.escaped += ' ';
+    lawTrace(848, "§ parseNameCheck848v", e.escaped);
+    return e;
+}
+// § escapedNameLookup848: the lookups of src/EmitHelpers.h that the base made
+// with the bare text (addOvRisk109, memberReadEnc109) go through kwName844
+// too; with R11U848_ESCLOOKUP_OFF they take the bare text as before.
+inline KwName844 kwName848(std::string_view n) {
+    return escNameLookup848() ? kwName844(n) : KwName844{n, {}};
 }
 
 }  // namespace slang_uhdm

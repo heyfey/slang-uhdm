@@ -131,10 +131,11 @@ def check(rel, workdir, timeout):
     out = os.path.join(workdir, rel.replace('/', '__') + '.uhdm')
     # A database left by an earlier run in a reused workdir would be judged
     # in place of a failed export (and -o does not truncate a larger file).
-    try:
-        os.unlink(out)
-    except FileNotFoundError:
-        pass
+    for old in (out, out + '.rc'):
+        try:
+            os.unlink(old)
+        except FileNotFoundError:
+            pass
     try:
         su = subprocess.run([vg.SLANG_UHDM] + (SU_ARGS_V if is_verilog_case(rel) else SU_ARGS) + ['-o', out], cwd=d,
                             capture_output=True, text=True, timeout=timeout)
@@ -144,6 +145,15 @@ def check(rel, workdir, timeout):
     # of slang to accept the source.
     if su.returncode < 0:
         return rel, 'SLANG_CRASH', f'signal {-su.returncode}', '', built
+    # A run that did not exit 0 leaves its status beside the database (an
+    # exit 4, unsupported constructs with a database written, is found there).
+    if su.returncode:
+        with open(out + '.rc', 'w') as f:
+            f.write(f'{su.returncode}\n')
+    # As in verify_golden.py: the export's own failure after a clean compile.
+    tf = vg.tool_failure(su.returncode, su.stderr)
+    if tf and not os.path.isfile(out):
+        return rel, 'SLANG_CRASH', tf[:120], '', built
     # As in verify_golden.py: a rejection is the ABSENCE of the database. An
     # "unsupported constructs" exit (4) with a written database is judged.
     if not os.path.isfile(out) or os.path.getsize(out) == 0:

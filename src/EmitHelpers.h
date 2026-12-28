@@ -16565,7 +16565,7 @@ inline bool addOvRisk109(const syntax::ExpressionSyntax* e, const Scope* sc) {
             return;
         if (n->kind == syntax::SyntaxKind::IdentifierName) {
             auto nm = n->as<syntax::IdentifierNameSyntax>().identifier.valueText();
-            if (auto* sy = sc->lookupName(nm);
+            if (auto* sy = sc->lookupName(kwName848(nm));
                 sy && sy->kind == SymbolKind::Parameter &&
                 sy->as<ParameterSymbol>().isOverridden())
                 risk = true;
@@ -16623,8 +16623,8 @@ inline bool memberReadEnc109(const syntax::ExpressionSyntax* e, const Scope* sc,
         sn.left->kind != syntax::SyntaxKind::IdentifierName ||
         sn.right->kind != syntax::SyntaxKind::IdentifierName)
         return false;
-    auto* sy = sc->lookupName(
-        sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+    auto* sy = sc->lookupName(kwName848(
+        sn.left->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
     auto mn = sn.right->as<syntax::IdentifierNameSyntax>().identifier.valueText();
     const Expression* x = nullptr;
     for (int g = 0; g < 8 && sy && sy->kind == SymbolKind::Parameter; g++) {

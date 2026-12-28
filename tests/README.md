@@ -64,9 +64,17 @@ the one place every stage builds a row's commands):
 `scripts/audit_rejects.py` rebuilds the commands of every row without a
 database, runs both tools again with their whole output kept and gives each
 row one class (T: the two tools were given different inputs; V: VHDL; B: both
-tools report errors; S: slang's own diagnostic on the input Surelog read);
+tools report errors; X: a failure of slang-uhdm itself, not of slang: a signal,
+or an exception of the export after a clean compile, which slang-uhdm reports
+with exit status 5 and an older binary reported as `slang-uhdm: error:` with a
+diagnostic at `source:`, the buffer slang's `Compilation::parseName` reads a
+looked-up name from; S: slang's own diagnostic on the input Surelog read);
 `tests/rejects_audit.csv` is its table (`--results` names the baselines or a
-sweep's work directory). The lexing of a file that is not `.sv` is part of
+sweep's work directory). Surelog is not run on the designs too large to run
+beside a gate (the script's `DEFAULT_SKIP`, unless `--surelog-skip` names
+another pattern), and a Surelog run that gave no answer (its timeout, a
+signal) counts as not run: such a row is classified from slang's output alone
+and its `surelog` column says why, so two runs give one table. The lexing of a file that is not `.sv` is part of
 the tool's input: Surelog lexes it as Verilog (unless `-sverilog`, or `-sv`
 with no file after it, puts it in full SystemVerilog mode), where sixteen
 SystemVerilog words are identifiers (`VERILOG_MODE_IDENTIFIERS` in the
@@ -105,7 +113,7 @@ The statuses, best first:
 | `CMP_NOTEQUAL` (probe: `NOT_EQUAL`) | uhdm-cmp reads a difference |
 | `SLANG_REJECT`, `SURELOG_FAIL`, `NO_UHDM`, `NO_DATABASE`, `UNTRANSLATABLE`, `TIMEOUT`, `DEFERRED` (probe: `SLANG_FAIL`, `SURELOG_FAIL`, `TIMEOUT`) | no comparison |
 | `VHDL` | the commands of a batch test that name VHDL sources: neither tool runs (slang reads no VHDL); `detail` counts them (`<n> of <m> commands name VHDL sources`) |
-| `SLANG_CRASH` | a signal ended slang-uhdm's run (`signal 11`: a crash of the exporter; `signal 9`: a kill by the machine, a row that was not measured). Never a rejection. A regression, unless the baseline records the crash: a known crash is an open row until it is fixed |
+| `SLANG_CRASH` | a signal ended slang-uhdm's run (`signal 11`: a crash of the exporter; `signal 9`: a kill by the machine, a row that was not measured), or the export failed after slang compiled the design without an error (`exception: <message>`: slang-uhdm exits 5, § toolFailureExit848 in uhdm_main.cpp; in sv-tests the same status, in the downstream stage the verdict `SLANG_CRASH`). Never a rejection. A regression, unless the baseline records the crash: a known crash is an open row until it is fixed |
 
 The `STRICT_NOTEQUAL` rows of the baselines are the explicit residue of the
 strict gate: the fail list of `tools/probe/r11u132map` (`fail_list.csv`,
