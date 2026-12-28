@@ -9195,8 +9195,62 @@ inline void build(const SourceManager* sm, const slang::ast::Compilation& comp) 
             if (ds->kind == syntax::SyntaxKind::DefineDirective) {
                 auto& dd = ds->as<syntax::DefineDirectiveSyntax>();
                 auto dl = dd.directive.location();
-                if (dl == SourceLocation::NoLocation || sm->isMacroLoc(dl))
+                if (dl == SourceLocation::NoLocation)
                     continue;
+                // § ppDefineInExpansion851 (r11u851, R11U851_PPDEFEXP_OFF;
+                // cases tools/probe/r11u851repro/cases/M, sv_tests
+                // preproc_test_8) — a `define that a macro's EXPANSION
+                // writes (`define INCEPTION(xyz) `define DEEPER (xyz)`, then
+                // `INCEPTION(7)`) is a define of Surelog's preprocessor like
+                // any other: its body is the expanded text, actuals
+                // substituted (DEEPER = `(7)`), and a later `DEEPER
+                // expands to it (golden `assign arm = `DEEPER;` places the
+                // `7` at the column after `(`, 5:17, and the cont_assign
+                // ends after `)`, 5:19).  The model skipped every define
+                // located in a macro buffer, so the later use had no
+                // definition and fell back to slang's arithmetic (5:16,
+                // 5:17).  The define is read from the model's rebuilt text
+                // of the expansion that wrote it; it takes the expansion's
+                // file and line.
+                if (sm->isMacroLoc(dl)) {
+                    if (!lawOn(851, "R11U851_PPDEFEXP_OFF"))
+                        continue;
+                    auto top = sm->getFullyExpandedLoc(dl);
+                    if (top == SourceLocation::NoLocation || sm->isMacroLoc(top) ||
+                        !top.buffer().valid())
+                        continue;
+                    uint64_t key = ((uint64_t)top.buffer().getId() << 32) |
+                                   (uint64_t)top.offset();
+                    auto rk = M.regionOfKey.find(key);
+                    if (rk == M.regionOfKey.end())
+                        continue;
+                    const Region& rr = M.regions[(size_t)rk->second];
+                    if (!rr.defFound)
+                        continue;
+                    std::string nm(dd.name.valueText());
+                    if (nm.empty())
+                        continue;
+                    const std::string& o = rr.out;
+                    size_t at = std::string::npos;
+                    for (size_t q = o.find("`define"); q != std::string::npos;
+                         q = o.find("`define", q + 7)) {
+                        size_t n0 = q + 7;
+                        while (n0 < o.size() && (o[n0] == ' ' || o[n0] == '\t'))
+                            n0++;
+                        if (o.compare(n0, nm.size(), nm) == 0 &&
+                            (n0 + nm.size() >= o.size() || !isIdChar(o[n0 + nm.size()])))
+                            at = q;
+                    }
+                    Def d;
+                    if (at == std::string::npos || !parseDefine(o, at, d))
+                        continue;
+                    d.file = rr.file;
+                    d.line = rr.line;
+                    lawTrace(851, "§ ppDefineInExpansion851", d.name);
+                    store.push_back(std::move(d));
+                    table[store.back().name] = &store.back();
+                    continue;
+                }
                 auto tx = sm->getSourceText(dl.buffer());
                 Def d;
                 if (!parseDefine(tx, dl.offset(), d))

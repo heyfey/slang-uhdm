@@ -1,0 +1,18 @@
+# Pass 851: one line per clause of every law (fix-one-test 5).
+# <law> | B | <clause> | <case> | <case>       a boundary: a minimal golden pair
+# <law> | A | <clause> | <residue case>        an abstention
+assertKeywordUnsupported851 | B | the expression is a first_match (the same sequence without the keyword is compiled) | tests/probe/r11u851repro/cases/F/f02_fm_concat | tests/probe/r11u851repro/cases/N/n02_concat
+assertKeywordUnsupported851 | B | the expression is a strong or weak property (the keyword `strong`) | tests/probe/r11u851repro/cases/K/k01_strong | tests/probe/r11u851repro/cases/N/n02_concat
+assertKeywordUnsupported851 | B | the expression is a strong or weak property (the keyword `weak`) | tests/probe/r11u851repro/cases/K/k02_weak | tests/probe/r11u851repro/cases/N/n02_concat
+assertKeywordUnsupported851 | B | the keyword is found through plain parentheses around the expression | tests/probe/r11u851repro/cases/F/f25_fm_paren | tests/probe/r11u851repro/cases/F/f02_fm_concat
+assertKeywordUnsupported851 | B | the parent is the expression's parent (a property_spec when the expression is the whole property) | tests/probe/r11u851repro/cases/F/f03_fm_alone | tests/probe/r11u851repro/cases/F/f28_fm_one_impl
+assertKeywordUnsupported851 | A | a property declared inside a generate block (the base lists no property_decl there: another mechanism) | tools/probe/r11u851repro/cases/F/f26_fm_genif
+seqMatchRepDropped851 | B | a repetition on the parenthesized match is dropped with the match items (verifier pair: the match list against none, golden writes the repetition operation without it) | tests/probe/v11u851repro/cases/R/c_nm_r2 | tools/probe/v11u851repro/cases/R/c_pn_r2
+seqMatchRepDropped851 | B | the operand is a boolean expression or a sequence instance (verifier pair: a sequence operation under the match is seqParenOperation851v's) | tests/probe/v11u851repro/cases/Q/i01_mr | tests/probe/v11u851repro/cases/Q/i06_mr
+sysCallArgNotValued851 | B | a system call outside ExprEval's reduce set reads no argument ($countones against $clog2) | tests/probe/r11u851repro/cases/V/v01_countones | tests/probe/r11u851repro/cases/V/v02_clog2
+sysCallArgNotValued851 | B | the same for a typed parameter | tests/probe/r11u851repro/cases/V/v10_typed | tests/probe/r11u851repro/cases/V/v11_typed_clog2
+sysCallArgNotValued851 | B | the same for an untyped sized-literal parameter | tests/probe/r11u851repro/cases/V/v12_untyped_lit | tests/probe/r11u851repro/cases/V/v13_untyped_lit_clog2
+sysCallArgNotValued851 | B | the same as an operand of a reduced operation | tools/probe/r11u851repro/cases/V/v07_countones_and | tests/probe/r11u851repro/cases/V/v08_clog2_and
+sysCallArgNotValued851 | A | a read inside a generate scope (the select-only harvest is not changed) | tools/probe/r11u851repro/cases/V/v15_genif
+ppDefineInExpansion851 | B | a define located in a macro buffer (written by an expansion) is a define of the model | tests/probe/r11u851repro/cases/M/m01_def_in_expansion | tests/probe/r11u851repro/cases/M/m11_def_in_file
+ppDefineInExpansion851 | A | a use inside a generate-for (the folded constant's size in the iterations is another mechanism) | tools/probe/r11u851repro/cases/M/m12_gen_use

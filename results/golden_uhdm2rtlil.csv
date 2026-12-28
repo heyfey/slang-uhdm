@@ -4247,8 +4247,8 @@ sv_tests/interface,default,CMP_EQUAL,,,equal
 sv_tests/interface,testflags,CMP_EQUAL,,,equal
 sv_tests/isunbounded_function,default,CMP_EQUAL,,,equal
 sv_tests/isunbounded_function,testflags,CMP_EQUAL,,,equal
-sv_tests/isunknown_function,default,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
-sv_tests/isunknown_function,testflags,STRICT_NOTEQUAL,differ:type(1),,differ:type(1)
+sv_tests/isunknown_function,default,CMP_EQUAL,,,equal
+sv_tests/isunknown_function,testflags,CMP_EQUAL,,,equal
 sv_tests/itor_function,default,CMP_EQUAL,,,equal
 sv_tests/itor_function,testflags,CMP_EQUAL,,,equal
 sv_tests/jump_break,default,CMP_EQUAL,,,equal
@@ -4487,8 +4487,8 @@ sv_tests/preproc_test_6,default,CMP_EQUAL,,,equal
 sv_tests/preproc_test_6,testflags,CMP_EQUAL,,,equal
 sv_tests/preproc_test_7,default,CMP_EQUAL,,,equal
 sv_tests/preproc_test_7,testflags,CMP_EQUAL,,,equal
-sv_tests/preproc_test_8,default,STRICT_NOTEQUAL,differ:endcol(4),,differ:endcol(4)
-sv_tests/preproc_test_8,testflags,STRICT_NOTEQUAL,differ:endcol(4),,differ:endcol(4)
+sv_tests/preproc_test_8,default,CMP_EQUAL,,,equal
+sv_tests/preproc_test_8,testflags,CMP_EQUAL,,,equal
 sv_tests/priority_if,default,CMP_EQUAL,,,equal
 sv_tests/priority_if,testflags,CMP_EQUAL,,,equal
 sv_tests/readmemb_task,default,CMP_EQUAL,,,equal

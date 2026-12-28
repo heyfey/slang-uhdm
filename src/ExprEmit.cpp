@@ -66101,29 +66101,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         // d05_macro, d06_include against d01_line2 (the
                         // same directory).  Switch
                         // R11V825_LINETEXT_OFF.
+                        // (srlgCompiledLineText, EmitHelpers.h: the rule
+                        // written once, shared with pass 851.)
                         auto lineTop825 = [&](SourceLocation at, uint32_t l) {
-                            SourceLocation top = sm->getFullyExpandedLoc(at);
-                            for (int k = 0; k < 64; ++k) {
-                                auto inc = sm->getIncludedFrom(top.buffer());
-                                if (!inc.valid())
-                                    break;
-                                top = sm->getFullyExpandedLoc(inc);
-                            }
-                            auto text = sm->getSourceText(top.buffer());
-                            size_t pos = 0;
-                            uint32_t cur = 1;
-                            while (cur < l && pos < text.size()) {
-                                if (text[pos] == '\n')
-                                    cur++;
-                                pos++;
-                            }
-                            if (cur != l || l == 0)
-                                return std::string();
-                            size_t le = pos;
-                            while (le < text.size() && text[le] != '\n' &&
-                                   text[le] != '\r' && text[le] != '\0')
-                                le++;
-                            return std::string(text.substr(pos, le - pos));
+                            return srlgCompiledLineText(*sm, at, l);
                         };
                         auto mk825 = [&](SourceRange r) {
                             auto* ux = s.MakeUnsupported_expr();

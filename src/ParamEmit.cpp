@@ -59336,6 +59336,39 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                         harvest(e.as<ElementSelectExpression>().selector());
                         return;
                     }
+                    // § sysCallArgNotValued851 (r11u851,
+                    // R11U851_SYSARGNOREAD_OFF; grid tools/probe/
+                    // r11u851repro/cases/V and U, sv_tests
+                    // isunknown_function) — a SYSTEM call that UHDM's
+                    // ExprEval::reduceExpr has no arm for (anything but
+                    // `$bits $size $high $low $left $right $clog2 $signed
+                    // $unsigned`, templates/ExprEval.cpp:6519-6990; the set
+                    // of exprEvalUnreducible837) is left as it is by the
+                    // reduction, so no name of its arguments reaches
+                    // getValue and CompileHelper::setRange: the parameter
+                    // keeps its LOCATED declaration typespec.  Golden
+                    // `assign u = $countones(P)`, `$isunknown(P)`,
+                    // `$onehot(P)`, `$onehot0(P)`, `$countbits(P, 1'b1)`,
+                    // `$countones(P[2:0])`, `$clog2($countones(P))`,
+                    // `$countones(P) & 4'd1`, for a ranged untyped, a typed,
+                    // an untyped sized-literal parameter, a localparam and a
+                    // child instantiated twice (V/v01, v03-v05, v07, v09,
+                    // v10, v12, v14, v17-v19, U/u01, u03, u04) against the
+                    // same right side under `$clog2`, `$bits`, `$signed`
+                    // (V/v02, v06, v11, v13, v20: the loc-less bare
+                    // typespec).  Before, the whole-fold harvest read every
+                    // name inside such a call.
+                    static const bool on851s = lawOn(851, "R11U851_SYSARGNOREAD_OFF");
+                    // (The set is exprEvalReducesSysCall, EmitHelpers.h:
+                    // written once.)
+                    if (on851s && e.kind == ExpressionKind::Call &&
+                        e.as<CallExpression>().isSystemCall()) {
+                        auto n851 = e.as<CallExpression>().getSubroutineName();
+                        if (!exprEvalReducesSysCall(n851)) {
+                            lawTrace(851, "§ sysCallArgNotValued851", std::string(n851));
+                            return;
+                        }
+                    }
                     harvest(e0);
                     return;
                 }

@@ -5890,19 +5890,55 @@ inline bool containsOperation(const Expression& expr) {
 // operand, which is invalid on a REAL constant: ExprEval.cpp:6160-6210;
 // golden m3 `int a = int'(2.1 * 3.7)` and `int'(2.5)` keep the read, `int'(9)`
 // folds).  `unsized` reports an unsized based or unbased literal in `e`.
+// The value text of Surelog's unsupported_expr (the trailing fallback of
+// compileExpression, CompileExpression.cpp:4807-4832: `STRING:` + readLine(
+// fC->getFileId(), fC->Line(node))), written once: line `l` (the line the
+// object is located at) of the file the design element was compiled from;
+// behind a macro the expansion site's file, in an included file the
+// including file's line of that number (sysCallTypeArgLineText825v
+// measured it; § assertKeywordUnsupported851 and § seqParenOperation851v
+// write the same marker).
+inline std::string srlgCompiledLineText(const slang::SourceManager& sm,
+                                        slang::SourceLocation at, uint32_t l) {
+    slang::SourceLocation top = sm.getFullyExpandedLoc(at);
+    for (int k = 0; k < 64; ++k) {
+        auto inc = sm.getIncludedFrom(top.buffer());
+        if (!inc.valid())
+            break;
+        top = sm.getFullyExpandedLoc(inc);
+    }
+    auto text = sm.getSourceText(top.buffer());
+    size_t pos = 0;
+    uint32_t cur = 1;
+    while (cur < l && pos < text.size()) {
+        if (text[pos] == '\n')
+            cur++;
+        pos++;
+    }
+    if (cur != l || l == 0)
+        return std::string();
+    size_t le = pos;
+    while (le < text.size() && text[le] != '\n' && text[le] != '\r' && text[le] != '\0')
+        le++;
+    return std::string(text.substr(pos, le - pos));
+}
+// The system functions UHDM's ExprEval::reduceExpr has an arm for
+// (templates/ExprEval.cpp:6519-6990), written once: the set of
+// caSysCallUnreducedShares837 / caConstVarFoldReducibleInit837 below and
+// of § sysCallArgNotValued851 (ParamEmit.cpp paramCaFoldRead).  `n` is the
+// call's subroutine name, with or without its `$`.
+inline bool exprEvalReducesSysCall(std::string_view n) {
+    if (!n.empty() && n[0] == '$')
+        n.remove_prefix(1);
+    return n == "bits" || n == "size" || n == "high" || n == "low" || n == "left" ||
+           n == "right" || n == "clog2" || n == "signed" || n == "unsigned";
+}
 inline bool exprEvalUnreducible837(const Expression& e, bool* unsized = nullptr) {
     bool unred = false, uns = false;
     e.visit(makeVisitor(
         [&](auto& v, const CallExpression& ce) {
-            if (ce.isSystemCall()) {
-                auto n = ce.getSubroutineName();
-                if (!n.empty() && n[0] == '$')
-                    n.remove_prefix(1);
-                if (n != "bits" && n != "size" && n != "high" && n != "low" &&
-                    n != "left" && n != "right" && n != "clog2" &&
-                    n != "signed" && n != "unsigned")
-                    unred = true;
-            }
+            if (ce.isSystemCall() && !exprEvalReducesSysCall(ce.getSubroutineName()))
+                unred = true;
             v.visitDefault(ce);
         },
         [&](auto& v, const ConversionExpression& cv) {

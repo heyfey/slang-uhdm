@@ -1,0 +1,9 @@
+module top (input logic clk, a, b, c);
+  int x;
+  localparam int P = 2;
+  property p;
+    int v;
+    @(posedge clk) c |-> ((a, v = x))[*2];
+  endproperty
+  assert property (p);
+endmodule

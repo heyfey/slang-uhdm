@@ -26,14 +26,14 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-366 tests that both tools compile are not EQUAL in the default mode: 317
-of the Surelog suite (S), 42 of uhdm2rtlil (U), 7 of sv-tests (V). They
+364 tests that both tools compile are not EQUAL in the default mode: 317
+of the Surelog suite (S), 40 of uhdm2rtlil (U), 7 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
 test's flags they are not equal either, except 139 commands of the batch
 tests and `YosysOpenSparc`, which write no database there (`-nouhdm`,
 `-noelab`, `-nocomp`).
 
-336 of them are open rows, targets for the exporter:
+334 of them are open rows, targets for the exporter:
 
 - S: `Earlgrey_f49474bc` is a new test of Surelog v2.3 and the largest
   design of the suite (a golden of 558 MB, 9.2 million objects).
@@ -63,14 +63,14 @@ tests and `YosysOpenSparc`, which write no database there (`-nouhdm`,
 - S: `Sv2023SoftUnionTolerance`, and U: `lrm_inside_tolerance`. Their
   sources use a construct of 1800-2023 that Surelog reads. slang-uhdm
   compiles them at 1800-2023 now, and the databases are not equal yet.
-- U: 23 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
-  9, `yosys_issues` 4, `sv_elab_issues` 7, `sv_tests` 3). The gate
-  did not discover these corpora before: of their 924 tests 850 are
-  equal, slang rejects 46 and 5 are in the table below. The 23 are
+- U: 21 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
+  9, `yosys_issues` 4, `sv_elab_issues` 7, `sv_tests` 1). The gate
+  did not discover these corpora before: of their 924 tests 852 are
+  equal, slang rejects 46 and 5 are in the table below. The 21 are
   small single-file tests. `opened_by_gate_coverage.txt` names them.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 366:
+the 364:
 
 - S: the fourth command of the batch test `ParamLine`. Without the
   test's flags slang rejects it.

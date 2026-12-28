@@ -1,0 +1,12 @@
+# Pass 851, verifier: one line per clause of the verifier's law (fix-one-test 5).
+# <law> | B | <clause> | <case> | <case>       a boundary: a minimal golden pair
+# <law> | A | <clause> | <residue case>        an abstention
+seqParenOperation851v | B | a parenthesized sequence operation under a repetition with no match list is a consecutive-repeat operation over the sequence and an empty unsupported_expr (a parenthesized boolean is the plain repetition) | tests/probe/v11u851repro/cases/R/c_cc_r2 | tools/probe/v11u851repro/cases/R/c_pn_r2
+seqParenOperation851v | B | with a match list the operation has no operator type and its second operand is the repetition count, an unparented constant | tests/probe/v11u851repro/cases/R/c_cm_r2 | tests/probe/v11u851repro/cases/R/c_cc_r2
+seqParenOperation851v | B | a ranged count is the unparented range of unparented constants | tests/probe/v11u851repro/cases/R/c_cm_rr | tests/probe/v11u851repro/cases/R/c_cm_r2
+seqParenOperation851v | B | the abbreviation [+] (and [*]) is an unsupported_expr at the abbreviation with the line as its value | tests/probe/v11u851repro/cases/R/c_cm_rp | tests/probe/v11u851repro/cases/R/c_cm_r2
+seqParenOperation851v | B | without a repetition the second operand is the empty unsupported_expr | tests/probe/v11u851repro/cases/Q/i06_m0 | tests/probe/v11u851repro/cases/Q/i06_mr
+seqParenOperation851v | B | a second match item makes the second operand an unsupported_expr at that item | tests/probe/v11u851repro/cases/Q/i06_m2 | tests/probe/v11u851repro/cases/Q/i06_mr
+seqParenOperation851v | B | the operand is a sequence operation, not a boolean expression (a cycle delay against a name) | tests/probe/v11u851repro/cases/Q/i06_mr | tests/probe/v11u851repro/cases/Q/i01_mr
+seqParenOperation851v | B | a repetition is a sequence operation (a[*2] against a) | tests/probe/v11u851repro/cases/Q/i04_mr | tests/probe/v11u851repro/cases/Q/i01_mr
+seqParenOperation851v | A | a property declared inside a generate block (the base lists no property there: another mechanism) | tools/probe/v11u851repro/cases/W/w08_cc_gen

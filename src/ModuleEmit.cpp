@@ -83001,6 +83001,14 @@ void UhdmExporter::setLocCompact(UHDM::BaseClass* obj, SourceRange range) {
                             range.end() - basedLiteralSpanShrink(rawText(range))));
 }
 
+// § assertKeywordUnsupported851's line text: srlgCompiledLineText
+// (EmitHelpers.h), the one statement of Surelog's unsupported_expr value
+// that sysCallTypeArgLineText825v measured.
+static std::string srlgCompiledLine851(const SourceManager& sm, SourceLocation at,
+                                       uint32_t l) {
+    return srlgCompiledLineText(sm, at, l);
+}
+
 UHDM::any* UhdmExporter::emitAssertionExpr(const AssertionExpr& ae, UHDM::BaseClass* parent,
                                            const std::string& prefix, NetMap& netMap) {
     switch (ae.kind) {
@@ -83829,14 +83837,226 @@ UHDM::any* UhdmExporter::emitAssertionExpr(const AssertionExpr& ae, UHDM::BaseCl
             // but listed nowhere).  A repetition on the parenthesized
             // match abstains.
             auto& swm = ae.as<SequenceWithMatchExpr>();
+            // § seqParenOperation851v (v11u851, R11V851_SEQPARENOP_OFF;
+            // grids tools/probe/v11u851repro/cases/R, Q, W) — a
+            // parenthesized SEQUENCE (its operand is a sequence operation:
+            // `##`, a repetition, and, or, intersect, within, throughout,
+            // first_match, a nested parenthesized match; not a boolean
+            // expression or a sequence instance, which seqMatchItemsDropped404
+            // and § seqMatchRepDropped851 keep alone) with a match list or a
+            // repetition is an operation over the parenthesis's span: its
+            // first operand the sequence, its second what follows the
+            // sequence in Surelog's tree (CompileExpression.cpp, the
+            // paSequence_expr arm: getVpiOpType of the first sibling, then
+            // compileExpression of that sibling's sibling).  Golden:
+            // `(a ##1 b)[*2]` (no match list, every consecutive form) is
+            // vpiConsecutiveRepeatOp over [the sequence, an unlocated
+            // unsupported_expr `STRING:`]; `(a ##1 b, v = x)` is an
+            // operation of no operator type over [the sequence, the same
+            // empty unsupported_expr]; `(a ##1 b, v = x)[*2]` over [the
+            // sequence, the count: the unparented constant `2`, the
+            // unparented range `1:2` / `1:$`, an unsupported_expr at `[*]`
+            // / `[+]` with the line as its value]; with a second match item
+            // the second operand is an unsupported_expr at that item.
+            // Before, the base returned no object (an implication then held
+            // one operand: UHDM's lint at save threw), § seqMatchRepDropped851
+            // wrote the sequence alone, seqMatchItemsDropped404 the same
+            // for the form without a repetition.
+            static const bool on851vp = lawFixOn(851, "R11V851_SEQPARENOP_OFF");
+            if (on851vp && ae.syntax &&
+                ae.syntax->kind == syntax::SyntaxKind::ParenthesizedSequenceExpr &&
+                !(swm.expr.kind == AssertionExprKind::Simple &&
+                  !swm.expr.as<SimpleAssertionExpr>().repetition)) {
+                auto& ps851 = ae.syntax->as<syntax::ParenthesizedSequenceExprSyntax>();
+                auto* op = s.MakeOperation();
+                op->VpiParent(parent);
+                setLoc(op, ae.syntax->sourceRange());
+                if (swm.matchItems.empty())
+                    op->VpiOpType(vpiConsecutiveRepeatOp);
+                auto* operands = s.MakeAnyVec();
+                op->Operands(operands);
+                auto* inner = emitAssertionExpr(swm.expr, op, prefix, netMap);
+                if (!inner) {
+                    auto* u0 = s.MakeUnsupported_expr();
+                    u0->VpiParent(op);
+                    u0->VpiValue("STRING:");
+                    inner = u0;
+                }
+                operands->push_back(inner);
+                auto lineUnsup = [&](SourceRange r) -> UHDM::any* {
+                    auto* u = s.MakeUnsupported_expr();
+                    u->VpiParent(op);
+                    setLoc(u, r);
+                    u->VpiValue("STRING:" +
+                                srlgCompiledLine851(*sm, r.start(), u->VpiLineNo()));
+                    return u;
+                };
+                UHDM::any* second = nullptr;
+                const char* form = "empty";
+                if (swm.matchItems.size() >= 2 && ps851.matchList &&
+                    ps851.matchList->items.size() >= 2) {
+                    second = lineUnsup(ps851.matchList->items[1]->sourceRange());
+                    form = "item";
+                }
+                else if (swm.matchItems.size() == 1 && ps851.repetition) {
+                    auto* rep = ps851.repetition;
+                    const syntax::SelectorSyntax* sel = rep->selector;
+                    auto boundOf = [&](const syntax::ExpressionSyntax& b,
+                                       UHDM::BaseClass* par) -> UHDM::any* {
+                        if (b.kind == syntax::SyntaxKind::WildcardLiteralExpression) {
+                            auto* c = s.MakeConstant();
+                            c->VpiValue("STRING:$");
+                            c->VpiDecompile("$");
+                            c->VpiSize(1);
+                            c->VpiConstType(vpiUnboundedConst);
+                            setLoc(c, b.sourceRange());
+                            return c;
+                        }
+                        UHDM::any* e = nullptr;
+                        if (propDeclScope && b.kind == syntax::SyntaxKind::IdentifierName)
+                            e = emitPropFormalRef(
+                                b.as<syntax::IdentifierNameSyntax>().identifier.valueText(),
+                                b.sourceRange(), par, prefix);
+                        if (!e)
+                            e = emitSyntaxExpr(b, par);
+                        if (e && e->UhdmType() == UHDM::uhdmconstant)
+                            e->VpiParent(nullptr);
+                        return e;
+                    };
+                    if (!sel) {
+                        second = lineUnsup(rep->sourceRange());
+                        form = "abbrev";
+                    }
+                    else if (sel->kind == syntax::SyntaxKind::BitSelect) {
+                        second = boundOf(*sel->as<syntax::BitSelectSyntax>().expr, op);
+                        form = "count";
+                    }
+                    else if (sel->kind == syntax::SyntaxKind::SimpleRangeSelect) {
+                        auto& rs = sel->as<syntax::RangeSelectSyntax>();
+                        auto* rg = s.MakeRange();
+                        setLoc(rg, rs.sourceRange());
+                        auto* l = boundOf(*rs.left, rg);
+                        auto* r = boundOf(*rs.right, rg);
+                        if (l && r) {
+                            rg->Left_expr((UHDM::expr*)l);
+                            rg->Right_expr((UHDM::expr*)r);
+                            second = rg;
+                            form = "range";
+                        }
+                    }
+                }
+                if (!second) {
+                    auto* u = s.MakeUnsupported_expr();
+                    u->VpiParent(op);
+                    u->VpiValue("STRING:");
+                    second = u;
+                }
+                operands->push_back(second);
+                lawTrace(851, "§ seqParenOperation851v", std::string(form) + " " + prefix);
+                return op;
+            }
             if (!swm.repetition && lawOn(404, "R11U404_SEQMATCH_OFF")) {
                 lawTrace(404, "seqMatchItemsDropped404", prefix);
+                return emitAssertionExpr(swm.expr, parent, prefix, netMap);
+            }
+            // § seqMatchRepDropped851 (r11u851, R11U851_SEQMATCHREP_OFF;
+            // cases tools/probe/r11u851repro/cases/K) — the repetition of a
+            // parenthesized match `(seq, x = e)[*n]` is dropped with the
+            // match items: golden `a |-> (b, x = d)[*2]` writes the
+            // implication's second operand as the ref_obj `b` alone, as for
+            // `(b, x = d)` (K/k05 against K/k07, the pair differs in `[*2]`
+            // only).  Before, the arm returned no object, the implication
+            // kept one operand and UHDM's lint at save
+            // (DetectSequenceInst::enterOperation, templates/UhdmLint.cpp:
+            // `Operands()->at(1)`) ended the export with an exception.
+            // Abstention: a SEQUENCE under the repeated match, golden
+            // K/k09 `(b ##1 c, x = d)[*2]` wraps the sequence in an
+            // operation of no operator type, which this law does not write
+            // (the cell is a residue; it has a database now, no object
+            // golden lacks).  Verifier: that sequence operand is
+            // § seqParenOperation851v's, above; this law keeps the boolean
+            // operand (golden v11u851repro Q/i01_mr against Q/i06_mr).
+            if (swm.repetition && lawOn(851, "R11U851_SEQMATCHREP_OFF")) {
+                lawTrace(851, "§ seqMatchRepDropped851", prefix);
                 return emitAssertionExpr(swm.expr, parent, prefix, netMap);
             }
             noteUnsupported("assertion expr kind: " + std::string(toString(ae.kind)));
             return nullptr;
         }
         default:
+            // § assertKeywordUnsupported851 (r11u851,
+            // R11U851_ASSERTUNSUP_OFF; grid tools/probe/r11u851repro/cases/F,
+            // K, N) — a sequence or property expression Surelog's
+            // CompileExpression has no arm for is an unsupported_expr: the
+            // trailing fallback of compileExpression (CompileExpression.cpp:
+            // 4807-4832) makes one at the node it stopped on, the
+            // construct's KEYWORD token (`first_match`, `strong`, `weak`,
+            // `if`, `case`: t<FIRST_MATCH>, t<STRONG>, t<IF>, t<CASE> in
+            // golden's UH0700 message), spans that token, gives it the
+            // value `STRING:<the source line>` and parents it at the
+            // expression's parent (the implication or sequence operation,
+            // the property_spec, the sequence_decl).  Golden F/f01-f27,
+            // K/k01-k04, k06, k10, k11: one unsupported_expr at the keyword
+            // in every position (an implication's either side, a
+            // concatenation's operand, a property or sequence body, under
+            // a clocking event, `disable iff`, assert, assume, cover, a
+            // generate block, parentheses around it); the same sequence
+            // written without the keyword is compiled (N/n01-n22).  Before,
+            // the arm returned no object: an implication kept one operand
+            // and UHDM's lint at save (DetectSequenceInst::enterOperation,
+            // templates/UhdmLint.cpp, `Operands()->at(1)`) ended the export
+            // with a range-check exception (no database); elsewhere the
+            // object was missing.
+            if (ae.syntax && lawOn(851, "R11U851_ASSERTUNSUP_OFF") &&
+                (ae.kind == AssertionExprKind::FirstMatch ||
+                 ae.kind == AssertionExprKind::StrongWeak ||
+                 ae.kind == AssertionExprKind::Conditional ||
+                 ae.kind == AssertionExprKind::Case)) {
+                const syntax::SyntaxNode* sn = ae.syntax;
+                for (int k = 0; sn && k < 64; ++k) {
+                    if (sn->kind == syntax::SyntaxKind::ParenthesizedSequenceExpr) {
+                        auto& ps = sn->as<syntax::ParenthesizedSequenceExprSyntax>();
+                        if (ps.matchList || ps.repetition)
+                            break;
+                        sn = ps.expr;
+                    } else if (sn->kind == syntax::SyntaxKind::ParenthesizedPropertyExpr) {
+                        auto& pp = sn->as<syntax::ParenthesizedPropertyExprSyntax>();
+                        if (pp.matchList)
+                            break;
+                        sn = pp.expr;
+                    } else
+                        break;
+                }
+                parsing::Token kw;
+                if (sn) {
+                    switch (sn->kind) {
+                        case syntax::SyntaxKind::FirstMatchSequenceExpr:
+                            kw = sn->as<syntax::FirstMatchSequenceExprSyntax>().first_match;
+                            break;
+                        case syntax::SyntaxKind::StrongWeakPropertyExpr:
+                            kw = sn->as<syntax::StrongWeakPropertyExprSyntax>().keyword;
+                            break;
+                        case syntax::SyntaxKind::ConditionalPropertyExpr:
+                            kw = sn->as<syntax::ConditionalPropertyExprSyntax>().ifKeyword;
+                            break;
+                        case syntax::SyntaxKind::CasePropertyExpr:
+                            kw = sn->as<syntax::CasePropertyExprSyntax>().caseKeyword;
+                            break;
+                        default:
+                            break;
+                    }
+                }
+                if (kw && kw.location().valid()) {
+                    auto* u = s.MakeUnsupported_expr();
+                    u->VpiParent(parent);
+                    setLoc(u, kw.range());
+                    u->VpiValue("STRING:" + srlgCompiledLine851(*sm, kw.location(),
+                                                                u->VpiLineNo()));
+                    lawTrace(851, "§ assertKeywordUnsupported851",
+                             std::string(kw.valueText()) + " " + prefix);
+                    return u;
+                }
+            }
             noteUnsupported("assertion expr kind: " + std::string(toString(ae.kind)));
             return nullptr;
     }
