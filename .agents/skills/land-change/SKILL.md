@@ -105,6 +105,11 @@ verifier every stage but that one): a downstream verdict that moved away
 shows here first, and then the patch goes back to its verifier with the
 row; it is not repaired at landing.
 
+The probe stage also prints `evidence cells: runs=<n> deaths=<n> ...`: a
+`DEATH` or `STALE` line under it fails the gate; a pass that fixes a death
+listed in `results/known_deaths.txt` removes its line (or the view it fixed)
+in the landing commit.
+
 Required: rc 0, `regressions=0` on all five stages, no downstream verdict
 that moved away, the CONVERSION, CHANGE and IMPROVED lines exactly the pass's
 predicted movers, and every new probe case judge-equal (a new case that is

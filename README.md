@@ -42,8 +42,8 @@ its tag.
 | uhdm2rtlil | 2886 | 2493 | 2453 | 98.4% |
 | sv-tests | 2346 | 1959 | 1952 | 99.6% |
 | uhdm2rtlil downstream synthesis | 2886 | 2500 | 2493 | 99.7% |
-| probe cases, `uhdm-cmp` | 74558 | 74558 | 74230 | 99.6% |
-| probe cases, strict | 74558 | 74558 | 72210 | 96.9% |
+| probe cases, `uhdm-cmp` | 74586 | 74586 | 74258 | 99.6% |
+| probe cases, strict | 74586 | 74586 | 72238 | 96.9% |
 
 - A test of the Surelog suite that runs a batch of commands counts once
   per command: 5404 commands of 18 tests, which entered the gate with

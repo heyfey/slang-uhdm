@@ -2299,6 +2299,7 @@ static int realMain(int argc, char** argv) {
 
     driver.reportCompilation(*compilation, /* quiet */ true);
     ok &= driver.reportDiagnostics(/* quiet */ true);
+    slang_uhdm::slangVerdict853() = true;  // § slangExceptionCrash853
     const bool clean848 = ok;  // § toolFailureExit848: no error of slang's
     if (!ok && !bindInstRanges.empty()) {
         // Surelog accepts an unresolvable hierarchical name in a bind's port
@@ -4197,6 +4198,24 @@ int main(int argc, char** argv) {
         // unresolved bind-port paths realMain lets go on), still exits 3.
         if (slang_uhdm::cleanCompile848() && slang_uhdm::lawOn(848, "R11U848_TOOLFAIL_OFF")) {
             fprintf(stderr, "slang-uhdm: exception: %s\n", e.what());
+            return 5;
+        }
+        // § slangExceptionCrash853 (r11u853, R11U853_SLANGEXC_OFF) — an
+        // exception thrown before slang's compilation finished (slang v12.3's
+        // own TaggedPattern::evalImpl reads a PACKED tagged union's constant,
+        // an SVInt, as an unpacked union's: `localparam int Q = P matches
+        // tagged a ? 1 : 2;`, std::get thrown inside getAllDiagnostics) is
+        // neither a diagnostic of slang nor a rejection: slang reported
+        // nothing.  It is a crash of the tool like § toolFailureExit848's
+        // (exit 5, `slang-uhdm: exception: <message> (in slang's
+        // compilation, before the export)`), and every harness reads it
+        // SLANG_CRASH.  Its cause is in pinned slang: the cell is listed in
+        // results/known_deaths.txt.  An exception after slang reported
+        // errors (the bind-port leniency realMain lets go on) still exits 3.
+        // Case tools/probe/v11u511repro/slfail/CQ/cq04_param.
+        if (!slang_uhdm::slangVerdict853() && slang_uhdm::lawOn(853, "R11U853_SLANGEXC_OFF")) {
+            fprintf(stderr, "slang-uhdm: exception: %s (in slang's compilation, before the export)\n",
+                    e.what());
             return 5;
         }
         fprintf(stderr, "slang-uhdm: error: %s\n", e.what());

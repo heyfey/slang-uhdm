@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The regression gate: (1) every tests/probe case judged against its cached
 # golden (scripts/check_probe.py) and compared against the committed baseline
-# results/golden_probe.csv; (2) both corpora in both modes with
+# results/golden_probe.csv, then every evidence cell under tools/probe in both
+# views, which may not die (scripts/evidence_census.py against
+# results/known_deaths.txt); (2) both corpora in both modes with
 # scripts/verify_golden.py compared against the committed scoreboards in results/;
 # (3) the downstream gate: uhdm2rtlil's Yosys plugin must produce the same
 # result from slang-uhdm's database as from Surelog's on every uhdm2rtlil test
@@ -68,6 +70,18 @@ for c in $CORPORA; do
                 ${FILTER:+--filter "$FILTER"} || rc=1
         else
             echo "== probe: no csv written"; rc=1
+        fi
+        # The evidence tree (tools/probe, the sources of earlier passes that
+        # are not gate cases), both views: no run may die (a signal, a
+        # timeout, exit 5, an exception before the export) except on the
+        # cells results/known_deaths.txt lists, and a listed cell must still
+        # die (scripts/evidence_census.py). A --filter run skips it.
+        if [ -z "$FILTER" ]; then
+            echo "== evidence cells (tools/probe, both views): deaths, jobs=$JOBS, out=$WORKDIR/evidence.txt"
+            python3 "$ROOT/scripts/evidence_census.py" --jobs "$JOBS" --workdir "$WORKDIR/evidence" \
+                --list "$WORKDIR/evidence.txt" || rc=1
+        else
+            echo "== evidence cells: skipped (--filter)"
         fi
         continue
     fi

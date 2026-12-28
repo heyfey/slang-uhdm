@@ -42365,6 +42365,64 @@ bool UhdmExporter::genLpFoldSigned46(const Expression& e, int depth) {
 //      member) -> bindVariable finds nothing, `adjustSize` returns at once
 //      and the Value's own 64-bit encoding survives.
 // The head's own Lhs, `idx_tree[Pa]`, is a bit_select: size 64.
+// § shortrealLhsNoAdjust853 (r11u853, R11U853_SREALNOADJ_OFF) — the same
+// floating dispatch seen from an unbased unsized literal: Surelog writes a
+// `shortreal` variable as a short_real_var with NO typespec (the `real` arm
+// gives real_var its real_typespec, Bits 64), so writeCont_assign's
+// adjustSize(tps == nullptr) returns at once.  An unbased unsized Rhs at a
+// shortreal Lhs therefore keeps its raw constant in both views: `'0` is not
+// sized (golden -1, ours 32) and `'1` is not cloned to the all-ones UINT
+// (golden shares the definition's `'1`, ours minted UINT:4294967295 at 32).
+// Pairs tools/probe/r11u853repro/cases/UU u0_sreal_ca / u0_real_ca and
+// u1_sreal_ca / u1_real_ca (real: sized 64 and cloned); 'x and 'z are raw
+// on both sides.  The two consumers are the def-view `'0` sizing and the
+// elab-view binary-literal adjust of emitContAssigns.
+static bool shortrealLhsNoAdjust853(const Expression& lhsExpr) {
+    const Type* t = lhsExpr.type;
+    if (!t || t->getCanonicalType().kind != SymbolKind::FloatingType ||
+        t->getCanonicalType().as<FloatingType>().floatKind != FloatingType::ShortReal)
+        return false;
+    if (!lawOn(853, "R11U853_SREALNOADJ_OFF"))
+        return false;
+    lawTrace(853, "§ shortrealLhsNoAdjust853", "");
+    return true;
+}
+
+// § realFillKeepsDef853v (v11u853, R11V853_REALFILL_OFF) — a value golden
+// writes and the standard does not give.  At a `real` or `realtime` left side
+// Surelog's adjustSize widens an unbased unsized `'1` to the 64-bit all-ones
+// UINT:18446744073709551615 (the real_var's real_typespec has Bits 64; a
+// realtime is written as a 64-bit time_var).  IEEE 1800-2017 gives the right
+// side its self-determined value there: an integral operand in a real
+// context is self-determined and then converted (11.8.1, 11.8.2 c), a
+// self-determined `'1` is one bit worth 1 (5.7.1), so the target reads 1.0
+// (6.12.1), and realtime is real (6.12); slang folds `$rtoi` of a
+// `localparam real R = '1` to 1.  The elaborated cell keeps golden's objects
+// (the fresh constant adjustSize clones, located and parented as golden's)
+// and writes the definition view's value in it (`'1`, BIN:1, size -1,
+// vpiBinaryConst), the value golden gives the same literal at a shortreal.
+// The cells differ from golden in those four fields alone, with their cause
+// in Surelog (tools/probe/v11u853repro/README.md).
+// `'0`, `'x`, `'z` and every sized literal keep their value at any width and
+// are untouched; shortreal is § shortrealLhsNoAdjust853's.  Pairs (cases of
+// pass 853, tools/probe/r11u853repro/cases/UU and tests/probe/r11u853repro/
+// cases/UU) u1_real_ca / u0_real_ca, u1_real_ca / u1_sreal_ca, u1_rtime_ca /
+// u1_sreal_ca; tools/probe/v11u853repro/CLAUSES.
+static bool realFillKeepsDef853v(const Expression& lhsExpr, const Expression& rhsExpr) {
+    const Type* t = lhsExpr.type;
+    if (!t || t->getCanonicalType().kind != SymbolKind::FloatingType ||
+        t->getCanonicalType().as<FloatingType>().floatKind == FloatingType::ShortReal)
+        return false;
+    auto& r = stripImplicitConv(rhsExpr);
+    if (r.kind != ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+        r.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue().value != 1)
+        return false;
+    if (!lawFixOn(853, "R11V853_REALFILL_OFF"))
+        return false;
+    lawTrace(853, "§ realFillKeepsDef853v", "");
+    return true;
+}
+
 static int32_t caLhsAdjustSize68(const Expression& lhsExpr) {
     auto& l = stripImplicitConv(lhsExpr);
     if (l.kind != ExpressionKind::NamedValue)
@@ -73597,7 +73655,22 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // '0 does NOT fold fresh: the elab Rhs shares the def-view
                 // constant (sized at the LHS width there). '1 folds to the
                 // all-ones UINT.
-                if (cv && cv.isInteger() && cv.integer() == 0)
+                // § logicAndGuard853 (r11u853, R11U853_LOGICAND_OFF) — slang's
+                // `operator&&(bool, logic_t)` (SVInt.h) is an overload, so it
+                // evaluates both operands: `cv.isInteger() && cv.integer() == 0`
+                // called `cv.integer()` whatever the alternative.  At a
+                // floating target (`real a; assign a = '1;`) the conversion
+                // folds to a real and std::get threw (exit 5, every '0 '1 'x
+                // 'z at real, shortreal and realtime: grid
+                // tools/probe/r11u853repro/cases/UU *_ca).  With the
+                // comparison made a bool the guard guards it and the cell
+                // takes the paths of a non-integer value, which write golden's
+                // objects at real and realtime (UU u*_real_ca, u*_rtime_ca;
+                // shortreal: § shortrealLhsNoAdjust853).  The twin site is
+                // ParamEmit.cpp's defparam default test.
+                if (lawOn(853, "R11U853_LOGICAND_OFF")
+                        ? (cv && cv.isInteger() && (bool)(cv.integer() == 0))
+                        : (cv && cv.isInteger() && cv.integer() == 0))
                     cv = nullptr;
                 // § caUnbasedFillPackedAggregateKeepsRaw43 — the `'1` mask at
                 // a target of 64 bits OR LESS (arm i02, `s4_t [1:0] x` at 8).
@@ -78246,7 +78319,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             bool signExt9 = false;
             const UHDM::any* defRhs9 = defInfo->contAssigns[myIdx]->Rhs();
             if (ae.left().type && defRhs9 &&
-                defRhs9->UhdmType() == UHDM::uhdmconstant) {
+                defRhs9->UhdmType() == UHDM::uhdmconstant &&
+                !shortrealLhsNoAdjust853(ae.left())) {
                 auto* defC9 = (const UHDM::constant*)defRhs9;
                 std::string dv9(defC9->VpiValue());
                 if (defC9->VpiConstType() == vpiBinaryConst &&
@@ -78265,6 +78339,14 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         c9->VpiSize(adj9.size);
                         c9->VpiValue(adj9.prefix + adj9.digits);
                         c9->VpiConstType(adj9.constType);
+                        // § realFillKeepsDef853v: golden's objects, the
+                        // definition's value
+                        if (realFillKeepsDef853v(ae.left(), ae.right())) {
+                            c9->VpiDecompile(std::string(defC9->VpiDecompile()));
+                            c9->VpiSize(defC9->VpiSize());
+                            c9->VpiValue(dv9);
+                            c9->VpiConstType(defC9->VpiConstType());
+                        }
                         c9->VpiParent(ca);
                         setLoc(c9, lit9.sourceRange);
                         // The clone carries the literal's own typespec — only
@@ -79497,7 +79579,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
                 if (w627 != -2)
                     ((UHDM::constant*)rhs)->VpiSize(w627);
-                else if (!raw43 && !progFill593 && !uninst752)
+                else if (!raw43 && !progFill593 && !uninst752 &&
+                         !shortrealLhsNoAdjust853(ae.left()))
                     ((UHDM::constant*)rhs)
                         ->VpiSize((int32_t)ae.left().type->getBitWidth());
             }

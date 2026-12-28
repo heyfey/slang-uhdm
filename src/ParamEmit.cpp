@@ -46677,9 +46677,16 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     ps.getType().getCanonicalType().isIntegral()) {
                 ASTContext dctx9(body, LookupLocation::max);
                 auto dv9 = tryEval557(dctx9, *defaultInit);
-                if (dv9 && dv9.isInteger() &&
-                    !dv9.integer().hasUnknown() &&
-                    dv9.integer() != cvd9.integer()) {
+                // § logicAndGuard853 (ModuleEmit.cpp) — the `!=` of two SVInts
+                // is a logic_t, so `&&` was slang's overload and read
+                // `dv9.integer()` whatever dv9 held; as a bool the guard
+                // guards it.  An integer dv9 reads the same.
+                if (lawOn(853, "R11U853_LOGICAND_OFF")
+                        ? (dv9 && dv9.isInteger() && !dv9.integer().hasUnknown() &&
+                           (bool)(dv9.integer() != cvd9.integer()))
+                        : (dv9 && dv9.isInteger() &&
+                           !dv9.integer().hasUnknown() &&
+                           dv9.integer() != cvd9.integer())) {
                     std::string cd9 = cvd9.integer().toString(
                         LiteralBase::Decimal, false);
                     std::string dd9 = dv9.integer().toString(

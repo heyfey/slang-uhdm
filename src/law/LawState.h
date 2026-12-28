@@ -4353,6 +4353,13 @@ inline bool& cleanCompile848() {
     static bool v = false;
     return v;
 }
+// § slangExceptionCrash853 (r11u853, R11U853_SLANGEXC_OFF; uhdm_main.cpp):
+// set once slang's compilation has finished and its diagnostics are
+// reported; an exception before that point was thrown in slang's compilation.
+inline bool& slangVerdict853() {
+    static bool v = false;
+    return v;
+}
 // § parseNameCheck848v (v11u848, R11V848_PARSECHECK_OFF): the compilation
 // whose Compilation::tryParseName kwName844 asks (set by uhdm_main.cpp before
 // the export).

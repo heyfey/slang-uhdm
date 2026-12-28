@@ -190,7 +190,15 @@ verdict is not IDENTICAL or the verdict recorded in
   as the harness matches it: on the test name, or the case path); a row of
   mode `harness` (verify_golden.py's record of an exception); a key listed
   twice in either csv; and in the probe stage any case uhdm-cmp does not read
-  equal.
+  equal. After the probe cases the probe stage runs slang-uhdm on every
+  `dut.sv` and `dut.v` under `tools/probe` in both views
+  (`scripts/evidence_census.py`, no database kept, about two to three minutes
+  at 6 jobs; byte-identical sources share one run) and fails on any run that
+  dies (a signal, a run that passes the timeout twice, the second time alone,
+  exit 5, an exception before the export) in a view
+  `results/known_deaths.txt` does not list for its cell, and on a listed view
+  that no longer dies or a listed cell that no longer exists (the list may
+  only shrink). A `--filter` run skips it.
 - CONVERSION: a row that enters `CMP_EQUAL`.
 - CHANGE: any other status change, and a `STRICT_NOTEQUAL` row whose strict
   verdict changed, printed `old -> new` with the count delta when the first

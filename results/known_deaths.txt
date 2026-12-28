@@ -1,0 +1,9 @@
+# Cells of the evidence tree (tools/probe) on which slang-uhdm is known to die
+# (a signal, a run that does not end, exit 5, or exit 3 with an exception and
+# no diagnostic of slang), one line per cell: <cell> <views> <who owes the
+# fix>, the views d (default), e (--elabuhdm) or de.  Read by
+# scripts/evidence_census.py, which stage one of tests/sweep.sh runs: a death
+# in a view not listed here fails the gate, and so does a listed view that no
+# longer dies.  A landing may only remove lines or views.
+tools/probe/v11u511repro/slfail/CQ/cq04_param/dut.sv de slang v12.3, pinned (std::get in slang's TaggedPattern::evalImpl on a packed tagged union constant; tools/probe/r11u853repro/README.md)
+tools/probe/r11u853repro/cases/TU/tu03_packed_fn/dut.sv de slang v12.3, pinned (the same, from a constant function; tools/probe/r11u853repro/README.md)

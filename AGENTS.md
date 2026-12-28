@@ -45,6 +45,7 @@ gate on any machine.
 | `scripts/census.py` | the first-divergence census of a sweep |
 | `scripts/audit_rejects.py`, `tests/rejects_audit.csv` | the audit of every row in which slang-uhdm wrote no database: the inputs both tools were given, and its table |
 | `scripts/content_scan.sh` | our databases of one sweep against our databases of a control sweep: the rows whose content a change moved, open rows included |
+| `scripts/evidence_census.py`, `results/known_deaths.txt` | the census of deaths in stage one: slang-uhdm on every source under `tools/probe` in both views, and the cells on which it is known to die, each with who owes the fix (the list only shrinks) |
 | `results/golden_*.csv`, `results/downstream_uhdm2rtlil.csv` | the committed baselines |
 | `tests/probe/<pass>/.../dut.sv` + `LAW` | the probe cases (one law each), stage one of the gate |
 | `tools/probe/<pass>repro/` | per-pass evidence: README, grid scripts, measurements, residue cases |
