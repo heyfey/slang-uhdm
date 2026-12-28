@@ -4490,4 +4490,42 @@ inline std::unordered_map<const void*, bool>& ndaCopyRts847v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 846
+// § elabTaskEveryScope846 (r11u846, R11U846_ELABTASK_OFF): the sys_task_call
+// (a UHDM::sys_task_call*) written for each elaboration system task of an
+// instance body, keyed by the task's syntax node: every instance of the
+// definition lists the same object (golden r11u846repro cases/E e04).
+inline std::map<const void*, void*>& elabTaskBySyntax846() {
+    static std::map<const void*, void*> v;
+    return v;
+}
+// § letFormalReadByName846 (r11u846, R11U846_LETFORMAL_OFF): the select a
+// bad-expression shell is unwrapping (a slang::ast::Expression*) with the
+// shell's syntax (the select as written, a slang::syntax::SyntaxNode*): slang
+// leaves a select of an unbound let formal without syntax of its own.
+// § letCloneCallScope846 (r11u846, R11U846_LETCLONESCOPE_OFF): the full-name
+// prefix each let_decl's body was written under (slang::ast::LetDeclSymbol*).
+inline std::map<const void*, std::string>& letDeclPrefix846() {
+    static std::map<const void*, std::string> v;
+    return v;
+}
+// § letDefaultNoFold846 (r11u846, R11U846_LETDEFAULTNOFOLD_OFF): the let
+// expansions (slang::ast::Expression*) whose call left a formal to its
+// default (§ letFormalReadByName846 kept the formal in the clone).
+inline std::set<const void*>& letDefaultKept846() {
+    static std::set<const void*> v;
+    return v;
+}
+inline std::pair<const void*, const void*>& letFormalSel846() {
+    static std::pair<const void*, const void*> v{nullptr, nullptr};
+    return v;
+}
+// § letFormalBodyActual846v (v11u846, R11V846_FORMALBODY_OFF): the let
+// expansions (slang::ast::Expression*) being emitted as their own formal's
+// actual (a let body that is the formal alone, `x` or `(x)`).
+inline std::set<const void*>& letSelfActual846v() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

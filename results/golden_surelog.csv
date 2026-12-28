@@ -9299,8 +9299,8 @@ Yosys/various/constmsk_test.v,default,CMP_EQUAL,,,equal
 Yosys/various/constmsk_test.v,testflags,CMP_EQUAL,,,equal
 Yosys/various/constmsk_testmap.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/various/constmsk_testmap.v:41:13: error: use of undeclared identifier 'Y',,
 Yosys/various/constmsk_testmap.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/various/constmsk_testmap.v:41:13: error: use of undeclared identifier 'Y',,
-Yosys/various/elab_sys_tasks.sv,default,CMP_NOTEQUAL,decompile:,,
-Yosys/various/elab_sys_tasks.sv,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/various/elab_sys_tasks.sv,default,CMP_EQUAL,,,equal
+Yosys/various/elab_sys_tasks.sv,testflags,CMP_EQUAL,,,equal
 Yosys/various/muxpack.v,default,CMP_EQUAL,,,equal
 Yosys/various/muxpack.v,testflags,CMP_EQUAL,,,equal
 Yosys/various/pmux2shiftx.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/various/pmux2shiftx.v:39:8: error: cannot assign to a net within a procedural context,,
@@ -12533,8 +12533,8 @@ YosysTestSuite/various/constmsk_test.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/various/constmsk_test.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/various/constmsk_testmap.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 YosysTestSuite/various/constmsk_testmap.v,testflags,SURELOG_FAIL,[   NOTE] : 0,,
-YosysTestSuite/various/elab_sys_tasks.sv,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/various/elab_sys_tasks.sv,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/various/elab_sys_tasks.sv,default,CMP_EQUAL,,,equal
+YosysTestSuite/various/elab_sys_tasks.sv,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/various/muxpack.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/various/muxpack.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/various/pmux2shiftx.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/various/pmux2shiftx.v:39:8: error: cannot assign to a net within a procedural context,,

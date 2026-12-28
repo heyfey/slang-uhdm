@@ -14126,6 +14126,136 @@ bool UhdmExporter::syntaxReadsUnitParam(const slang::syntax::SyntaxNode& n,
     return false;
 }
 
+// § letFormalReadByName846 (r11u846, R11U846_LETFORMAL_OFF) — THE READ OF A
+// `let` FORMAL IS NAMED BY THE WRITTEN IDENTIFIER, WHATEVER SLANG BOUND THERE.
+// Surelog compiles a let_decl's body with late binding off: a formal read is a
+// bare `ref_obj` named by the identifier at the identifier's span, and a
+// select written on a formal is a part_select named by it (golden, grid
+// tests/probe/r11u846repro/cases/L: `8'(x)`, `signed'(x)`, `(x) + 1`,
+// `x[3:0]`, `x[1 +: 2]`).  slang's default instance of the let
+// (AssertionInstanceExpression::makeDefault) binds a formal without an actual
+// as badExpr(nullptr), no child and no range, and Expression::create stamps the
+// ENCLOSING syntax over it when the identifier is written in parentheses (a
+// cast always writes its operand so); a formal WITH a default binds the
+// default's value, whose syntax is again the formal's identifier.  This is the
+// one reader both the Invalid arm and the select arms go through: the
+// identifier, parentheses stripped, when it names a formal of @a ld.  The base
+// read the name from the range or from a bare identifier only, dropped the
+// operand of every parenthesized read (the operation without operands
+// UHDM's reduceExpr died on in listenLet_decl: signal 11 of the elaborated
+// view, exit 4 of the definition view) and rejected a select of a formal.
+static const slang::syntax::IdentifierNameSyntax*
+letFormalIdent846(const slang::ast::LetDeclSymbol* ld, const slang::syntax::SyntaxNode* syn) {
+    if (!ld || !syn)
+        return nullptr;
+    while (syn && syn->kind == slang::syntax::SyntaxKind::ParenthesizedExpression)
+        syn = syn->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+    if (!syn || syn->kind != slang::syntax::SyntaxKind::IdentifierName)
+        return nullptr;
+    auto& id = syn->as<slang::syntax::IdentifierNameSyntax>();
+    auto nm = id.identifier.valueText();
+    if (nm.empty())
+        return nullptr;
+    auto* f = ld->find(nm);
+    if (!f || f->kind != slang::ast::SymbolKind::AssertionPort)
+        return nullptr;
+    if (!lawOn(846, "R11U846_LETFORMAL_OFF"))
+        return nullptr;
+    return &id;
+}
+// § letFormalReadByName846 — a let call's argument as written: the
+// expression under slang's simple property / sequence wrappers.
+static const slang::syntax::SyntaxNode* letArgExpr846(const slang::syntax::SyntaxNode* n) {
+    while (n) {
+        if (n->kind == slang::syntax::SyntaxKind::SimplePropertyExpr)
+            n = n->as<slang::syntax::SimplePropertyExprSyntax>().expr;
+        else if (n->kind == slang::syntax::SyntaxKind::SimpleSequenceExpr &&
+                 !n->as<slang::syntax::SimpleSequenceExprSyntax>().repetition)
+            n = n->as<slang::syntax::SimpleSequenceExprSyntax>().expr;
+        else
+            break;
+    }
+    return n;
+}
+// § letFormalReadByName846 — the formal of @a ld whose read is written
+// (as a bare identifier) exactly at @a r in @a ld's body.
+static const slang::ast::Symbol* letFormalAtRange846(const slang::ast::LetDeclSymbol* ld,
+                                                     slang::SourceRange r) {
+    if (!ld || !ld->exprSyntax || !r.start().valid())
+        return nullptr;
+    static const bool on = lawOn(846, "R11U846_LETFORMAL_OFF");
+    if (!on)
+        return nullptr;
+    const slang::ast::Symbol* hit = nullptr;
+    std::function<void(const slang::syntax::SyntaxNode&)> walk =
+        [&](const slang::syntax::SyntaxNode& n) {
+            if (hit)
+                return;
+            if (n.kind == slang::syntax::SyntaxKind::IdentifierName) {
+                if (n.sourceRange() == r) {
+                    auto* f = ld->find(n.as<slang::syntax::IdentifierNameSyntax>()
+                                           .identifier.valueText());
+                    if (f && f->kind == slang::ast::SymbolKind::AssertionPort)
+                        hit = f;
+                }
+                return;
+            }
+            for (size_t i = 0; i < n.getChildCount(); i++)
+                if (auto* c = n.childNode(i))
+                    walk(*c);
+        };
+    walk(*ld->exprSyntax);
+    return hit;
+}
+// § letFormalReadByName846 — the select twin: a select written on a formal
+// (`x[3:0]`, `x[0]`, `x[1 +: 2]`) is slang's IdentifierSelectName; one
+// selector, the identifier naming a formal of @a ld.
+static const slang::syntax::IdentifierSelectNameSyntax*
+letFormalSelName846(const slang::ast::LetDeclSymbol* ld, const slang::syntax::SyntaxNode* syn) {
+    if (!syn)
+        return nullptr;
+    while (syn && syn->kind == slang::syntax::SyntaxKind::ParenthesizedExpression)
+        syn = syn->as<slang::syntax::ParenthesizedExpressionSyntax>().expression;
+    // a bound select carries its selector's syntax (bindSelector)
+    if (syn && syn->kind == slang::syntax::SyntaxKind::ElementSelect && syn->parent &&
+        syn->parent->kind == slang::syntax::SyntaxKind::IdentifierSelectName)
+        syn = syn->parent;
+    if (!syn || syn->kind != slang::syntax::SyntaxKind::IdentifierSelectName)
+        return nullptr;
+    auto& is = syn->as<slang::syntax::IdentifierSelectNameSyntax>();
+    if (is.selectors.size() != 1)
+        return nullptr;
+    auto nm = is.identifier.valueText();
+    if (nm.empty())
+        return nullptr;
+    if (ld) {
+        auto* f = ld->find(nm);
+        if (!f || f->kind != slang::ast::SymbolKind::AssertionPort)
+            return nullptr;
+    }
+    else {
+        // A use whose expansion this select is (a let of a generate block,
+        // a function, a package, or a use in a parameter value): the
+        // declaration the select is written in, and its formals.
+        const slang::syntax::SyntaxNode* up = syn->parent;
+        while (up && up->kind != slang::syntax::SyntaxKind::LetDeclaration)
+            up = up->parent;
+        if (!up)
+            return nullptr;
+        auto& lds = up->as<slang::syntax::LetDeclarationSyntax>();
+        bool formal = false;
+        if (lds.portList)
+            for (auto* p : lds.portList->ports)
+                if (p->name.valueText() == nm)
+                    formal = true;
+        if (!formal)
+            return nullptr;
+    }
+    if (!lawOn(846, "R11U846_LETFORMAL_OFF"))
+        return nullptr;
+    return &is;
+}
+
 // § paramSizeCastLogicTs506 (r11u506, R11U506_PARAMCASTTS_OFF) — the v1.88
 // size cast `P'(x)` whose width is a bare VALUE parameter of the enclosing
 // component.  Surelog's paCast arm (third_party/Surelog/src/DesignCompile/
@@ -19383,8 +19513,43 @@ static bool topTypeCastLitFolds522(const Expression& c0) {
     return true;
 }
 
+// § letDefaultNoFold846 (r11u846, R11U846_LETDEFAULTNOFOLD_OFF; cases
+// tests/probe/r11u846repro/cases/L l21 l22, pair l23) -- Surelog
+// substitutes only the actuals a let call writes: a formal left to its
+// default stays the formal's name in the clone (`ref_obj x`,
+// `part_select x`), a name the elaborated cont_assign's reduction cannot
+// resolve, so the right side is kept (golden l21 `8'(x)` and l22
+// `8'(x[3:0])` with `x = 8'd1`, both called as `w()`: the cast operation
+// over the formal), where an expansion over written constants folds (l23
+// `w(8'd1)`: slang's tree is the same, only the call differs).  The clone
+// records the expansions whose call left a default (letDefaultKept846);
+// the reduction abstains on a right side holding one.
+namespace {
+struct LetDefaultRead846 final
+    : public slang::ast::ASTVisitor<LetDefaultRead846, slang::ast::VisitFlags::Expressions> {
+        bool hit = false;
+        template<typename T>
+        void handle(const T& t) {
+            if constexpr (std::is_base_of_v<slang::ast::Expression, T>)
+                if (letDefaultKept846().count(static_cast<const void*>(
+                        static_cast<const slang::ast::Expression*>(&t))))
+                    hit = true;
+            if (!hit)
+                visitDefault(t);
+        }
+};
+}  // namespace
+static bool letDefaultRead846(const slang::ast::Expression& e) {
+    LetDefaultRead846 v;
+    e.visit(v);
+    return v.hit;
+}
 UHDM::any* UhdmExporter::tryFoldConst(const Expression& expr, const Expression* typedConv,
                                       bool paramCtx) {
+    if (!paramCtx && !letDefaultKept846().empty() && letDefaultRead846(expr) && lawOn(846, "R11U846_LETDEFAULTNOFOLD_OFF")) {
+        lawTrace(846, "§ letDefaultNoFold846", "kept");
+        return nullptr;
+    }
     // Surelog's netlist elaboration re-compiles top-view cont_assign
     // expressions with constant reduction. Fold only genuine expressions,
     // not plain literals (evaluating an implicitly-converted literal can
@@ -26300,6 +26465,16 @@ struct LetActualFinder
                         byFormal.try_emplace(f, static_cast<const slang::ast::Expression*>(&t));
                 }
             }
+            // § letFormalReadByName846: an actual at a formal read written
+            // in parentheses (`8'(x)`) carries the parenthesized syntax.
+            else if (auto* id846 = letFormalIdent846(ld, t.syntax))
+                byFormal.try_emplace(ld->find(id846->identifier.valueText()),
+                                     static_cast<const slang::ast::Expression*>(&t));
+            // ... and the actual of a nested let's formal (`let w(x) =
+            // u(x);`) carries the OUTER read's syntax at the inner formal's
+            // range: the range names the formal.
+            else if (auto* f846 = letFormalAtRange846(ld, t.sourceRange))
+                byFormal.try_emplace(f846, static_cast<const slang::ast::Expression*>(&t));
         }
         if constexpr (std::is_same_v<T, slang::ast::InvalidExpression>) {
             // The default visitor stops at an InvalidExpression, but a `let`
@@ -26344,6 +26519,13 @@ struct LetUseFinder563
                     f && f->kind == slang::ast::SymbolKind::AssertionPort)
                     byFormal.try_emplace(f, static_cast<const slang::ast::Expression*>(&t));
             }
+            // § letFormalReadByName846: the same read written in parentheses.
+            else if (t.syntax &&
+                     t.syntax->kind == slang::syntax::SyntaxKind::ParenthesizedExpression &&
+                     syntaxWithin563(*t.syntax, *ld->exprSyntax))
+                if (auto* id846 = letFormalIdent846(ld, t.syntax))
+                    byFormal.try_emplace(ld->find(id846->identifier.valueText()),
+                                         static_cast<const slang::ast::Expression*>(&t));
         }
         if constexpr (std::is_same_v<T, slang::ast::InvalidExpression>) {
             if (t.child)
@@ -26370,6 +26552,131 @@ const Symbol* UhdmExporter::pkgSubLastResort514(std::string_view name) {
     return nullptr;
 }
 
+// § letCallClonesBody514 — the clone of a let_decl's body with every ref_obj
+// named after a formal replaced by that formal's actual, through operation
+// operands and call arguments; an actual left unparented takes its holder.
+// The one writer of the substitution (the call arm below, and a let called
+// inside another let's body, § letFormalReadByName846).
+static UHDM::any* cloneLetBodySubst514(UHDM::Serializer& s, UHDM::any* body,
+                                       const std::map<std::string, UHDM::any*>& subst514) {
+    UHDM::ElaboratorContext ctx514(&s, false);
+    auto* cl514 = UHDM::clone_tree(body, &ctx514);
+    std::function<UHDM::any*(UHDM::any*)> rw514 = [&](UHDM::any* n) -> UHDM::any* {
+        if (!n)
+            return n;
+        if (n->UhdmType() == UHDM::uhdmref_obj) {
+            auto it = subst514.find(std::string(n->VpiName()));
+            return it != subst514.end() ? it->second : n;
+        }
+        if (n->UhdmType() == UHDM::uhdmoperation) {
+            auto* op = (UHDM::operation*)n;
+            if (op->Operands())
+                for (auto& o : *op->Operands()) {
+                    auto* r = rw514(o);
+                    if (r != o) {
+                        o = r;
+                        if (!r->VpiParent())
+                            r->VpiParent(op);
+                    }
+                }
+        }
+        else if (auto* tfc = dynamic_cast<UHDM::tf_call*>(n)) {
+            if (tfc->Tf_call_args())
+                for (auto& a : *tfc->Tf_call_args()) {
+                    auto* r = rw514(a);
+                    if (r != a) {
+                        a = r;
+                        if (!r->VpiParent())
+                            r->VpiParent(tfc);
+                    }
+                }
+        }
+        return n;
+    };
+    return cl514 ? rw514(cl514) : nullptr;
+}
+// § letCloneCallScope846 (r11u846, R11U846_LETCLONESCOPE_OFF; cases
+// tests/probe/r11u846repro/cases/L l05 l06 l07 l08 l11 l12 l13 l14 l17) --
+// the body Surelog clones at a let call (letCallClonesBody514) is named in
+// the CALL's scope, not the declaration's: every object of the clone whose
+// full name the let_decl wrote under `<scope>.<let>` (a select named by a
+// formal or a net, a reference to a net, a cast's ref_typespec) reads
+// `<call scope>` there instead (golden l05: part_select x work@top.x at the
+// module's assign, work@top.w.x on the let_decl; a call in function f:
+// work@top.f.x).  An actual substituted for a formal is emitted at the call
+// already and is not part of the clone; the walk stays inside the clone (an
+// object whose parent chain leaves it -- an actual, a net a reference binds
+// -- is not entered).
+namespace {
+class LetCloneScope846 final : public UHDM::UhdmListener {
+  public:
+    const UHDM::any* root = nullptr;
+    std::string from, to;
+    size_t n = 0;
+    template <class T> bool re(const UHDM::any* o) {
+        auto* t = dynamic_cast<T*>(const_cast<UHDM::any*>(o));
+        if (!t)
+            return false;
+        std::string f(t->VpiFullName());
+        if (f == from)
+            t->VpiFullName(to), n++;
+        else if (f.size() > from.size() && f.compare(0, from.size(), from) == 0 &&
+                 f[from.size()] == '.')
+            t->VpiFullName(to + f.substr(from.size())), n++;
+        return true;
+    }
+    void enterAny(const UHDM::any* const o) override {
+        if (o != root) {
+            const UHDM::any* p = o->VpiParent();
+            int guard = 0;
+            while (p && p != root && guard++ < 256)
+                p = p->VpiParent();
+            if (p != root) {
+                getVisited().insert(o);
+                return;
+            }
+        }
+        re<UHDM::ref_obj>(o) || re<UHDM::part_select>(o) || re<UHDM::indexed_part_select>(o) ||
+            re<UHDM::bit_select>(o) || re<UHDM::var_select>(o) || re<UHDM::ref_typespec>(o) ||
+            re<UHDM::hier_path>(o);
+    }
+};
+}  // namespace
+// § letCallLocatedByActual846v — whether an expression of an actual is
+// written inside a call's argument (the range `in` tests).
+namespace {
+struct LetArgIn846v final
+    : public slang::ast::ASTVisitor<LetArgIn846v, slang::ast::VisitFlags::Expressions> {
+    std::function<bool(slang::SourceRange)> in;
+    bool hit = false;
+    template<typename T>
+    void handle(const T& t) {
+        if constexpr (std::is_base_of_v<slang::ast::Expression, T>)
+            if (t.syntax && in(t.syntax->sourceRange()))
+                hit = true;
+        if (!hit)
+            visitDefault(t);
+    }
+};
+}  // namespace
+static void letCloneCallScope846(UHDM::any* clone, const slang::ast::LetDeclSymbol& ld,
+                                 const std::string& callPrefix) {
+    static const bool on = lawOn(846, "R11U846_LETCLONESCOPE_OFF");
+    if (!on || !clone)
+        return;
+    auto it = letDeclPrefix846().find(&ld);
+    if (it == letDeclPrefix846().end() || it->second == callPrefix)
+        return;
+    LetCloneScope846 l;
+    l.root = clone;
+    l.from = it->second;
+    l.to = callPrefix;
+    l.listenAny(clone);
+    if (l.n)
+        lawTrace(846, "§ letCloneCallScope846",
+                 std::string(ld.name) + " " + l.from + " -> " + l.to + " " + std::to_string(l.n));
+}
+
 UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass* parent,
                                         const std::string* prefix, NetMap* netMap) {
     if (noLetSubst)
@@ -26392,7 +26699,50 @@ UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass*
     // unparented takes the operation; the clone is parented at the call site
     // and the let_decl keeps its own body (sv-tests 11.12--let_construct,
     // grid LT).  Switch R11U514_LETCLONE_OFF restores the shared body.
+    // § letGenCallNotCloned846v (v11u846, R11V846_GENNOCLONE_OFF) — a call
+    // of a let written inside a generate block is not a clone in golden:
+    // Surelog keeps it a func_call naming the let, its arguments unexpanded
+    // (every golden view of a generate cell of the let grids: 602 of 602;
+    // the same call at module scope is cloned, tests/probe/r11u846repro
+    // cases/L l05 against tools/probe/r11u846repro cases/L l18).  The
+    // exporter does not write that func_call for a module's let; the clone
+    // abstains, so the call keeps the base's shared body and writes nothing
+    // golden lacks.  A body that is a formal alone keeps the clone: the
+    // shared body would read the unbound formal where golden's func_call
+    // reads the actual (§ letFormalBodyActual846v).
+    bool genAbstain846v = false;
     if (prefix && netMap && !letInFlight.count(&expr) &&
+        fixOn(846, "R11V846_GENNOCLONE_OFF")) {
+        const UHDM::any* gp846v = dynamic_cast<const UHDM::any*>(parent);
+        for (int g846v = 0; gp846v && g846v < 512; g846v++, gp846v = gp846v->VpiParent()) {
+            const auto t846v = gp846v->UhdmType();
+            if (t846v == UHDM::uhdmgen_scope || t846v == UHDM::uhdmgen_scope_array ||
+                t846v == UHDM::uhdmgen_if || t846v == UHDM::uhdmgen_if_else ||
+                t846v == UHDM::uhdmgen_case || t846v == UHDM::uhdmgen_for ||
+                t846v == UHDM::uhdmgen_region) {
+                genAbstain846v = true;
+                break;
+            }
+            if (t846v == UHDM::uhdmmodule_inst || t846v == UHDM::uhdminterface_inst ||
+                t846v == UHDM::uhdmprogram || t846v == UHDM::uhdmpackage ||
+                t846v == UHDM::uhdmdesign)
+                break;
+        }
+        if (genAbstain846v) {
+            const auto* bx846v = ld->exprSyntax ? &*ld->exprSyntax : nullptr;
+            while (bx846v && bx846v->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                bx846v = bx846v->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+            if (bx846v && bx846v->kind == syntax::SyntaxKind::IdentifierName) {
+                auto* f846v = ld->find(
+                    bx846v->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                if (f846v && f846v->kind == SymbolKind::AssertionPort)
+                    genAbstain846v = false;
+            }
+            if (genAbstain846v)
+                lawTrace(846, "§ letGenCallNotCloned846v", std::string(ld->name));
+        }
+    }
+    if (prefix && netMap && !letInFlight.count(&expr) && !genAbstain846v &&
         lawOn(514, "R11U514_LETCLONE_OFF")) {
         letInFlight.insert(&expr);
         LetActualFinder f514;
@@ -26402,6 +26752,10 @@ UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass*
         // Surelog compiles the ACTUAL's own syntax, so its span is the call
         // site's argument.  Find this call's invocation syntax (inside the
         // parent's span) and read each formal's argument range from it.
+        auto argRangesOf = [&](const LetDeclSymbol* ld,
+                               std::map<std::string, const syntax::SyntaxNode*>* argSyn846 =
+                                   nullptr,
+                               bool* found846 = nullptr) {
         std::map<std::string, SourceRange> argRange514;
         if (auto* psc514 = ld->getParentScope())
             if (auto* msyn514 = psc514->asSymbol().getSyntax()) {
@@ -26440,29 +26794,280 @@ UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass*
                             break;
                         }
                     }
+                // § letCallLocatedByActual846v (v11u846, R11V846_LETCALLMATCH_OFF)
+                // — the call is located by its ACTUALS where the parent's span
+                // does not single it out: two calls in one expression
+                // (`w(b) + w(c)`), a call under a cast in a process
+                // (`8'(w(b))`), a call in a function's return, a net
+                // declaration's assignment.  Surelog
+                // compiles every actual from the call's own argument (golden
+                // tests/probe/v11u846repro/cases/M: `ref_obj b` at the call,
+                // where ours wrote the formal's span).  A candidate is a
+                // written call of the let, outside any let body (a call in a
+                // let body is the nested arm's), each of whose arguments holds
+                // the actual slang bound (an expression of the actual written
+                // inside it, or the same identifier where slang stamped the
+                // formal's parenthesized syntax over the read); exactly one
+                // candidate or none is taken (two calls with the same actuals:
+                // the abstention of the span search stands).
+                if (!call514 && argSyn846 && !f514.byFormal.empty() &&
+                    fixOn(846, "R11V846_LETCALLMATCH_OFF")) {
+                    const auto& cand846v = invs514;
+                    auto inside846v = [](slang::SourceRange in, slang::SourceRange out) {
+                        return in.start().valid() && out.start().valid() &&
+                               in.start().buffer() == out.start().buffer() &&
+                               in.start().offset() >= out.start().offset() &&
+                               in.end().offset() <= out.end().offset();
+                    };
+                    const syntax::InvocationExpressionSyntax* hit846v = nullptr;
+                    int hits846v = 0;
+                    for (auto* iv : cand846v) {
+                        bool inLet = false;
+                        for (const syntax::SyntaxNode* up = iv->parent; up && !inLet;
+                             up = up->parent)
+                            inLet = up->kind == syntax::SyntaxKind::LetDeclaration;
+                        if (inLet)
+                            continue;
+                        bool ok = true;
+                        int matched846v = 0;
+                        for (size_t fi = 0; fi < ld->ports.size() && ok; fi++) {
+                            auto fa = f514.byFormal.find(ld->ports[fi]);
+                            if (fa == f514.byFormal.end())
+                                continue;
+                            const syntax::SyntaxNode* arg = nullptr;
+                            if (iv->arguments) {
+                                size_t p = 0;
+                                for (auto* a : iv->arguments->parameters) {
+                                    if (a->kind == syntax::SyntaxKind::NamedArgument) {
+                                        auto& na = a->as<syntax::NamedArgumentSyntax>();
+                                        if (na.name.valueText() == ld->ports[fi]->name)
+                                            arg = na.expr;
+                                    }
+                                    else if (a->kind == syntax::SyntaxKind::OrderedArgument &&
+                                             p == fi)
+                                        arg = &*a->as<syntax::OrderedArgumentSyntax>().expr;
+                                    p++;
+                                }
+                            }
+                            if (!arg)
+                                continue;  // left to its default: slang bound the default
+                            const auto ar = arg->sourceRange();
+                            bool m = false;
+                            LetArgIn846v v846;
+                            v846.in = [&](slang::SourceRange r) { return inside846v(r, ar); };
+                            fa->second->visit(v846);
+                            m = v846.hit;
+                            if (!m) {
+                                const Expression* e = fa->second;
+                                while (e->kind == ExpressionKind::Conversion)
+                                    e = &e->as<ConversionExpression>().operand();
+                                const syntax::SyntaxNode* as = letArgExpr846(arg);
+                                while (as && as->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                                    as = as->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                                if (e->kind == ExpressionKind::NamedValue && as &&
+                                    as->kind == syntax::SyntaxKind::IdentifierName &&
+                                    as->as<syntax::IdentifierNameSyntax>().identifier.valueText() ==
+                                        e->as<NamedValueExpression>().symbol.name)
+                                    m = true;
+                            }
+                            ok = m;
+                            matched846v += m;
+                        }
+                        if (ok && matched846v > 0) {
+                            hit846v = iv;
+                            hits846v++;
+                        }
+                    }
+                    if (hits846v == 1) {
+                        call514 = hit846v;
+                        lawTrace(846, "§ letCallLocatedByActual846v",
+                                 std::string(ld->name) + " " +
+                                     std::to_string(sm->getLineNumber(hit846v->sourceRange().start())));
+                    }
+                }
+                if (call514 && found846)
+                    *found846 = true;
                 if (call514 && call514->arguments) {
                     size_t pos514 = 0;
                     for (auto* a : call514->arguments->parameters) {
                         if (a->kind == syntax::SyntaxKind::NamedArgument) {
                             auto& na = a->as<syntax::NamedArgumentSyntax>();
-                            if (na.expr)
+                            if (na.expr) {
                                 argRange514[std::string(na.name.valueText())] =
                                     na.expr->sourceRange();
+                                if (argSyn846)
+                                    (*argSyn846)[std::string(na.name.valueText())] = na.expr;
+                            }
                         }
                         else if (a->kind == syntax::SyntaxKind::OrderedArgument &&
-                                 pos514 < ld->ports.size())
+                                 pos514 < ld->ports.size()) {
                             argRange514[std::string(ld->ports[pos514]->name)] =
                                 a->as<syntax::OrderedArgumentSyntax>().expr->sourceRange();
+                            if (argSyn846)
+                                (*argSyn846)[std::string(ld->ports[pos514]->name)] =
+                                    &*a->as<syntax::OrderedArgumentSyntax>().expr;
+                        }
                         pos514++;
                     }
                 }
             }
+        return argRange514;
+        };
+        std::map<std::string, const syntax::SyntaxNode*> argSyn846;
+        bool callFound846 = false;
+        auto argRange514 = argRangesOf(ld, &argSyn846, &callFound846);
+        // § letFormalReadByName846: a let called inside another let's body
+        // (`let w(x) = u(x); ... w(b)`): the actual of u's formal is the
+        // read of w's formal x; Surelog substitutes w's actual for it, so
+        // it takes w's call's argument (golden l09: ref_obj b at w(b)'s b).
+        // The link is the written call: `u(x)` inside w's body whose
+        // argument for the formal is a read of w's formal.
+        static const bool nest846 = lawOn(846, "R11U846_LETFORMAL_OFF");
+        for (auto* formal846 : ld->ports) {
+            if (!nest846 || argRange514.count(std::string(formal846->name)) ||
+                !f514.byFormal.count(formal846))
+                continue;
+            const size_t pos846 = size_t(
+                std::find(ld->ports.begin(), ld->ports.end(), formal846) - ld->ports.begin());
+            for (auto& [bs846, l2] : letBodySyntax) {
+                if (l2 == ld || !l2->exprSyntax)
+                    continue;
+                // the outer let's formal read as this formal's argument
+                std::string f2nm;
+                int calls846 = 0;
+                std::function<void(const syntax::SyntaxNode&)> walk846 =
+                    [&](const syntax::SyntaxNode& n) {
+                        if (n.kind == syntax::SyntaxKind::InvocationExpression) {
+                            auto& iv = n.as<syntax::InvocationExpressionSyntax>();
+                            if (iv.left->kind == syntax::SyntaxKind::IdentifierName &&
+                                iv.left->as<syntax::IdentifierNameSyntax>()
+                                        .identifier.valueText() == ld->name) {
+                                calls846++;
+                                const syntax::SyntaxNode* a2 = nullptr;
+                                if (iv.arguments) {
+                                    size_t p2 = 0;
+                                    for (auto* a : iv.arguments->parameters) {
+                                        if (a->kind == syntax::SyntaxKind::NamedArgument) {
+                                            auto& na = a->as<syntax::NamedArgumentSyntax>();
+                                            if (na.name.valueText() == formal846->name)
+                                                a2 = na.expr;
+                                        }
+                                        else if (a->kind == syntax::SyntaxKind::OrderedArgument &&
+                                                 p2 == pos846)
+                                            a2 = &*a->as<syntax::OrderedArgumentSyntax>().expr;
+                                        p2++;
+                                    }
+                                }
+                                a2 = letArgExpr846(a2);
+                                if (a2 && a2->kind == syntax::SyntaxKind::IdentifierName)
+                                    f2nm = std::string(
+                                        a2->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                            }
+                        }
+                        for (size_t i = 0; i < n.getChildCount(); i++)
+                            if (auto* c = n.childNode(i))
+                                walk846(*c);
+                    };
+                walk846(*l2->exprSyntax);
+                if (calls846 != 1 || f2nm.empty())
+                    continue;  // several calls in the outer body: abstain
+                auto* f2 = l2->find(f2nm);
+                if (!f2 || f2->kind != SymbolKind::AssertionPort)
+                    continue;
+                auto r2 = argRangesOf(l2);
+                if (auto it2 = r2.find(f2nm); it2 != r2.end()) {
+                    argRange514[std::string(formal846->name)] = it2->second;
+                    lawTrace(846, "§ letFormalReadByName846",
+                             "nested " + std::string(ld->name) + "." +
+                                 std::string(formal846->name) + " <- " + std::string(l2->name));
+                    break;
+                }
+            }
+        }
         std::map<std::string, UHDM::any*> subst514;
+        if (nest846 && callFound846)
+            for (auto* formal846 : ld->ports)
+                if (!argSyn846.count(std::string(formal846->name))) {
+                    letDefaultKept846().insert(&expr);  // § letDefaultNoFold846
+                    lawTrace(846, "§ letDefaultNoFold846",
+                             "recorded " + std::string(formal846->name));
+                }
         for (auto* formal514 : ld->ports) {
             auto a514 = f514.byFormal.find(formal514);
-            if (a514 == f514.byFormal.end())
+            // § letActualFromCall846v (v11u846, R11V846_LETACTUALBIND_OFF) —
+            // a formal whose actual slang's expansion does not show at a read
+            // of it (the formal read only as another let's argument inside an
+            // operation, `let f(y) = g(y) ^ 4'd2;`: slang's read is g's
+            // formal's) takes the located call's written argument, bound in
+            // the let's scope: Surelog compiles the actual from the call's
+            // own text (golden tools/probe/v11u514repro/cases/VL l02_nested:
+            // `ref_obj a` at f(a)'s a, where the clone kept `ref_obj y`).  An
+            // argument that does not bind there is left as before.
+            const Expression* bound846v = nullptr;
+            if (a514 == f514.byFormal.end() && nest846 && callFound846 &&
+                ld->getParentScope() && fixOn(846, "R11V846_LETACTUALBIND_OFF"))
+                if (auto sit = argSyn846.find(std::string(formal514->name));
+                    sit != argSyn846.end())
+                    if (auto* ax = letArgExpr846(sit->second);
+                        ax && syntax::ExpressionSyntax::isKind(ax->kind)) {
+                        ASTContext bctx(*ld->getParentScope(), LookupLocation::max);
+                        auto& be = Expression::bind(ax->as<syntax::ExpressionSyntax>(), bctx);
+                        if (!be.bad()) {
+                            bound846v = &be;
+                            lawTrace(846, "§ letActualFromCall846v",
+                                     std::string(ld->name) + "." + std::string(formal514->name));
+                        }
+                    }
+            if (a514 == f514.byFormal.end() && !bound846v)
                 continue;
-            if (auto* e514 = emitExpr(*a514->second, parent, *prefix, *netMap)) {
+            // § letFormalReadByName846: Surelog substitutes the actuals the
+            // call WRITES: a formal the located call leaves to its default
+            // stays the formal in the clone (golden l21 `w()`: ref_obj x at
+            // the call scope).  A written literal is compiled from its own
+            // text (golden l23 `w(8'd1)`: constant 8'd1 DEC:1 at the call),
+            // where slang's rebound copy carries the formal's syntax.
+            const Expression* act846 = bound846v ? bound846v : a514->second;
+            if (nest846 && callFound846 && !bound846v) {
+                auto sit846 = argSyn846.find(std::string(formal514->name));
+                if (sit846 == argSyn846.end()) {
+                    lawTrace(846, "§ letFormalReadByName846",
+                             "default kept " + std::string(formal514->name));
+                    continue;
+                }
+                auto* ax846 = letArgExpr846(sit846->second);
+                if (ax846 && (ax846->kind == syntax::SyntaxKind::IntegerLiteralExpression ||
+                              ax846->kind == syntax::SyntaxKind::IntegerVectorExpression ||
+                              ax846->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression ||
+                              ax846->kind == syntax::SyntaxKind::RealLiteralExpression ||
+                              ax846->kind == syntax::SyntaxKind::StringLiteralExpression) &&
+                    ld->getParentScope() && (!act846->syntax || act846->syntax != ax846)) {
+                    ASTContext lctx846(*ld->getParentScope(), LookupLocation::max);
+                    act846 = &Expression::bind(ax846->as<syntax::ExpressionSyntax>(), lctx846);
+                    lawTrace(846, "§ letFormalReadByName846",
+                             "literal " + std::string(formal514->name));
+                }
+            }
+            // § letFormalBodyActual846v (v11u846, R11V846_FORMALBODY_OFF) — a
+            // let body that is the formal alone (`let w(x) = x;`, `(x)`):
+            // slang's expansion IS the actual (its syntax the body's), so the
+            // actual found for the formal is this call itself, and emitting
+            // it re-entered the in-flight call and handed back the
+            // let_decl's own ref_obj x.  Surelog substitutes the actual for
+            // the clone's root: the call writes the actual, a fresh object
+            // at the call's argument bound to what it names (golden
+            // tools/probe/v11u846repro cases R r01 r02: `ref_obj work@top.b`
+            // at 3:16 under the cont_assign, actual the net b; the let_decl
+            // keeps its own `ref_obj work@top.w.x`).
+            const bool self846v = act846 == &expr && fixOn(846, "R11V846_FORMALBODY_OFF");
+            if (self846v) {
+                letSelfActual846v().insert(&expr);
+                lawTrace(846, "§ letFormalBodyActual846v",
+                         std::string(ld->name) + "." + std::string(formal514->name));
+            }
+            auto* e514 = emitExpr(*act846, parent, *prefix, *netMap);
+            if (self846v)
+                letSelfActual846v().erase(&expr);
+            if (e514) {
                 if (auto r514 = argRange514.find(std::string(formal514->name));
                     r514 != argRange514.end())
                     setLoc((UHDM::any*)e514, r514->second);
@@ -26471,43 +27076,10 @@ UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass*
             }
         }
         letInFlight.erase(&expr);
-        UHDM::ElaboratorContext ctx514(&s, false);
-        auto* cl514 = UHDM::clone_tree(body->at(0), &ctx514);
-        std::function<UHDM::any*(UHDM::any*)> rw514 = [&](UHDM::any* n) -> UHDM::any* {
-            if (!n)
-                return n;
-            if (n->UhdmType() == UHDM::uhdmref_obj) {
-                auto it = subst514.find(std::string(n->VpiName()));
-                return it != subst514.end() ? it->second : n;
-            }
-            if (n->UhdmType() == UHDM::uhdmoperation) {
-                auto* op = (UHDM::operation*)n;
-                if (op->Operands())
-                    for (auto& o : *op->Operands()) {
-                        auto* r = rw514(o);
-                        if (r != o) {
-                            o = r;
-                            if (!r->VpiParent())
-                                r->VpiParent(op);
-                        }
-                    }
-            }
-            else if (auto* tfc = dynamic_cast<UHDM::tf_call*>(n)) {
-                if (tfc->Tf_call_args())
-                    for (auto& a : *tfc->Tf_call_args()) {
-                        auto* r = rw514(a);
-                        if (r != a) {
-                            a = r;
-                            if (!r->VpiParent())
-                                r->VpiParent(tfc);
-                        }
-                    }
-            }
-            return n;
-        };
+        auto* cl514 = cloneLetBodySubst514(s, body->at(0), subst514);
         if (cl514) {
-            cl514 = rw514(cl514);
             cl514->VpiParent(parent);
+            letCloneCallScope846(cl514, *ld, *prefix);
             lawTrace(514, "letCallClonesBody514", std::string(ld->name));
             return cl514;
         }
@@ -26523,6 +27095,10 @@ UHDM::any* UhdmExporter::emitLetInlined(const Expression& expr, UHDM::BaseClass*
     // the last writer win -- in the pair the shared body's parent is the last
     // USE, not the let_decl -- so re-point it here too. Not cmp-relevant
     // (uhdm-cmp never reads parents); this is byte identity.
+    // § letFormalBodyActual846v: the expansion emitted as its own formal's
+    // actual is written as the expression it is (the caller's arms).
+    if (letSelfActual846v().count(&expr))
+        return nullptr;
     body->at(0)->VpiParent(parent);
     return body->at(0);
 }
@@ -32935,6 +33511,23 @@ static bool pkgEnumQualFormal724v(const Type* t) {
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
+    // § letFormalReadByName846: in a let_decl body a formal with a default
+    // is bound to the default's value under the formal's own identifier
+    // syntax (slang bindPort); golden writes the formal (golden l21, l08:
+    // `ref_obj x`, the default is not substituted).
+    if (letDeclScope && expr.syntax && expr.kind != ExpressionKind::Invalid &&
+        (expr.syntax->kind == syntax::SyntaxKind::IdentifierName ||
+         expr.syntax->kind == syntax::SyntaxKind::ParenthesizedExpression))
+        if (auto* id846 = letFormalIdent846(letDeclScope, expr.syntax)) {
+            std::string n846(id846->identifier.valueText());
+            lawTrace(846, "§ letFormalReadByName846", "default " + n846);
+            auto* ref = s.MakeRef_obj();
+            ref->VpiName(n846);
+            ref->VpiFullName(joinRef(prefix, n846));
+            ref->VpiParent(parent);
+            setLoc(ref, id846->sourceRange());
+            return ref;
+        }
     // § methSelIsMemberSelect672 — the select over a parens-less method is
     // the member select's (law at methSelAsMember672).
     if (expr.kind == ExpressionKind::ElementSelect || expr.kind == ExpressionKind::RangeSelect)
@@ -52342,6 +52935,44 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             sizeExprP9 = &re401;
                         }
                     }
+                    // § pkgLetCastWidthBind846 (r11u846,
+                    // R11U846_PKGLETWIDTH_OFF) — a size cast written in the
+                    // body of a PACKAGE's `let` and expanded at a use in a
+                    // module (`let w(x) = P'(x);` with `localparam int P` in
+                    // the package, `assign y = p::w(b);`) binds its width in
+                    // the package, the scope it is written in.  The module
+                    // scope cannot see `P`; the failed bind was dropped and
+                    // the run exited 4 (`expression kind: Invalid`).  Surelog
+                    // rejects a package let (UH0701 "Unsupported statement",
+                    // no golden), so the shapes after the bind are the ones a
+                    // width that bound takes; a named result without golden
+                    // (tools/probe/r11u846repro/README.md, the let grid).
+                    if (sizeExprP9->bad() && lawOn(846, "R11U846_PKGLETWIDTH_OFF")) {
+                        bool inLet846 = false;
+                        const syntax::SyntaxNode* pk846 = nullptr;
+                        for (const syntax::SyntaxNode* up846 = cesyn.parent; up846;
+                             up846 = up846->parent) {
+                            if (up846->kind == syntax::SyntaxKind::LetDeclaration)
+                                inLet846 = true;
+                            if (up846->kind == syntax::SyntaxKind::PackageDeclaration) {
+                                pk846 = up846;
+                                break;
+                            }
+                        }
+                        if (inLet846 && pk846) {
+                            auto pn846 = pk846->as<syntax::ModuleDeclarationSyntax>()
+                                             .header->name.valueText();
+                            if (auto* ps846 = comp.getPackage(pn846)) {
+                                ASTContext bctx846(*ps846, LookupLocation::max);
+                                auto& re846 = Expression::bind(*cesyn.left, bctx846);
+                                if (!re846.bad()) {
+                                    lawTrace(846, "§ pkgLetCastWidthBind846",
+                                             std::string(rawText(leftSyn->sourceRange())));
+                                    sizeExprP9 = &re846;
+                                }
+                            }
+                        }
+                    }
                     // § genvarCastTgtUnsupTs411 (r11u411,
                     // R11U411_GENVARCAST_OFF) — a cast whose size is a GENVAR
                     // written bare or in parentheses (`i'(x)`, `(i)'(x)`) in a
@@ -53963,6 +54594,53 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     cts->Instance(pkgScopeInst);
                 else if (importedInitPkgInst)
                     cts->Instance(importedInitPkgInst);
+            }
+            // § letCastNameUnsupported846 (r11u846, R11U846_LETCASTNAME_OFF;
+            // cases tests/probe/r11u846repro/cases/L l10 l19 l20) -- Surelog
+            // compiles a let's body with no scope to resolve a name in: a
+            // cast whose casting type is written as a bare name (a parameter
+            // width `P'(x)`, a typedef `t_t'(x)`) gets the placeholder
+            // unsupported_typespec named by the name at its token, in the
+            // let_decl and in every use (golden l10: `unsupported_typespec
+            // (t_t) 3:14`, where a module's own `t_t'(b)` binds the
+            // typedef).  A literal width (`8'(x)`), a keyword type
+            // (`byte'(x)`), a sign cast and any other written width keep
+            // their typespecs (golden grid LG c_lit, c_byte, c_bits).
+            if (cts && effCastSyn && effCastSyn->kind == syntax::SyntaxKind::CastExpression &&
+                effCastSyn->as<syntax::CastExpressionSyntax>().left->kind ==
+                    syntax::SyntaxKind::IdentifierName) {
+                const syntax::SyntaxNode* up846 = effCastSyn->parent;
+                while (up846 && up846->kind != syntax::SyntaxKind::LetDeclaration)
+                    up846 = up846->parent;
+                if (up846 && lawOn(846, "R11U846_LETCASTNAME_OFF")) {
+                    auto lr846 = effCastSyn->as<syntax::CastExpressionSyntax>().left->sourceRange();
+                    auto* u846 = s.MakeUnsupported_typespec();
+                    u846->VpiName(std::string(rawText(lr846)));
+                    setLoc(u846, lr846);
+                    // § letCastPkgInstance846v (v11u846, R11V846_LETCASTPKG_OFF)
+                    // — the placeholder of a PACKAGE's let names the package
+                    // as its instance (golden tests/probe/v11u846repro/cases/M
+                    // m05 `import pk::*`: unsupported_typespec (P) vpiInstance
+                    // package pk), where a module's let writes none (golden
+                    // grid LG c_par: no vpiInstance).
+                    if (fixOn(846, "R11V846_LETCASTPKG_OFF"))
+                        for (const syntax::SyntaxNode* pk846 = up846->parent; pk846;
+                             pk846 = pk846->parent)
+                            if (pk846->kind == syntax::SyntaxKind::PackageDeclaration) {
+                                if (auto* ps846 = comp.getPackage(
+                                        pk846->as<syntax::ModuleDeclarationSyntax>()
+                                            .header->name.valueText()))
+                                    if (auto pit846 = pkgDefMap.find(ps846);
+                                        pit846 != pkgDefMap.end() && pit846->second) {
+                                        u846->Instance(pit846->second);
+                                        lawTrace(846, "§ letCastPkgInstance846v",
+                                                 std::string(ps846->name));
+                                    }
+                                break;
+                            }
+                    cts = u846;
+                    lawTrace(846, "§ letCastNameUnsupported846", std::string(rawText(lr846)));
+                }
             }
             auto* rt = s.MakeRef_typespec();
             // DEF-view gen procedural casts keep the ref_typespec BARE.
@@ -67383,6 +68061,30 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     }
                 }
             }
+            // § letFormalReadByName846: a bit select of a let formal in the
+            // let_decl's body is named by the formal and spans its index,
+            // the index parented at it (golden L cases n_bit).
+            if (es.value().kind != ExpressionKind::NamedValue)
+                if (auto* id846 = letFormalSelName846(
+                        letDeclScope,
+                        expr.syntax ? expr.syntax
+                                    : (letFormalSel846().first == &expr
+                                           ? (const syntax::SyntaxNode*)letFormalSel846().second
+                                           : nullptr))) {
+                    const std::string nm846(id846->identifier.valueText());
+                    lawTrace(846, "§ letFormalReadByName846", "bit " + nm846);
+                    auto* bs846 = s.MakeBit_select();
+                    bs846->VpiName(nm846);
+                    bs846->VpiFullName(joinRef(prefix, nm846));
+                    bs846->VpiParent(parent);
+                    setLoc(bs846, es.selector().sourceRange);
+                    const bool sup846 = suppressConstParent;
+                    suppressConstParent = false;
+                    if (auto* i846 = emitExpr(es.selector(), bs846, prefix, netMap))
+                        bs846->VpiIndex((UHDM::expr*)i846);
+                    suppressConstParent = sup846;
+                    return bs846;
+                }
             if (es.value().kind != ExpressionKind::NamedValue) {
                 noteUnsupported("element select base");
                 return nullptr;
@@ -71202,6 +71904,61 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     setLoc((UHDM::operation*)c401, expr.sourceRange);
                 return c401;
             }
+            // § letFormalReadByName846: a select written on a let formal in
+            // the let_decl's body (the formal unbound, or bound to its
+            // default) is named by the formal; its literal bounds are
+            // unparented as in every compile-time select (golden L cases).
+            // At a use the let_decl does not write (a let of a generate
+            // block: golden n_sel gen, part_select x at the call scope) the
+            // bounds are parented at the select, as in the clone of a use.
+            const bool bare846 = letDeclScope != nullptr;
+            if (rs.value().kind != ExpressionKind::NamedValue)
+                if (auto* id846 = letFormalSelName846(
+                        letDeclScope,
+                        expr.syntax ? expr.syntax
+                                    : (letFormalSel846().first == &expr
+                                           ? (const syntax::SyntaxNode*)letFormalSel846().second
+                                           : nullptr))) {
+                    const std::string nm846(id846->identifier.valueText());
+                    lawTrace(846, "§ letFormalReadByName846", "select " + nm846);
+                    const bool sup846 = suppressConstParent;
+                    if (rs.getSelectionKind() != RangeSelectionKind::Simple) {
+                        auto* ips846 = s.MakeIndexed_part_select();
+                        ips846->VpiName(nm846);
+                        ips846->VpiDefName(nm846);
+                        ips846->VpiFullName(joinRef(prefix, nm846));
+                        ips846->VpiParent(parent);
+                        // golden l07: the selector's span (`1 +: 2`).
+                        auto* sel846 = id846->selectors[0]->selector;
+                        setLoc(ips846, sel846 ? sel846->sourceRange() : id846->sourceRange());
+                        ips846->VpiIndexedPartSelectType(
+                            rs.getSelectionKind() == RangeSelectionKind::IndexedUp ? 1 : 2);
+                        ips846->VpiConstantSelect(true);
+                        suppressConstParent = bare846 && isLiteralExpr(rs.left());
+                        if (auto* b846 = emitExpr(rs.left(), ips846, prefix, netMap))
+                            ips846->Base_expr((UHDM::expr*)b846);
+                        suppressConstParent = bare846 && isLiteralExpr(rs.right());
+                        if (auto* w846 = emitExpr(rs.right(), ips846, prefix, netMap))
+                            ips846->Width_expr((UHDM::expr*)w846);
+                        suppressConstParent = sup846;
+                        return ips846;
+                    }
+                    auto* ps846 = s.MakePart_select();
+                    ps846->VpiName(nm846);
+                    ps846->VpiDefName(nm846);
+                    ps846->VpiFullName(joinRef(prefix, nm846));
+                    ps846->VpiParent(parent);
+                    setLoc(ps846, id846->sourceRange());
+                    ps846->VpiConstantSelect(true);
+                    suppressConstParent = bare846 && isLiteralExpr(rs.left());
+                    if (auto* l846 = emitExpr(rs.left(), ps846, prefix, netMap))
+                        ps846->Left_range((UHDM::expr*)l846);
+                    suppressConstParent = bare846 && isLiteralExpr(rs.right());
+                    if (auto* r846 = emitExpr(rs.right(), ps846, prefix, netMap))
+                        ps846->Right_range((UHDM::expr*)r846);
+                    suppressConstParent = sup846;
+                    return ps846;
+                }
             if (rs.value().kind != ExpressionKind::NamedValue) {
                 noteUnsupported("range select base");
                 return nullptr;
@@ -79083,6 +79840,19 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                          .identifier.valueText());
                     nr = expr.syntax->sourceRange();
                 }
+                // § letFormalReadByName846: a read written in parentheses,
+                // and the actual of a nested let's formal (`let w(x) =
+                // u(x);`: slang gives the read u's formal's range and the
+                // actual's syntax; golden the ref_obj x at the actual).
+                // The written identifier decides; for a bare read it is the
+                // range the base read.
+                if (auto* id846 = letFormalIdent846(letDeclScope, expr.syntax)) {
+                    std::string n846(id846->identifier.valueText());
+                    if (n846 != nm || nr != id846->sourceRange())
+                        lawTrace(846, "§ letFormalReadByName846", "ident " + n846);
+                    nm = n846;
+                    nr = id846->sourceRange();
+                }
                 if (!nm.empty()) {
                     auto* fsym = letDeclScope->find(nm);
                     if (fsym && fsym->kind == SymbolKind::AssertionPort) {
@@ -79092,6 +79862,74 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         ref->VpiParent(parent);
                         setLoc(ref, nr);
                         return ref;
+                    }
+                }
+                // § letFormalReadByName846: a let called in this let's body
+                // with this let's formals as its arguments (`let w(x) =
+                // u(x);`): slang drops the whole call (an argument is the
+                // unbound formal: badExpr(nullptr), the invocation's
+                // syntax); golden writes the call as every let call, the
+                // clone of u's body with each of u's formals replaced by the
+                // ref_obj of the formal read at the argument (golden l09).
+                if (!iv2.child && expr.syntax &&
+                    expr.syntax->kind == syntax::SyntaxKind::InvocationExpression &&
+                    lawOn(846, "R11U846_LETFORMAL_OFF")) {
+                    auto& iv846 = expr.syntax->as<syntax::InvocationExpressionSyntax>();
+                    const LetDeclSymbol* l2 = nullptr;
+                    int n2 = 0;
+                    if (iv846.left->kind == syntax::SyntaxKind::IdentifierName) {
+                        auto cn846 = iv846.left->as<syntax::IdentifierNameSyntax>()
+                                         .identifier.valueText();
+                        for (auto& [bs846, lx] : letBodySyntax)
+                            if (lx != letDeclScope && lx->name == cn846 &&
+                                lx->getParentScope() == letDeclScope->getParentScope())
+                                l2 = lx, n2++;
+                    }
+                    auto dit846 = l2 && n2 == 1 ? letDeclMap.find(l2) : letDeclMap.end();
+                    auto* body846 =
+                        dit846 != letDeclMap.end() ? dit846->second->Expressions() : nullptr;
+                    if (body846 && body846->size() == 1) {
+                        std::map<std::string, UHDM::any*> subst846;
+                        bool ok846 = true;
+                        size_t p846 = 0;
+                        if (iv846.arguments)
+                            for (auto* a : iv846.arguments->parameters) {
+                                const syntax::SyntaxNode* ax = nullptr;
+                                std::string fn;
+                                if (a->kind == syntax::SyntaxKind::OrderedArgument &&
+                                    p846 < l2->ports.size()) {
+                                    ax = &*a->as<syntax::OrderedArgumentSyntax>().expr;
+                                    fn = std::string(l2->ports[p846]->name);
+                                }
+                                else if (a->kind == syntax::SyntaxKind::NamedArgument) {
+                                    auto& na = a->as<syntax::NamedArgumentSyntax>();
+                                    ax = na.expr;
+                                    fn = std::string(na.name.valueText());
+                                }
+                                p846++;
+                                auto* id = ax ? letFormalIdent846(letDeclScope, letArgExpr846(ax))
+                                              : nullptr;
+                                if (!id) {
+                                    ok846 = false;
+                                    break;
+                                }
+                                std::string an(id->identifier.valueText());
+                                auto* ref = s.MakeRef_obj();
+                                ref->VpiName(an);
+                                ref->VpiFullName(joinRef(prefix, an));
+                                ref->VpiParent(parent);
+                                setLoc(ref, id->sourceRange());
+                                subst846.emplace(fn, ref);
+                            }
+                        if (ok846)
+                            if (auto* cl846 = cloneLetBodySubst514(s, body846->at(0), subst846)) {
+                                cl846->VpiParent(parent);
+                                letCloneCallScope846(cl846, *l2, prefix);
+                                lawTrace(846, "§ letFormalReadByName846",
+                                         "call " + std::string(l2->name) + " in " +
+                                             std::string(letDeclScope->name));
+                                return cl846;
+                            }
                     }
                 }
             }
@@ -79743,7 +80581,25 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         ? expr.syntax
                               ->as_if<syntax::InvocationExpressionSyntax>()
                         : nullptr);
+                // § letFormalReadByName846: the shell's syntax is the only
+                // record of a select written on an unbound let formal.
+                const auto saved846 = letFormalSel846();
+                if (letDeclScope && (iv2.child->kind == ExpressionKind::RangeSelect ||
+                                     iv2.child->kind == ExpressionKind::ElementSelect))
+                    letFormalSel846() = {iv2.child, expr.syntax};
+                // ... and of a sign cast written on one (`signed'(x)`, golden
+                // l04: the $signed sys_func_call every sign cast is).
+                const bool sc846 = letDeclScope && !iv2.child->syntax &&
+                                   iv2.child->kind == ExpressionKind::Conversion &&
+                                   expr.syntax &&
+                                   expr.syntax->kind == syntax::SyntaxKind::SignedCastExpression &&
+                                   lawOn(846, "R11U846_LETFORMAL_OFF");
+                if (sc846)
+                    castSynOverride = expr.syntax;
                 auto* r103 = emitExpr(*iv2.child, parent, prefix, netMap);
+                if (sc846)
+                    castSynOverride = nullptr;
+                letFormalSel846() = saved846;
                 callStmtContext = false;
                 return r103;
             }

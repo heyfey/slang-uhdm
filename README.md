@@ -38,19 +38,19 @@ its tag.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 6396 | 4605 | 4256 | 92.4% |
-| uhdm2rtlil | 2886 | 2493 | 2449 | 98.2% |
+| Surelog suite | 6396 | 4605 | 4258 | 92.5% |
+| uhdm2rtlil | 2886 | 2493 | 2450 | 98.3% |
 | sv-tests | 2346 | 1959 | 1952 | 99.6% |
 | uhdm2rtlil downstream synthesis | 2886 | 2500 | 2492 | 99.7% |
-| probe cases, `uhdm-cmp` | 74166 | 74166 | 73837 | 99.6% |
-| probe cases, strict | 74166 | 74166 | 71809 | 96.8% |
+| probe cases, `uhdm-cmp` | 74237 | 74237 | 73908 | 99.6% |
+| probe cases, strict | 74237 | 74237 | 71883 | 96.8% |
 
 - A test of the Surelog suite that runs a batch of commands counts once
   per command: 5404 commands of 18 tests, which entered the gate with
   this measurement.
-- 400 tests of the three suites compile in both tools and are not equal.
-  In 30 the cause lies in slang or in Surelog. 370 are gaps of the
-  exporter: 337 commands of the batch tests, 25 small tests of the four
+- 397 tests of the three suites compile in both tools and are not equal.
+  In 30 the cause lies in slang or in Surelog. 367 are gaps of the
+  exporter: 335 commands of the batch tests, 24 small tests of the four
   nested corpora of uhdm2rtlil (`sv_tests`, `yosys_issues`,
   `sv_elab_issues`, `slang_issues`), 2 designs of the Surelog suite,
   2 tests of a construct of 1800-2023 and 4 tests whose Verilog files
@@ -59,7 +59,7 @@ its tag.
   flags, and there they are not equal yet. They are open rows.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
 - Of the 8 downstream tests that are not equivalent, 2 are among the 30
-  with a known cause, 3 are those open rows, 2 are among the 25 nested
+  with a known cause, 3 are those open rows, 2 are among the 24 nested
   tests and 1 is a nested test whose databases are equal without the
   downstream flags.
 - The probe cases are this project's own minimal sources, one rule of

@@ -28371,6 +28371,50 @@ static bool caReadsWhole835v(const Scope& sc, const Symbol& v) {
     }
     return false;
 }
+// § elabTaskEveryScope846 (defined with the generate-scope writers below).
+static UHDM::sys_task_call* elabTaskCall846(
+    UHDM::Serializer& s, const slang::syntax::ElabSystemTaskSyntax& es, UHDM::BaseClass* parent,
+    const std::function<void(UHDM::BaseClass*, slang::SourceRange)>& loc,
+    const std::function<std::string(slang::SourceRange)>& raw, bool badSym);
+// § elabTaskEveryScope846 — an instance body's own elaboration system tasks
+// (directly, or in a generate region) on the elaborated module_inst or
+// interface_inst: one object per written task, shared by every instance of
+// the definition, parented at the last instance written (UhdmWriter sets the
+// parent at each write).  The one writer of both instance kinds.
+static void bodyElabTasks846(UHDM::Serializer& s, const InstanceBodySymbol& body,
+                             UHDM::instance* m,
+                             const std::function<void(UHDM::BaseClass*, slang::SourceRange)>& loc,
+                             const std::function<std::string(slang::SourceRange)>& raw) {
+    if (!m ||
+        (m->UhdmType() != UHDM::uhdmmodule_inst && m->UhdmType() != UHDM::uhdminterface_inst) ||
+        !lawOn(846, "R11U846_ELABTASK_OFF"))
+        return;
+    auto* etv846 = s.MakeTf_callVec();
+    for (auto& member : body.members()) {
+        if (member.kind != SymbolKind::ElabSystemTask)
+            continue;
+        auto* esyn846 = member.getSyntax();
+        if (!esyn846 || esyn846->kind != syntax::SyntaxKind::ElabSystemTask)
+            continue;
+        auto& slot846 = elabTaskBySyntax846()[esyn846];
+        auto* stc846 = (UHDM::sys_task_call*)slot846;
+        if (!stc846) {
+            stc846 = elabTaskCall846(s, esyn846->as<syntax::ElabSystemTaskSyntax>(), m, loc, raw,
+                                     true);
+            slot846 = stc846;
+        }
+        stc846->VpiParent(m);
+        lawTrace(846, "§ elabTaskEveryScope846",
+                 std::string(m->VpiFullName()) + " " + std::string(stc846->VpiName()));
+        etv846->push_back(stc846);
+    }
+    if (etv846->empty())
+        return;
+    if (m->UhdmType() == UHDM::uhdmmodule_inst)
+        ((UHDM::module_inst*)m)->Elab_tasks(etv846);
+    else
+        ((UHDM::interface_inst*)m)->Elab_tasks(etv846);
+}
 UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std::string& path,
                                            UHDM::instance* parentM, NetMap* parentNets,
                                            std::set<const Symbol*>* parentRefs, bool isTop) {
@@ -40616,6 +40660,13 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 m->Let_decls(ldecls);
             }
         }
+        // § elabTaskEveryScope846 — the body's own elaboration system tasks
+        // (directly, or in a generate region): one object per written task,
+        // shared by every instance of the definition, parented at the last
+        // instance written (UhdmWriter sets the parent at each write).
+        bodyElabTasks846(
+            s, body, m, [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); },
+            [&](SourceRange r) { return rawText(r); });
         // § moduleNamedClocking402 — the elaborated view's own blocks.
         if (lawOn(402, "R11U402_MODCLOCKING_OFF") &&
             m->UhdmType() == UHDM::uhdmmodule_inst && hasNamedClocking402(body)) {
@@ -41525,6 +41576,60 @@ static std::optional<int64_t> surelogEval64(const Expression& e) {
 // needs the NON-elaborated branch's body built from syntax, which slang never
 // elaborated, so it is left ranked rather than half-done.
 //
+// § elabTaskEveryScope846 (r11u846, R11U846_ELABTASK_OFF) — AN ELABORATION
+// SYSTEM TASK IS LISTED BY THE SCOPE IT IS WRITTEN IN, ONE WRITER FOR EVERY
+// SCOPE.  Surelog's compile keeps each `$info` / `$warning` of a component
+// (CompileHelper.cpp addElabSysCall) and UhdmWriter lists them on the written
+// object (`m->Elab_tasks(mod->getElabSysCalls())`, writeElabModule and the
+// generate-scope writer alike): a generate block's on its gen_scope, a module
+// or interface body's own (directly, or inside a `generate ... endgenerate`
+// region, which is no scope) on the elaborated module_inst / interface_inst,
+// in both dump views, ONE object per written task that every instance of the
+// definition lists (golden tests/probe/r11u846repro/cases/E: a module body,
+// an interface body, a region, a region beside a continuous assignment, two
+// instances of one module sharing the call; the definition view lists none).
+// The call spans the statement, semicolon included; its one argument is the
+// message when the first argument is a string literal, and otherwise (no
+// argument, `$info;`, or a first argument that is not a string, `$info(5)`)
+// the string constant `@@BAD_SYMBOL@@` (golden e05, e06, and the generate
+// block's e07).  The base wrote the generate block's tasks only, without the
+// `@@BAD_SYMBOL@@` placeholder.
+static UHDM::sys_task_call* elabTaskCall846(
+    UHDM::Serializer& s, const slang::syntax::ElabSystemTaskSyntax& es, UHDM::BaseClass* parent,
+    const std::function<void(UHDM::BaseClass*, slang::SourceRange)>& loc,
+    const std::function<std::string(slang::SourceRange)>& raw, bool badSym) {
+    auto* stc = s.MakeSys_task_call();
+    std::string tnm(es.name.valueText());
+    if (!tnm.empty() && tnm[0] == '$')
+        tnm.erase(0, 1);
+    stc->VpiName(tnm);
+    stc->VpiParent(parent);
+    loc(stc, es.sourceRange());
+    bool msg = false;
+    if (es.arguments && !es.arguments->parameters.empty()) {
+        std::string r(raw(es.arguments->parameters[0]->sourceRange()));
+        if (r.size() >= 2 && r.front() == '"' && r.back() == '"') {
+            auto* c = s.MakeConstant();
+            c->VpiDecompile(r);
+            c->VpiValue("STRING:" + r);
+            c->VpiConstType(vpiStringConst);
+            auto* args = s.MakeAnyVec();
+            args->push_back(c);
+            stc->Tf_call_args(args);
+            msg = true;
+        }
+    }
+    if (!msg && badSym) {
+        auto* c = s.MakeConstant();
+        c->VpiValue("STRING:@@BAD_SYMBOL@@");
+        c->VpiConstType(vpiStringConst);
+        auto* args = s.MakeAnyVec();
+        args->push_back(c);
+        stc->Tf_call_args(args);
+    }
+    return stc;
+}
+
 // An UNINSTANTIATED else-less generate-if whose body is only elab system
 // tasks ($error — the STATIC_ASSERT macro shape), where Surelog's 64-bit
 // evaluator DISAGREES with slang and takes the branch: Surelog emits the gen
@@ -47315,34 +47420,19 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         // literal survives as an argument (Surelog compiles no others).
         {
             auto* etv9 = s.MakeTf_callVec();
+            // § elabTaskEveryScope846: the one writer (the placeholder
+            // argument with the law on; the base's bytes with it off).
+            static const bool on846 = lawOn(846, "R11U846_ELABTASK_OFF");
             for (auto& gm9 : blk.members()) {
                 if (gm9.kind != SymbolKind::ElabSystemTask)
                     continue;
                 auto esyn9 = gm9.getSyntax();
                 if (!esyn9 || esyn9->kind != syntax::SyntaxKind::ElabSystemTask)
                     continue;
-                auto& es9 = esyn9->as<syntax::ElabSystemTaskSyntax>();
-                auto* stc9 = s.MakeSys_task_call();
-                std::string tnm9(es9.name.valueText());
-                if (!tnm9.empty() && tnm9[0] == '$')
-                    tnm9.erase(0, 1);
-                stc9->VpiName(tnm9);
-                stc9->VpiParent(gs);
-                setLoc(stc9, esyn9->sourceRange());
-                if (es9.arguments && !es9.arguments->parameters.empty()) {
-                    std::string raw9(
-                        rawText(es9.arguments->parameters[0]->sourceRange()));
-                    if (raw9.size() >= 2 && raw9.front() == '"' &&
-                        raw9.back() == '"') {
-                        auto* c9 = s.MakeConstant();
-                        c9->VpiDecompile(raw9);
-                        c9->VpiValue("STRING:" + raw9);
-                        c9->VpiConstType(vpiStringConst);
-                        auto* args9 = s.MakeAnyVec();
-                        args9->push_back(c9);
-                        stc9->Tf_call_args(args9);
-                    }
-                }
+                auto* stc9 = elabTaskCall846(
+                    s, esyn9->as<syntax::ElabSystemTaskSyntax>(), gs,
+                    [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); },
+                    [&](SourceRange r) { return rawText(r); }, on846);
                 etv9->push_back(stc9);
             }
             if (!etv9->empty())
@@ -65470,6 +65560,7 @@ void UhdmExporter::emitLetDecls(const Scope& body, UHDM::scope* m,
             letDeclScope = &ld;
             NetMap noNets;
             auto& defInst = AssertionInstanceExpression::makeDefault(ld);
+            letDeclPrefix846()[&ld] = prefix + "." + std::string(ld.name);
             if (auto* be = emitExpr(defInst, d,
                                     prefix + "." + std::string(ld.name), noNets)) {
                 auto* exprs = s.MakeExprVec();
@@ -94215,6 +94306,11 @@ ifaceProcsDone283:
     // HOME view carries them; a reference-style port view does not.
     if (!portView)
         emitGenScopes(body, iface, prefix, netMap);
+    // § elabTaskEveryScope846 — the interface body's own tasks, home view.
+    if (!portView)
+        bodyElabTasks846(
+            s, body, iface, [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); },
+            [&](SourceRange r) { return rawText(r); });
     // § ifaceChildIfaceInst794 (r11u794, R11U794_IFCHILD_OFF; grid
     // tools/probe/r11u794repro/cases/I) — an interface instance's own child
     // interface instances (`interface hold; bif BUS(); endinterface`) are
@@ -100021,7 +100117,15 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
         std::set<const syntax::SyntaxNode*> regionsDone509;
         const bool region509On = m->UhdmType() == UHDM::uhdmmodule_inst &&
                                  lawOn(509, "R11U509_GENREGIONITEMS_OFF");
+        // § genRegionAlwaysListed846: where each member's emission started in
+        // the gen stmt vector (the member's syntax start, the vector's size).
+        const bool region846On = m->UhdmType() == UHDM::uhdmmodule_inst &&
+                                 lawOn(846, "R11U846_GENREGIONALWAYS_OFF");
+        std::vector<std::pair<slang::SourceLocation, size_t>> pos846;
         for (auto& member : body.members()) {
+            if (region846On)
+                if (auto* ms846 = member.getSyntax())
+                    pos846.emplace_back(ms846->sourceRange().start(), regions->size());
             if (region509On) {
                 const syntax::SyntaxNode* rg509 = nullptr;
                 for (auto q = member.getSyntax(); q; q = q->parent) {
@@ -100857,6 +100961,50 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
             gr->VpiStmt(b);
             regions->push_back(gr);
         }
+        // § genRegionAlwaysListed846 (r11u846, R11U846_GENREGIONALWAYS_OFF) —
+        // EVERY EXPLICIT `generate ... endgenerate` REGION OF A MODULE IS ONE
+        // gen_region.  compileGenStmt(paGenerate_region) always makes the
+        // region's gen_region (the rule § genRegionEveryItem509 and the
+        // fallback above write for a region an item of which is reached);
+        // a region none of whose items emits anything in the definition view
+        // (an empty region, one that holds only elaboration system tasks or
+        // only a genvar declaration) still has it, with the empty begin that
+        // names the module (golden tests/probe/r11u846repro/cases/E e01, e02,
+        // e03, e08 and the two-region e09; the interface's empty region,
+        // e10, has none, as the base writes).  The base wrote nothing for
+        // such a region.  Each such region takes its place in source order
+        // among the regions the members wrote.
+        if (region846On)
+            if (auto* dsyn846 = body.getDefinition().getSyntax();
+                dsyn846 && dsyn846->kind == syntax::SyntaxKind::ModuleDeclaration) {
+                const size_t final846 = regions->size();
+                auto firstAt = [&](slang::SourceLocation l) {
+                    for (auto& [pl, sz] : pos846)
+                        if (pl.buffer() == l.buffer() && pl.offset() >= l.offset())
+                            return sz;
+                    return final846;
+                };
+                size_t added846 = 0;
+                for (auto* mem846 : dsyn846->as<syntax::ModuleDeclarationSyntax>().members) {
+                    if (mem846->kind != syntax::SyntaxKind::GenerateRegion)
+                        continue;
+                    auto r846 = mem846->sourceRange();
+                    size_t before846 = firstAt(r846.start());
+                    size_t after846 = firstAt(r846.end());
+                    if (after846 != before846)
+                        continue;
+                    auto* gr846 = s.MakeGen_region();
+                    gr846->VpiParent(m);
+                    auto* b846 = s.MakeBegin();
+                    b846->VpiFullName(prefix);
+                    b846->VpiParent(gr846);
+                    gr846->VpiStmt(b846);
+                    regions->insert(regions->begin() + (long)(before846 + added846), gr846);
+                    ++added846;
+                    lawTrace(846, "§ genRegionAlwaysListed846",
+                             prefix + " " + std::to_string(sm->getLineNumber(r846.start())));
+                }
+            }
         if (!regions->empty())
             instSetGenStmts(m, regions);
 }

@@ -1,0 +1,4 @@
+module top (input logic [7:0] b, input logic [7:0] c, output logic [7:0] y);
+  let w(x = c) = (x);
+  assign y = w(b);
+endmodule

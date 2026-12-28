@@ -5561,8 +5561,8 @@ yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,default,S
 yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals/dut.sv:7:23: error: redefinition of 'bar',,
 yosys_issues/issue_394_feature_request_pre_calculate_constants_on,default,CMP_EQUAL,,,equal
 yosys_issues/issue_394_feature_request_pre_calculate_constants_on,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_3960_cxxrtl_output_doesn_t_compile_with,default,CMP_NOTEQUAL,decompile:,,
-yosys_issues/issue_3960_cxxrtl_output_doesn_t_compile_with,testflags,CMP_NOTEQUAL,decompile:,,
+yosys_issues/issue_3960_cxxrtl_output_doesn_t_compile_with,default,CMP_EQUAL,,,equal
+yosys_issues/issue_3960_cxxrtl_output_doesn_t_compile_with,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4006_import_package_error,default,CMP_EQUAL,,,equal
 yosys_issues/issue_4006_import_package_error,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4112_bug_with_modulo_in_cxxrtl_when_v0,default,CMP_EQUAL,,,equal
