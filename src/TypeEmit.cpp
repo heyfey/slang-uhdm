@@ -19527,6 +19527,69 @@ UHDM::typespec* UhdmExporter::bareScalarTdCopyOf(const UHDM::typespec* src,
     return cp;
 }
 
+// § qualPkgTdDeclListing847 — the written type is a package-scoped name
+// `x::T` (the law text is at its LAW S skip in bareScalarTypedefVarTs).
+bool qualPkgTdTypeSyntax847(const syntax::DataTypeSyntax* t) {
+    if (!t || t->kind != syntax::SyntaxKind::NamedType)
+        return false;
+    auto* nm = t->as<syntax::NamedTypeSyntax>().name.get();
+    return nm->kind == syntax::SyntaxKind::ScopedName &&
+           nm->as<syntax::ScopedNameSyntax>().separator.kind ==
+               parsing::TokenKind::DoubleColon &&
+           nm->as<syntax::ScopedNameSyntax>().left->kind ==
+               syntax::SyntaxKind::IdentifierName;
+}
+
+// § elabSigUnrangedTdListing847 (r11u847, R11U847_ELABTDLISTING_OFF; grid
+// tests/probe/r11u847repro/cases/T, residues tools/probe/r11u847repro/cases/T,
+// tools/probe/r11u847repro/CLAUSES) — AN ELABORATED SIGNAL (a
+// variable or net of a module, interface or generate scope, a port's
+// variable included) TYPED BY A PACKAGE OR $UNIT TYPEDEF WHOSE TYPESPEC
+// HOLDS NO RANGE BINDS THE TYPEDEF'S OWN LISTING OBJECT; only a typespec
+// with a range is copied.  Surelog elaborates a signal's typespec with
+// CompileHelper::elabTypespec (CompileType.cpp:2580-2640), which clones a
+// bit / logic / array / packed_array typespec `if (ranges)` and returns
+// every other one as it is; a package-scoped name resolves to the
+// package typedef's own typespec (CompileType.cpp:1723-1780).  Golden: the
+// unranged `typedef logic t_t` binds `pk::t_t` at `input pk::t_t d`, at a
+// module variable, a `var` declaration, an initialized variable, two
+// instances, a generate-for and a generate-if variable and an interface
+// variable (t01 t03 t26 t28 t19 t17 t23 t18; bit t06, logic signed t13,
+// int t08, integer t14, byte t15, shortint t47, longint t52, string t48,
+// $unit t21), where the ranged `logic [3:0]` / `bit [3:0]` / `logic [0:0]`
+// binds the bare copy (t02 t27 t25 t46 t29 t30 t24 t22); ours copied the
+// unranged ones too (5533 h0/h1: `yn_t` for `types::yn_t`).  The
+// predicate is the listing object's own shape: an integer atom, a string,
+// or a bit / logic typespec without ranges.  A $unit typedef in a generate
+// scope keeps the copy (golden t33; the LAW S walk reads only package
+// typedefs there).  Not reached: an int typedef's generate variable
+// (genLocalVarClass mints its own int_typespec, residue t50), a net (t16).
+bool elabSigTdKeepsListing847(const UHDM::typespec* ts) {
+    if (!ts)
+        return false;
+    switch (ts->UhdmType()) {
+        case UHDM::uhdmlogic_typespec: {
+            auto* lt = (const UHDM::logic_typespec*)ts;
+            if (lt->Elem_typespec())
+                return false;
+            return !lt->Ranges() || lt->Ranges()->empty();
+        }
+        case UHDM::uhdmbit_typespec: {
+            auto* r = ((const UHDM::bit_typespec*)ts)->Ranges();
+            return !r || r->empty();
+        }
+        case UHDM::uhdmint_typespec:
+        case UHDM::uhdminteger_typespec:
+        case UHDM::uhdmbyte_typespec:
+        case UHDM::uhdmshort_int_typespec:
+        case UHDM::uhdmlong_int_typespec:
+        case UHDM::uhdmstring_typespec:
+            return true;
+        default:
+            return false;
+    }
+}
+
 // One UNMEMOIZED bare-named copy of a qualified listing object, with no alias
 // attached.  Split out of bareScalarTdCopyOf so § importCloneBareTdAlias16 can
 // mint the clone bodies' own object instead of receiving the memoized one the
@@ -25297,6 +25360,33 @@ void UhdmExporter::bareScalarTypedefVarTs() {
     // a member copy was made) are the TRIGGERS; the minted order moves with
     // the sort exactly when the triggers' address order differs from their
     // creation order.  Traced as `lawSCopyIdOrder186 reorder|same <n>`.
+    // § qualPkgTdDeclListing847 — the places (file, line, column of the
+    // declarator's name, as setLoc writes a variable's start) of every data
+    // declaration written with a scoped type name `x::T`; a declarator a
+    // macro wrote is not read (no place to compare).
+    std::set<std::tuple<std::string, uint32_t, uint32_t>> qualDecl847;
+    if (lawOn(847, "R11U847_QUALDECLLISTING_OFF")) {
+        std::function<void(const syntax::SyntaxNode&)> scan847 =
+            [&](const syntax::SyntaxNode& n) {
+                if (n.kind == syntax::SyntaxKind::DataDeclaration) {
+                    auto& dd = n.as<syntax::DataDeclarationSyntax>();
+                    if (qualPkgTdTypeSyntax847(dd.type.get()))
+                        for (auto* dcl : dd.declarators) {
+                            SourceLocation l847 = dcl->name.location();
+                            if (l847 == SourceLocation::NoLocation || sm->isMacroLoc(l847))
+                                continue;
+                            uint32_t L847 = 0, C847 = 0;
+                            locLineCol(l847, L847, C847);
+                            qualDecl847.emplace(fullFilePath(l847), L847, C847);
+                        }
+                }
+                for (size_t i = 0, k = n.getChildCount(); i < k; i++)
+                    if (auto* ch = n.childNode(i))
+                        scan847(*ch);
+            };
+        for (auto& tree : comp.getSyntaxTrees())
+            scan847(tree->root());
+    }
     static const bool tr186 = lawTraceOn(186);
     size_t memberMint186 = 0;
     std::vector<const UHDM::any*> trig186;
@@ -25340,6 +25430,46 @@ void UhdmExporter::bareScalarTypedefVarTs() {
                         lat291 && pkgScalarTd.count(lat291) &&
                         (!inst || rangedTd(lrt291)) && !isQualTdRt196(lrt291))
                         lawTrace(291, "TPUSEOBJ_LAWS", std::string(v->VpiFullName()));
+                continue;
+            }
+            // § elabSigUnrangedTdListing847 — a GENERATE scope's signal is an
+            // elaborated signal too: an unranged typedef keeps the listing
+            // object there (golden t17 t23, imported t38 t40), a ranged one
+            // the aliased copy below (t29 t30 t42).
+            static const bool on847g = lawOn(847, "R11U847_ELABTDLISTING_OFF");
+            const bool gen847 = !inst && v->VpiParent() &&
+                                v->VpiParent()->UhdmType() == UHDM::uhdmgen_scope;
+            if (on847g && gen847 && v->Typespec() &&
+                pkgScalarTd.count(v->Typespec()->Actual_typespec()) &&
+                elabSigTdKeepsListing847(v->Typespec()->Actual_typespec())) {
+                lawTrace(847, "§ elabSigUnrangedTdListing847", "gen " + std::string(v->VpiFullName()));
+                continue;
+            }
+            // § qualPkgTdDeclListing847 (r11u847, R11U847_QUALDECLLISTING_OFF;
+            // grid tests/probe/r11u847repro/cases/T, CLAUSES) — A DECLARATION
+            // SURELOG COMPILES RATHER THAN ELABORATES (a subroutine's local, a
+            // procedural block's local, a class property, a class method's
+            // local, the definition view's generate-body variable) WRITTEN
+            // WITH A PACKAGE-QUALIFIED TYPEDEF NAME `pk::T` BINDS THE
+            // PACKAGE'S LISTING OBJECT, ranged or not: the package-scope arm
+            // of CompileHelper::compileTypespec (CompileType.cpp:1723-1780)
+            // returns the TypeDef's own typespec, and only the bare name's
+            // SimpleType arm (CompileType.cpp:940-955) clone_trees it with a
+            // Typedef_alias (LAW S's copy).  Golden: `pk::t_t x;` in a module
+            // function (t32, ranged t37, int t57), a task (t55), an
+            // always_comb block (t56), a class property and a class method
+            // (t58 t60), a generate body's definition view (t17 t23) bind
+            // `pk::t_t`; the same locals written `t_t` after `import pk::*`
+            // keep the aliased copy (t36 t45 t61).  An elaborated signal
+            // (module, interface or generate scope) is
+            // § elabSigUnrangedTdListing847's.
+            static const bool on847q = lawOn(847, "R11U847_QUALDECLLISTING_OFF");
+            if (on847q && !inst && !gen847 && v->Typespec() &&
+                pkgScalarTd.count(v->Typespec()->Actual_typespec()) &&
+                qualDecl847.count(std::make_tuple(std::string(v->VpiFile()),
+                                                  (uint32_t)v->VpiLineNo(),
+                                                  (uint32_t)v->VpiColumnNo()))) {
+                lawTrace(847, "§ qualPkgTdDeclListing847", std::string(v->VpiFullName()));
                 continue;
             }
             // § retPkgQualTdNoAlias196 — a package-qualified return keeps the

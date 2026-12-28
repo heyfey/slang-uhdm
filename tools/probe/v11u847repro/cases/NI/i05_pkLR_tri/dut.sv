@@ -1,0 +1,6 @@
+package pk;
+  typedef logic [3:0] t_t;
+endpackage
+module top;
+  tri pk::t_t dv = 4'h3;
+endmodule

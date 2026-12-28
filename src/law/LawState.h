@@ -4474,4 +4474,20 @@ inline KwName844 kwName848(std::string_view n) {
     return escNameLookup848() ? kwName844(n) : KwName844{n, {}};
 }
 
+// ---------------------------------------------------------------- pass 847
+// § ndaLhsListingCopy847v (v11u847, R11V847_NDALHSCOPY_OFF): the body nets
+// (slang symbols) whose elaborated net § elabSigUnrangedTdListing847 bound
+// to the typedef's listing object, with that object: the left side of the
+// net's declaration assignment binds a copy of it (ModuleEmit.cpp).
+inline std::unordered_map<const void*, const UHDM::typespec*>& netListing847v() {
+    static std::unordered_map<const void*, const UHDM::typespec*> v;
+    return v;
+}
+// The left sides' ref_typespecs (UHDM::ref_typespec*) that bind the copy,
+// with whether the copy is parented there (no operation in the initializer).
+inline std::unordered_map<const void*, bool>& ndaCopyRts847v() {
+    static std::unordered_map<const void*, bool> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -1,0 +1,55 @@
+# Pass 847: clauses of the pass's laws (law | B pair or A abstention | clause | cases)
+elabSigUnrangedTdListing847 | B | an elaborated port typed by an unranged package logic typedef binds the listing object; a ranged one binds the bare copy | tests/probe/r11u847repro/cases/T/t01_port | tests/probe/r11u847repro/cases/T/t02_range
+elabSigUnrangedTdListing847 | B | the same at a module variable | tests/probe/r11u847repro/cases/T/t03_var | tests/probe/r11u847repro/cases/T/t46_varvec
+elabSigUnrangedTdListing847 | B | a one-bit range [0:0] is a range (the copy) | tests/probe/r11u847repro/cases/T/t01_port | tests/probe/r11u847repro/cases/T/t25_dim1
+elabSigUnrangedTdListing847 | B | bit: unranged binds the listing, ranged the copy | tests/probe/r11u847repro/cases/T/t06_bit | tests/probe/r11u847repro/cases/T/t27_bitvec
+elabSigUnrangedTdListing847 | B | a signed unranged logic binds the listing | tests/probe/r11u847repro/cases/T/t13_signed | tests/probe/r11u847repro/cases/T/t02_range
+elabSigUnrangedTdListing847 | B | int binds the listing | tests/probe/r11u847repro/cases/T/t08_int | tests/probe/r11u847repro/cases/T/t02_range
+elabSigUnrangedTdListing847 | B | integer binds the listing | tests/probe/r11u847repro/cases/T/t14_integer | tests/probe/r11u847repro/cases/T/t02_range
+elabSigUnrangedTdListing847 | B | byte binds the listing | tests/probe/r11u847repro/cases/T/t15_byte | tests/probe/r11u847repro/cases/T/t02_range
+elabSigUnrangedTdListing847 | B | shortint binds the listing | tests/probe/r11u847repro/cases/T/t47_shortint | tests/probe/r11u847repro/cases/T/t02_range
+elabSigUnrangedTdListing847 | B | longint binds the listing | tests/probe/r11u847repro/cases/T/t52_longint | tests/probe/r11u847repro/cases/T/t02_range
+elabSigUnrangedTdListing847 | B | a packed struct typedef is not in the rule (the base's binding stays) | tests/probe/r11u847repro/cases/T/t01_port | tests/probe/r11u847repro/cases/T/t09_struct
+elabSigUnrangedTdListing847 | B | a var keyword declaration is a variable like any | tests/probe/r11u847repro/cases/T/t26_varkw | tests/probe/r11u847repro/cases/T/t46_varvec
+elabSigUnrangedTdListing847 | B | an initialized variable is a variable like any | tests/probe/r11u847repro/cases/T/t28_init | tests/probe/r11u847repro/cases/T/t46_varvec
+elabSigUnrangedTdListing847 | B | a package that exports the typedef changes nothing | tests/probe/r11u847repro/cases/T/t07_export | tests/probe/r11u847repro/cases/T/t01_port
+elabSigUnrangedTdListing847 | B | every instance of a module binds the listing | tests/probe/r11u847repro/cases/T/t19_child2 | tests/probe/r11u847repro/cases/T/t01_port
+elabSigUnrangedTdListing847 | B | a $unit typedef at module scope: unranged listing, ranged copy | tests/probe/r11u847repro/cases/T/t21_unit | tests/probe/r11u847repro/cases/T/t22_unitvec
+elabSigUnrangedTdListing847 | B | a generate-for variable: unranged listing, ranged copy | tests/probe/r11u847repro/cases/T/t17_genfor | tests/probe/r11u847repro/cases/T/t29_genforvec
+elabSigUnrangedTdListing847 | B | a generate-if variable: unranged listing, ranged copy | tests/probe/r11u847repro/cases/T/t23_genif | tests/probe/r11u847repro/cases/T/t30_genifvec
+elabSigUnrangedTdListing847 | B | an interface variable: unranged listing, ranged copy | tests/probe/r11u847repro/cases/T/t18_iface | tests/probe/r11u847repro/cases/T/t24_ifacevec
+elabSigUnrangedTdListing847 | B | an interface bit variable (the base already bound the listing) | tests/probe/r11u847repro/cases/T/t51_ifacebit | tests/probe/r11u847repro/cases/T/t24_ifacevec
+elabSigUnrangedTdListing847 | B | an imported name in a generate-for scope: unranged listing, ranged copy | tests/probe/r11u847repro/cases/T/t38_genimp | tests/probe/r11u847repro/cases/T/t42_genimpvec
+elabSigUnrangedTdListing847 | B | an imported name in a generate-if scope binds the listing | tests/probe/r11u847repro/cases/T/t40_genifimp | tests/probe/r11u847repro/cases/T/t42_genimpvec
+elabSigUnrangedTdListing847 | B | an imported name at module scope (the base already bound the listing; a wildcard import in $unit and a header import the same) | tests/probe/r11u847repro/cases/T/t43_modimp | tests/probe/r11u847repro/cases/T/t44_modimpvec
+elabSigUnrangedTdListing847 | B | a $unit typedef in a generate scope keeps the copy (golden), a package typedef imported there binds the listing | tests/probe/r11u847repro/cases/T/t38_genimp | tests/probe/r11u847repro/cases/T/t33_unitgen
+elabSigUnrangedTdListing847 | B | a module-local typedef is not in the rule | tests/probe/r11u847repro/cases/T/t03_var | tests/probe/r11u847repro/cases/T/t10_local
+elabSigUnrangedTdListing847 | B | a localparam typed by the typedef is not a signal | tests/probe/r11u847repro/cases/T/t03_var | tests/probe/r11u847repro/cases/T/t11_param
+elabSigUnrangedTdListing847 | A | a net (wire pk::t_t): reached, the net binds the listing as golden; the cell stays not equal at the listing's end (golden sets it to the end of the net's written type) and at vpiNetType (verifier v11u847) | tools/probe/r11u847repro/cases/T/t16_net
+elabSigUnrangedTdListing847 | A | a reg typedef: reached, the binding is golden's; golden's elaborated object is a logic_var where ours is a logic_net (verifier v11u847) | tools/probe/r11u847repro/cases/T/t20_reg
+elabSigUnrangedTdListing847 | A | an interface that imports the package: reached, the binding is golden's; the cell stays not equal elsewhere (verifier v11u847) | tools/probe/r11u847repro/cases/T/t41_ifaceimp
+elabSigUnrangedTdListing847 | A | a string typedef: reached, the binding is golden's; an unparented copy golden lacks stays from another site | tools/probe/r11u847repro/cases/T/t48_string
+elabSigUnrangedTdListing847 | A | a typedef of a typedef: golden binds another object | tools/probe/r11u847repro/cases/T/t49_aoa
+elabSigUnrangedTdListing847 | A | an int typedef in a generate scope: genLocalVarClass mints its own int_typespec, a site the law does not reach | tools/probe/r11u847repro/cases/T/t50_genint
+elabSigUnrangedTdListing847 | A | a real typedef (the real_var arm, not measured further) | tools/probe/r11u847repro/cases/T/t53_real
+elabSigUnrangedTdListing847 | A | a package variable typed by another package's typedef (golden's package structure differs first) | tools/probe/r11u847repro/cases/T/t59_pkgvar
+qualPkgTdDeclListing847 | B | a function local written pk::T binds the listing; written T after an import it binds the aliased copy | tests/probe/r11u847repro/cases/T/t32_funclocal | tests/probe/r11u847repro/cases/T/t36_funcimp
+qualPkgTdDeclListing847 | B | ranged or not: a ranged qualified local binds the listing, a ranged imported one the copy | tests/probe/r11u847repro/cases/T/t37_funcvec | tests/probe/r11u847repro/cases/T/t45_funcimpvec
+qualPkgTdDeclListing847 | B | an int typedef local binds the listing | tests/probe/r11u847repro/cases/T/t57_funcint | tests/probe/r11u847repro/cases/T/t36_funcimp
+qualPkgTdDeclListing847 | B | a task local | tests/probe/r11u847repro/cases/T/t55_task | tests/probe/r11u847repro/cases/T/t36_funcimp
+qualPkgTdDeclListing847 | B | a named procedural block's local: qualified listing, imported copy | tests/probe/r11u847repro/cases/T/t56_procblock | tests/probe/r11u847repro/cases/T/t61_funcimpproc
+qualPkgTdDeclListing847 | B | a package function's local: qualified listing, unqualified copy | tests/probe/r11u847repro/cases/T/t54_pkgfuncqual | tests/probe/r11u847repro/cases/T/t39_pkgfunc
+qualPkgTdDeclListing847 | B | a class property | tests/probe/r11u847repro/cases/T/t58_classprop | tests/probe/r11u847repro/cases/T/t36_funcimp
+qualPkgTdDeclListing847 | B | a class method's local | tests/probe/r11u847repro/cases/T/t60_classmethod | tests/probe/r11u847repro/cases/T/t36_funcimp
+qualPkgTdDeclListing847 | B | the definition view's generate-body variable: qualified listing, $unit bare name copy | tests/probe/r11u847repro/cases/T/t17_genfor | tests/probe/r11u847repro/cases/T/t33_unitgen
+qualPkgTdDeclListing847 | A | a function's return and formal written pk::T: golden binds an object placed at the formal, another mechanism | tools/probe/r11u847repro/cases/T/t12_func
+leadRangedDelayAtHash847 | B | a leading ranged delay in a property declaration starts at the ##; a single delay keeps its start | tests/probe/r11u847repro/cases/D/d01_range | tests/probe/r11u847repro/cases/D/d02_single
+leadRangedDelayAtHash847 | B | the same without an implication | tests/probe/r11u847repro/cases/D/d03_bare | tests/probe/r11u847repro/cases/D/d02_single
+leadRangedDelayAtHash847 | B | the same inside parentheses | tests/probe/r11u847repro/cases/D/d06_rangeparen | tests/probe/r11u847repro/cases/D/d02_single
+leadRangedDelayAtHash847 | B | a ranged delay after an operand (a ##[1:5] b) is not leading | tests/probe/r11u847repro/cases/D/d01_range | tests/probe/r11u847repro/cases/D/d05_seqconcat
+leadRangedDelayAtHash847 | B | the same text in an inline assert goes through another arm that the base had right | tests/probe/r11u847repro/cases/D/d01_range | tests/probe/r11u847repro/cases/D/d04_assert
+iffCondOwnCopy847 | B | a clocking block event with an iff on a hierarchical condition: the outer operation holds its own copy; without iff no outer operation | tests/probe/r11u847repro/cases/I/i01_cbiff | tests/probe/r11u847repro/cases/I/i04_cb
+iffCondOwnCopy847 | B | a plain condition on a clocking block event | tests/probe/r11u847repro/cases/I/i03_cbiffsig | tests/probe/r11u847repro/cases/I/i04_cb
+iffCondOwnCopy847 | B | a signal event with iff: its own copy; an edge event with iff has no outer operation | tests/probe/r11u847repro/cases/I/i05_sigiff | tests/probe/r11u847repro/cases/I/i02_edgeiff
+iffCondOwnCopy847 | B | a signal event with a hierarchical condition | tests/probe/r11u847repro/cases/I/i07_sigiffhier | tests/probe/r11u847repro/cases/I/i02_edgeiff
+iffCondOwnCopy847 | A | a module-local clocking block: golden differs first (ours writes the block as a logic_net) | tools/probe/r11u847repro/cases/I/i06_localcbiff

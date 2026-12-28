@@ -3069,8 +3069,8 @@ slang_issues/issue_1249_bug_slang_looped_port_connection_type,default,CMP_EQUAL,
 slang_issues/issue_1249_bug_slang_looped_port_connection_type,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1252_false_positives_for_winferred_latch_when,default,CMP_EQUAL,,,equal
 slang_issues/issue_1252_false_positives_for_winferred_latch_when,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1283_slang_analysis_multiclocked_property_doesn_t,default,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
-slang_issues/issue_1283_slang_analysis_multiclocked_property_doesn_t,testflags,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
+slang_issues/issue_1283_slang_analysis_multiclocked_property_doesn_t,default,CMP_EQUAL,,,equal
+slang_issues/issue_1283_slang_analysis_multiclocked_property_doesn_t,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1285_spurious_mutliple_assignments_error_with_interfa,default,CMP_EQUAL,,,equal
 slang_issues/issue_1285_spurious_mutliple_assignments_error_with_interfa,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1292_internal_compiler_error_in_intervalmap_with,default,CMP_EQUAL,,,equal
@@ -3177,8 +3177,8 @@ slang_issues/issue_1702_unlabeled_generate_if_and_wshadow,default,CMP_EQUAL,,,eq
 slang_issues/issue_1702_unlabeled_generate_if_and_wshadow,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1705_concatenation_lhs_assignment_loses_signedness_fl,default,CMP_NOTEQUAL,decompile:,,
 slang_issues/issue_1705_concatenation_lhs_assignment_loses_signedness_fl,testflags,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_1725_clocking_event_control_rejects_iff_condition,default,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
-slang_issues/issue_1725_clocking_event_control_rejects_iff_condition,testflags,STRICT_NOTEQUAL,differ:depth(1),,differ:depth(1)
+slang_issues/issue_1725_clocking_event_control_rejects_iff_condition,default,CMP_EQUAL,,,equal
+slang_issues/issue_1725_clocking_event_control_rejects_iff_condition,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1759_compat_vcs_allow_default_0_in,default,CMP_NOTEQUAL,decompile:,,
 slang_issues/issue_1759_compat_vcs_allow_default_0_in,testflags,CMP_NOTEQUAL,decompile:,,
 slang_issues/issue_1782_slang_fails_nested_token_paste_macro,default,CMP_NOTEQUAL,decompile:,,
@@ -5669,10 +5669,10 @@ yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1,defa
 yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1/dut.sv:17:16: error: identifier 'o' ,,
 yosys_issues/issue_5487_proc_prune_undefines_connections_incorrect_sched_v1,default,CMP_EQUAL,,,equal
 yosys_issues/issue_5487_proc_prune_undefines_connections_incorrect_sched_v1,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h0,default,STRICT_NOTEQUAL,differ:name(2),,differ:name(2)
-yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h0,testflags,STRICT_NOTEQUAL,differ:name(2),,differ:name(2)
-yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h1,default,STRICT_NOTEQUAL,differ:name(2),,differ:name(2)
-yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h1,testflags,STRICT_NOTEQUAL,differ:name(2),,differ:name(2)
+yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h0,default,CMP_EQUAL,,,equal
+yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h0,testflags,CMP_EQUAL,,,equal
+yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h1,default,CMP_EQUAL,,,equal
+yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h1,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_5688_gowin_gowin_dp_brams_map_uses,default,CMP_EQUAL,,,equal
 yosys_issues/issue_5688_gowin_gowin_dp_brams_map_uses,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_5802_abc_regression,default,CMP_EQUAL,,,equal

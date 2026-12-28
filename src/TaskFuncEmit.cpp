@@ -349,6 +349,8 @@ const slang::ast::Symbol* g_unitOobEmit402 = nullptr;
 // census): one file per process, `<dir>/<pid>.TF`, its first line the
 // `-o` database path read off the command line, then one law name per firing.
 void noteQualTdRt196(const UHDM::ref_typespec* rt);
+// § qualPkgTdDeclListing847 (TypeEmit.cpp): the written type is `x::T`.
+bool qualPkgTdTypeSyntax847(const syntax::DataTypeSyntax* t);
 static void tr191TF(const char* law) {
     static FILE* tf = lawTraceFile(191, "TF");
     if (tf) {
@@ -11964,6 +11966,24 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                             // (P p3): the shared object, no clone
                             vts = it0->second;
                             lawTrace(754, "§ subTdThroughPortShares754v",
+                                     "local " + std::string(fmv.name));
+                        }
+                        else if (auto it0 = typedefTs.find(&vdt);
+                                 it0 != typedefTs.end() &&
+                                 it0->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                                 lawOn(847, "R11U847_QUALDECLLISTING_OFF") &&
+                                 qualPkgTdTypeSyntax847(
+                                     fmv.getDeclaredType()->getTypeSyntax())) {
+                            // § qualPkgTdDeclListing847 — the subroutine
+                            // local's face (t32 t37 t55): a local written
+                            // `pk::T` binds the package's listing object; the
+                            // law text is at its LAW S skip (TypeEmit.cpp).
+                            vts = it0->second;
+                            if (auto* vta847 = pkgHomedTdAlias18(vdt))
+                                if (auto t847 = pkgTopTypedefTs.find((const void*)vta847);
+                                    t847 != pkgTopTypedefTs.end() && t847->second)
+                                    vts = t847->second;
+                            lawTrace(847, "§ qualPkgTdDeclListing847",
                                      "local " + std::string(fmv.name));
                         }
                         else if (auto it0 = typedefTs.find(&vdt);

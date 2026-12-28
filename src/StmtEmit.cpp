@@ -1821,9 +1821,25 @@ UHDM::any* UhdmExporter::emitEventExpr(const TimingControl& tc, UHDM::BaseClass*
                 auto* ov9 = s.MakeAnyVec();
                 auto* inner9 = (UHDM::operation*)iffWrap9(nullptr, outer9);
                 ov9->push_back(inner9);
-                // The outer operand is the SAME condition object the inner one
-                // holds (Surelog shares it), so re-use rather than re-emit.
-                if (auto* iops9 = inner9->Operands())
+                // § iffCondOwnCopy847 (r11u847, R11U847_IFFCOPY_OFF; cases
+                // tests/probe/r11u847repro/cases/I) — the outer operand is
+                // the condition compiled AGAIN: its own object, parented at
+                // the outer operation (golden i01 `@(u.cb iff u.cb.r)`: a
+                // second hier_path with its three ref_obj; i03 `@(u.cb iff
+                // e)`, i05 `@(clk iff e)`: a second ref_obj; i07 `@(clk iff
+                // u.cb.r)`; uhdm2rtlil slang_issues issue_1725).  The base
+                // shared the inner object, which a dump prints alike and the
+                // strict comparator's walk does not.  An edge event (i02
+                // `@(posedge clk iff c)`) has no outer iff operation.
+                static const bool on847c = lawOn(847, "R11U847_IFFCOPY_OFF");
+                if (on847c) {
+                    lawTrace(847, "§ iffCondOwnCopy847", prefix);
+                    if (auto* c847 = emitExpr(*sec.iffCondition, outer9, prefix, netMap))
+                        ov9->push_back(c847);
+                }
+                // The base's arm (R11U847_IFFCOPY_OFF): the outer operand is
+                // the SAME condition object the inner one holds.
+                else if (auto* iops9 = inner9->Operands())
                     if (iops9->size() > 1)
                         ov9->push_back((*iops9)[1]);
                 outer9->Operands(ov9);

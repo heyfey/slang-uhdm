@@ -1048,6 +1048,9 @@ void noteModClassDefn196(const void* def, std::string_view name, UHDM::class_def
 // § defGenQualPkgTdListing740v: LAW S's skip of a reference that keeps the
 // package's typedef object (UhdmExporter.cpp, retPkgQualTdNoAlias196).
 void noteQualTdRt196(const UHDM::ref_typespec* rt);
+// § elabSigUnrangedTdListing847 (TypeEmit.cpp): the typedef listing an
+// elaborated signal binds as it is (no range to elaborate).
+bool elabSigTdKeepsListing847(const UHDM::typespec* ts);
 // The v11u196 refinements (tools/probe/v11u196repro/README.md): each reads
 // its own R11V196_<LAW>_OFF switch; R11V196_OFF drops all of them.
 // § regTdArrElabIsNet251 (r11u251, R11U251_REGNET_OFF; grid
@@ -30457,6 +30460,9 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             }
         }
         UHDM::typespec* ts = nullptr;
+        // § elabNetListingKeepsParent847v — the listing object
+        // § elabSigUnrangedTdListing847 bound (null otherwise).
+        const UHDM::typespec* listing847v = nullptr;
         // A bare `var d;` body decl carries no typespec at all (nothing to span).
         bool bareImplicit = !it.port && hasBareImplicitType(*it.sym);
         if (auto dtv = it.sym->getDeclaredType();
@@ -30493,9 +30499,66 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // Surelog gives the per-use clone to the PORT's vpiTypedef (see
             // portVectorTypedefClone), and leaves the port's NET pointing at
             // the bare design typedef. Non-port file-level nets still clone.
+            // § elabSigUnrangedTdListing847 (TypeEmit.cpp) — a PACKAGE or
+            // $unit typedef whose listing object holds no range is not
+            // copied for an elaborated signal: the signal binds the listing
+            // (golden t01 t03 t13 t21 against t02 t22; an alias of an alias,
+            // t49, keeps the base's arm).
+            static const bool on847m = lawOn(847, "R11U847_ELABTDLISTING_OFF");
+            const UHDM::typespec* lst847 = nullptr;
+            if (on847m && !importedUnqual && tv.kind == SymbolKind::TypeAlias &&
+                (typedefClone.count(&tv) || fileLevelVec) &&
+                tv.as<TypeAliasType>().targetType.getType().kind != SymbolKind::TypeAlias)
+                if (auto sc847 = tv.as<TypeAliasType>().getParentScope();
+                    sc847 && (sc847->asSymbol().kind == SymbolKind::Package ||
+                              sc847->asSymbol().kind == SymbolKind::CompilationUnit))
+                    if (auto tit847 = typedefTs.find(&tv);
+                        tit847 != typedefTs.end() &&
+                        // § unitNetAbstains847v (v11u847,
+                        // R11V847_UNITNET_OFF; cases
+                        // tools/probe/v11u847repro/cases/N n05, NI i04) — a
+                        // body net of a $unit typedef keeps the base's arm:
+                        // golden binds the listing there too, but a later site
+                        // rebinds our elaborated net to a late alias copy, so
+                        // the law only moved that copy in the weakly
+                        // referenced list (i04 elaborated view: dump lines
+                        // against golden 11 on the base, 31 under the law).
+                        !(it.sym->kind == SymbolKind::Net &&
+                          sc847->asSymbol().kind == SymbolKind::CompilationUnit &&
+                          fixOn(847, "R11V847_UNITNET_OFF")) &&
+                        (elabSigTdKeepsListing847(tit847->second) ||
+                         // § elabNetRangedListing847v (v11u847,
+                         // R11V847_NETRANGED_OFF; cases
+                         // tests/probe/v11u847repro/cases/N) — an elaborated
+                         // NET keeps a package typedef's listing ranged or
+                         // not: golden `wire pk::t_t dv` binds `pk::t_t`
+                         // for `logic [3:0]` (n01) where the variable
+                         // `pk::t_t dv` binds the copy (n02); a $unit
+                         // typedef's ranged net keeps the copy (n03); a
+                         // port's net is the port's arm (t02: its elaborated
+                         // variable binds the copy).
+                         (it.sym->kind == SymbolKind::Net && !it.port &&
+                          sc847->asSymbol().kind == SymbolKind::Package &&
+                          tit847->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+                          fixOn(847, "R11V847_NETRANGED_OFF"))))
+                        lst847 = tit847->second;
             if (!importedUnqual && fileLevelVec && it.port) {
                 if (auto tit = typedefTs.find(&tv); tit != typedefTs.end())
                     ts = tit->second;
+            }
+            else if (lst847) {
+                // the elaborated package's twin, as the shared arm below
+                // binds it (golden: the top package's unparented object)
+                ts = const_cast<UHDM::typespec*>(lst847);
+                if (auto tt847 = pkgTopTypedefTs.find(&tv);
+                    tt847 != pkgTopTypedefTs.end() && tt847->second)
+                    ts = tt847->second;
+                listing847v = ts;
+                // § ndaLhsListingCopy847v — remembered for the left side of
+                // the net's declaration assignment (emitContAssigns)
+                if (it.sym->kind == SymbolKind::Net && !it.port)
+                    netListing847v()[it.sym] = ts;
+                lawTrace(847, "§ elabSigUnrangedTdListing847", fullName);
             }
             else if (!importedUnqual && (typedefClone.count(&tv) || fileLevelVec)) {
                 const syntax::SyntaxNode* targetSyn = nullptr;
@@ -33558,7 +33621,16 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         ts->UhdmType() != UHDM::uhdmstruct_typespec)) &&
                 !(ts->VpiParent() &&
                   ts->VpiParent()->UhdmType() == UHDM::uhdmdesign &&
-                  comp.getRoot().topInstances.size() > 1))
+                  comp.getRoot().topInstances.size() > 1) &&
+                // § elabNetListingKeepsParent847v (v11u847,
+                // R11V847_NETLISTPARENT_OFF; cases
+                // tests/probe/v11u847repro/cases/N) — the typedef's LISTING
+                // object a net binds (§ elabSigUnrangedTdListing847) is not
+                // the net's minted copy: it keeps its own parent (golden
+                // `wire pk::t_t dv`: `pk::t_t` under package pk, n04;
+                // $unit `wire t_t dv`: `t_t` under the design, n05).
+                !(listing847v && ts == listing847v &&
+                  fixOn(847, "R11V847_NETLISTPARENT_OFF")))
                 ts->VpiParent(n);
             // An INPUT struct port driven by a LITERAL constant at its
             // instantiation is a struct_VAR (vpiVariables, Visibility) in
@@ -61336,6 +61408,83 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
     // typespecs parent at the ref.
     for (auto& [rt, sym] : pendingNetDeclTs) {
         auto* fts = makeTypespec(*sym);
+        // § ndaLhsListingCopy847v (emitContAssigns): the copy of the listing
+        // the elaborated net binds — name, instance, span, range and its
+        // bounds as the listing holds them now.
+        if (auto c847 = ndaCopyRts847v().find(rt); c847 != ndaCopyRts847v().end()) {
+            auto l847 = netListing847v().find(sym);
+            if (l847 != netListing847v().end() &&
+                l847->second->UhdmType() == UHDM::uhdmlogic_typespec) {
+                auto* o = (const UHDM::logic_typespec*)l847->second;
+                auto* cp = s.MakeLogic_typespec();
+                cp->VpiName(std::string(o->VpiName()));
+                cp->VpiFile(o->VpiFile());
+                cp->VpiLineNo(o->VpiLineNo());
+                cp->VpiColumnNo(o->VpiColumnNo());
+                cp->VpiEndLineNo(o->VpiEndLineNo());
+                cp->VpiEndColumnNo(o->VpiEndColumnNo());
+                // the copy ends where the net's written type ends (golden
+                // n16 2:11-5:15, i09 2:11-6:15): golden's listing carries
+                // the same end, ours runs through the initializer (residue)
+                if (auto* dt847 = sym->getDeclaredType())
+                    if (auto* tsn847 = dt847->getTypeSyntax()) {
+                        auto e847 = tsn847->sourceRange().end();
+                        if (e847.valid() && !sm->isMacroLoc(e847)) {
+                            cp->VpiEndLineNo(sm->getLineNumber(e847));
+                            cp->VpiEndColumnNo(sm->getColumnNumber(e847));
+                        }
+                    }
+                cp->VpiSigned(o->VpiSigned());
+                cp->VpiVector(o->VpiVector());
+                cp->Instance((UHDM::instance*)o->Instance());
+                bool ok847 = true;
+                if (auto* rs = o->Ranges()) {
+                    auto* rv = s.MakeRangeVec();
+                    for (auto* r : *rs) {
+                        auto* nr = s.MakeRange();
+                        nr->VpiParent(cp);
+                        nr->VpiFile(r->VpiFile());
+                        nr->VpiLineNo(r->VpiLineNo());
+                        nr->VpiColumnNo(r->VpiColumnNo());
+                        nr->VpiEndLineNo(r->VpiEndLineNo());
+                        nr->VpiEndColumnNo(r->VpiEndColumnNo());
+                        auto cpB = [&](const UHDM::expr* e) -> UHDM::expr* {
+                            if (!e)
+                                return nullptr;
+                            if (e->UhdmType() != UHDM::uhdmconstant) {
+                                ok847 = false;
+                                return nullptr;
+                            }
+                            auto* oc = (const UHDM::constant*)e;
+                            auto* cc = s.MakeConstant();
+                            cc->VpiParent(nr);
+                            cc->VpiFile(oc->VpiFile());
+                            cc->VpiLineNo(oc->VpiLineNo());
+                            cc->VpiColumnNo(oc->VpiColumnNo());
+                            cc->VpiEndLineNo(oc->VpiEndLineNo());
+                            cc->VpiEndColumnNo(oc->VpiEndColumnNo());
+                            cc->VpiDecompile(std::string(oc->VpiDecompile()));
+                            cc->VpiSize(oc->VpiSize());
+                            cc->VpiValue(std::string(oc->VpiValue()));
+                            cc->VpiConstType(oc->VpiConstType());
+                            return cc;
+                        };
+                        nr->Left_expr(cpB(r->Left_expr()));
+                        nr->Right_expr(cpB(r->Right_expr()));
+                        rv->push_back(nr);
+                    }
+                    cp->Ranges(rv);
+                }
+                // a bound that is not a constant: the base's binding
+                if (ok847 && !o->Typedef_alias() && !o->Elem_typespec()) {
+                    if (c847->second)
+                        cp->VpiParent(rt);
+                    rt->Actual_typespec(cp);
+                    lawTrace(847, "§ ndaLhsListingCopy847v", std::string(sym->name));
+                    continue;
+                }
+            }
+        }
         if (fts->VpiName().empty())
             fts->VpiParent(rt);
         rt->Actual_typespec(fts);
@@ -68449,6 +68598,26 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             lawTrace(438, sig438 ? "ndaUnsizedRhsFreshLhs438" : "NDAUNSIZED438_ABSTAIN",
                      prefix + "." + std::string(it.sym->name));
         }
+        // § ndaLhsListingCopy847v (v11u847, R11V847_NDALHSCOPY_OFF; cases
+        // tests/probe/v11u847repro/cases/NI) — a net whose elaborated object
+        // binds the typedef's listing (§ elabSigUnrangedTdListing847) and
+        // whose declaration assignment gets a fresh left side: that left side
+        // binds a COPY of the listing (its name, instance, span and range),
+        // not the listing.  The copy's parent and the listing's own parent
+        // follow the initializer as written: no operation (a literal, a
+        // parameter: i01 i02 i08 i31 i35) — the copy is parented at the left
+        // side's ref_typespec and the listing loses its parent; an operation
+        // (`{4{a}}`, `a & b`, `~a`, `4'h1 + 4'h2`, `P + 1`: i09 i26 i29 i27
+        // i28) — the copy is unparented and the listing keeps its parent,
+        // unless a written `assign` drives the net too (i30).  An initializer
+        // that is a net shares the module's net (i10, i21: no copy).
+        auto lst847v = netListing847v().find(it.sym);
+        const bool copy847v =
+            topView && lst847v != netListing847v().end() && mnet->Typespec() &&
+            mnet->Typespec()->Actual_typespec() == lst847v->second &&
+            lst847v->second->UhdmType() == UHDM::uhdmlogic_typespec &&
+            fixOn(847, "R11V847_NDALHSCOPY_OFF");
+        bool keepListingParent847v = false;
         if (isLiteralExpr(stripImplicitConv(ncInit)) ||
             (containsOperation(ncInit) && !share428) ||
             (ndaSubst9 && rhs && rhs->UhdmType() == UHDM::uhdmconstant) || constRhs271 ||
@@ -68525,8 +68694,16 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                          tpPkgBound620(*portTypeParam(*it.sym)) &&
                          lawOn(620, "R11U620_TPNETTS_OFF"))
                     rt->Actual_typespec(mnet->Typespec()->Actual_typespec());
-                else
+                else {
                     pendingNetDeclTs.push_back({rt, it.sym});
+                    if (copy847v)
+                        ndaCopyRts847v()[rt] = !containsOperation(ncInit);
+                }
+            }
+            if (copy847v && containsOperation(ncInit)) {
+                keepListingParent847v = true;
+                lawTrace(847, "§ ndaLhsListingCopy847v",
+                         "op " + prefix + "." + std::string(it.sym->name));
             }
             ca->Lhs(lnet);
         }
@@ -68535,7 +68712,9 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         }
         // The module-list net's typespec loses its parent (it is a
         // cont_assign LHS re-elaborated by the netlist pass).
-        if (lhsSyms)
+        // § ndaLhsListingCopy847v: not the listing of an operation's cell
+        // (a written `assign` onto the net still takes it).
+        if (lhsSyms && !keepListingParent847v)
             lhsSyms->insert(it.sym);
         cas->push_back(ca);
     }
@@ -83196,6 +83375,32 @@ UHDM::any* UhdmExporter::emitAssertionExpr(const AssertionExpr& ae, UHDM::BaseCl
                     unboundedDelay9 = true;
             bool leadingDelay9 = sc.elements.size() == 1 &&
                                  sc.elements[0].delay.min != 0;
+            // § leadDelayAtHashToken847v (v11u847, R11V847_LEADHASHTOKEN_OFF;
+            // cases tests/probe/v11u847repro/cases/D) — the `##` token of
+            // a LEADING delay (the first element of a delayed sequence
+            // written with no operand before it), NoLocation otherwise.
+            // Golden starts the operation at that token whatever stands
+            // between it and the operand: `## [1:2] b` (w02), `##/*c*/[1:2]
+            // b` (w41), `##` and `[1:2]` on two lines (w42), `##[*] b` (w04),
+            // `## [1:2] b ##1 c` (w35), where § leadRangedDelayAtHash847's
+            // count of columns back from the range lands elsewhere.
+            auto leadHash847v = [&](const SequenceConcatExpr::Element& el847) -> SourceLocation {
+                if (!el847.sequence->syntax)
+                    return SourceLocation::NoLocation;
+                const syntax::SyntaxNode* p847 = el847.sequence->syntax->parent;
+                if (!p847 || p847->kind != syntax::SyntaxKind::DelayedSequenceElement)
+                    return SourceLocation::NoLocation;
+                const syntax::SyntaxNode* pp847 = p847->parent;
+                if (!pp847 || pp847->kind != syntax::SyntaxKind::DelayedSequenceExpr)
+                    return SourceLocation::NoLocation;
+                auto& ds847 = pp847->as<syntax::DelayedSequenceExprSyntax>();
+                if (ds847.first || ds847.elements.empty() ||
+                    (const syntax::SyntaxNode*)ds847.elements[0] != p847)
+                    return SourceLocation::NoLocation;
+                return p847->as<syntax::DelayedSequenceElementSyntax>().doubleHash.location();
+            };
+            static const bool on847h = lawOn(847, "R11U847_LEADRANGESTART_OFF") &&
+                                       fixOn(847, "R11V847_LEADHASHTOKEN_OFF");
             // § seqConcatNestsRight406 (r11u406, R11U406_SEQNEST_OFF; cases
             // tests/probe/r11u406repro/cases/SQ sq03, sq08-sq11; sv-tests
             // chapter-16/16.9 consecutive, goto and non-consecutive
@@ -83352,6 +83557,12 @@ UHDM::any* UhdmExporter::emitAssertionExpr(const AssertionExpr& ae, UHDM::BaseCl
                                                 e0.delayRange.start())) == "[")
                             st406v = e0.delayRange.start() - 3;
                     }
+                    // § leadDelayAtHashToken847v — at the `##` token (w35)
+                    if (on847h)
+                        if (auto h847 = leadHash847v(e0); h847 != SourceLocation::NoLocation) {
+                            st406v = h847;
+                            lawTrace(847, "§ leadDelayAtHashToken847v", "nest " + prefix);
+                        }
                     setLoc(u, SourceRange(
                                   st406v,
                                   sc.elements.back().sequence->syntax->sourceRange().end()));
@@ -83377,8 +83588,34 @@ UHDM::any* UhdmExporter::emitAssertionExpr(const AssertionExpr& ae, UHDM::BaseCl
                     sc.elements.front().sequence->syntax->sourceRange().start();
                 if (leadingDelay9 &&
                     sc.elements[0].delayRange.start() !=
-                        SourceLocation::NoLocation)
+                        SourceLocation::NoLocation) {
                     st9 = sc.elements[0].delayRange.start() - 2;
+                    // § leadRangedDelayAtHash847 (r11u847,
+                    // R11U847_LEADRANGESTART_OFF; cases
+                    // tests/probe/r11u847repro/cases/D) — a leading RANGED
+                    // delay's operation starts at its `##` as the nested
+                    // chain's does (§ seqNestLeadingDelay406v): the range
+                    // starts after its `[`, one column more to count back.
+                    // Golden `##[1:5] b` at the `##` (d01 d03 d06, uhdm2rtlil
+                    // slang_issues issue_1283), the unranged `##1 b` was
+                    // right already (d02).
+                    auto& e847 = sc.elements[0];
+                    static const bool on847d = lawOn(847, "R11U847_LEADRANGESTART_OFF");
+                    if (on847d && e847.delay.max && *e847.delay.max != e847.delay.min &&
+                        rawText(SourceRange(e847.delayRange.start() - 1,
+                                            e847.delayRange.start())) == "[") {
+                        st9 = e847.delayRange.start() - 3;
+                        lawTrace(847, "§ leadRangedDelayAtHash847", prefix);
+                    }
+                }
+                // § leadDelayAtHashToken847v — one element after a leading
+                // `##`, bounded or not, starts at the token (w02 w04 w41 w42)
+                if (on847h && sc.elements.size() == 1)
+                    if (auto h847 = leadHash847v(sc.elements[0]);
+                        h847 != SourceLocation::NoLocation) {
+                        st9 = h847;
+                        lawTrace(847, "§ leadDelayAtHashToken847v", prefix);
+                    }
                 setLoc(op, SourceRange(
                               st9,
                               sc.elements.back().sequence->syntax->sourceRange().end()));
@@ -90466,7 +90703,19 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                      sc9->asSymbol().kind == SymbolKind::Package) &&
                     titc != typedefTs.end() &&
                     titc->second->UhdmType() == UHDM::uhdmlogic_typespec &&
-                    ta9.targetType.getType().kind != SymbolKind::TypeAlias) {
+                    ta9.targetType.getType().kind != SymbolKind::TypeAlias &&
+                    // § elabSigUnrangedTdListing847 (TypeEmit.cpp) — an
+                    // interface variable of an unranged typedef binds the
+                    // listing (golden t18, imported t41) as the shared arm
+                    // below does; a ranged one keeps this clone (t24).
+                    !([&] {
+                        static const bool on847i = lawOn(847, "R11U847_ELABTDLISTING_OFF");
+                        if (on847i && elabSigTdKeepsListing847(titc->second)) {
+                            lawTrace(847, "§ elabSigUnrangedTdListing847", "iface " + fullName);
+                            return true;
+                        }
+                        return false;
+                    }())) {
                     const syntax::SyntaxNode* tgt9 = nullptr;
                     if (auto asyn9 = ta9.getSyntax())
                         if (asyn9->kind ==
