@@ -32574,6 +32574,22 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                         }
                                     }
                             }
+                            // § litAdjustAtTarget843 — a string literal
+                            // initializer of an integral variable takes the
+                            // variable's width, adjustSize's value-less arm
+                            // (golden S s12 `logic [31:0] v = "hi"` 32, s24
+                            // an int 32; a `string` variable keeps 8*len,
+                            // s23).
+                            if (e->UhdmType() == UHDM::uhdmconstant &&
+                                ic.kind == ExpressionKind::StringLiteral &&
+                                dt->getType().isIntegral() &&
+                                dt->getType().getBitWidth() > 0 &&
+                                litValued843((UHDM::constant*)e) &&
+                                lawOn(843, "R11U843_LITADJ_OFF")) {
+                                ((UHDM::constant*)e)
+                                    ->VpiSize((int32_t)dt->getType().getBitWidth());
+                                lawTrace(843, "§ litAdjustAtTarget843", "var " + fullName);
+                            }
                             // Bare-decimal inits size at the var type width
                             // (string literals keep their 8*len size).
                             if (e->UhdmType() == UHDM::uhdmconstant &&
@@ -49945,6 +49961,21 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                                 c->VpiConstType(vpiUIntConst);
                             }
                         }
+                        // § litAdjustAtTarget843 — the generate scope's net
+                        // declaration cell, as the module's (golden N n09,
+                        // S s16: every iteration's literal at the net's size).
+                        else if (c->VpiParent() == ca &&
+                                 lawOn(843, "R11U843_LITADJ_OFF")) {
+                            auto& li843 = stripImplicitConv(*dt->getInitializer());
+                            const bool strParam843 =
+                                li843.kind == ExpressionKind::NamedValue &&
+                                li843.as<NamedValueExpression>().symbol.kind ==
+                                    SymbolKind::Parameter &&
+                                c->VpiConstType() == vpiStringConst;
+                            if ((sizedLitRhs843(li843) || strParam843) &&
+                                litAdjustAtTarget843(c, w, logicTargetType843(dt->getType())))
+                                lawTrace(843, "§ litAdjustAtTarget843", "gen nda " + w585);
+                        }
                     }
                     ca->Rhs((UHDM::expr*)rhs);
                 }
@@ -53356,8 +53387,22 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     forceConstParent = true;
                     rhs = emitExpr(rlit, ca, fullName, netMap);
                     forceConstParent = forceSaved;
+                    // § litAdjustAtTarget843 — only when writeCont_assign's
+                    // `bindVariable` finds the Lhs (a target declared in
+                    // the module body): a target declared in the generate
+                    // block leaves tps null and the literal its own size
+                    // (golden A a20 `"A"` size 8 against a21 size 4, S s18).
+                    int32_t w843 = 0;
+                    std::string n843;
+                    const bool unbound843 =
+                        (!caLhsAdjustBind106(ae.left(), w843, n843) ||
+                         (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+                          !litValued843((UHDM::constant*)rhs))) &&
+                        lawOn(843, "R11U843_LITADJ_OFF");
+                    if (unbound843)
+                        lawTrace(843, "§ litAdjustAtTarget843", "gen unbound " + fullName);
                     if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
-                        ae.left().type)
+                        ae.left().type && !unbound843)
                         ((UHDM::constant*)rhs)
                             ->VpiSize((int32_t)ae.left().type->getBitWidth());
                 }
@@ -55488,6 +55533,23 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 genCaPoolScope95 = nullptr;
                 if (suppress)
                     suppressRefActual = false;
+            }
+            // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — the
+            // elaborated generate scope's cell: its literal is the
+            // unrolling's own copy, and adjustSize re-sizes it at the target
+            // `bindVariable` finds, a net or variable of the module body
+            // (golden A a17 `assign w = 6'h2e` from `if (1)`: HEX size 4 in
+            // the instance view, the definition's gen_if keeps 6); a target
+            // declared in the generate block is not found and keeps the
+            // literal (a18).
+            if (rhs && rhs->UhdmType() == UHDM::uhdmconstant && sizedLitRhs843(ae.right()) &&
+                ae.left().type && lawOn(843, "R11U843_LITADJ_OFF")) {
+                int32_t w843 = 0;
+                std::string n843;
+                if (caLhsAdjustBind106(ae.left(), w843, n843) &&
+                    litAdjustAtTarget843((UHDM::constant*)rhs, w843,
+                                         logicTargetType843(*ae.left().type)))
+                    lawTrace(843, "§ litAdjustAtTarget843", "gen ca " + fullName);
             }
             if (rhs)
                 ca->Rhs((UHDM::expr*)rhs);
@@ -68393,7 +68455,30 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
                     (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
                     tolower(lraw[tk7 + 2]) == 'b';
-                if (lic.kind == ExpressionKind::IntegerLiteral &&
+                // § litAdjustAtTarget843: a signed SIZED HEX or OCT literal is
+                // not re-encoded: adjustSize's value-less arm keeps its text
+                // at the net's size (golden N n11 `wire [7:0] w = 4'shA`:
+                // HEX:A `4'shA` size 8; the binary form keeps the re-encode,
+                // n19 `2'sb10`).
+                bool hexOct843 =
+                    tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
+                    (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
+                    (tolower(lraw[tk7 + 2]) == 'h' || tolower(lraw[tk7 + 2]) == 'o') &&
+                    tk7 > 0 && sizedLitRhs843(lic) && lawOn(843, "R11U843_LITADJ_OFF");
+                // § signExtValueKept843v (v11u843, R11V843_SIGNEXT_OFF) — a
+                // negative signed literal narrower than the net keeps the
+                // base's signed re-encode (its standard value; golden's HEX
+                // text at the net's size reads another value: VQ q01).
+                if (hexOct843 && lic.kind == ExpressionKind::IntegerLiteral &&
+                    fixOn(843, "R11V843_SIGNEXT_OFF")) {
+                    auto iv843 = lic.as<IntegerLiteral>().getValue();
+                    if (!iv843.hasUnknown() && iv843.isSigned() && iv843.isNegative() &&
+                        (uint64_t)iv843.getBitWidth() < (uint64_t)dt->getType().getBitWidth()) {
+                        hexOct843 = false;
+                        lawTrace(843, "§ signExtValueKept843v", lraw);
+                    }
+                }
+                if (lic.kind == ExpressionKind::IntegerLiteral && !hexOct843 &&
                     lraw.find("'s") != std::string::npos) {
                     auto ivl = lic.as<IntegerLiteral>().getValue();
                     if (!ivl.hasUnknown() && ivl.isSigned() && ivl.isNegative()) {
@@ -68435,6 +68520,28 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         rc->VpiConstType(vpiIntConst);
                     }
                 }
+            }
+            // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — the
+            // net declaration's cell: writeCont_assign's tps is the net's
+            // own typespec (UhdmWriter.cpp:2115-2117), so adjustSize re-sizes
+            // the cell's literal at the net (golden N n01-n16), and a string
+            // parameter read there is the parameter's value re-sized the
+            // same way (golden S s03, s14 `reg [40:1] r = P`, P = "SYNC":
+            // STRING size 40).  Only the cell's own constant.
+            if (rhs->UhdmType() == UHDM::uhdmconstant && !unsz529 &&
+                ((UHDM::constant*)rhs)->VpiParent() == ca &&
+                lawOn(843, "R11U843_LITADJ_OFF")) {
+                auto& li843 = stripImplicitConv(*dt->getInitializer());
+                const bool strParam843 =
+                    li843.kind == ExpressionKind::NamedValue &&
+                    li843.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                    ((UHDM::constant*)rhs)->VpiConstType() == vpiStringConst;
+                if ((sizedLitRhs843(li843) || strParam843) &&
+                    litAdjustAtTarget843((UHDM::constant*)rhs,
+                                         (int32_t)dt->getType().getBitWidth(),
+                                         logicTargetType843(dt->getType())))
+                    lawTrace(843, "§ litAdjustAtTarget843",
+                             "nda " + prefix + "." + std::string(it.sym->name));
             }
             ca->Rhs((UHDM::expr*)rhs);
         }
@@ -77711,7 +77818,14 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     lawTrace(807, "§ sizedFoldOverflowKeeps807", prefix);
                 }
             }
-            rhs = (topView && !paramConcat &&
+            // § litAdjustAtTarget843 — a string literal is not folded to an
+            // integer: reduceExpr hands back the literal's own constant and
+            // the instance's clone shares it (golden A a16, S s01 s11 s17
+            // s20 s21: the definition's constant in both listings).
+            const bool strLit843 = stripImplicitConv(ae.right()).kind ==
+                                       ExpressionKind::StringLiteral &&
+                                   lawOn(843, "R11U843_LITADJ_OFF");
+            rhs = (topView && !paramConcat && !strLit843 &&
                    stripImplicitConv(ae.right()).kind !=
                        ExpressionKind::UnbasedUnsizedIntegerLiteral &&
                    stripImplicitConv(ae.right()).kind !=
@@ -78194,7 +78308,15 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 rhs = c301;
                 lawTrace(301, "caDlyParamLitRhsFresh301", prefix);
             }
-            else if (!signExt9 && raw.find('\'') != std::string::npos) {
+            else if (!signExt9 &&
+                     (raw.find('\'') != std::string::npos ||
+                      // § litAdjustAtTarget843 — a string literal too: the
+                      // reduce hands back the definition's constant and every
+                      // instance's clone holds it (golden S s17, two
+                      // instances of one module, one constant)
+                      (stripImplicitConv(ae.right()).kind == ExpressionKind::StringLiteral &&
+                       defRhs9 && defRhs9->UhdmType() == UHDM::uhdmconstant &&
+                       lawOn(843, "R11U843_LITADJ_OFF")))) {
                 rhs = (UHDM::any*)defInfo->contAssigns[myIdx]->Rhs();
                 // § caUnsizedBasedLitLhsWidth529 (r11u529,
                 // R11U529_UNSZLHSW_OFF; cases tools/probe/r11u529repro/cases/UL)
@@ -78222,6 +78344,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 if (topView && rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
                     stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
                     ae.left().type && ae.left().type->isIntegral() &&
+                    raw.find('\'') != std::string::npos &&  // (a string literal: § litAdjustAtTarget843)
                     lawOn(529, "R11U529_UNSZLHSW_OFF")) {
                     auto* c529 = (UHDM::constant*)rhs;
                     const int ct529 = c529->VpiConstType();
@@ -79770,6 +79893,23 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     lawTrace(729, "§ defaultFillLeafReadShares729",
                              std::string(x729->as<NamedValueExpression>().symbol.name));
                 }
+        }
+        // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — a module
+        // body's `assign w = <sized literal>`: writeCont_assign reduces the
+        // Rhs to the literal's own constant and adjustSize re-sizes THAT
+        // object in place at the target bindVariable finds, so the
+        // definition's cell and the instance's clone hold one constant at the
+        // target's size (golden A a01-a16, S s01 s11 s20 s22; I i01 an
+        // interface body and a19 a select Lhs keep the literal).
+        if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+            assign.kind == ExpressionKind::Assignment && ae.left().type &&
+            sizedLitRhs843(ae.right()) && lawOn(843, "R11U843_LITADJ_OFF")) {
+            int32_t w843 = 0;
+            std::string n843;
+            if (caLhsAdjustBind106(ae.left(), w843, n843) &&
+                litAdjustAtTarget843((UHDM::constant*)rhs, w843,
+                                     logicTargetType843(*ae.left().type)))
+                lawTrace(843, "§ litAdjustAtTarget843", "ca " + prefix);
         }
         if (rhs)
             ca->Rhs((UHDM::expr*)rhs);

@@ -1,0 +1,26 @@
+typedef logic [7:0] v8_t;
+module top(output logic [7:0] o);
+  wire v8_t t00 = 4'hA;
+  wire v8_t t01 = 12'hABC;
+  wire v8_t t02 = 8'hA5;
+  wire v8_t t03 = 4'o7;
+  wire v8_t t04 = 12'o7654;
+  wire v8_t t05 = 4'b1010;
+  wire v8_t t06 = 12'b101011110000;
+  wire v8_t t07 = 8'b10100101;
+  wire v8_t t08 = 4'd9;
+  wire v8_t t09 = 12'd3000;
+  wire v8_t t10 = 4'shA;
+  wire v8_t t11 = 12'shABC;
+  wire v8_t t12 = 4'sb1010;
+  wire v8_t t13 = 4'sd5;
+  wire v8_t t14 = 'hA;
+  wire v8_t t15 = 5;
+  wire v8_t t16 = "ab";
+  wire v8_t t17 = 4'b1x0z;
+  wire v8_t t18 = 4'hx;
+  wire v8_t t19 = 4'shF;
+  wire v8_t t20 = 8'sh80;
+  wire v8_t t21 = 2'sb10;
+  assign o = t00;
+endmodule

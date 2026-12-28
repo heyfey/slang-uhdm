@@ -1,0 +1,26 @@
+typedef logic [7:0] v8_t;
+module top(output logic [7:0] o);
+  wire signed [7:0] t00 = 4'hA;
+  wire signed [7:0] t01 = 12'hABC;
+  wire signed [7:0] t02 = 8'hA5;
+  wire signed [7:0] t03 = 4'o7;
+  wire signed [7:0] t04 = 12'o7654;
+  wire signed [7:0] t05 = 4'b1010;
+  wire signed [7:0] t06 = 12'b101011110000;
+  wire signed [7:0] t07 = 8'b10100101;
+  wire signed [7:0] t08 = 4'd9;
+  wire signed [7:0] t09 = 12'd3000;
+  wire signed [7:0] t10 = 4'shA;
+  wire signed [7:0] t11 = 12'shABC;
+  wire signed [7:0] t12 = 4'sb1010;
+  wire signed [7:0] t13 = 4'sd5;
+  wire signed [7:0] t14 = 'hA;
+  wire signed [7:0] t15 = 5;
+  wire signed [7:0] t16 = "ab";
+  wire signed [7:0] t17 = 4'b1x0z;
+  wire signed [7:0] t18 = 4'hx;
+  wire signed [7:0] t19 = 4'shF;
+  wire signed [7:0] t20 = 8'sh80;
+  wire signed [7:0] t21 = 2'sb10;
+  assign o = t00;
+endmodule

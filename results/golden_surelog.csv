@@ -3705,12 +3705,12 @@ Icarus/ivltests/param_and.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_and.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_and2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_and2.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/param_band.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/param_band.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/param_binv.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/param_binv.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/param_bor.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/param_bor.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/param_band.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/param_band.v,testflags,CMP_EQUAL,,,equal
+Icarus/ivltests/param_binv.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/param_binv.v,testflags,CMP_EQUAL,,,equal
+Icarus/ivltests/param_bor.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/param_bor.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_concat.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_concat.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_eq3.v,default,CMP_EQUAL,,,equal
@@ -4173,8 +4173,8 @@ Icarus/ivltests/string2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/string2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/string3.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/string3.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/string4.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/string4.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/string4.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/string4.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/string5.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/string5.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/string7.v,default,CMP_EQUAL,,,equal
@@ -5893,24 +5893,24 @@ Unisim/verilog/src/unisims/BSCANE2.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BSCANE2.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUF.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUF.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/BUFCE_LEAF.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFCE_LEAF.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFCE_ROW.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFCE_ROW.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/BUFCE_LEAF.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFCE_LEAF.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFCE_ROW.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFCE_ROW.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFG.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFG.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/BUFG_GT.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFG_GT.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/BUFG_GT.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFG_GT.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFG_GT_SYNC.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFG_GT_SYNC.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/BUFG_PS.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFG_PS.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFGCE.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFGCE.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFGCE_DIV.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFGCE_DIV.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFGCTRL.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFGCTRL.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/BUFG_PS.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFG_PS.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFGCE.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFGCE.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFGCE_DIV.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFGCE_DIV.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFGCTRL.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFGCTRL.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFGP.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFGP.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFH.v,default,CMP_EQUAL,,,equal
@@ -5953,24 +5953,24 @@ Unisim/verilog/src/unisims/DPHY_DIFFINBUF.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DPHY_DIFFINBUF.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DSP48E1.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DSP48E1.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP48E2.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP48E2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_A_B_DATA.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_A_B_DATA.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_ALU.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_ALU.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/DSP48E2.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP48E2.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_A_B_DATA.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_A_B_DATA.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_ALU.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_ALU.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DSP_C_DATA.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DSP_C_DATA.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DSP_M_DATA.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DSP_M_DATA.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/DSP_MULTIPLIER.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_MULTIPLIER.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_OUTPUT.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_OUTPUT.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/DSP_MULTIPLIER.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_MULTIPLIER.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_OUTPUT.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_OUTPUT.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DSP_PREADD.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DSP_PREADD.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/DSP_PREADD_DATA.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DSP_PREADD_DATA.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/DSP_PREADD_DATA.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DSP_PREADD_DATA.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/EFUSE_USR.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/EFUSE_USR.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/FDCE.v,default,CMP_EQUAL,,,equal
@@ -6149,8 +6149,8 @@ Unisim/verilog/src/unisims/ISERDESE2.v,default,SLANG_REJECT,third_party/Surelog/
 Unisim/verilog/src/unisims/ISERDESE2.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/XilinxUnisimLibrary/verilog/src/unisims/ISERDESE2.v:586:3: error: unknown module 'B_ISERDESE2',,
 Unisim/verilog/src/unisims/ISERDESE3.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/XilinxUnisimLibrary/verilog/src/unisims/ISERDESE3.v:257:3: error: unknown module 'SIP_ISERDESE3',,
 Unisim/verilog/src/unisims/ISERDESE3.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/XilinxUnisimLibrary/verilog/src/unisims/ISERDESE3.v:257:3: error: unknown module 'SIP_ISERDESE3',,
-Unisim/verilog/src/unisims/JTAG_SIME2.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/JTAG_SIME2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/JTAG_SIME2.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/JTAG_SIME2.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/KEEPER.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/KEEPER.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/LDCE.v,default,CMP_EQUAL,,,equal
@@ -6221,8 +6221,8 @@ Unisim/verilog/src/unisims/OBUFTDS_DCIEN.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFTDS_DCIEN.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODDR.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODDR.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/ODDRE1.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/ODDRE1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/ODDRE1.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/ODDRE1.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODELAYE2.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/ODELAYE2.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/ODELAYE2_FINEDELAY.v,default,CMP_NOTEQUAL,decompile:,,
@@ -6373,8 +6373,8 @@ Unisim/verilog/src/unisims/USR_ACCESSE2.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/USR_ACCESSE2.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/VCC.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/VCC.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/VCU.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/VCU.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/VCU.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/VCU.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/XADC.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/XilinxUnisimLibrary/verilog/src/unisims/XADC.v:3092:11: error: parallel specify path source type 'logi,,
 Unisim/verilog/src/unisims/XADC.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/XilinxUnisimLibrary/verilog/src/unisims/XADC.v:3092:11: error: parallel specify path source type 'logi,,
 Unisim/verilog/src/unisims/XORCY.v,default,CMP_EQUAL,,,equal
@@ -7473,9 +7473,9 @@ Verilator/t_flag_topmodule.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_topmodule.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_flag_topmodule_inline.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_topmodule_inline.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_flag_werror.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_flag_werror.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_werror.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_flag_wfatal.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_flag_wfatal.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_wfatal.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_flag_woff.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_woff.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8733,7 +8733,7 @@ Verilator/t_verilated_all.v,default,CMP_EQUAL,,,equal
 Verilator/t_verilated_all.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_verilated_debug.v,default,CMP_EQUAL,,,equal
 Verilator/t_verilated_debug.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_vlt_warn.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_vlt_warn.v,default,CMP_EQUAL,,,equal
 Verilator/t_vlt_warn.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_vpi_get.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_vpi_get.v:11:41: error: 'integer' is not a valid return type for a DPI subroutine,,
 Verilator/t_vpi_get.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8847,8 +8847,8 @@ Yosys/asicworld/code_hdl_models_half_adder_gates.v,default,CMP_EQUAL,,,equal
 Yosys/asicworld/code_hdl_models_half_adder_gates.v,testflags,CMP_EQUAL,,,equal
 Yosys/asicworld/code_hdl_models_lfsr.v,default,CMP_EQUAL,,,equal
 Yosys/asicworld/code_hdl_models_lfsr.v,testflags,CMP_EQUAL,,,equal
-Yosys/asicworld/code_hdl_models_lfsr_updown.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/asicworld/code_hdl_models_lfsr_updown.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/asicworld/code_hdl_models_lfsr_updown.v,default,CMP_EQUAL,,,equal
+Yosys/asicworld/code_hdl_models_lfsr_updown.v,testflags,CMP_EQUAL,,,equal
 Yosys/asicworld/code_hdl_models_mux_2to1_gates.v,default,CMP_EQUAL,,,equal
 Yosys/asicworld/code_hdl_models_mux_2to1_gates.v,testflags,CMP_EQUAL,,,equal
 Yosys/asicworld/code_hdl_models_mux_using_assign.v,default,CMP_EQUAL,,,equal
@@ -8961,8 +8961,8 @@ Yosys/asicworld/code_verilog_tutorial_task_global.v,default,CMP_EQUAL,,,equal
 Yosys/asicworld/code_verilog_tutorial_task_global.v,testflags,CMP_EQUAL,,,equal
 Yosys/asicworld/code_verilog_tutorial_tri_buf.v,default,CMP_EQUAL,,,equal
 Yosys/asicworld/code_verilog_tutorial_tri_buf.v,testflags,CMP_EQUAL,,,equal
-Yosys/asicworld/code_verilog_tutorial_v2k_reg.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/asicworld/code_verilog_tutorial_v2k_reg.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/asicworld/code_verilog_tutorial_v2k_reg.v,default,CMP_EQUAL,,,equal
+Yosys/asicworld/code_verilog_tutorial_v2k_reg.v,testflags,CMP_EQUAL,,,equal
 Yosys/asicworld/code_verilog_tutorial_which_clock.v,default,CMP_EQUAL,,,equal
 Yosys/asicworld/code_verilog_tutorial_which_clock.v,testflags,CMP_EQUAL,,,equal
 Yosys/errors/syntax_err01.v,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -9179,8 +9179,8 @@ Yosys/simple/localparam_attr.v,default,CMP_EQUAL,,,equal
 Yosys/simple/localparam_attr.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/loops.v,default,CMP_EQUAL,,,equal
 Yosys/simple/loops.v,testflags,CMP_EQUAL,,,equal
-Yosys/simple/macros.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/macros.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/simple/macros.v,default,CMP_EQUAL,,,equal
+Yosys/simple/macros.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/mem2reg.v,default,CMP_EQUAL,,,equal
 Yosys/simple/mem2reg.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/mem_arst.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/simple/mem_arst.v:10:26: error: redefinition of 'Data_o' [-Wredefinition],,
@@ -11401,8 +11401,8 @@ YosysTests/regression/issue_01225/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01225/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01231/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01231/top.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_01243/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_01243/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_01243/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_01243/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01259/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01259/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01273/top.v,default,CMP_EQUAL,,,equal
@@ -12069,8 +12069,8 @@ YosysTestSuite/asicworld/code_hdl_models_half_adder_gates.v,default,CMP_EQUAL,,,
 YosysTestSuite/asicworld/code_hdl_models_half_adder_gates.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_hdl_models_lfsr.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_hdl_models_lfsr.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/asicworld/code_hdl_models_lfsr_updown.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/asicworld/code_hdl_models_lfsr_updown.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/asicworld/code_hdl_models_lfsr_updown.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/asicworld/code_hdl_models_lfsr_updown.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_hdl_models_mux_2to1_gates.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_hdl_models_mux_2to1_gates.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_hdl_models_mux_using_assign.v,default,CMP_EQUAL,,,equal
@@ -12183,8 +12183,8 @@ YosysTestSuite/asicworld/code_verilog_tutorial_task_global.v,default,CMP_EQUAL,,
 YosysTestSuite/asicworld/code_verilog_tutorial_task_global.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_verilog_tutorial_tri_buf.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_verilog_tutorial_tri_buf.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/asicworld/code_verilog_tutorial_v2k_reg.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/asicworld/code_verilog_tutorial_v2k_reg.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/asicworld/code_verilog_tutorial_v2k_reg.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/asicworld/code_verilog_tutorial_v2k_reg.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_verilog_tutorial_which_clock.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/asicworld/code_verilog_tutorial_which_clock.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/errors/syntax_err01.v,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -12403,8 +12403,8 @@ YosysTestSuite/simple/localparam_attr.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/localparam_attr.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/loops.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/loops.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/simple/macros.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/macros.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/simple/macros.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/simple/macros.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/mem2reg.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/mem2reg.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/mem_arst.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/simple/mem_arst.v:10:26: error: redefinition of 'Data_o' [-Wredefinition],,

@@ -1852,6 +1852,349 @@ inline bool slAdjustBinConst(std::string_view digits, int32_t origSize,
     return true;
 }
 
+// § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF; grids
+// tools/probe/r11u843repro/cases N, A, S, CLAUSES) — what
+// `CompileHelper::adjustSize` (third_party/Surelog/src/DesignCompile/
+// CompileHelper.cpp:4539-4776) does IN PLACE to a SIZED literal's constant
+// once `UhdmWriter::writeCont_assign` (UhdmWriter.cpp:2106-2290) hands it the
+// assignment's target typespec: `size = Bits(ts)` unless the constant is a
+// vpiDecConst (:4559-4562), then
+//   * a STRING, HEX or OCT constant keeps its value and text at that size
+//     (golden N n01 `wire [3:0] w = 6'h2e` HEX size 4, n02 `2'h1` size 4,
+//     n05 OCT, n16 / A a16 / S s01 a string, A a01 a02 a05);
+//   * a BINARY constant wider than a LOGIC target keeps its low digits, its
+//     decompile the bare digits (:4664-4674; golden N n03 `reg w = 2'b11`
+//     `BIN:1` decompile `1` size 1, n10, n15; A a03, a10); narrower than the
+//     target it is unchanged (n04, a04);
+//   * a DEC constant is unchanged (n06, n07, a06).
+// `target` is the bit width of the target typespec, `logicTarget` whether
+// that typespec is a logic_typespec (a packed four-state vector or scalar
+// that is not a predefined integer, a struct or an enum).  Abstains (the
+// caller's bytes): an unsized constant (size <= 0, § unszBinXzPrefixMask533
+// and § ndaUnsizedBasedLitNetWidth529 own it), a constant with an x/z digit
+// (§ xzLitWidens503's arm, not this one), a binary constant into a
+// target that is not a logic_typespec (adjustSize's int arm keeps the
+// smaller size and is not modelled here).  Returns whether it changed `c`.
+inline bool litValued843(const UHDM::constant* c) {
+    const int32_t ct = c->VpiConstType();
+    if (ct == vpiStringConst) {
+        std::string_view v = c->VpiValue();
+        if (v.rfind("STRING:", 0) == 0)
+            v.remove_prefix(7);
+        return v.size() <= 32;
+    }
+    if (ct == vpiHexConst || ct == vpiOctConst || ct == vpiBinaryConst)
+        return c->VpiSize() <= 64;
+    return true;
+}
+
+// § signExtValueKept843v: whether a constant is a SIGNED based literal (its
+// decompile `<n>'s<b>...`) of base HEX, OCT or BIN whose sign bit (bit
+// VpiSize-1 of its value digits) is set.
+inline bool signedNegLit843v(const UHDM::constant* c) {
+    const std::string_view d = c->VpiDecompile();
+    const size_t q = d.find('\'');
+    if (q == std::string_view::npos || q + 1 >= d.size() || (d[q + 1] != 's' && d[q + 1] != 'S'))
+        return false;
+    const std::string_view v = c->VpiValue();
+    const size_t k = v.find(':');
+    if (k == std::string_view::npos)
+        return false;
+    const std::string_view b = v.substr(0, k);
+    const int bpd = b == "HEX" ? 4 : b == "OCT" ? 3 : b == "BIN" ? 1 : 0;
+    if (!bpd)
+        return false;
+    std::string bits;
+    for (const char ch : v.substr(k + 1)) {
+        int x;
+        if (ch >= '0' && ch <= '9')
+            x = ch - '0';
+        else if (ch >= 'a' && ch <= 'f')
+            x = ch - 'a' + 10;
+        else if (ch >= 'A' && ch <= 'F')
+            x = ch - 'A' + 10;
+        else
+            return false;
+        if (x >= (1 << bpd))
+            return false;
+        for (int i = bpd - 1; i >= 0; i--)
+            bits += ((x >> i) & 1) ? '1' : '0';
+    }
+    const int32_t sz = c->VpiSize();
+    if (sz <= 0 || (int32_t)bits.size() < sz)
+        return false;
+    return bits[bits.size() - (size_t)sz] == '1';
+}
+
+inline bool litAdjustAtTarget843(UHDM::constant* c, int32_t target, bool logicTarget) {
+    if (!c || target <= 0)
+        return false;
+    const int32_t ct = c->VpiConstType();
+    const int32_t sz = c->VpiSize();
+    if (sz <= 0)
+        return false;
+    // adjustSize re-sizes only a constant whose value `ExprEval::get_value`
+    // reads (CompileHelper.cpp:4618-4620, every arm under `!invalidValue`):
+    // a string of at most 32 characters, a HEX, OCT or BIN constant of at
+    // most 64 bits (UHDM templates/ExprEval.cpp:2598-2680; golden S s27, 53
+    // characters at a 2048-bit target, keeps 424, against s26)
+    if (!litValued843(c))
+        return false;
+    if (ct == vpiStringConst || ct == vpiHexConst || ct == vpiOctConst) {
+        if (sz == target)
+            return false;
+        // an x / z / ? digit: § xzLitWidens503's arm (golden r11u503 XZ
+        // z11 `8'hx1`, v11u503 ZA d01 d02 keep the literal's own size)
+        if (ct != vpiStringConst) {
+            std::string_view v = c->VpiValue();
+            const size_t q = v.find(':');
+            if (q != std::string_view::npos &&
+                v.find_first_of("xXzZ?", q + 1) != std::string_view::npos)
+                return false;
+        }
+        // § signExtValueKept843v (v11u843, R11V843_SIGNEXT_OFF; record
+        // bugs/surelog-signed-lit-wider-target, cases tools/probe/v11u843repro/
+        // cases/VQ) — THE VALUE: a SIGNED HEX or OCT literal whose sign bit is
+        // set, at a target WIDER than the literal, is sign-extended by IEEE
+        // 1800-2017 11.8.2 / 11.6.1 (`wire signed [9:0] w = 4'shA` is -6);
+        // golden writes `HEX:A` at the target's size (value 10 for a consumer
+        // that reads size and value).  No law of this pass writes golden's
+        // wrong value: the law abstains there (the base's bytes stand).
+        if (ct != vpiStringConst && target > sz && signedNegLit843v(c) &&
+            fixOn(843, "R11V843_SIGNEXT_OFF"))
+            return false;
+        c->VpiSize(target);
+        return true;
+    }
+    if (ct == vpiBinaryConst && logicTarget && sz > target) {
+        std::string_view v = c->VpiValue();
+        if (v.rfind("BIN:", 0) != 0)
+            return false;
+        v.remove_prefix(4);
+        if (v.empty() || v.find_first_not_of("01") != std::string_view::npos)
+            return false;
+        if (v.size() > (size_t)(sz - target))
+            v.remove_prefix((size_t)(sz - target));
+        const std::string d(v);
+        c->VpiValue("BIN:" + d);
+        c->VpiDecompile(d);
+        c->VpiSize(target);
+        return true;
+    }
+    return false;
+}
+
+// The target-typespec half of § litAdjustAtTarget843: Surelog writes a
+// logic_typespec for a four-state packed vector or scalar declared without a
+// predefined integer type (`wire`, `reg`, `logic`, `wire [3:0]`), an
+// int / integer / bit / struct / enum typespec otherwise.
+inline bool logicTargetType843(const slang::ast::Type& t0) {
+    const auto& t = t0.getCanonicalType();
+    if (!t.isIntegral() || !t.isFourState() || t.isPredefinedInteger() ||
+        t.isStruct() || t.isEnum())
+        return false;
+    const slang::ast::Type* e = &t;
+    while (e->kind == slang::ast::SymbolKind::PackedArrayType)
+        e = &e->as<slang::ast::PackedArrayType>().elementType.getCanonicalType();
+    return e->kind == slang::ast::SymbolKind::ScalarType;
+}
+
+// The literal half: the assignment's right side, read through its implicit
+// conversion, is a SIZED based integer literal (`6'h2e`, `2'b11`, `4'shA`)
+// or a string literal; an unsized or unbased literal, a bare decimal and
+// every other expression abstain (adjustSize sees a constant there only
+// after another law's reduce).  The target an explicit `assign` re-sizes at is
+// the one `caLhsAdjustBind106` (ModuleEmit.cpp) finds: bindVariable's plain
+// name declared in a module body, with a typespec (golden A a01 against a19's
+// select Lhs, a17 against a18's gen-local Lhs, I i01's interface body, a25's
+// implicit net).
+inline bool sizedLitRhs843(const slang::ast::Expression& e0) {
+    const auto& e = stripImplicitConv(e0);
+    if (e.kind == slang::ast::ExpressionKind::StringLiteral)
+        return true;
+    return e.kind == slang::ast::ExpressionKind::IntegerLiteral &&
+           !e.as<slang::ast::IntegerLiteral>().isDeclaredUnsized;
+}
+
+// § macroSizeBlankKept843 (r11u843, R11U843_MACROSIZESP_OFF; grid
+// tools/probe/r11u843repro/cases/M) — a based literal whose SIZE is a macro
+// (`` `W'b01100011``) decompiles as Surelog's preprocessed text: the macro's
+// body is pasted with the blanks that follow its last token on the `define
+// line (before a `//` comment or the line end), so `` `define W 8 // c``
+// gives `8 'b01100011` (golden m03, m10 three blanks `8   'b01100011`, m11 a
+// parameter value, m12) and `` `define W 8// c`` / `` `define W 8`` give
+// `8'b01100011` (m08, m02).  A blank between a WRITTEN size and its tick is
+// still dropped (§ sizeTickSpaceDropped403).  Returns the blanks, empty when
+// none or when the size token is not the last token of a `define line (a
+// macro argument, a longer body).
+inline std::string macroSizeBlank843(const slang::SourceManager* sm,
+                                     const slang::ast::Expression& e) {
+    if (!sm || !e.syntax || e.syntax->kind != slang::syntax::SyntaxKind::IntegerVectorExpression)
+        return {};
+    auto& iv = e.syntax->as<slang::syntax::IntegerVectorExpressionSyntax>();
+    if (!iv.size || !iv.base)
+        return {};
+    const auto loc = iv.size.location();
+    if (!loc.valid() || !sm->isMacroLoc(loc) || sm->isMacroLoc(iv.base.location()))
+        return {};
+    if (sm->isMacroArgLoc(loc))
+        return {};
+    const auto o = sm->getFullyOriginalLoc(loc);
+    if (!o.valid() || sm->isMacroLoc(o))
+        return {};
+    const std::string_view txt = sm->getSourceText(o.buffer());
+    const size_t p = o.offset() + iv.size.rawText().size();
+    if (o.offset() >= txt.size() || p > txt.size() ||
+        txt.substr(o.offset(), iv.size.rawText().size()) != iv.size.rawText())
+        return {};
+    // the token is the body of a `define on its own line
+    size_t ls = txt.rfind('\n', o.offset());
+    ls = ls == std::string_view::npos ? 0 : ls + 1;
+    std::string_view head = txt.substr(ls, o.offset() - ls);
+    size_t h = head.find_first_not_of(" \t");
+    if (h == std::string_view::npos || head.substr(h, 7) != "`define")
+        return {};
+    head.remove_prefix(h + 7);
+    // "`define NAME " then the token: exactly one name before it
+    h = head.find_first_not_of(" \t");
+    if (h == std::string_view::npos)
+        return {};
+    head.remove_prefix(h);
+    size_t ne = head.find_first_of(" \t");
+    if (ne == std::string_view::npos || head.substr(ne).find_first_not_of(" \t") != std::string_view::npos)
+        return {};
+    size_t q = p;
+    while (q < txt.size() && (txt[q] == ' ' || txt[q] == '\t'))
+        q++;
+    if (q == p)
+        return {};
+    const bool end = q >= txt.size() || txt[q] == '\n' || txt[q] == '\r' ||
+                     (txt[q] == '/' && q + 1 < txt.size() && txt[q + 1] == '/');
+    if (!end)
+        return {};
+    return std::string(txt.substr(p, q - p));
+}
+
+// § macroTickTextKept843v (v11u843, R11V843_MACROTICKWS_OFF; grid
+// tools/probe/v11u843repro/cases/MZ) — ONE rule for the text between a
+// literal's SIZE and its tick when the size comes out of a macro expansion:
+// golden's decompile is Surelog's preprocessed text there, verbatim, which is
+// (a) the blanks that follow the size on its `define line when it is the last
+// token of that body (before a `//` comment or the line end), added up along
+// the chain of macro bodies the size ends (`` `define V `W // d`` over
+// `` `define W 8 // c``: two blanks, golden MZ z21), then (b) the blanks
+// written before the base where the base stands (the file `` `W 'h20`` z01,
+// z03; a macro body `` `define L 8 'h20`` z09, `` `define T `W 'hA5`` z04
+// z05; `` `define LIT(n) n 'h1`` z17).  A size passed as a macro argument
+// adds nothing of its own (`` `LIT( 5 )`` z18: the argument is trimmed); a
+// written size with written blanks is § sizeTickSpaceDropped403's (z07).
+// Returns the blanks, or nothing (the implementer's rule stands) when the
+// size is not a macro location, a usage in the chain has arguments, or the
+// base carries trivia other than blanks.
+inline std::optional<std::string> macroTickBlanks843v(const slang::SourceManager* sm,
+                                                      const slang::ast::Expression& e) {
+    if (!sm || !e.syntax || e.syntax->kind != slang::syntax::SyntaxKind::IntegerVectorExpression)
+        return std::nullopt;
+    auto& iv = e.syntax->as<slang::syntax::IntegerVectorExpressionSyntax>();
+    if (!iv.size || !iv.base)
+        return std::nullopt;
+    slang::SourceLocation loc = iv.size.location();
+    if (!loc.valid() || !sm->isMacroLoc(loc))
+        return std::nullopt;
+    std::string trail;
+    size_t len = iv.size.rawText().size();
+    for (int guard = 0; sm->isMacroLoc(loc) && guard < 64; guard++) {
+        if (sm->isMacroArgLoc(loc))
+            break;
+        const slang::SourceLocation o = sm->getOriginalLoc(loc);
+        if (!o.valid() || sm->isMacroLoc(o))
+            return std::nullopt;
+        const std::string_view txt = sm->getSourceText(o.buffer());
+        const size_t p = o.offset() + len;
+        if (o.offset() >= txt.size() || p > txt.size())
+            return std::nullopt;
+        size_t q = p;
+        while (q < txt.size() && (txt[q] == ' ' || txt[q] == '\t'))
+            q++;
+        const bool end = q >= txt.size() || txt[q] == '\n' || txt[q] == '\r' ||
+                         (txt[q] == '/' && q + 1 < txt.size() && txt[q + 1] == '/');
+        if (!end)
+            break;
+        trail += std::string(txt.substr(p, q - p));
+        // up one level: the usage `NAME that produced this body
+        loc = sm->getExpansionRange(loc).start();
+        if (!loc.valid())
+            return std::nullopt;
+        if (!sm->isMacroLoc(loc))
+            break;
+        if (sm->isMacroArgLoc(loc))
+            return std::nullopt;
+        const slang::SourceLocation uo = sm->getOriginalLoc(loc);
+        if (!uo.valid() || sm->isMacroLoc(uo))
+            return std::nullopt;
+        const std::string_view ut = sm->getSourceText(uo.buffer());
+        size_t u = uo.offset();
+        if (u >= ut.size() || ut[u] != '`')
+            return std::nullopt;
+        u++;
+        while (u < ut.size() && (isalnum((unsigned char)ut[u]) || ut[u] == '_' || ut[u] == '$'))
+            u++;
+        if (u < ut.size() && ut[u] == '(')
+            return std::nullopt;
+        len = u - uo.offset();
+    }
+    std::string lead;
+    for (const auto& t : iv.base.trivia()) {
+        if (t.kind != slang::parsing::TriviaKind::Whitespace)
+            return std::nullopt;
+        lead += std::string(t.getRawText());
+    }
+    return trail + lead;
+}
+
+// § unaryFoldOperandSize843 / § unaryOpndTree843v (v11u843,
+// R11V843_UNARYOPND_OFF; grid tools/probe/v11u843repro/cases/PU) — the
+// operand forms whose fold golden sizes at their self-determined width: a
+// sized literal, a concatenation of such operands (PU q04 `~{2'b10, 2'b01}`
+// 4, q16; not a replication, q17), and a bitwise-not, reduction or logical
+// not of such an operand (q03 `~(~4'b1100)` 4, q05 `!(~4'b1111)` 1; not a
+// binary operator, q09 `~(4'b1010 & 4'b0110)`: golden 64).
+inline bool unaryOpndTree843v(const slang::ast::Expression& e0, int depth = 0) {
+    using slang::ast::ExpressionKind;
+    using slang::ast::UnaryOperator;
+    const auto& e = stripImplicitConv(e0);
+    if (depth > 16)
+        return false;
+    if (e.kind == ExpressionKind::IntegerLiteral)
+        return !e.as<slang::ast::IntegerLiteral>().isDeclaredUnsized;
+    if (e.kind == ExpressionKind::Concatenation) {
+        const auto ops = e.as<slang::ast::ConcatenationExpression>().operands();
+        if (ops.empty())
+            return false;
+        for (const auto* o : ops)
+            if (!o || !unaryOpndTree843v(*o, depth + 1))
+                return false;
+        return true;
+    }
+    if (e.kind == ExpressionKind::UnaryOp) {
+        const auto& u = e.as<slang::ast::UnaryExpression>();
+        switch (u.op) {
+            case UnaryOperator::BitwiseNot:
+            case UnaryOperator::LogicalNot:
+            case UnaryOperator::BitwiseAnd:
+            case UnaryOperator::BitwiseOr:
+            case UnaryOperator::BitwiseXor:
+            case UnaryOperator::BitwiseNand:
+            case UnaryOperator::BitwiseNor:
+            case UnaryOperator::BitwiseXnor:
+                return unaryOpndTree843v(u.operand(), depth + 1);
+            default:
+                return false;
+        }
+    }
+    return false;
+}
+
 // The ELEMENT type an UNPACKED array declaration types on: fixed, dynamic and
 // queue dims all live on the wrapping array_typespec, so `C q[$]` /`C d[]` /
 // `C a[4]` all key on `C` (Surelog's CompileType, probe-verified in a class

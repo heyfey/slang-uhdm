@@ -1,0 +1,25 @@
+module top(output logic [7:0] o);
+  int t00 = 4'hA;
+  int t01 = 12'hABC;
+  int t02 = 8'hA5;
+  int t03 = 4'o7;
+  int t04 = 12'o7654;
+  int t05 = 4'b1010;
+  int t06 = 12'b101011110000;
+  int t07 = 8'b10100101;
+  int t08 = 4'd9;
+  int t09 = 12'd3000;
+  int t10 = 4'shA;
+  int t11 = 12'shABC;
+  int t12 = 4'sb1010;
+  int t13 = 4'sd5;
+  int t14 = 'hA;
+  int t15 = 5;
+  int t16 = "ab";
+  int t17 = 4'b1x0z;
+  int t18 = 4'hx;
+  int t19 = 4'shF;
+  int t20 = 8'sh80;
+  int t21 = 2'sb10;
+  assign o = t00;
+endmodule

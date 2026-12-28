@@ -33916,12 +33916,90 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         pkgElabSizeCast9 = false;
                         rangedCast554 = true;
                     }
+                    // § unaryFoldOperandSize843 (r11u843,
+                    // R11U843_UNARYSIZE_OFF; grid tools/probe/r11u843repro/
+                    // cases/P) — an untyped parameter whose initializer is a
+                    // unary bitwise or logical operator over a SIZED literal
+                    // folds at UHDM ExprEval's own size: vpiBitNegOp takes the
+                    // reduced operand's vpiSize (third_party/Surelog/
+                    // third_party/UHDM/templates/ExprEval.cpp:5344-5376),
+                    // vpiNotOp and the reductions write 1 (:5382-5395,
+                    // :5419-5436).  That is the operator's self-determined
+                    // width, slang's type of the parameter (golden P p01 `&
+                    // 4'b1111` 1, p08 `^` 1, p02 `~(4'b1010)` 4, p04
+                    // `~(8'd5)` 8; ours 64).  A binary operator keeps its
+                    // own rule (p03); an unsized operand (p07) and a typed
+                    // parameter (p05) abstain.
+                    bool unaryFold843 = false;
+                    if (!typedParam && !concatFold && !boolInit9 &&
+                        scv.kind == ExpressionKind::UnaryOp &&
+                        rhs->UhdmType() == UHDM::uhdmconstant &&
+                        lawOn(843, "R11U843_UNARYSIZE_OFF")) {
+                        auto& u843 = scv.as<UnaryExpression>();
+                        auto& o843 = stripImplicitConv(u843.operand());
+                        switch (u843.op) {
+                            case UnaryOperator::BitwiseNot:
+                            case UnaryOperator::LogicalNot:
+                            case UnaryOperator::BitwiseAnd:
+                            case UnaryOperator::BitwiseOr:
+                            case UnaryOperator::BitwiseXor:
+                            case UnaryOperator::BitwiseNand:
+                            case UnaryOperator::BitwiseNor:
+                            case UnaryOperator::BitwiseXnor:
+                                unaryFold843 =
+                                    o843.kind == ExpressionKind::IntegerLiteral &&
+                                    !o843.as<IntegerLiteral>().isDeclaredUnsized &&
+                                    ps.getType().getBitWidth() > 0;
+                                // § unaryOpndTree843v (v11u843,
+                                // R11V843_UNARYOPND_OFF) — a concatenation
+                                // or a nested unary over sized literals is
+                                // the same operand (rule at unaryOpndTree843v).
+                                // A reduction or a logical not writes 1 over
+                                // ANY operand that folds (UHDM ExprEval
+                                // vpiNotOp and the reductions: size 1; PU
+                                // q26 `!(4'b1010 & 4'b0110)`, q27
+                                // `&{2{2'b11}}`); a bitwise not only over
+                                // the operand tree.
+                                if (!unaryFold843 && o843.kind != ExpressionKind::IntegerLiteral &&
+                                    ps.getType().getBitWidth() > 0 &&
+                                    fixOn(843, "R11V843_UNARYOPND_OFF") &&
+                                    (u843.op != UnaryOperator::BitwiseNot ||
+                                     unaryOpndTree843v(o843))) {
+                                    unaryFold843 = true;
+                                    lawTrace(843, "§ unaryOpndTree843v", std::string(ps.name));
+                                }
+                                break;
+                            default:
+                                break;
+                        }
+                        // § unaryFoldScope843v (v11u843, R11V843_UNARYSCOPE_OFF;
+                        // grid tools/probe/v11u843repro/cases/PU) — THE BREAK:
+                        // golden sizes the fold at the operand only for a
+                        // parameter of a MODULE body without `signed` (PU
+                        // q22); `parameter signed A0 = ~4'b1010` (q19, the
+                        // base was right there) and a package parameter
+                        // (q24) read 32 in golden, and a generate block's
+                        // too (q13).  The law abstains there.
+                        if (unaryFold843 && fixOn(843, "R11V843_UNARYSCOPE_OFF")) {
+                            const auto& bs843 = body.asSymbol();
+                            const bool modBody843 =
+                                bs843.kind == SymbolKind::InstanceBody &&
+                                bs843.as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                                    DefinitionKind::Module;
+                            if (implicitSigning102 || !modBody843) {
+                                unaryFold843 = false;
+                                lawTrace(843, "§ unaryFoldScope843v", std::string(ps.name));
+                            }
+                        }
+                        if (unaryFold843)
+                            lawTrace(843, "§ unaryFoldOperandSize843", std::string(ps.name));
+                    }
                     if (!concatFold && !boolInit9)
                         ((UHDM::constant*)rhs)
                             ->VpiSize(typedParam || defUntypedImport ||
                                               rangedFold || elabRefFold9 ||
                                               bitsFoldInit || castSizeFold ||
-                                              rangedCast554
+                                              rangedCast554 || unaryFold843
                                           ? (int32_t)ps.getType().getBitWidth()
                                       : pkgElabSizeCast9 ? 32
                                       : sizeCastVal ? (int32_t)scv.type->getBitWidth()

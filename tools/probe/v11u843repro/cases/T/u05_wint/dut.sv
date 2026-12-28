@@ -1,0 +1,26 @@
+typedef logic [7:0] v8_t;
+module top(output logic [7:0] o);
+  wire integer t00 = 4'hA;
+  wire integer t01 = 12'hABC;
+  wire integer t02 = 8'hA5;
+  wire integer t03 = 4'o7;
+  wire integer t04 = 12'o7654;
+  wire integer t05 = 4'b1010;
+  wire integer t06 = 12'b101011110000;
+  wire integer t07 = 8'b10100101;
+  wire integer t08 = 4'd9;
+  wire integer t09 = 12'd3000;
+  wire integer t10 = 4'shA;
+  wire integer t11 = 12'shABC;
+  wire integer t12 = 4'sb1010;
+  wire integer t13 = 4'sd5;
+  wire integer t14 = 'hA;
+  wire integer t15 = 5;
+  wire integer t16 = "ab";
+  wire integer t17 = 4'b1x0z;
+  wire integer t18 = 4'hx;
+  wire integer t19 = 4'shF;
+  wire integer t20 = 8'sh80;
+  wire integer t21 = 2'sb10;
+  assign o = t00;
+endmodule

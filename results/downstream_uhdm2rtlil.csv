@@ -2045,7 +2045,7 @@ sv_tests/countbits_function,IDENTICAL,OK,OK,152,152,,
 sv_tests/cover0_test,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/cover_final_test,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/cover_test,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-sv_tests/debug-directives,DIVERGENT,NO_GATES,NO_GATES,0,0,nohier il synth,   This indicates a serious bug in <work>/sv_tests/debug-directives/equiv/debug-directives - the design is non-functiona
+sv_tests/debug-directives,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_tests/debug-line,IDENTICAL,OK,OK,15,15,,
 sv_tests/default-nettype,IDENTICAL,OK,OK,38,38,,
 sv_tests/define-directive,IDENTICAL,OK,OK,38,38,,

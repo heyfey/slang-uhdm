@@ -1,0 +1,40 @@
+# Pass 843: clauses of the pass's laws (law | B pair or A abstention | clause | cases)
+litAdjustAtTarget843 | B | a sized HEX literal as the whole Rhs of a module body assign takes the size of the target (a sized DEC literal keeps its own) | tests/probe/r11u843repro/cases/A/a01 | tests/probe/r11u843repro/cases/A/a06
+litAdjustAtTarget843 | B | a sized OCT literal takes the target size, narrower or wider | tests/probe/r11u843repro/cases/A/a05 | tests/probe/r11u843repro/cases/A/a06
+litAdjustAtTarget843 | B | a BIN literal wider than a four-state target keeps its low digits and decompiles as the bare digits (a BIN literal narrower than the target keeps its own) | tests/probe/r11u843repro/cases/A/a03 | tests/probe/r11u843repro/cases/A/a04
+litAdjustAtTarget843 | B | the BIN arm only under a four-state logic target (a bit target keeps the literal) | tests/probe/r11u843repro/cases/A/a10 | tests/probe/r11u843repro/cases/A/a23
+litAdjustAtTarget843 | B | a string literal takes the target size, an int target included | tests/probe/r11u843repro/cases/A/a22 | tests/probe/r11u843repro/cases/S/s13
+litAdjustAtTarget843 | B | only a string of at most 32 characters, whose value ExprEval reads (a longer string keeps its own size, the target's range an operation in both) | tests/probe/r11u843repro/cases/S/s26 | tests/probe/r11u843repro/cases/S/s27
+litAdjustAtTarget843 | B | a string from a macro the same | tests/probe/r11u843repro/cases/S/s28 | tests/probe/r11u843repro/cases/S/s27
+litAdjustAtTarget843 | B | only at a plain name target (a part-select target keeps the literal) | tests/probe/r11u843repro/cases/A/a01 | tests/probe/r11u843repro/cases/A/a19
+litAdjustAtTarget843 | B | only at a target declared in a module body (an interface body keeps the literal) | tests/probe/r11u843repro/cases/A/a01 | tests/probe/r11u843repro/cases/I/i01
+litAdjustAtTarget843 | B | only at a declared target (an implicit net has no typespec and keeps the literal) | tests/probe/r11u843repro/cases/A/a01 | tests/probe/r11u843repro/cases/A/a25
+litAdjustAtTarget843 | B | in a generate scope only a target of the module body (a target declared in the generate block keeps the literal) | tests/probe/r11u843repro/cases/A/a17 | tests/probe/r11u843repro/cases/A/a18
+litAdjustAtTarget843 | B | a string literal in a generate scope at a target declared in the generate block keeps its size (the older gen-scope string rule sized it) | tests/probe/r11u843repro/cases/A/a20 | tests/probe/r11u843repro/cases/A/a21
+litAdjustAtTarget843 | B | a net declaration assignment takes the same rule (HEX sized, DEC kept) | tests/probe/r11u843repro/cases/N/n01 | tests/probe/r11u843repro/cases/N/n06
+litAdjustAtTarget843 | B | a signed HEX or OCT net declaration literal keeps its text at the target size (a signed BIN one is re-encoded as before) (verifier: only where its value is the standard's, sign bit clear or a target no wider; see signExtValueKept843v) | tests/probe/v11u843repro/cases/SX/x01 | tests/probe/v11u843repro/cases/SX/x07
+litAdjustAtTarget843 | B | a net declaration whose initializer is a string parameter takes the target size (an explicit assign of the parameter keeps the parameter's constant) | tests/probe/r11u843repro/cases/S/s03 | tests/probe/r11u843repro/cases/S/s07
+litAdjustAtTarget843 | B | the instance view holds the definition's string constant, one object for every instance (a HEX literal the same) | tests/probe/r11u843repro/cases/S/s17 | tests/probe/r11u843repro/cases/I/i04
+litAdjustAtTarget843 | B | a HEX or OCT literal with an x or z digit keeps its own size (pass 503's arm) | tests/probe/r11u843repro/cases/A/a01 | tests/probe/r11u503repro/cases/XZ/z11_hex_x
+litAdjustAtTarget843 | A | a BIN literal with x or z digits (golden pads with the x-aware arm, not modelled) | tools/probe/r11u843repro/cases/N/n14
+litAdjustAtTarget843 | B | a string initializer of an integral variable takes the variable's width, narrower or wider (a string variable keeps 8 bits a character) | tests/probe/r11u843repro/cases/S/s12 | tests/probe/r11u843repro/cases/S/s23
+litAdjustAtTarget843 | B | narrower too | tests/probe/r11u843repro/cases/S/s25 | tests/probe/r11u843repro/cases/S/s23
+litAdjustAtTarget843 | A | a string initializer of an int variable read by an assign (golden parents the constant at the assign, another mechanism; the size is moved) | tools/probe/r11u843repro/cases/S/s24
+unaryFoldOperandSize843 | B | an untyped parameter folded from a bitwise not over a sized literal takes the operand's size (a binary operator keeps its own rule) | tests/probe/r11u843repro/cases/P/p02 | tests/probe/r11u843repro/cases/P/p03
+unaryFoldOperandSize843 | B | the not of a wider literal the same | tests/probe/r11u843repro/cases/P/p04 | tests/probe/r11u843repro/cases/P/p06
+unaryFoldOperandSize843 | B | a reduction or logical not folds at size 1 | tests/probe/r11u843repro/cases/P/p01 | tests/probe/r11u843repro/cases/P/p03
+unaryFoldOperandSize843 | B | the xor reduction and a localparam the same | tests/probe/r11u843repro/cases/P/p08 | tests/probe/r11u843repro/cases/P/p06
+unaryFoldOperandSize843 | B | the logical not the same | tests/probe/r11u843repro/cases/P/p09 | tests/probe/r11u843repro/cases/P/p03
+unaryFoldOperandSize843 | B | the or reduction the same | tests/probe/r11u843repro/cases/P/p10 | tests/probe/r11u843repro/cases/P/p06
+unaryFoldOperandSize843 | B | a parameter port and the instance view the same | tests/probe/r11u843repro/cases/P/p12 | tests/probe/r11u843repro/cases/P/p03
+unaryFoldOperandSize843 | B | only over a literal (a parameter operand already reads its own size) | tests/probe/r11u843repro/cases/P/p02 | tests/probe/r11u843repro/cases/P/p11
+unaryFoldOperandSize843 | A | a typed parameter (golden folds the not at the operand's width before the parameter's, the value differs: not modelled) | tools/probe/r11u843repro/cases/P/p05
+unaryFoldOperandSize843 | A | an unsized operand (golden keeps a 64-bit UINT at the parameter and folds the assign otherwise: not modelled) | tools/probe/r11u843repro/cases/P/p07
+litAdjustAtTarget843 | A | a concatenation of string and integer literals (golden folds it to one STRING constant) | tools/probe/r11u843repro/cases/S/s15
+litAdjustAtTarget843 | A | a localparam with a packed range and a string value (golden types it int_typespec, another mechanism) | tools/probe/r11u843repro/cases/S/s05
+macroSizeBlankKept843 | B | a literal whose size is a macro decompiles with the blanks that follow the define body before a line comment (none when the comment touches the body) | tests/probe/r11u843repro/cases/M/m10 | tests/probe/r11u843repro/cases/M/m08
+macroSizeBlankKept843 | B | one blank the same, a HEX literal and a parameter value too | tests/probe/r11u843repro/cases/M/m12 | tests/probe/r11u843repro/cases/M/m05
+macroSizeBlankKept843 | B | at a parameter value | tests/probe/r11u843repro/cases/M/m11 | tests/probe/r11u843repro/cases/M/m06
+macroSizeBlankKept843 | B | in an operand | tests/probe/r11u843repro/cases/M/m03 | tests/probe/r11u843repro/cases/M/m02
+macroSizeBlankKept843 | B | a size passed as a macro argument keeps no blank | tests/probe/r11u843repro/cases/M/m07 | tests/probe/r11u843repro/cases/M/m03
+macroSizeBlankKept843 | A | a block comment after the define body (Surelog rejects the source, no golden) | tools/probe/r11u843repro/cases/M/m09

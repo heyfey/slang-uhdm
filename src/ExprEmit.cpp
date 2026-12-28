@@ -49955,6 +49955,60 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
             }
             c->VpiDecompile(raw);
+            // § macroSizeBlankKept843 (r11u843, R11U843_MACROSIZESP_OFF) —
+            // the blanks after a `define body that is the literal's size
+            // stand before the tick (rule and grid at macroSizeBlank843).
+            if (size_t tk843 = raw.find('\'');
+                tk843 != std::string::npos && tk843 > 0 &&
+                lawOn(843, "R11U843_MACROSIZESP_OFF")) {
+                // § macroTickTextKept843v (v11u843, R11V843_MACROTICKWS_OFF)
+                // — the whole text between a macro size and its tick: the
+                // chain's trailing blanks and the blanks written before the
+                // base (rule and grid at macroTickBlanks843v).
+                std::optional<std::string> mt843;
+                if (fixOn(843, "R11V843_MACROTICKWS_OFF"))
+                    mt843 = macroTickBlanks843v(sm, expr);
+                // abstention: the size and the tick written on ONE `define
+                // line (`` `define L 8 'h20``, MZ z09): golden keeps the blank
+                // in the parameter's constant and drops it in the copy its
+                // param_assign shares with an assignment (not modelled).
+                if (mt843 && expr.syntax &&
+                    expr.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                    auto& iv843 = expr.syntax->as<syntax::IntegerVectorExpressionSyntax>();
+                    const auto sl843 = iv843.size.location();
+                    const auto bl843 = iv843.base.location();
+                    if (sm->isMacroLoc(bl843) && !sm->isMacroArgLoc(sl843) &&
+                        !sm->isMacroArgLoc(bl843)) {
+                        const auto so843 = sm->getOriginalLoc(sl843);
+                        const auto bo843 = sm->getOriginalLoc(bl843);
+                        if (so843.buffer() == bo843.buffer() && !sm->isMacroLoc(so843) &&
+                            so843.offset() < bo843.offset()) {
+                            const auto t843 = sm->getSourceText(so843.buffer());
+                            if (bo843.offset() <= t843.size() &&
+                                t843.substr(so843.offset(), bo843.offset() - so843.offset())
+                                        .find('\n') == std::string_view::npos)
+                                mt843.reset();
+                        }
+                    }
+                }
+                if (mt843) {
+                    size_t s843 = tk843;
+                    while (s843 > 0 && (raw[s843 - 1] == ' ' || raw[s843 - 1] == '\t'))
+                        s843--;
+                    const std::string d843 = raw.substr(0, s843) + *mt843 + raw.substr(tk843);
+                    if (d843 != raw) {
+                        lawTrace(843, "§ macroTickTextKept843v", d843);
+                        c->VpiDecompile(d843);
+                    }
+                }
+                else {
+                    const std::string bl843 = macroSizeBlank843(sm, expr);
+                    if (!bl843.empty()) {
+                        lawTrace(843, "§ macroSizeBlankKept843", raw);
+                        c->VpiDecompile(raw.substr(0, tk843) + bl843 + raw.substr(tk843));
+                    }
+                }
+            }
             c->VpiSize((int32_t)expr.type->getBitWidth());
             // § ppBasedLitWsAfter166: the span shrink is the location
             // model's (basedLiteralSpanShrink); `spc` still compacts the text.

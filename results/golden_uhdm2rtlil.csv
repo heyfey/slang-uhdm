@@ -4091,8 +4091,8 @@ sv_tests/cover_final_test,default,CMP_EQUAL,,,equal
 sv_tests/cover_final_test,testflags,CMP_EQUAL,,,equal
 sv_tests/cover_test,default,CMP_EQUAL,,,equal
 sv_tests/cover_test,testflags,CMP_EQUAL,,,equal
-sv_tests/debug-directives,default,STRICT_NOTEQUAL,differ:file(1),,differ:file(1)
-sv_tests/debug-directives,testflags,STRICT_NOTEQUAL,differ:file(1),,differ:file(1)
+sv_tests/debug-directives,default,CMP_EQUAL,,,equal
+sv_tests/debug-directives,testflags,CMP_EQUAL,,,equal
 sv_tests/debug-line,default,CMP_EQUAL,,,equal
 sv_tests/debug-line,testflags,CMP_EQUAL,,,equal
 sv_tests/default-nettype,default,CMP_EQUAL,,,equal

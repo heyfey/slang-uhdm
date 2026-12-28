@@ -1,0 +1,25 @@
+module top(output logic [7:0] o);
+  reg [7:0] t00 = 4'hA;
+  reg [7:0] t01 = 12'hABC;
+  reg [7:0] t02 = 8'hA5;
+  reg [7:0] t03 = 4'o7;
+  reg [7:0] t04 = 12'o7654;
+  reg [7:0] t05 = 4'b1010;
+  reg [7:0] t06 = 12'b101011110000;
+  reg [7:0] t07 = 8'b10100101;
+  reg [7:0] t08 = 4'd9;
+  reg [7:0] t09 = 12'd3000;
+  reg [7:0] t10 = 4'shA;
+  reg [7:0] t11 = 12'shABC;
+  reg [7:0] t12 = 4'sb1010;
+  reg [7:0] t13 = 4'sd5;
+  reg [7:0] t14 = 'hA;
+  reg [7:0] t15 = 5;
+  reg [7:0] t16 = "ab";
+  reg [7:0] t17 = 4'b1x0z;
+  reg [7:0] t18 = 4'hx;
+  reg [7:0] t19 = 4'shF;
+  reg [7:0] t20 = 8'sh80;
+  reg [7:0] t21 = 2'sb10;
+  assign o = t00;
+endmodule

@@ -1,0 +1,25 @@
+# Pass 843, verifier: clauses of the verifier's fixes (law | B pair or A abstention | clause | cases)
+signExtValueKept843v | B | a signed HEX literal whose sign bit is clear takes the target's size at a net declaration (its value is the standard's) | tests/probe/v11u843repro/cases/SX/x01 | tools/probe/v11u843repro/cases/SX/x02
+signExtValueKept843v | B | a negative signed HEX literal no narrower than the target takes the target's size (no extension, the value is the standard's) | tests/probe/v11u843repro/cases/SX/x03 | tools/probe/v11u843repro/cases/SX/x02
+signExtValueKept843v | B | the same at an explicit assignment | tests/probe/v11u843repro/cases/SX/x04 | tools/probe/v11u843repro/cases/SX/x05
+signExtValueKept843v | A | a negative signed HEX or OCT literal narrower than its target keeps the base's bytes: golden writes its digits at the target's size, a value other than the standard's sign extension (record surelog-signed-literal-or-bitwise-not-at-a-wider-target-not-extended) | tools/probe/v11u843repro/cases/SX/x02 | tools/probe/v11u843repro/cases/SX/x05 | tools/probe/r11u843repro/cases/N/n11 | tools/probe/r11u843repro/cases/N/n17 | tools/probe/r11u843repro/cases/A/a11 | tools/probe/v11u843repro/cases/VQ/q01
+macroTickTextKept843v | B | a blank written between a macro size and the tick is kept (a written size drops it, sizeTickSpaceDropped403) | tests/probe/v11u843repro/cases/MZ/z01 | tests/probe/v11u843repro/cases/MZ/z07
+macroTickTextKept843v | B | the define body's trailing blanks and the written blanks add up | tests/probe/v11u843repro/cases/MZ/z03 | tests/probe/v11u843repro/cases/MZ/z02
+macroTickTextKept843v | B | trailing blanks add up along a chain of macro bodies the size ends | tests/probe/v11u843repro/cases/MZ/z21 | tests/probe/v11u843repro/cases/MZ/z22
+macroTickTextKept843v | B | a base written in a macro body takes the blanks written before it there | tests/probe/v11u843repro/cases/MZ/z04 | tests/probe/v11u843repro/cases/MZ/z23
+macroTickTextKept843v | B | a size passed as a macro argument adds nothing, the body's blank before the tick is kept | tests/probe/v11u843repro/cases/MZ/z17 | tests/probe/v11u843repro/cases/MZ/z24
+macroTickTextKept843v | B | the blanks inside a macro argument are trimmed | tests/probe/v11u843repro/cases/MZ/z18 | tests/probe/v11u843repro/cases/MZ/z24
+macroTickTextKept843v | A | the size and the tick on one define line (golden keeps the blank in the parameter's constant and drops it in the copy the param_assign shares with an assignment) | tools/probe/v11u843repro/cases/MZ/z09
+macroTickTextKept843v | A | a tab or a block comment between a macro size and the tick (Surelog rejects the source, no golden) | tools/probe/v11u843repro/cases/MZ/z08 | tools/probe/v11u843repro/cases/MZ/z16
+unaryOpndTree843v | B | a bitwise not over a nested unary of a sized literal folds at the operand's width (a binary operator inside reads 64 in golden) | tests/probe/v11u843repro/cases/PU/q03 | tools/probe/v11u843repro/cases/PU/q09
+unaryOpndTree843v | B | a bitwise not over a concatenation of sized literals folds at its width (a replication is not the operand tree) | tests/probe/v11u843repro/cases/PU/q04 | tools/probe/v11u843repro/cases/PU/q17
+unaryOpndTree843v | B | a reduction over a concatenation folds at 1 | tests/probe/v11u843repro/cases/PU/q07 | tests/probe/v11u843repro/cases/PU/q04
+unaryOpndTree843v | B | a reduction or a logical not folds at 1 over any operand that folds, a binary operator and a replication included | tests/probe/v11u843repro/cases/PU/q26 | tools/probe/v11u843repro/cases/PU/q09
+unaryOpndTree843v | B | the same over a replication | tests/probe/v11u843repro/cases/PU/q27 | tools/probe/v11u843repro/cases/PU/q17
+unaryOpndTree843v | A | a bitwise not over a folded parameter (golden at the parameter's width; ours another site) | tools/probe/v11u843repro/cases/PU/q06
+unaryOpndTree843v | A | a unary minus (golden at the operand's size when no assignment reads the parameter, at the reader's width when one does) | tools/probe/v11u843repro/cases/PU/q28 | tests/probe/v11u843repro/cases/PU/q01
+unaryOpndTree843v | A | a unary plus (golden writes the literal, no fold) | tools/probe/v11u843repro/cases/PU/q12
+unaryFoldScope843v | B | only a parameter declared without signed (golden reads 32 for parameter signed) | tests/probe/v11u843repro/cases/PU/q15 | tools/probe/v11u843repro/cases/PU/q19
+unaryFoldScope843v | B | only in a module body (a package parameter reads 32 in golden) | tests/probe/v11u843repro/cases/PU/q15 | tools/probe/v11u843repro/cases/PU/q24
+unaryFoldScope843v | A | a generate block's localparam (golden 32, the law does not reach it) | tools/probe/v11u843repro/cases/PU/q13
+unaryFoldScope843v | A | an instance override of a unary (golden at the operand's size, ours another site) | tools/probe/v11u843repro/cases/PU/q14
