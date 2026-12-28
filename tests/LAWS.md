@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5534. Cases in the gate: 74586, tied to one law 68793, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4815;
+Laws with a commit on this branch: 4819;
 laws with cases in the gate: 4405.
 
 ## 1. Laws
@@ -24541,7 +24541,7 @@ laws with cases in the gate: 4405.
 - cases in the evidence (tools/probe/): v11u755repro/cases/H/h01_logic_fillx/dut.sv? v11u755repro/cases/H/h02_logic_fillz/dut.sv? v11u755repro/cases/H/h11_defparam_fill/dut.sv? v11u755repro/cases/H/h18_defparam_zero/dut.sv? v11u755repro/cases/H/h23_iface_leaf/dut.sv? v11u755repro/cases/L/l14_func/dut.sv? v11u755repro/cases/L/l16_x_false/dut.sv? v11u755repro/cases/L/l17_z_true/dut.sv? v11u755repro/cases/L/l18_real/dut.sv? v11u755repro/cases/S/s03_genfor/dut.sv? v11u755repro/cases/S/s08_genfor_or_unsized/dut.sv? v11u755repro/cases/X/x01_xparam_and0/dut.sv? v11u755repro/cases/X/x02_xvec_true/dut.sv? v11u755repro/cases/X/x03_realparam/dut.sv? v11u755repro/cases/X/x04_realcmp/dut.sv? v11u755repro/cases/X/x05_nested_x/dut.sv? v11u755repro/cases/X/x06_x_or_true/dut.sv? v11u755repro/cases/X/x07_fillx_or/dut.sv? v11u755repro/cases/X/x08_real_lit_both/dut.sv? v11u755repro/cases/X/x09_int_and_x_lit0/dut.sv? v11u755repro/cases/X/x10_real_cast/dut.sv? v11u755repro/cases/X/x11_xparam_or1/dut.sv? v11u755repro/cases/X/x17_z_param/dut.sv? v11u755repro/landing/z02/dut.sv?
 
 ### `logicAndGuard853`
-- commits: none on this branch
+- commits: b4eade601
 - pass: r11u853repro (verified by v11u853repro)
 - switches: R11U853_LOGICAND_OFF
 - source: src/ModuleEmit.cpp(1) src/ParamEmit.cpp(1)
@@ -36631,7 +36631,7 @@ laws with cases in the gate: 4405.
 - cases in the evidence (tools/probe/): v11u805repro/cases/A/a10_rhs_unsized/dut.sv? v11u805repro/cases/A/a12_rhs_bare_formal_ix/dut.sv? v11u805repro/cases/A/a17_compound_sel/dut.sv? v11u805repro/cases/A/a20_nested_struct/dut.sv? v11u805repro/cases/A/a25_anon_struct/dut.sv? v11u805repro/cases/A/a30_interface_fn/dut.sv? v11u805repro/cases/B/b09_two_callers_const/dut.sv? v11u805repro/cases/B/b14_member_then_sel_two_fns/dut.sv? v11u805repro/cases/C/c06_local_rhs/dut.sv? v11u805repro/cases/C/c13_nested_begin/dut.sv? v11u805repro/cases/C/c14_named_begin/dut.sv? v11u805repro/cases/C/c15_in_loop/dut.sv? v11u805repro/cases/C/c18_read_select/dut.sv? v11u805repro/cases/C/c19_read_call/dut.sv? v11u805repro/cases/C/c21_read_other_var/dut.sv? v11u805repro/cases/C/c24_formal_lhs_formal_rhs/dut.sv? v11u805repro/cases/C/c25_vec_then_read_via_sel/dut.sv? v11u805repro/cases/D/d09_shortreal/dut.sv? v11u805repro/cases/D/d13_cast_in_cast/dut.sv? v11u805repro/cases/D/d23_floor/dut.sv? v11u805repro/cases/D/d24_itor/dut.sv? v11u805repro/cases/D/d25_sqrt/dut.sv? v11u805repro/cases/D/d26_cond/dut.sv? v11u805repro/cases/D/d29_unary_plus/dut.sv? v11u805repro/cases/D/d32_cmp/dut.sv? v11u805repro/cases/D/d37_real_param_real_cast/dut.sv? v11u805repro/cases/D/d42_pkg_real/dut.sv? v11u805repro/cases/D/d43_macro/dut.sv? v11u805repro/cases/D/d44_macro_whole/dut.sv? v11u805repro/cases/D/d45_user_fn/dut.sv? v11u805repro/cases/D/d46_typedef_cast/dut.sv? v11u805repro/cases/D/d48_enum_param/dut.sv? v11u805repro/cases/D/d50_genblock/dut.sv? v11u805repro/cases/D/d51_genfor/dut.sv? v11u805repro/cases/D/d53_program/dut.sv? v11u805repro/cases/D/d54_class/dut.sv? v11u805repro/cases/D/d61_ov_K_cast/dut.sv? v11u805repro/cases/D/d62_ov_K_cast_neg/dut.sv? v11u805repro/cases/D/d63_defparam/dut.sv? v11u805repro/cases/D/d64_defparam_G/dut.sv? v11u805repro/cases/D/d67_ov_K_cast_real_ov/dut.sv? v11u805repro/cases/T/t01_member_rhs_member/dut.sv? v11u805repro/cases/T/t04_class_member/dut.sv? v11u805repro/cases/T/t05_anon_member/dut.sv? v11u805repro/cases/T/t06_member_unsized/dut.sv? v11u805repro/cases/T/t07_member_rhs_member_sel/dut.sv? v11u805repro/cases/T/t08_sel_rhs_member_of_local/dut.sv? v11u805repro/cases/T/t09_two_fns_rev_member/dut.sv? v11u805repro/cases/T/t11_two_callers_const_member/dut.sv? v11u805repro/cases/T/t12_const_caller_only/dut.sv? v11u805repro/cases/T/t13_const_caller_first/dut.sv? v11u805repro/cases/T/t14_const_caller_only_member/dut.sv? v11u805repro/cases/U/u02_whole_then_member_rhs_local/dut.sv? v11u805repro/cases/U/u03_class_whole/dut.sv? v11u805repro/cases/U/u05_const_caller_whole/dut.sv? v11u805repro/cases/U/u06_anon_whole/dut.sv? v11u805repro/cases/V/v04_1e20/dut.sv? v11u805repro/cases/V/v05_third/dut.sv? v11u805repro/cases/V/v12_neg_small/dut.sv? v11u805repro/cases/W/w03_def_1e20/dut.sv? v11u805repro/cases/W/w04_def_1e19/dut.sv? v11u805repro/cases/W/w06_def_negsmall/dut.sv? v11u805repro/cases/W/w10_ov_1e20/dut.sv? v11u805repro/cases/W/w16_lit_1e20/dut.sv? v11u805repro/cases/W/w18_inter_big/dut.sv? v11u805repro/cases/W/w20_local_derived/dut.sv? v11u805repro/cases/W/x01_chain_round/dut.sv? v11u805repro/cases/Y/y01g_f1_f2/dut.sv? v11u805repro/cases/Y/y01k_f1_sel_f2_plain/dut.sv? v11u805repro/cases/Y/y01l_f1_plain_f2_sel/dut.sv? v11u805repro/cases/Y/y01m_whole_only/dut.sv? v11u805repro/cases/Y/y01n_f2_always/dut.sv? v11u805repro/cases/Y/y01o_local_whole/dut.sv? v11u805repro/cases/Y/y01p_one_inst/dut.sv? v11u805repro/landing/z01/dut.sv? v11u805repro/landing/z02/dut.sv?
 
 ### `realFillKeepsDef853v`
-- commits: none on this branch
+- commits: b4eade601
 - pass: - (verified by v11u853repro)
 - switches: R11U853_LOGICAND_OFF R11U853_SLANGEXC_OFF R11U853_SREALNOADJ_OFF R11V853_REALFILL_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -38398,7 +38398,7 @@ laws with cases in the gate: 4405.
 - cases in the evidence (tools/probe/): v11u819repro/cases/A/amt7/dut.sv v11u819repro/cases/A/bin7/dut.sv v11u819repro/cases/A/dig7/dut.sv v11u819repro/cases/A/hexF/dut.sv v11u819repro/cases/A/vover/dut.sv v11u819repro/cases/C/amt7/dut.sv v11u819repro/cases/C/dig3/dut.sv v11u819repro/cases/C/dig7/dut.sv v11u819repro/cases/C/fumin/dut.sv v11u819repro/cases/C/min1/dut.sv v11u819repro/cases/C/vover/dut.sv v11u819repro/cases/D/fumin/dut.sv v11u819repro/cases/E/amt7/dut.sv v11u819repro/cases/E/dig7/dut.sv v11u819repro/cases/P/amt7/dut.sv v11u819repro/cases/P/dig3/dut.sv v11u819repro/cases/P/dig7/dut.sv v11u819repro/cases/P/min1/dut.sv
 
 ### `shortrealLhsNoAdjust853`
-- commits: none on this branch
+- commits: b4eade601
 - pass: r11u853repro (verified by v11u853repro)
 - switches: R11U853_SREALNOADJ_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -38669,7 +38669,7 @@ laws with cases in the gate: 4405.
 - also mentioned by: r11u812repro r11u815repro
 
 ### `slangExceptionCrash853`
-- commits: none on this branch
+- commits: b4eade601
 - pass: r11u853repro (verified by v11u853repro)
 - switches: R11U853_LOGICAND_OFF R11U853_SLANGEXC_OFF
 - source: uhdm_main.cpp(2)
