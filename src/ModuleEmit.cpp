@@ -17540,32 +17540,8 @@ void hcBoundCloneDrain809(UHDM::Serializer& s) {
 // § hcReducibleOpFolds841 — the fold shared by the Reduce::Yes sites that
 // compile a tree and fold it after (the elaborated port actual of
 // hcConstFolds809, the elaborated gate array's range): law text at
-// hcConstFolds809.
-static bool foldableOp841(int32_t t) {
-    switch (t) {
-        case vpiAddOp: case vpiSubOp: case vpiMultOp: case vpiDivOp:
-        case vpiModOp: case vpiPowerOp: case vpiBitAndOp: case vpiBitOrOp:
-        case vpiBitXorOp: case vpiRShiftOp: case vpiArithRShiftOp:
-        case vpiEqOp: case vpiNeqOp: case vpiLtOp: case vpiLeOp:
-        case vpiGtOp: case vpiGeOp: case vpiLogAndOp: case vpiMinusOp:
-        case vpiBitNegOp: case vpiConditionOp:
-            return true;
-        // § evalUnaryLogOrFolds841v (v11u841, R11V841_MOREOPS_OFF; cases
-        // tests/probe/v11u841repro/cases/A, CLAUSES) — the operators UHDM's
-        // evaluator reduces (ExprEval.cpp reduceExpr: vpiNotOp :5382, the six
-        // reductions :5421-5537, vpiLogOrOp :5190) fold as the others: golden
-        // `!W` UINT:0 of vpiSize 1 at the operator token (a01), `&W`, `^W`,
-        // `|W`, `~&W`, `~|W`, `~^W` (a02, a03, a55 to a58), `W || 0` UINT:1
-        // of vpiSize 1 at `W` (a04).  The operators the evaluator has no arm
-        // for (`===`, `!==`, `~^` binary, unary `+`) stay out: golden keeps
-        // the operation there (a05, a46, a48, a06).
-        case vpiNotOp: case vpiUnaryAndOp: case vpiUnaryNandOp: case vpiUnaryOrOp:
-        case vpiUnaryNorOp: case vpiUnaryXorOp: case vpiUnaryXNorOp: case vpiLogOrOp:
-            return fixOn(841, "R11V841_MOREOPS_OFF");
-        default:
-            return false;
-    }
-}
+// hcConstFolds809; the fold itself (foldableOp841, firstChildSpans841,
+// reduceYesFold841) is in EmitHelpers.h since pass 845.
 
 // An untyped parameter (`parameter P = 2`): no type keyword, no signing, no
 // dimensions.
@@ -17577,101 +17553,6 @@ static bool untypedParam841(const ParameterSymbol& ps) {
                    ts->as<syntax::ImplicitTypeSyntax>().dimensions.empty());
 }
 
-// The first child of every binary and prefix-unary expression under `n`, by
-// the expression's span (the key setLoc gives the operation): the left
-// operand with its parentheses, the operator token.
-static void firstChildSpans841(const syntax::SyntaxNode* n,
-                               std::map<std::array<uint32_t, 4>, SourceRange>& out,
-                               const std::function<void(SourceRange, uint32_t (&)[4])>& key) {
-    if (!n)
-        return;
-    if (syntax::BinaryExpressionSyntax::isKind(n->kind)) {
-        uint32_t k[4];
-        key(n->sourceRange(), k);
-        out[{k[0], k[1], k[2], k[3]}] = n->as<syntax::BinaryExpressionSyntax>().left->sourceRange();
-    }
-    else if (syntax::PrefixUnaryExpressionSyntax::isKind(n->kind)) {
-        uint32_t k[4];
-        key(n->sourceRange(), k);
-        out[{k[0], k[1], k[2], k[3]}] =
-            n->as<syntax::PrefixUnaryExpressionSyntax>().operatorToken.range();
-    }
-    for (size_t i = 0; i < n->getChildCount(); i++)
-        firstChildSpans841(n->childNode(i), out, key);
-}
-
-// The operation `op`, each parameter read replaced by `pValue`'s constant
-// (placed at the reference's span), handed to UHDM's ExprEval::reduceExpr.
-// A constant the evaluator makes (line 0) is placed at the first child of
-// the operation's expression; the evaluator's selected operand keeps its
-// own span (a selected parameter value only when `substOk` admits its
-// parameter).  nullptr: no fold (a leaf that is not a constant or a known
-// parameter, an operation with a typespec, an invalid value, no first
-// child).
-static UHDM::expr* reduceYesFold841(
-    UHDM::Serializer& s, UHDM::operation* op,
-    const std::map<std::array<uint32_t, 4>, SourceRange>& first,
-    const std::function<UHDM::constant*(const UHDM::any*)>& pValue,
-    const std::function<bool(const std::string&)>& substOk,
-    const std::function<void(UHDM::BaseClass*, SourceRange)>& place) {
-    std::map<const UHDM::any*, std::string> subs;
-    std::function<UHDM::expr*(UHDM::any*)> sub = [&](UHDM::any* x) -> UHDM::expr* {
-        if (!x)
-            return nullptr;
-        switch (x->UhdmType()) {
-            case UHDM::uhdmconstant:
-                return (UHDM::expr*)x;
-            case UHDM::uhdmref_obj: {
-                auto* c = pValue(x);
-                if (!c)
-                    return nullptr;
-                c->VpiLineNo(x->VpiLineNo());
-                c->VpiColumnNo(x->VpiColumnNo());
-                c->VpiEndLineNo(x->VpiEndLineNo());
-                c->VpiEndColumnNo(x->VpiEndColumnNo());
-                cpFile125(c, x);
-                subs[c] = std::string(x->VpiName());
-                return c;
-            }
-            case UHDM::uhdmoperation: {
-                auto* o = (UHDM::operation*)x;
-                if (!o->Operands() || o->Operands()->empty() || o->Typespec())
-                    return nullptr;
-                auto* t = s.MakeOperation();
-                t->VpiOpType(o->VpiOpType());
-                auto* ov = s.MakeAnyVec();
-                for (auto* e : *o->Operands()) {
-                    auto* se = sub(e);
-                    if (!se)
-                        return nullptr;
-                    ov->push_back(se);
-                }
-                t->Operands(ov);
-                return t;
-            }
-            default:
-                return nullptr;
-        }
-    };
-    UHDM::expr* t = sub(op);
-    if (!t)
-        return nullptr;
-    UHDM::ExprEval eval(true);
-    bool inv = false;
-    UHDM::expr* r = eval.reduceExpr(t, inv, nullptr, nullptr, true);
-    if (inv || !r || r->UhdmType() != UHDM::uhdmconstant)
-        return nullptr;
-    if (auto it = subs.find(r); it != subs.end() && !substOk(it->second))
-        return nullptr;
-    if (r->VpiLineNo() == 0) {
-        auto it = first.find({(uint32_t)op->VpiLineNo(), (uint32_t)op->VpiColumnNo(),
-                              (uint32_t)op->VpiEndLineNo(), (uint32_t)op->VpiEndColumnNo()});
-        if (it == first.end())
-            return nullptr;
-        place(r, it->second);
-    }
-    return r;
-}
 
 // § hcConstShiftFolds809 (r11u809, R11U809_HCSHIFTFOLD_OFF; cases
 // tests/probe/r11u809repro/cases/B, CLAUSES) — A LEFT SHIFT IN AN
@@ -17992,7 +17873,8 @@ void UhdmExporter::hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
                     cond841 = true;
             UHDM::expr* r841 =
                 cond841 ? nullptr
-                        : reduceYesFold841(s, op, first841, pValue841, substOk841, place841);
+                        : reduceYesFold841(s, op, first841, pValue841, substOk841, place841,
+                                           cpFile125);
             if (r841) {
                 r841->VpiParent(parent);
                 lawTrace(841, "§ hcReducibleOpFolds841",
@@ -36309,6 +36191,18 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 setLoc(c, hc0.sourceRange);
                                 h = c;
                             }
+                            // REJECTED (pass 845): patDefaultElemFold845,
+                            // patDefaultPortDecl845v, patDefaultElemForms845v.
+                            // Golden folds a `'{default: v}` actual of an
+                            // unpacked array port of logic elements to ONE
+                            // constant (NetlistElaboration.cpp:1768 expands it
+                            // by the element's typespec: `8'd255` for 8'h3C),
+                            // a wrong value by IEEE 1800-2017 10.9.1 (every
+                            // element is v).  Surelog's fault, recorded, not
+                            // copied: the elaborated actual keeps the pattern
+                            // (results/README.md, tests that are not equal;
+                            // evidence tools/probe/r11u845repro and
+                            // v11u845repro, cases/PA and Q).
                         }
                     }
                     // An UNPACKED-ARRAY pattern conn with a SINGLE element
@@ -65244,7 +65138,8 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                     r = reduceYesFold841(
                         s, (UHDM::operation*)e, first, pv,
                         [](const std::string&) { return true; },
-                        [&](UHDM::BaseClass* o, SourceRange sr) { setLoc(o, sr); });
+                        [&](UHDM::BaseClass* o, SourceRange sr) { setLoc(o, sr); },
+                        cpFile125);
                 }
                 if (!r)
                     return mkBound(bs, v);
@@ -99239,6 +99134,90 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                 p->High_conn((UHDM::expr*)e9);
                         }
                         else {
+                            // § defGenConnSyntaxActual845v (v11u845,
+                            // R11V845_GENCONNSYN_OFF; grid v11u845repro
+                            // cases/G) — golden writes the definition-view
+                            // actual of a ref_module port by ONE rule at
+                            // every site: the actual's expression tree (an
+                            // assignment pattern is operation 75 over its
+                            // items or tagged_patterns, a streaming
+                            // concatenation its streaming operation), and
+                            // inside a generate block (for, if, case,
+                            // nested) the same tree with its references
+                            // named through the formal, unbound.  The
+                            // generate site builds that tree from syntax
+                            // with emitSyntaxExpr, the function its
+                            // replication and cast arm above call; a kind
+                            // with no arm fell here to a ref_obj NAMED by
+                            // the actual's source text, which golden never
+                            // writes (uhdm2rtlil
+                            // port_default_pattern_unpacked_array `G.u3`).
+                            // An assignment pattern, a streaming
+                            // concatenation, an inside expression and a
+                            // parenthesized actual now go to that function.
+                            // Two pattern forms abstain, anywhere in the
+                            // actual: a typed pattern (`T'{...}`), which
+                            // golden wraps in a cast operation whose
+                            // typespec the syntax emitter does not build
+                            // (G/ptyp_*), and a keyed item whose key is
+                            // neither `default` nor a member name (an
+                            // index `0:`, a type key), which golden names
+                            // after the key over an integer typespec where
+                            // the syntax emitter writes the member form
+                            // (G/pkey_*).  What abstains or what the
+                            // function does not build keeps the base's
+                            // ref_obj.
+                            std::function<bool(const syntax::SyntaxNode*)> patOk845v =
+                                [&](const syntax::SyntaxNode* n) {
+                                    if (!n)
+                                        return true;
+                                    if (n->kind == syntax::SyntaxKind::AssignmentPatternExpression &&
+                                        n->as<syntax::AssignmentPatternExpressionSyntax>().type)
+                                        return false;
+                                    if (n->kind == syntax::SyntaxKind::AssignmentPatternItem) {
+                                        auto k = n->as<syntax::AssignmentPatternItemSyntax>().key->kind;
+                                        if (k != syntax::SyntaxKind::DefaultPatternKeyExpression &&
+                                            k != syntax::SyntaxKind::IdentifierName)
+                                            return false;
+                                    }
+                                    for (size_t i = 0; i < n->getChildCount(); ++i)
+                                        if (!patOk845v(n->childNode(i)))
+                                            return false;
+                                    return true;
+                                };
+                            // The kinds measured on golden (cases/G, H):
+                            // an identifier keeps this else's ref_obj,
+                            // which is golden's; a package-scoped name
+                            // (golden a folded constant, r11u752repro
+                            // Q/q24_genportact) and any kind not measured
+                            // keep the base's.
+                            auto k845v = actSyn9->kind;
+                            bool on845v =
+                                fixOn(845, "R11V845_GENCONNSYN_OFF") &&
+                                (k845v == syntax::SyntaxKind::AssignmentPatternExpression ||
+                                 k845v == syntax::SyntaxKind::StreamingConcatenationExpression ||
+                                 k845v == syntax::SyntaxKind::InsideExpression ||
+                                 k845v == syntax::SyntaxKind::ParenthesizedExpression);
+                            UHDM::any* e845v = nullptr;
+                            if (on845v && !patOk845v(actSyn9))
+                                lawTrace(845, "§ defGenConnSyntaxActual845v", "ABSTAIN " + act);
+                            else if (on845v) {
+                                auto savedSP845v = syntaxRefPrefix;
+                                syntaxRefPrefix =
+                                    branchPrefix + "." + iname + "." + formal;
+                                bool sv416 = defGenConnSelAtIndex416();
+                                defGenConnSelAtIndex416() =
+                                    lawOn(416, "R11U416_DEFGENCONNSEL_OFF");
+                                e845v = emitSyntaxExpr(*actSyn9, p);
+                                defGenConnSelAtIndex416() = sv416;
+                                syntaxRefPrefix = savedSP845v;
+                                if (e845v) {
+                                    lawTrace(845, "§ defGenConnSyntaxActual845v",
+                                             std::to_string((int)actSyn9->kind) + " " + act);
+                                    p->High_conn((UHDM::expr*)e845v);
+                                }
+                            }
+                            if (!e845v) {
                             auto* r = s.MakeRef_obj();
                             r->VpiParent(p);
                             r->VpiName(act);
@@ -99246,6 +99225,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                            formal + "." + act);
                             setLoc(r, npc.expr->sourceRange());
                             p->High_conn(r);
+                            }
                         }
                         rports->push_back(p);
                     }

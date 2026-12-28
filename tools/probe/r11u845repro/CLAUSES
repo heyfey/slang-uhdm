@@ -1,0 +1,11 @@
+# Pass 845: clauses of the pass's laws (law | B pair or A abstention | clause | cases)
+bitsParamElabFolds845 | B | a parameter folds in the elaborated continuous assignment as a localparam does (the base's rule) | tests/probe/r11u845repro/cases/BP/b01_param | tests/probe/r11u845repro/cases/BP/b02_lparam
+bitsParamElabFolds845 | B | the call is the whole Rhs of the continuous assignment (golden keeps it as an operand of a concatenation the reduce does not fold) | tests/probe/r11u845repro/cases/BP/b01_param | tests/probe/r11u845repro/cases/BP/b26_param_concat
+bitsParamElabFolds845 | B | a value parameter, not a string value (golden keeps the call of a string parameter) | tests/probe/r11u845repro/cases/BP/b01_param | tests/probe/r11u845repro/cases/BP/b22_string_param
+bitsParamElabFolds845 | B | a parameter of an instance body, not of a package (golden keeps the call of a package parameter) | tests/probe/r11u845repro/cases/BP/b01_param | tools/probe/r11u845repro/cases/BP/b21_pkg_param
+bitsParamElabFolds845 | B | an overridden parameter with a declared type folds at its declared width | tests/probe/r11u845repro/cases/BP/b24_typed_overridden | tests/probe/r11u845repro/cases/BP/b03_param_ranged
+bitsParamElabFolds845 | A | an overridden parameter with no declared type (golden folds the default's width, slang gives the override's) | tools/probe/r11u845repro/cases/BP/b06_param_overridden
+condArmValueKind845 | B | the value kind of a conditional is the kind of the arm the condition selects (a subtraction arm INT, a system call arm UINT) | tests/probe/r11u845repro/cases/TK/t11_body | tests/probe/r11u845repro/cases/TK/t17_body_nosub
+condArmValueKind845 | B | the arm the condition selects, not the other one (a literal arm keeps its own kind) | tests/probe/r11u845repro/cases/TK/t11_body | tests/probe/r11u845repro/cases/TK/t15_arm_lit
+condArmValueKind845 | B | the same in a header localparam (the parameter's value) and in a generate body | tests/probe/r11u845repro/cases/TK/t13_gen | tests/probe/r11u845repro/cases/TK/t02_integer_nosub
+condArmValueKind845 | A | a range bound that reads the parameter (golden INT at 32 for integer, UINT with an int_typespec for int) | tools/probe/r11u845repro/cases/TK/t01_integer_sub

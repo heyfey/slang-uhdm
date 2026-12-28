@@ -4465,8 +4465,8 @@ sv_tests/parameter_dep,default,CMP_EQUAL,,,equal
 sv_tests/parameter_dep,testflags,CMP_EQUAL,,,equal
 sv_tests/parameter_port_list,default,CMP_EQUAL,,,equal
 sv_tests/parameter_port_list,testflags,CMP_EQUAL,,,equal
-sv_tests/parameter_range,default,CMP_NOTEQUAL,decompile:,,
-sv_tests/parameter_range,testflags,CMP_NOTEQUAL,decompile:,,
+sv_tests/parameter_range,default,CMP_EQUAL,,,equal
+sv_tests/parameter_range,testflags,CMP_EQUAL,,,equal
 sv_tests/parameter_real,default,CMP_EQUAL,,,equal
 sv_tests/parameter_real,testflags,CMP_EQUAL,,,equal
 sv_tests/parameter_type,default,CMP_EQUAL,,,equal

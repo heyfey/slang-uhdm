@@ -7,6 +7,10 @@
 #pragma once
 
 #include <uhdm/uhdm.h>
+#include <uhdm/ExprEval.h>
+
+#include <array>
+#include <map>
 
 #include "law/LawSwitch.h"
 #include "law/LawState.h"
@@ -21071,6 +21075,139 @@ inline bool width64Differs586(const ASTContext& cx, const Expression& e0, int de
         default:
             return false;
     }
+}
+
+// THE FOLD OF A REDUCIBLE EXPRESSION, shared by every site where Surelog
+// compiles a tree with Reduce::Yes (or reduces it after) and golden writes
+// the constant UHDM's evaluator gives (§ hcReducibleOpFolds841: the
+// elaborated port actual of hcConstFolds809 and the elaborated gate array's
+// bound, ModuleEmit.cpp).  Moved here from ModuleEmit.cpp by pass 845 so
+// every emitter source calls the one fold; the moves changed no byte
+// (tools/probe/r11u845repro/README.md, section 1).
+
+// The operators UHDM's ExprEval::reduceExpr has an arm for (§
+// hcReducibleOpFolds841).
+inline bool foldableOp841(int32_t t) {
+    switch (t) {
+        case vpiAddOp: case vpiSubOp: case vpiMultOp: case vpiDivOp:
+        case vpiModOp: case vpiPowerOp: case vpiBitAndOp: case vpiBitOrOp:
+        case vpiBitXorOp: case vpiRShiftOp: case vpiArithRShiftOp:
+        case vpiEqOp: case vpiNeqOp: case vpiLtOp: case vpiLeOp:
+        case vpiGtOp: case vpiGeOp: case vpiLogAndOp: case vpiMinusOp:
+        case vpiBitNegOp: case vpiConditionOp:
+            return true;
+        // § evalUnaryLogOrFolds841v (v11u841, R11V841_MOREOPS_OFF; cases
+        // tests/probe/v11u841repro/cases/A, CLAUSES) — the operators UHDM's
+        // evaluator reduces (ExprEval.cpp reduceExpr: vpiNotOp :5382, the six
+        // reductions :5421-5537, vpiLogOrOp :5190) fold as the others: golden
+        // `!W` UINT:0 of vpiSize 1 at the operator token (a01), `&W`, `^W`,
+        // `|W`, `~&W`, `~|W`, `~^W` (a02, a03, a55 to a58), `W || 0` UINT:1
+        // of vpiSize 1 at `W` (a04).  The operators the evaluator has no arm
+        // for (`===`, `!==`, `~^` binary, unary `+`) stay out: golden keeps
+        // the operation there (a05, a46, a48, a06).
+        case vpiNotOp: case vpiUnaryAndOp: case vpiUnaryNandOp: case vpiUnaryOrOp:
+        case vpiUnaryNorOp: case vpiUnaryXorOp: case vpiUnaryXNorOp: case vpiLogOrOp:
+            return fixOn(841, "R11V841_MOREOPS_OFF");
+        default:
+            return false;
+    }
+}
+
+// The first child of every binary and prefix-unary expression under `n`, by
+// the expression's span (the key setLoc gives the operation): the left
+// operand with its parentheses, the operator token.
+inline void firstChildSpans841(const syntax::SyntaxNode* n,
+                               std::map<std::array<uint32_t, 4>, SourceRange>& out,
+                               const std::function<void(SourceRange, uint32_t (&)[4])>& key) {
+    if (!n)
+        return;
+    if (syntax::BinaryExpressionSyntax::isKind(n->kind)) {
+        uint32_t k[4];
+        key(n->sourceRange(), k);
+        out[{k[0], k[1], k[2], k[3]}] = n->as<syntax::BinaryExpressionSyntax>().left->sourceRange();
+    }
+    else if (syntax::PrefixUnaryExpressionSyntax::isKind(n->kind)) {
+        uint32_t k[4];
+        key(n->sourceRange(), k);
+        out[{k[0], k[1], k[2], k[3]}] =
+            n->as<syntax::PrefixUnaryExpressionSyntax>().operatorToken.range();
+    }
+    for (size_t i = 0; i < n->getChildCount(); i++)
+        firstChildSpans841(n->childNode(i), out, key);
+}
+
+// The operation `op`, each parameter read replaced by `pValue`'s constant
+// (placed at the reference's span, its file copied by `fileFrom`), handed to
+// UHDM's ExprEval::reduceExpr.  A constant the evaluator makes (line 0) is
+// placed at the first child of the operation's expression; the evaluator's
+// selected operand keeps its own span (a selected parameter value only when
+// `substOk` admits its parameter).  nullptr: no fold (a leaf that is not a
+// constant or a known parameter, an operation with a typespec, an invalid
+// value, no first child).
+inline UHDM::expr* reduceYesFold841(
+    UHDM::Serializer& s, UHDM::operation* op,
+    const std::map<std::array<uint32_t, 4>, SourceRange>& first,
+    const std::function<UHDM::constant*(const UHDM::any*)>& pValue,
+    const std::function<bool(const std::string&)>& substOk,
+    const std::function<void(UHDM::BaseClass*, SourceRange)>& place,
+    const std::function<void(UHDM::BaseClass*, const UHDM::BaseClass*)>& fileFrom) {
+    std::map<const UHDM::any*, std::string> subs;
+    std::function<UHDM::expr*(UHDM::any*)> sub = [&](UHDM::any* x) -> UHDM::expr* {
+        if (!x)
+            return nullptr;
+        switch (x->UhdmType()) {
+            case UHDM::uhdmconstant:
+                return (UHDM::expr*)x;
+            case UHDM::uhdmref_obj: {
+                auto* c = pValue(x);
+                if (!c)
+                    return nullptr;
+                c->VpiLineNo(x->VpiLineNo());
+                c->VpiColumnNo(x->VpiColumnNo());
+                c->VpiEndLineNo(x->VpiEndLineNo());
+                c->VpiEndColumnNo(x->VpiEndColumnNo());
+                fileFrom(c, x);
+                subs[c] = std::string(x->VpiName());
+                return c;
+            }
+            case UHDM::uhdmoperation: {
+                auto* o = (UHDM::operation*)x;
+                if (!o->Operands() || o->Operands()->empty() || o->Typespec())
+                    return nullptr;
+                auto* t = s.MakeOperation();
+                t->VpiOpType(o->VpiOpType());
+                auto* ov = s.MakeAnyVec();
+                for (auto* e : *o->Operands()) {
+                    auto* se = sub(e);
+                    if (!se)
+                        return nullptr;
+                    ov->push_back(se);
+                }
+                t->Operands(ov);
+                return t;
+            }
+            default:
+                return nullptr;
+        }
+    };
+    UHDM::expr* t = sub(op);
+    if (!t)
+        return nullptr;
+    UHDM::ExprEval eval(true);
+    bool inv = false;
+    UHDM::expr* r = eval.reduceExpr(t, inv, nullptr, nullptr, true);
+    if (inv || !r || r->UhdmType() != UHDM::uhdmconstant)
+        return nullptr;
+    if (auto it = subs.find(r); it != subs.end() && !substOk(it->second))
+        return nullptr;
+    if (r->VpiLineNo() == 0) {
+        auto it = first.find({(uint32_t)op->VpiLineNo(), (uint32_t)op->VpiColumnNo(),
+                              (uint32_t)op->VpiEndLineNo(), (uint32_t)op->VpiEndColumnNo()});
+        if (it == first.end())
+            return nullptr;
+        place(r, it->second);
+    }
+    return r;
 }
 
 } // namespace slang_uhdm

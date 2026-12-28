@@ -14509,6 +14509,108 @@ static bool bitsArgAliasOfAlias837(const slang::ast::Expression& arg0,
     return false;
 }
 
+// § bitsParamElabFolds845 (r11u845, R11U845_BITSPARAM_OFF; cases
+// tests/probe/r11u845repro/cases/BP, CLAUSES) — `$bits` OF A MODULE'S OWN
+// PARAMETER FOLDS IN THE ELABORATED RE-EMIT LIKE A LOCALPARAM'S.  Surelog's
+// definition compile keeps the call (compileBits under Reduce::No), and the
+// elaborated cell is reduced whole (writeCont_assign's reduce of the cloned
+// cont_assign, UhdmWriter.cpp): the parameter's width is known there whether
+// or not it could be overridden.  Golden BP b01 (`parameter p = 16'h1234;
+// assign n = $bits(p);`: the elaborated cont_assign a loc-less UINT:16 sized
+// at the Lhs) against b02 (the localparam the base already folds), b03 a
+// ranged, b04 an `int`, b05 an unsized default, b07 an 8-bit Lhs (size 8),
+// b23 a real (64), b24 a typed parameter overridden (its declared width), in
+// a generate-if (b08, with b18). The definition listing keeps the call (both
+// views of every cell). Not: a STRING parameter (golden keeps the call, b22:
+// Surelog's Bits of a string_typespec is no width); a parameter outside an
+// instance body (a package's `pk::p`, golden keeps, b21); an overridden
+// parameter with no declared type (golden writes the DEFAULT's width, 16 for
+// `#(.p(8'h12))`, b06, where slang's value is the override's: the law
+// abstains); a call that is not the whole Rhs of the continuous assignment
+// (the reduce of the Rhs folds the parameter's width only when the whole Rhs
+// reduces; where it aborts, golden keeps the call inside the operation it
+// keeps: `{$bits(A), 1'b0}`, tests/probe/r11u630repro/cases/P/p24_bits, and
+// BP b26; a whole Rhs that reduces with the call inside it, `$bits(p) + 1`
+// b10, is folded by the base already).
+static bool bitsParamElabFolds845(const slang::ast::ParameterSymbol& ps,
+                                  const slang::syntax::SyntaxNode* callSyn) {
+    using namespace slang::ast;
+    if (ps.isLocalParam() || !lawOn(845, "R11U845_BITSPARAM_OFF"))
+        return false;
+    {
+        const slang::syntax::SyntaxNode* up = nullptr;
+        const slang::syntax::SyntaxNode* up2 = nullptr;
+        if (callSyn)
+            up = callSyn->parent;
+        if (up)
+            up2 = up->parent;
+        if (!up || up->kind != slang::syntax::SyntaxKind::AssignmentExpression ||
+            up->as<slang::syntax::BinaryExpressionSyntax>().right != callSyn ||
+            !up2 || up2->kind != slang::syntax::SyntaxKind::ContinuousAssign)
+            return false;
+    }
+    auto* sc = ps.getParentScope();
+    if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    // a string value: slang types an untyped `parameter p = "ab"` as a
+    // 16-bit vector, Surelog's parameter holds a string constant
+    if (ps.getType().getCanonicalType().isString())
+        return false;
+    if (auto* in = ps.getInitializer();
+        in && stripImplicitConv(*in).kind == ExpressionKind::StringLiteral)
+        return false;
+    const slang::syntax::DataTypeSyntax* ts =
+        ps.getDeclaredType() ? ps.getDeclaredType()->getTypeSyntax() : nullptr;
+    // no data type and no dimensions: the width comes from the value
+    const bool untyped =
+        !ts || (ts->kind == slang::syntax::SyntaxKind::ImplicitType &&
+                ts->as<slang::syntax::ImplicitTypeSyntax>().dimensions.empty());
+    if (ps.isOverridden() && untyped) {
+        lawTrace(845, "BITSPARAM_ABSTAIN_OVERRIDDEN", std::string(ps.name));
+        return false;
+    }
+    // § bitsUntypedLitOnly845v (v11u845, R11V845_BITSUNTYPED_OFF; cases
+    // tests/probe/v11u845repro/cases/U, CLAUSES) — AN UNTYPED PARAMETER FOLDS
+    // ONLY WHEN ITS VALUE IS A PLAIN LITERAL.  Golden sizes an untyped
+    // parameter by Surelog's reduced value, and for any other value form that
+    // size is not slang's: `A * 2`, `-1`, `$clog2(16)`, `1 << A`, `3'b101 ^
+    // 3'b001` give 64, `'h5` and `'1` give 4294967295, `4'sd3` gives 32, a
+    // conditional gives INT:1 (U u_mul_p, u_neg_p, u_clog_p, u_shl_p, u_xor_p,
+    // u_ubased_p, u_ulit_p, u_slit_p, u_cond_p), where slang's width is 32, 4
+    // or 8; a decimal literal, a sized unsigned literal and a real literal give
+    // slang's width (u_lit_p, u_bit1_p, BP b01, b23).  The law abstains on every
+    // other form (the
+    // base's bytes: the call); the localparam fold of the base has the same
+    // gap (u_*_lp).
+    if (untyped && fixOn(845, "R11V845_BITSUNTYPED_OFF")) {
+        bool lit845v = false;
+        if (auto* in = ps.getInitializer()) {
+            auto& e845v = stripImplicitConv(*in);
+            if (e845v.kind == ExpressionKind::RealLiteral)
+                lit845v = true;
+            else if (e845v.kind == ExpressionKind::IntegerLiteral && e845v.syntax) {
+                if (e845v.syntax->kind == slang::syntax::SyntaxKind::IntegerLiteralExpression)
+                    lit845v = true;
+                else if (e845v.syntax->kind ==
+                         slang::syntax::SyntaxKind::IntegerVectorExpression) {
+                    auto& iv845v =
+                        e845v.syntax->as<slang::syntax::IntegerVectorExpressionSyntax>();
+                    std::string_view b845v = iv845v.base.rawText();
+                    lit845v = !iv845v.size.rawText().empty() &&
+                              b845v.find('s') == std::string_view::npos &&
+                              b845v.find('S') == std::string_view::npos;
+                }
+            }
+        }
+        if (!lit845v) {
+            lawTrace(845, "BITSPARAM_ABSTAIN_UNTYPED_FORM", std::string(ps.name));
+            return false;
+        }
+    }
+    lawTrace(845, "§ bitsParamElabFolds845", std::string(ps.name));
+    return true;
+}
+
 bool UhdmExporter::srlgBitsFoldArg(const slang::ast::Expression& arg0,
                                    bool elabView) {
     using namespace slang::ast;
@@ -64530,7 +64632,11 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // folds in the ELAB re-emit (def keeps the call).
                             !(reemitting && a0.as<NamedValueExpression>()
                                                 .symbol.as<ParameterSymbol>()
-                                                .isLocalParam()));
+                                                .isLocalParam()) &&
+                            !(reemitting && bitsParamElabFolds845(
+                                                a0.as<NamedValueExpression>()
+                                                    .symbol.as<ParameterSymbol>(),
+                                                call.syntax)));
                 // § bitsCallArgNeverFolds133 — AND SO DOES A CALL.
                 // `CompileHelper::compileBits`
                 // (Surelog CompileExpression.cpp:4663) only ever folds when it

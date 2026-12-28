@@ -4348,6 +4348,26 @@ static std::vector<RefSignTs264>& refSignTs264() {
 // CONDITIONAL operator is walked too because reduceExpr returns the SELECTED
 // branch's object verbatim (`IS_XLEN64 = (XLEN==32) ? 1'b0 : 1'b1` reduces to
 // the `1'b1` constant, BIN size 1 — not a UINT at 64).
+// § condArmValueKind845 — the arm a conditional init reduces to: the walk
+// through every condition slang folds (the evaluator's vpiConditionOp arm
+// hands back the selected operand's own reduction).  `e` itself when it is not
+// a conditional or a condition does not fold.  Law text at the param_assign
+// site (foldSigned9).
+static const Expression& condSelectedArm845(Compilation& comp, const Expression& e) {
+    const Expression* k = &stripImplicitConv(e);
+    for (int d = 0; d < 16 && k->kind == ExpressionKind::ConditionalOp; ++d) {
+        auto& co = k->as<ConditionalExpression>();
+        if (co.conditions.size() != 1 || co.conditions[0].pattern)
+            break;
+        ASTContext cx(comp.getRoot(), LookupLocation::max);
+        ConstantValue pv = tryEval557(cx, *co.conditions[0].expr);
+        if (!pv || !pv.isInteger() || pv.integer().hasUnknown())
+            break;
+        k = &stripImplicitConv(pv.isTrue() ? co.left() : co.right());
+    }
+    return *k;
+}
+
 static const Expression* srlgLitFormSrc(Compilation& comp, const Expression& e,
                                         int depth = 0) {
     if (depth > 8)
@@ -34489,6 +34509,24 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         if (s9.kind == ExpressionKind::UnaryOp)
                             return s9.as<UnaryExpression>().op ==
                                    UnaryOperator::Minus;
+                        // § condArmNested845v (v11u845, R11V845_CONDNEST_OFF;
+                        // cases tests/probe/v11u845repro/cases/K, CLAUSES) —
+                        // A CONDITIONAL INSIDE THE INIT IS THE ARM IT SELECTS
+                        // TOO: the operand of a `+` that is a conditional
+                        // mints INT exactly when its selected arm does
+                        // (golden K k18 `((N == 2) ? N - 1 : 0) + 1` and k32
+                        // `1 + ((N == 1) ? 0 : N - 1)` INT, against k31
+                        // `((N == 2) ? N + 1 : 0) + 1` UINT).
+                        if (s9.kind == ExpressionKind::ConditionalOp &&
+                            lawOn(845, "R11U845_CONDARMKIND_OFF") &&
+                            fixOn(845, "R11V845_CONDNEST_OFF")) {
+                            auto& a845v = condSelectedArm845(comp, s9);
+                            if (&a845v != &s9) {
+                                lawTrace(845, "§ condArmNested845v", std::string(ps.name));
+                                return foldSigned9(a845v);
+                            }
+                            return false;
+                        }
                         if (s9.kind != ExpressionKind::BinaryOp)
                             return false;
                         auto& b9 = s9.as<BinaryExpression>();
@@ -34502,8 +34540,35 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                    addLeafMint475(b9.left(), b9.right(), "fold");
                         return false;
                     };
-                    if (scv.kind == ExpressionKind::BinaryOp &&
-                        foldSigned9(scv)) {
+                    // § condArmValueKind845 (r11u845, R11U845_CONDARMKIND_OFF;
+                    // cases tests/probe/r11u845repro/cases/TK, CLAUSES) — A
+                    // CONDITIONAL INIT TAKES ITS KIND FROM THE ARM IT SELECTS.
+                    // UHDM's ExprEval::reduceExpr has no kind of its own for
+                    // vpiConditionOp: it reduces the condition and hands back
+                    // the selected operand's reduction (ExprEval.cpp, the
+                    // vpiConditionOp arm), so the value's kind is the selected
+                    // arm's operator's (the table above).  Golden TK t01
+                    // `integer NB = N == 1 ? 0 : $clog2(N)-1` INT:0 against
+                    // t02 (`... : $clog2(N)`, UINT:1), the arm on either side
+                    // (t05), nested (t06), a multiply (t07) INT, an add (t08)
+                    // UINT, an add over a subtraction (t09) INT; the
+                    // declaration forms `int`, untyped, `parameter`, a body
+                    // localparam (t03, t04, t10, t11).  The walk follows the
+                    // conditions slang folds, as srlgLitFormSrc does.  Not
+                    // this law's: a range bound that reads the parameter
+                    // (paramIntEnc; golden INT at 32 for `integer`, UINT with
+                    // an int_typespec for `int`: t01 against t03, a residue).
+                    const Expression* kv845 = &scv;
+                    if (scv.kind == ExpressionKind::ConditionalOp &&
+                        lawOn(845, "R11U845_CONDARMKIND_OFF")) {
+                        kv845 = &condSelectedArm845(comp, scv);
+                        if (!rhs || rhs->UhdmType() != UHDM::uhdmconstant)
+                            kv845 = &scv;
+                        if (kv845 != &scv)
+                            lawTrace(845, "§ condArmValueKind845", std::string(ps.name));
+                    }
+                    if (kv845->kind == ExpressionKind::BinaryOp &&
+                        foldSigned9(*kv845)) {
                         auto* rc1 = (UHDM::constant*)rhs;
                         std::string_view v1 = rc1->VpiValue();
                         if (v1.rfind("UINT:", 0) == 0) {
@@ -34523,10 +34588,11 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     // - 2)`: golden's elab fold is UINT:1073741824 size 64
                     // (the subtraction inside the shift count is invisible),
                     // ours was INT:1073741824.
-                    if (scv.kind == ExpressionKind::BinaryOp &&
-                        (scv.as<BinaryExpression>().op ==
+                    // (§ condArmValueKind845: the selected arm, as above.)
+                    if (kv845->kind == ExpressionKind::BinaryOp &&
+                        (kv845->as<BinaryExpression>().op ==
                              BinaryOperator::LogicalShiftLeft ||
-                         scv.as<BinaryExpression>().op ==
+                         kv845->as<BinaryExpression>().op ==
                              BinaryOperator::ArithmeticShiftLeft) &&
                         rhs->UhdmType() == UHDM::uhdmconstant) {
                         auto* rc2 = (UHDM::constant*)rhs;
