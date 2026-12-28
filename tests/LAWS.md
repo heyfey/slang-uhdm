@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5546. Cases in the gate: 74668, tied to one law 68875, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4819;
+Laws with a commit on this branch: 4830;
 laws with cases in the gate: 4413.
 
 ## 1. Laws
@@ -4819,7 +4819,7 @@ laws with cases in the gate: 4413.
 - also mentioned by: r10earl83repro r10earl93repro r10uvm118repro
 
 ### `castParenParamDeclTs850`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: r11u850repro (verified by v11u850repro)
 - switches: R11U850_CLSCALLFOLD_OFF R11U850_GENCLSTP_OFF R11U850_LITOPARG_OFF R11U850_PARENCASTNAME_OFF R11U850_PARENCASTTS_OFF R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/ExprEmit.cpp(9)
@@ -4827,7 +4827,7 @@ laws with cases in the gate: 4413.
 - cases in the evidence (tools/probe/): r11u850repro/cases/BR/r01_int_lp_paren_netdecl/dut.sv r11u850repro/cases/BR/r02_logic_lp_paren_ca/dut.sv r11u850repro/cases/BR/r03_logic_lp_paren_inst/dut.sv v11u850repro/cases/GR/gr01_default_typedef/dut.sv? v11u850repro/cases/GR/gr02_local_var_T/dut.sv? v11u850repro/cases/GR/gr03_cast_T/dut.sv? v11u850repro/cases/GR/gr04_enum_value_nodef/dut.sv? v11u850repro/cases/GR/gr05_enum_type_nodef/dut.sv? v11u850repro/cases/GR/gr06_local_var_default/dut.sv? v11u850repro/cases/GR/gr07_default_class/dut.sv? v11u850repro/cases/GR/gr08_enum_mix/dut.sv? v11u850repro/cases/KR/kr01_two_calls/dut.sv? v11u850repro/cases/KR/kr02_sub_two_inst/dut.sv? v11u850repro/cases/KR/kr03_via_fn_body/dut.sv? v11u850repro/cases/KR/kr04_mod_scope_call/dut.sv? v11u850repro/cases/LR/lr01_cond_lit_arm/dut.sv? v11u850repro/cases/LR/lr02_cond_false_lit/dut.sv? v11u850repro/cases/LR/lr03_cond_nested/dut.sv? v11u850repro/cases/LR/lr04_eq_x/dut.sv? v11u850repro/cases/LR/lr05_cond_xarm/dut.sv? v11u850repro/cases/LR/lr06_pkg_cond/dut.sv? v11u850repro/cases/LR/lr07_master_y01/dut.sv? v11u850repro/landing/z01/dut.sv? v11u850repro/landing/z02/dut.sv? v11u850repro/landing/z03/dut.sv? v11u850repro/landing/z04/dut.sv?
 
 ### `castParenParamKinds850v`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: - (verified by v11u850repro)
 - switches: R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/ExprEmit.cpp(2)
@@ -5439,7 +5439,7 @@ laws with cases in the gate: 4413.
 - also mentioned by: r11u410repro
 
 ### `classCallNoFold850`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: r11u850repro (verified by v11u850repro)
 - switches: R11U850_CLSCALLFOLD_OFF R11U850_GENCLSTP_OFF R11U850_LITOPARG_OFF R11U850_PARENCASTNAME_OFF R11U850_PARENCASTTS_OFF R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -7714,7 +7714,7 @@ laws with cases in the gate: 4413.
 - cases in the evidence (tools/probe/): v11u464repro/cases/VM/vm05/dut.sv v11u464repro/cases/VM/vm07/dut.sv v11u464repro/cases/VM/vm09/dut.sv v11u464repro/cases/VM/vm10/dut.sv v11u464repro/cases/VM/vm13/dut.sv
 
 ### `clsKeepArgParent850v`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: - (verified by v11u850repro)
 - switches: R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -16531,7 +16531,7 @@ laws with cases in the gate: 4413.
 - also mentioned by: r11u313repro
 
 ### `genClsBodyErr850v`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: - (verified by v11u850repro)
 - switches: R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -16539,7 +16539,7 @@ laws with cases in the gate: 4413.
 - cases in the evidence (tools/probe/): v11u850repro/cases/GR/gr01_default_typedef/dut.sv? v11u850repro/cases/GR/gr02_local_var_T/dut.sv? v11u850repro/cases/GR/gr03_cast_T/dut.sv? v11u850repro/cases/GR/gr04_enum_value_nodef/dut.sv? v11u850repro/cases/GR/gr05_enum_type_nodef/dut.sv? v11u850repro/cases/GR/gr06_local_var_default/dut.sv? v11u850repro/cases/GR/gr07_default_class/dut.sv? v11u850repro/cases/GR/gr08_enum_mix/dut.sv? v11u850repro/cases/KR/kr01_two_calls/dut.sv? v11u850repro/cases/KR/kr02_sub_two_inst/dut.sv? v11u850repro/cases/KR/kr03_via_fn_body/dut.sv? v11u850repro/cases/KR/kr04_mod_scope_call/dut.sv? v11u850repro/cases/LR/lr01_cond_lit_arm/dut.sv? v11u850repro/cases/LR/lr02_cond_false_lit/dut.sv? v11u850repro/cases/LR/lr03_cond_nested/dut.sv? v11u850repro/cases/LR/lr04_eq_x/dut.sv? v11u850repro/cases/LR/lr05_cond_xarm/dut.sv? v11u850repro/cases/LR/lr06_pkg_cond/dut.sv? v11u850repro/cases/LR/lr07_master_y01/dut.sv? v11u850repro/landing/z01/dut.sv? v11u850repro/landing/z02/dut.sv? v11u850repro/landing/z03/dut.sv? v11u850repro/landing/z04/dut.sv?
 
 ### `genClsEnumTd850v`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: - (verified by v11u850repro)
 - switches: R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -16566,7 +16566,7 @@ laws with cases in the gate: 4413.
 - also mentioned by: r11u557repro v11u617repro
 
 ### `genClsNoDefTypeParam850`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: r11u850repro (verified by v11u850repro)
 - switches: R11U850_CLSCALLFOLD_OFF R11U850_GENCLSTP_OFF R11U850_LITOPARG_OFF R11U850_PARENCASTNAME_OFF R11U850_PARENCASTTS_OFF R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -16574,7 +16574,7 @@ laws with cases in the gate: 4413.
 - cases in the evidence (tools/probe/): r11u850repro/cases/GA/arg/dut.sv r11u850repro/cases/GA/prop/dut.sv r11u850repro/cases/GA/ret/dut.sv r11u850repro/cases/GA/tdef/dut.sv v11u850repro/cases/GR/gr01_default_typedef/dut.sv? v11u850repro/cases/GR/gr02_local_var_T/dut.sv? v11u850repro/cases/GR/gr03_cast_T/dut.sv? v11u850repro/cases/GR/gr04_enum_value_nodef/dut.sv? v11u850repro/cases/GR/gr05_enum_type_nodef/dut.sv? v11u850repro/cases/GR/gr06_local_var_default/dut.sv? v11u850repro/cases/GR/gr07_default_class/dut.sv? v11u850repro/cases/GR/gr08_enum_mix/dut.sv? v11u850repro/cases/KR/kr01_two_calls/dut.sv? v11u850repro/cases/KR/kr02_sub_two_inst/dut.sv? v11u850repro/cases/KR/kr03_via_fn_body/dut.sv? v11u850repro/cases/KR/kr04_mod_scope_call/dut.sv? v11u850repro/cases/LR/lr01_cond_lit_arm/dut.sv? v11u850repro/cases/LR/lr02_cond_false_lit/dut.sv? v11u850repro/cases/LR/lr03_cond_nested/dut.sv? v11u850repro/cases/LR/lr04_eq_x/dut.sv? v11u850repro/cases/LR/lr05_cond_xarm/dut.sv? v11u850repro/cases/LR/lr06_pkg_cond/dut.sv? v11u850repro/cases/LR/lr07_master_y01/dut.sv? v11u850repro/landing/z01/dut.sv? v11u850repro/landing/z02/dut.sv? v11u850repro/landing/z03/dut.sv? v11u850repro/landing/z04/dut.sv?
 
 ### `genClsTpDefaultTs850v`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: - (verified by v11u850repro)
 - switches: R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/UhdmExporter.cpp(4)
@@ -24494,7 +24494,7 @@ laws with cases in the gate: 4413.
 - also mentioned by: r10earl_repro
 
 ### `litOpArgBare850`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: r11u850repro (verified by v11u850repro)
 - switches: R11U850_CLSCALLFOLD_OFF R11U850_GENCLSTP_OFF R11U850_LITOPARG_OFF R11U850_PARENCASTNAME_OFF R11U850_PARENCASTTS_OFF R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24502,7 +24502,7 @@ laws with cases in the gate: 4413.
 - cases in the evidence (tools/probe/): r11u850repro/cases/CP/p01_param_sub/dut.sv r11u850repro/cases/CP/p02_param_add/dut.sv r11u850repro/cases/CP/p03_top_cast/dut.sv v11u850repro/cases/GR/gr01_default_typedef/dut.sv? v11u850repro/cases/GR/gr02_local_var_T/dut.sv? v11u850repro/cases/GR/gr03_cast_T/dut.sv? v11u850repro/cases/GR/gr04_enum_value_nodef/dut.sv? v11u850repro/cases/GR/gr05_enum_type_nodef/dut.sv? v11u850repro/cases/GR/gr06_local_var_default/dut.sv? v11u850repro/cases/GR/gr07_default_class/dut.sv? v11u850repro/cases/GR/gr08_enum_mix/dut.sv? v11u850repro/cases/KR/kr01_two_calls/dut.sv? v11u850repro/cases/KR/kr02_sub_two_inst/dut.sv? v11u850repro/cases/KR/kr03_via_fn_body/dut.sv? v11u850repro/cases/KR/kr04_mod_scope_call/dut.sv? v11u850repro/cases/LR/lr01_cond_lit_arm/dut.sv? v11u850repro/cases/LR/lr02_cond_false_lit/dut.sv? v11u850repro/cases/LR/lr03_cond_nested/dut.sv? v11u850repro/cases/LR/lr04_eq_x/dut.sv? v11u850repro/cases/LR/lr05_cond_xarm/dut.sv? v11u850repro/cases/LR/lr06_pkg_cond/dut.sv? v11u850repro/cases/LR/lr07_master_y01/dut.sv? v11u850repro/landing/z01/dut.sv? v11u850repro/landing/z02/dut.sv? v11u850repro/landing/z03/dut.sv? v11u850repro/landing/z04/dut.sv?
 
 ### `litOpArgCondArm850v`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: - (verified by v11u850repro)
 - switches: R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/ExprEmit.cpp(2)
@@ -24510,7 +24510,7 @@ laws with cases in the gate: 4413.
 - cases in the evidence (tools/probe/): v11u850repro/cases/GR/gr01_default_typedef/dut.sv? v11u850repro/cases/GR/gr02_local_var_T/dut.sv? v11u850repro/cases/GR/gr03_cast_T/dut.sv? v11u850repro/cases/GR/gr04_enum_value_nodef/dut.sv? v11u850repro/cases/GR/gr05_enum_type_nodef/dut.sv? v11u850repro/cases/GR/gr06_local_var_default/dut.sv? v11u850repro/cases/GR/gr07_default_class/dut.sv? v11u850repro/cases/GR/gr08_enum_mix/dut.sv? v11u850repro/cases/KR/kr01_two_calls/dut.sv? v11u850repro/cases/KR/kr02_sub_two_inst/dut.sv? v11u850repro/cases/KR/kr03_via_fn_body/dut.sv? v11u850repro/cases/KR/kr04_mod_scope_call/dut.sv? v11u850repro/cases/LR/lr01_cond_lit_arm/dut.sv? v11u850repro/cases/LR/lr02_cond_false_lit/dut.sv? v11u850repro/cases/LR/lr03_cond_nested/dut.sv? v11u850repro/cases/LR/lr04_eq_x/dut.sv? v11u850repro/cases/LR/lr05_cond_xarm/dut.sv? v11u850repro/cases/LR/lr06_pkg_cond/dut.sv? v11u850repro/cases/LR/lr07_master_y01/dut.sv? v11u850repro/landing/z01/dut.sv? v11u850repro/landing/z02/dut.sv? v11u850repro/landing/z03/dut.sv? v11u850repro/landing/z04/dut.sv?
 
 ### `litOpArgKnown850v`
-- commits: none on this branch
+- commits: 17d38a1dd
 - pass: - (verified by v11u850repro)
 - switches: R11V850_BODYERR_OFF R11V850_CASTKIND_OFF R11V850_CONDARM_OFF R11V850_ENUMTD_OFF R11V850_KEEPARGPAR_OFF R11V850_LITKNOWN_OFF R11V850_TPDEFAULT_OFF
 - source: src/ExprEmit.cpp(2)
