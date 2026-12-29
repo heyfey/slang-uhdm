@@ -1,0 +1,39 @@
+d L17 2'sb10 nt2 | ours D!=T golden D!=T | gD - - -|BIN:10 2 2'sb10 nD - - -|BIN:10 2 2'sb10 | gT - - -|INT:191 8 191 nT - - -|INT:-2 2 -2
+d L17 2'sb10 vt5 | ours D!=T golden D!=T | gD - - -|BIN:10 2 2'sb10 nD - - -|BIN:10 2 2'sb10 | gT - - -|INT:3221225471 32 3221225471 nT - - -|INT:-2 2 -2
+d L24 '1 nt2 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:255 8 255 nT UINT:0 8 -1
+d L24 '1 vt2 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:255 8 255 nT UINT:0 8 -1
+d L24 '1 vt4 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:4294967295 32 4294967295 nT UINT:0 32 -1
+d L24 '1 vt5 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:4294967295 32 4294967295 nT UINT:0 32 -1
+d L24 '1 vt7 | ours D=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:18446744073709551615 64 18446744073709551615 nT BIN:1 -1 '1
+d L27 1.5 nt1 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 nt2 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 nt6 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 nt9 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt1 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt2 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt3 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt4 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt5 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt6 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt7 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L27 1.5 vt9 | ours D!=T golden D=T | gD REAL:1.500000 64 1.5 nD REAL:1.500000 64 1.5 | gT REAL:1.500000 64 1.5 nT (none)
+d L28 10ns vt7 | ours D=T golden D!=T | gD UINT:10 64 - nD UINT:10 64 - | gT UINT:10 64 10 nT UINT:10 64 -
+d L33 8'sb11110000 nt2 | ours D!=T golden D!=T | gD - - -|BIN:11110000 8 8'sb11110000 nD - - -|BIN:11110000 8 8'sb11110000 | gT - - -|INT:240 8 240 nT - - -|INT:-16 8 -16
+d L33 8'sb11110000 vt5 | ours D!=T golden D!=T | gD - - -|BIN:11110000 8 8'sb11110000 nD - - -|BIN:11110000 8 8'sb11110000 | gT - - -|INT:4043309055 32 4043309055 nT - - -|INT:-16 8 -16
+e L03 -3 vt7 | ours D!=T golden D=T | gD (none) nD (none) | gT (none) nT INT:-3 64 -3
+e L17 2'sb10 nt2 | ours D!=T golden D!=T | gD - - -|BIN:10 2 2'sb10 nD - - -|BIN:10 2 2'sb10 | gT - - -|INT:191 8 191 nT - - -|INT:-2 2 -2
+e L17 2'sb10 vt5 | ours D!=T golden D!=T | gD - - -|BIN:10 2 2'sb10 nD - - -|BIN:10 2 2'sb10 | gT - - -|INT:3221225471 32 3221225471 nT - - -|INT:-2 2 -2
+e L24 '1 nt2 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:255 8 255 nT UINT:0 8 -1
+e L24 '1 vt2 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:255 8 255 nT UINT:0 8 -1
+e L24 '1 vt4 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:4294967295 32 4294967295 nT UINT:0 32 -1
+e L24 '1 vt5 | ours D!=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:4294967295 32 4294967295 nT UINT:0 32 -1
+e L24 '1 vt7 | ours D=T golden D!=T | gD BIN:1 -1 '1 nD BIN:1 -1 '1 | gT UINT:18446744073709551615 64 18446744073709551615 nT BIN:1 -1 '1
+e L28 10ns vt7 | ours D=T golden D!=T | gD UINT:10 64 - nD UINT:10 64 - | gT UINT:10 64 10 nT UINT:10 64 -
+e L33 8'sb11110000 nt2 | ours D!=T golden D!=T | gD - - -|BIN:11110000 8 8'sb11110000 nD - - -|BIN:11110000 8 8'sb11110000 | gT - - -|INT:240 8 240 nT - - -|INT:-16 8 -16
+e L33 8'sb11110000 vt5 | ours D!=T golden D!=T | gD - - -|BIN:11110000 8 8'sb11110000 nD - - -|BIN:11110000 8 8'sb11110000 | gT - - -|INT:4043309055 32 4043309055 nT - - -|INT:-16 8 -16
+# 16 ('ours D!=T golden D!=T', True, False)
+# 204 ('ours D!=T golden D!=T', True, True)
+# 13 ('ours D!=T golden D=T', True, False)
+# 4 ('ours D=T golden D!=T', True, False)
+# 34 ('ours D=T golden D=T', False, False)
+# 567 ('ours D=T golden D=T', True, True)

@@ -1,0 +1,29 @@
+module top;
+  typedef struct packed { logic [3:0] a; logic [3:0] b; } st_t;
+  wire [7:0] n1;
+  wire signed [7:0] n2;
+  wire st_t n6;
+  wire [39:0] n9;
+  logic [7:0] v1;
+  logic signed [7:0] v2;
+  bit [7:0] v3;
+  int v4;
+  integer v5;
+  st_t v6;
+  real v7;
+  logic [39:0] v9;
+  if (1) begin : g
+    assign n1 = 8'hxF;
+    assign n2 = 8'hxF;
+    assign n6 = 8'hxF;
+    assign n9 = 8'hxF;
+    assign v1 = 8'hxF;
+    assign v2 = 8'hxF;
+    assign v3 = 8'hxF;
+    assign v4 = 8'hxF;
+    assign v5 = 8'hxF;
+    assign v6 = 8'hxF;
+    assign v7 = 8'hxF;
+    assign v9 = 8'hxF;
+  end
+endmodule

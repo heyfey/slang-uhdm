@@ -1,0 +1,448 @@
+nFnda vs nMnda | GAP@both | L16 4'shA | dt1,dt2,dt6,et1,et2,et6 | gA=HEX:A 8 4'shA gB=HEX:A 8 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+nFnda vs nMnda | GAP@both | L16 4'shA | dt9,et9 | gA=HEX:A 40 4'shA gB=HEX:A 40 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+nFnda vs nMnda | GAP@both | L17 2'sb10 | dt2,et2 | gA=INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10 B=INT:-2 8 -2
+nFnda vs nMnda | GAP@both | L33 8'sb11110000 | dt2,et2 | gA=INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=INT:-16 8 -16
+nFnda vs nMnda | GAP@nFnda | L02 300 | dt1,dt2,dt6,et1,et2,et6 | gA=UINT:44 8 44 gB=UINT:44 8 44 | A=UINT:300 8 300 B=UINT:44 8 44
+nFnda vs nMnda | GAP@nFnda | L12 'hA5 | dt1,dt6,et1,et6 | gA=HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=UINT:165 8 165 B=HEX:A5 8 'hA5
+nFnda vs nMnda | GAP@nFnda | L12 'hA5 | dt2,et2 | gA=HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=UINT:0 8 -91 B=HEX:A5 8 'hA5
+nFnda vs nMnda | GAP@nFnda | L12 'hA5 | dt9,et9 | gA=HEX:A5 40 'hA5 gB=HEX:A5 40 'hA5 | A=UINT:165 40 165 B=HEX:A5 40 'hA5
+nFnda vs nMnda | GAP@nFnda | L13 'b101 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=UINT:5 8 5 B=BIN:101 8 'b101
+nFnda vs nMnda | GAP@nFnda | L13 'b101 | dt9,et9 | gA=BIN:101 40 'b101 gB=BIN:101 40 'b101 | A=UINT:5 40 5 B=BIN:101 40 'b101
+nFnda vs nMnda | GAP@nFnda | L14 'o17 | dt1,dt2,dt6,et1,et2,et6 | gA=OCT:17 8 'o17 gB=OCT:17 8 'o17 | A=UINT:15 8 15 B=OCT:17 8 'o17
+nFnda vs nMnda | GAP@nFnda | L14 'o17 | dt9,et9 | gA=OCT:17 40 'o17 gB=OCT:17 40 'o17 | A=UINT:15 40 15 B=OCT:17 40 'o17
+nFnda vs nMnda | GAP@nFnda | L15 'd5 | dt1,dt2,dt6,et1,et2,et6 | gA=DEC:5 -1 'd5 gB=DEC:5 -1 'd5 | A=UINT:5 8 5 B=DEC:5 -1 'd5
+nFnda vs nMnda | GAP@nFnda | L15 'd5 | dt9,et9 | gA=DEC:5 -1 'd5 gB=DEC:5 -1 'd5 | A=UINT:5 40 5 B=DEC:5 -1 'd5
+nFnda vs nMnda | GAP@nFnda | L17 2'sb10 | dt1,dt6,et1,et6 | gA=INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10 B=INT:191 8 191
+nFnda vs nMnda | GAP@nFnda | L17 2'sb10 | dt9,et9 | gA=INT:824633720831 40 824633720831 gB=INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10 B=INT:824633720831 40 824633720831
+nFnda vs nMnda | GAP@nFnda | L19 'sb1010 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=UINT:10 8 10 B=BIN:1010 8 'sb1010
+nFnda vs nMnda | GAP@nFnda | L19 'sb1010 | dt9,et9 | gA=BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=UINT:10 40 10 B=BIN:1010 40 'sb1010
+nFnda vs nMnda | GAP@nFnda | L23 '0 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:0 8 '0 gB=BIN:0 8 '0 | A=UINT:0 8 0 B=BIN:0 8 '0
+nFnda vs nMnda | GAP@nFnda | L23 '0 | dt9,et9 | gA=BIN:0 40 '0 gB=BIN:0 40 '0 | A=UINT:0 40 0 B=BIN:0 40 '0
+nFnda vs nMnda | GAP@nFnda | L24 '1 | dt2,et2 | gA=UINT:255 8 255 gB=UINT:255 8 255 | A=UINT:0 8 -1 B=UINT:255 8 255
+nFnda vs nMnda | GAP@nFnda | L31 'h123456789 | dt1,dt6,et1,et6 | gA=HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=UINT:137 8 137 B=HEX:123456789 8 'h123456789
+nFnda vs nMnda | GAP@nFnda | L31 'h123456789 | dt2,et2 | gA=HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=UINT:0 8 -119 B=HEX:123456789 8 'h123456789
+nFnda vs nMnda | GAP@nFnda | L31 'h123456789 | dt9,et9 | gA=HEX:123456789 40 'h123456789 gB=HEX:123456789 40 'h123456789 | A=UINT:4886718345 40 4886718345 B=HEX:123456789 40 'h123456789
+nFnda vs nMnda | GAP@nFnda | L33 8'sb11110000 | dt1,dt6,et1,et6 | gA=INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=INT:240 8 240
+nFnda vs nMnda | GAP@nFnda | L33 8'sb11110000 | dt9,et9 | gA=INT:1035087118335 40 1035087118335 gB=INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000 B=INT:1035087118335 40 1035087118335
+nFnda vs nMnda | GAP@nFnda | L35 'b1z | dt1,dt2,dt6,et1,et2,et6 | gA=UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1z -1 'b1z B=UINT:255 8 255
+nFnda vs nMnda | GAP@nFnda | L35 'b1z | dt9,et9 | gA=UINT:1099511627775 40 1099511627775 gB=UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z B=UINT:1099511627775 40 1099511627775
+nFnda vs nMnda | GAP@nMnda | L28 10ns | dt6,et6 | gA=UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 8 10 B=UINT:10 64 -|UINT:10 8 10
+nFnda vs nMnda | GAP@nMnda | L29 "hi" | dt6,et6 | gA=STRING:hi 8 "hi" gB=STRING:hi 8 "hi" | A=STRING:hi 8 "hi" B=STRING:hi 16 "hi"|STRING:hi 8 "hi"
+nGcai vs nGcao | BOUNDARY-missed | L12 'hA5 | dt1,dt2,dt6 | gA=HEX:A5 -1 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 -1 'hA5
+nGcai vs nGcao | BOUNDARY-missed | L12 'hA5 | dt9 | gA=HEX:A5 -1 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 -1 'hA5
+nGcai vs nGcao | BOUNDARY-missed | L13 'b101 | dt1,dt2,dt6 | gA=BIN:101 -1 'b101 gB=BIN:101 -1 'b101|BIN:101 8 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+nGcai vs nGcao | BOUNDARY-missed | L13 'b101 | dt9 | gA=BIN:101 -1 'b101 gB=BIN:101 -1 'b101|BIN:101 40 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+nGcai vs nGcao | BOUNDARY-missed | L14 'o17 | dt1,dt2,dt6 | gA=OCT:17 -1 'o17 gB=OCT:17 -1 'o17|OCT:17 8 'o17 | A=OCT:17 -1 'o17 B=OCT:17 -1 'o17
+nGcai vs nGcao | BOUNDARY-missed | L14 'o17 | dt9 | gA=OCT:17 -1 'o17 gB=OCT:17 -1 'o17|OCT:17 40 'o17 | A=OCT:17 -1 'o17 B=OCT:17 -1 'o17
+nGcai vs nGcao | BOUNDARY-missed | L16 4'shA | dt1,dt2,dt6,et1,et2,et6 | gA=HEX:A 4 4'shA gB=HEX:A 4 4'shA|HEX:A 8 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+nGcai vs nGcao | BOUNDARY-missed | L16 4'shA | dt9,et9 | gA=HEX:A 4 4'shA gB=HEX:A 4 4'shA|HEX:A 40 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+nGcai vs nGcao | BOUNDARY-missed | L17 2'sb10 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:10 2 2'sb10 gB=BIN:10 2 2'sb10|INT:191 8 191 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10
+nGcai vs nGcao | BOUNDARY-missed | L17 2'sb10 | dt9,et9 | gA=BIN:10 2 2'sb10 gB=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10
+nGcai vs nGcao | BOUNDARY-missed | L19 'sb1010 | dt1,dt2,dt6 | gA=BIN:1010 -1 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+nGcai vs nGcao | BOUNDARY-missed | L19 'sb1010 | dt9 | gA=BIN:1010 -1 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+nGcai vs nGcao | BOUNDARY-missed | L21 4'b1x0z | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+nGcai vs nGcao | BOUNDARY-missed | L21 4'b1x0z | dt9,et9 | gA=BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+nGcai vs nGcao | BOUNDARY-missed | L28 10ns | dt1,dt2,dt6,et1,et2,et6 | gA=UINT:10 64 - gB=UINT:10 64 -|UINT:10 8 10 | A=UINT:10 64 - B=UINT:10 64 -
+nGcai vs nGcao | BOUNDARY-missed | L28 10ns | dt9,et9 | gA=UINT:10 64 - gB=UINT:10 40 10|UINT:10 64 - | A=UINT:10 64 - B=UINT:10 64 -
+nGcai vs nGcao | BOUNDARY-missed | L31 'h123456789 | dt1,dt2,dt6 | gA=HEX:123456789 -1 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 -1 'h123456789
+nGcai vs nGcao | BOUNDARY-missed | L31 'h123456789 | dt9 | gA=HEX:123456789 -1 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 -1 'h123456789
+nGcai vs nGcao | BOUNDARY-missed | L33 8'sb11110000 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:11110000 8 8'sb11110000 gB=BIN:11110000 8 8'sb11110000|INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000
+nGcai vs nGcao | BOUNDARY-missed | L33 8'sb11110000 | dt9,et9 | gA=BIN:11110000 8 8'sb11110000 gB=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000
+nGcai vs nGcao | BOUNDARY-missed | L35 'b1z | dt1,dt2,dt6 | gA=BIN:1z -1 'b1z gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+nGcai vs nGcao | BOUNDARY-missed | L35 'b1z | dt9 | gA=BIN:1z -1 'b1z gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+nGcai vs nGcao | BOUNDARY-missed | L12 'hA5 | et1,et2,et6 | gA=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 -1 'hA5|HEX:A5 64 'hA5
+nGcai vs nGcao | BOUNDARY-missed | L12 'hA5 | et9 | gA=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 -1 'hA5|HEX:A5 64 'hA5
+nGcai vs nGcao | BOUNDARY-missed | L14 'o17 | et1,et2,et6 | gA=OCT:17 -1 'o17|OCT:17 64 'o17 gB=OCT:17 -1 'o17|OCT:17 8 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 -1 'o17|OCT:17 64 'o17
+nGcai vs nGcao | BOUNDARY-missed | L14 'o17 | et9 | gA=OCT:17 -1 'o17|OCT:17 64 'o17 gB=OCT:17 -1 'o17|OCT:17 40 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 -1 'o17|OCT:17 64 'o17
+nGcai vs nGcao | BOUNDARY-missed | L19 'sb1010 | et1,et2,et6 | gA=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010
+nGcai vs nGcao | BOUNDARY-missed | L19 'sb1010 | et9 | gA=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010
+nGcai vs nGcao | BOUNDARY-missed | L31 'h123456789 | et1,et2,et6 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789
+nGcai vs nGcao | BOUNDARY-missed | L31 'h123456789 | et9 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789
+nGcai vs nGcao | BOUNDARY-missed | L35 'b1z | et1,et2,et6 | gA=BIN:1z -1 'b1z|BIN:1z 8 'b1z gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z|BIN:1z 8 'b1z B=BIN:1z -1 'b1z|BIN:1z 8 'b1z
+nGcai vs nGcao | BOUNDARY-missed | L35 'b1z | et9 | gA=BIN:1z -1 'b1z|BIN:1z 40 'b1z gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z|BIN:1z 40 'b1z B=BIN:1z -1 'b1z|BIN:1z 40 'b1z
+nGcao vs nMca | BOUNDARY-missed | L16 4'shA | dt1,dt2,dt6,et1,et2,et6 | gA=HEX:A 4 4'shA|HEX:A 8 4'shA gB=HEX:A 8 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+nGcao vs nMca | BOUNDARY-missed | L16 4'shA | dt9,et9 | gA=HEX:A 4 4'shA|HEX:A 40 4'shA gB=HEX:A 40 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+nGcao vs nMca | GAP@both | L17 2'sb10 | dt2,et2 | gA=BIN:10 2 2'sb10|INT:191 8 191 gB=BIN:10 2 2'sb10|INT:191 8 191 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|INT:-2 2 -2
+nGcao vs nMca | GAP@both | L33 8'sb11110000 | dt2,et2 | gA=BIN:11110000 8 8'sb11110000|INT:240 8 240 gB=BIN:11110000 8 8'sb11110000|INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|INT:-16 8 -16
+nGcao vs nMca | GAP@nGcao | L17 2'sb10 | dt1,dt6,et1,et6 | gA=BIN:10 2 2'sb10|INT:191 8 191 gB=BIN:10 2 2'sb10|INT:191 8 191 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|INT:191 8 191
+nGcao vs nMca | GAP@nGcao | L17 2'sb10 | dt9,et9 | gA=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 gB=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|INT:824633720831 40 824633720831
+nGcao vs nMca | GAP@nGcao | L21 4'b1x0z | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z
+nGcao vs nMca | GAP@nGcao | L21 4'b1x0z | dt9,et9 | gA=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z
+nGcao vs nMca | GAP@nGcao | L28 10ns | dt1,dt2,dt6,et1,et2,et6 | gA=UINT:10 64 -|UINT:10 8 10 gB=UINT:10 64 -|UINT:10 8 10 | A=UINT:10 64 - B=UINT:10 64 -|UINT:10 8 10
+nGcao vs nMca | GAP@nGcao | L28 10ns | dt9,et9 | gA=UINT:10 40 10|UINT:10 64 - gB=UINT:10 40 10|UINT:10 64 - | A=UINT:10 64 - B=UINT:10 40 10|UINT:10 64 -
+nGcao vs nMca | GAP@nGcao | L33 8'sb11110000 | dt1,dt6,et1,et6 | gA=BIN:11110000 8 8'sb11110000|INT:240 8 240 gB=BIN:11110000 8 8'sb11110000|INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|INT:240 8 240
+nGcao vs nMca | GAP@nGcao | L33 8'sb11110000 | dt9,et9 | gA=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 gB=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335
+nGcao vs nMca | GAP@nGcao | L35 'b1z | dt1,dt2,dt6 | gA=BIN:1z -1 'b1z|UINT:255 8 255 gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z|UINT:255 8 255
+nGcao vs nMca | GAP@nGcao | L35 'b1z | dt9 | gA=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775
+nGcao vs nMca | GAP@nGcao | L35 'b1z | et1,et2,et6 | gA=BIN:1z -1 'b1z|UINT:255 8 255 gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z|BIN:1z 8 'b1z B=BIN:1z -1 'b1z|UINT:255 8 255
+nGcao vs nMca | GAP@nGcao | L35 'b1z | et9 | gA=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z|BIN:1z 40 'b1z B=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775
+nGcao vs nMca | GAP@nMca | L24 '1 | dt2,et2 | gA=BIN:1 -1 '1|UINT:255 8 255 gB=BIN:1 -1 '1|UINT:255 8 255 | A=BIN:1 -1 '1|UINT:255 8 255 B=BIN:1 -1 '1|UINT:0 8 -1
+nGcao vs nMca | both-differ:ours-wrong | L12 'hA5 | dt1,dt2,dt6 | gA=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 8 'hA5
+nGcao vs nMca | both-differ:ours-wrong | L12 'hA5 | dt9 | gA=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 gB=HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 40 'hA5
+nGcao vs nMca | both-differ:ours-wrong | L13 'b101 | dt1,dt2,dt6 | gA=BIN:101 -1 'b101|BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=BIN:101 -1 'b101 B=BIN:101 8 'b101
+nGcao vs nMca | both-differ:ours-wrong | L13 'b101 | dt9 | gA=BIN:101 -1 'b101|BIN:101 40 'b101 gB=BIN:101 40 'b101 | A=BIN:101 -1 'b101 B=BIN:101 40 'b101
+nGcao vs nMca | both-differ:ours-wrong | L14 'o17 | dt1,dt2,dt6 | gA=OCT:17 -1 'o17|OCT:17 8 'o17 gB=OCT:17 8 'o17 | A=OCT:17 -1 'o17 B=OCT:17 8 'o17
+nGcao vs nMca | both-differ:ours-wrong | L14 'o17 | dt9 | gA=OCT:17 -1 'o17|OCT:17 40 'o17 gB=OCT:17 40 'o17 | A=OCT:17 -1 'o17 B=OCT:17 40 'o17
+nGcao vs nMca | both-differ:ours-wrong | L19 'sb1010 | dt1,dt2,dt6 | gA=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 8 'sb1010
+nGcao vs nMca | both-differ:ours-wrong | L19 'sb1010 | dt9 | gA=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 40 'sb1010
+nGcao vs nMca | both-differ:ours-wrong | L31 'h123456789 | dt1,dt2,dt6 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 8 'h123456789
+nGcao vs nMca | both-differ:ours-wrong | L31 'h123456789 | dt9 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 gB=HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 40 'h123456789
+nGcao vs nMca | both-differ:ours-wrong | L12 'hA5 | et1,et2,et6 | gA=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 8 'hA5
+nGcao vs nMca | both-differ:ours-wrong | L12 'hA5 | et9 | gA=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 gB=HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 40 'hA5
+nGcao vs nMca | both-differ:ours-wrong | L14 'o17 | et1,et2,et6 | gA=OCT:17 -1 'o17|OCT:17 8 'o17 gB=OCT:17 8 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 8 'o17
+nGcao vs nMca | both-differ:ours-wrong | L14 'o17 | et9 | gA=OCT:17 -1 'o17|OCT:17 40 'o17 gB=OCT:17 40 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 40 'o17
+nGcao vs nMca | both-differ:ours-wrong | L19 'sb1010 | et1,et2,et6 | gA=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 8 'sb1010
+nGcao vs nMca | both-differ:ours-wrong | L19 'sb1010 | et9 | gA=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 40 'sb1010
+nGcao vs nMca | both-differ:ours-wrong | L31 'h123456789 | et1,et2,et6 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 8 'h123456789
+nGcao vs nMca | both-differ:ours-wrong | L31 'h123456789 | et9 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 gB=HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 40 'h123456789
+nGnda vs nMnda | GAP@both | L16 4'shA | dt1,dt2,dt6,et1,et2,et6 | gA=HEX:A 8 4'shA gB=HEX:A 8 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+nGnda vs nMnda | GAP@both | L16 4'shA | dt9,et9 | gA=HEX:A 40 4'shA gB=HEX:A 40 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+nGnda vs nMnda | GAP@both | L17 2'sb10 | dt2,et2 | gA=INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10 B=INT:-2 8 -2
+nGnda vs nMnda | GAP@both | L33 8'sb11110000 | dt2,et2 | gA=INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=INT:-16 8 -16
+nGnda vs nMnda | GAP@nGnda | L02 300 | dt1,dt2,dt6,et1,et2,et6 | gA=UINT:44 8 44 gB=UINT:44 8 44 | A=UINT:300 8 300 B=UINT:44 8 44
+nGnda vs nMnda | GAP@nGnda | L12 'hA5 | dt1,dt6,et1,et6 | gA=HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=UINT:165 8 165 B=HEX:A5 8 'hA5
+nGnda vs nMnda | GAP@nGnda | L12 'hA5 | dt2,et2 | gA=HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=UINT:0 8 -91 B=HEX:A5 8 'hA5
+nGnda vs nMnda | GAP@nGnda | L12 'hA5 | dt9,et9 | gA=HEX:A5 40 'hA5 gB=HEX:A5 40 'hA5 | A=UINT:165 40 165 B=HEX:A5 40 'hA5
+nGnda vs nMnda | GAP@nGnda | L13 'b101 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=UINT:5 8 5 B=BIN:101 8 'b101
+nGnda vs nMnda | GAP@nGnda | L13 'b101 | dt9,et9 | gA=BIN:101 40 'b101 gB=BIN:101 40 'b101 | A=UINT:5 40 5 B=BIN:101 40 'b101
+nGnda vs nMnda | GAP@nGnda | L14 'o17 | dt1,dt2,dt6,et1,et2,et6 | gA=OCT:17 8 'o17 gB=OCT:17 8 'o17 | A=UINT:15 8 15 B=OCT:17 8 'o17
+nGnda vs nMnda | GAP@nGnda | L14 'o17 | dt9,et9 | gA=OCT:17 40 'o17 gB=OCT:17 40 'o17 | A=UINT:15 40 15 B=OCT:17 40 'o17
+nGnda vs nMnda | GAP@nGnda | L15 'd5 | dt1,dt2,dt6,et1,et2,et6 | gA=DEC:5 -1 'd5 gB=DEC:5 -1 'd5 | A=UINT:5 8 5 B=DEC:5 -1 'd5
+nGnda vs nMnda | GAP@nGnda | L15 'd5 | dt9,et9 | gA=DEC:5 -1 'd5 gB=DEC:5 -1 'd5 | A=UINT:5 40 5 B=DEC:5 -1 'd5
+nGnda vs nMnda | GAP@nGnda | L17 2'sb10 | dt1,dt6,et1,et6 | gA=INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10 B=INT:191 8 191
+nGnda vs nMnda | GAP@nGnda | L17 2'sb10 | dt9,et9 | gA=INT:824633720831 40 824633720831 gB=INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10 B=INT:824633720831 40 824633720831
+nGnda vs nMnda | GAP@nGnda | L19 'sb1010 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=UINT:10 8 10 B=BIN:1010 8 'sb1010
+nGnda vs nMnda | GAP@nGnda | L19 'sb1010 | dt9,et9 | gA=BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=UINT:10 40 10 B=BIN:1010 40 'sb1010
+nGnda vs nMnda | GAP@nGnda | L23 '0 | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:0 8 '0 gB=BIN:0 8 '0 | A=UINT:0 8 0 B=BIN:0 8 '0
+nGnda vs nMnda | GAP@nGnda | L23 '0 | dt9,et9 | gA=BIN:0 40 '0 gB=BIN:0 40 '0 | A=UINT:0 40 0 B=BIN:0 40 '0
+nGnda vs nMnda | GAP@nGnda | L24 '1 | dt2,et2 | gA=UINT:255 8 255 gB=UINT:255 8 255 | A=UINT:0 8 -1 B=UINT:255 8 255
+nGnda vs nMnda | GAP@nGnda | L31 'h123456789 | dt1,dt6,et1,et6 | gA=HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=UINT:137 8 137 B=HEX:123456789 8 'h123456789
+nGnda vs nMnda | GAP@nGnda | L31 'h123456789 | dt2,et2 | gA=HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=UINT:0 8 -119 B=HEX:123456789 8 'h123456789
+nGnda vs nMnda | GAP@nGnda | L31 'h123456789 | dt9,et9 | gA=HEX:123456789 40 'h123456789 gB=HEX:123456789 40 'h123456789 | A=UINT:4886718345 40 4886718345 B=HEX:123456789 40 'h123456789
+nGnda vs nMnda | GAP@nGnda | L33 8'sb11110000 | dt1,dt6,et1,et6 | gA=INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=INT:240 8 240
+nGnda vs nMnda | GAP@nGnda | L33 8'sb11110000 | dt9,et9 | gA=INT:1035087118335 40 1035087118335 gB=INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000 B=INT:1035087118335 40 1035087118335
+nGnda vs nMnda | GAP@nGnda | L35 'b1z | dt1,dt2,dt6,et1,et2,et6 | gA=UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1z -1 'b1z B=UINT:255 8 255
+nGnda vs nMnda | GAP@nGnda | L35 'b1z | dt9,et9 | gA=UINT:1099511627775 40 1099511627775 gB=UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z B=UINT:1099511627775 40 1099511627775
+nGnda vs nMnda | GAP@nMnda | L28 10ns | dt6,et6 | gA=UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 8 10 B=UINT:10 64 -|UINT:10 8 10
+nGnda vs nMnda | GAP@nMnda | L29 "hi" | dt6,et6 | gA=STRING:hi 8 "hi" gB=STRING:hi 8 "hi" | A=STRING:hi 8 "hi" B=STRING:hi 16 "hi"|STRING:hi 8 "hi"
+nMca vs nMnda | BOUNDARY-missed | L28 10ns | dt6,et6 | gA=UINT:10 64 -|UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 64 -|UINT:10 8 10 B=UINT:10 64 -|UINT:10 8 10
+nMca vs nMnda | GAP@both | L16 4'shA | dt1,dt2,dt6,et1,et2,et6 | gA=HEX:A 8 4'shA gB=HEX:A 8 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+nMca vs nMnda | GAP@both | L16 4'shA | dt9,et9 | gA=HEX:A 40 4'shA gB=HEX:A 40 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+nMca vs nMnda | GAP@nMnda | L29 "hi" | dt6,et6 | gA=STRING:hi 8 "hi" gB=STRING:hi 8 "hi" | A=STRING:hi 8 "hi" B=STRING:hi 16 "hi"|STRING:hi 8 "hi"
+nMca vs nMnda | both-differ:ours-wrong | L17 2'sb10 | dt2,et2 | gA=BIN:10 2 2'sb10|INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10|INT:-2 2 -2 B=INT:-2 8 -2
+nMca vs nMnda | both-differ:ours-wrong | L21 4'b1x0z | dt1,dt2,dt6,et1,et2,et6 | gA=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z | A=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+nMca vs nMnda | both-differ:ours-wrong | L21 4'b1x0z | dt9,et9 | gA=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z | A=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+nMca vs nMnda | both-differ:ours-wrong | L24 '1 | dt2,et2 | gA=BIN:1 -1 '1|UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1 -1 '1|UINT:0 8 -1 B=UINT:255 8 255
+nMca vs nMnda | both-differ:ours-wrong | L33 8'sb11110000 | dt2,et2 | gA=BIN:11110000 8 8'sb11110000|INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000|INT:-16 8 -16 B=INT:-16 8 -16
+nMnda vs vMvar | BOUNDARY-missed | L33 8'sb11110000 | dt2,et2 | gA=INT:240 8 240 gB=INT:-16 8 -16 | A=INT:-16 8 -16 B=INT:-16 8 -16
+nMnda vs vMvar | GAP@both | L28 10ns | dt6,et6 | gA=UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 64 -|UINT:10 8 10 B=UINT:10 64 -
+nMnda vs vMvar | GAP@both | L29 "hi" | dt6,et6 | gA=STRING:hi 8 "hi" gB=STRING:hi 8 "hi" | A=STRING:hi 16 "hi"|STRING:hi 8 "hi" B=STRING:hi 16 "hi"
+nMnda vs vMvar | GAP@nMnda | L21 4'b1x0z | dt1,dt2,et1,et2 | gA=BIN:00001x0z 8 8'b00001x0z gB=BIN:00001x0z 8 8'b00001x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:00001x0z 8 8'b00001x0z
+nMnda vs vMvar | GAP@nMnda | L21 4'b1x0z | dt9,et9 | gA=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z gB=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z
+nMnda vs vMvar | GAP@vMvar | L13 'b101 | dt1,dt2,et1,et2 | gA=BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=BIN:101 8 'b101 B=BIN:101 -1 'b101
+nMnda vs vMvar | GAP@vMvar | L13 'b101 | dt9,et9 | gA=BIN:101 40 'b101 gB=BIN:101 40 'b101 | A=BIN:101 40 'b101 B=BIN:101 -1 'b101
+nMnda vs vMvar | GAP@vMvar | L17 2'sb10 | dt1,et1 | gA=INT:191 8 191 gB=INT:191 8 191 | A=INT:191 8 191 B=INT:-2 2 -2
+nMnda vs vMvar | GAP@vMvar | L17 2'sb10 | dt9,et9 | gA=INT:824633720831 40 824633720831 gB=INT:824633720831 40 824633720831 | A=INT:824633720831 40 824633720831 B=INT:-2 2 -2
+nMnda vs vMvar | GAP@vMvar | L19 'sb1010 | dt1,dt2,et1,et2 | gA=BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 8 'sb1010 B=BIN:1010 -1 'sb1010
+nMnda vs vMvar | GAP@vMvar | L19 'sb1010 | dt9,et9 | gA=BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=BIN:1010 40 'sb1010 B=BIN:1010 -1 'sb1010
+nMnda vs vMvar | GAP@vMvar | L28 10ns | dt1,dt2,et1,et2 | gA=UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 8 10 B=(none)
+nMnda vs vMvar | GAP@vMvar | L28 10ns | dt9,et9 | gA=UINT:10 40 10 gB=UINT:10 40 10 | A=UINT:10 40 10 B=(none)
+nMnda vs vMvar | GAP@vMvar | L32 4'sh5 | dt1,dt2,et1,et2 | gA=HEX:5 8 4'sh5 gB=HEX:5 8 4'sh5 | A=HEX:5 8 4'sh5 B=HEX:5 4 4'sh5
+nMnda vs vMvar | GAP@vMvar | L32 4'sh5 | dt9,et9 | gA=HEX:5 40 4'sh5 gB=HEX:5 40 4'sh5 | A=HEX:5 40 4'sh5 B=HEX:5 4 4'sh5
+nMnda vs vMvar | GAP@vMvar | L33 8'sb11110000 | dt1,et1 | gA=INT:240 8 240 gB=INT:240 8 240 | A=INT:240 8 240 B=INT:-16 8 -16
+nMnda vs vMvar | GAP@vMvar | L33 8'sb11110000 | dt9,et9 | gA=INT:1035087118335 40 1035087118335 gB=INT:1035087118335 40 1035087118335 | A=INT:1035087118335 40 1035087118335 B=INT:-16 8 -16
+nMnda vs vMvar | GAP@vMvar | L35 'b1z | dt1,dt2,et1,et2 | gA=UINT:255 8 255 gB=UINT:255 8 255 | A=UINT:255 8 255 B=BIN:1z -1 'b1z
+nMnda vs vMvar | GAP@vMvar | L35 'b1z | dt9,et9 | gA=UINT:1099511627775 40 1099511627775 gB=UINT:1099511627775 40 1099511627775 | A=UINT:1099511627775 40 1099511627775 B=BIN:1z -1 'b1z
+nMnda vs vMvar | GAP@vMvar | L03 -3 | et6 | gA=INT:-3 64 -3 gB=INT:-3 64 -3 | A=INT:-3 64 -3 B=(none)
+nMnda vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt2,et2 | gA=INT:191 8 191 gB=INT:-2 2 -2 | A=INT:-2 8 -2 B=INT:-2 2 -2
+vGcai vs vGcao | BOUNDARY-missed | L01 5 | dt3,et3 | gA=UINT:5 64 5 gB=UINT:5 64 5|UINT:5 8 5 | A=UINT:5 64 5|UINT:5 8 5 B=UINT:5 64 5|UINT:5 8 5
+vGcai vs vGcao | BOUNDARY-missed | L01 5 | dt4,et4 | gA=UINT:5 64 5 gB=UINT:5 32 5|UINT:5 64 5 | A=UINT:5 32 5|UINT:5 64 5 B=UINT:5 32 5|UINT:5 64 5
+vGcai vs vGcao | BOUNDARY-missed | L02 300 | dt4,et4 | gA=UINT:300 64 300 gB=UINT:300 32 300|UINT:300 64 300 | A=UINT:300 32 300|UINT:300 64 300 B=UINT:300 32 300|UINT:300 64 300
+vGcai vs vGcao | BOUNDARY-missed | L12 'hA5 | dt1,dt2,dt3,dt6 | gA=HEX:A5 -1 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 -1 'hA5
+vGcai vs vGcao | BOUNDARY-missed | L12 'hA5 | dt4,dt5,et4,et5 | gA=HEX:A5 -1 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 32 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 -1 'hA5
+vGcai vs vGcao | BOUNDARY-missed | L12 'hA5 | dt7 | gA=HEX:A5 -1 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 -1 'hA5
+vGcai vs vGcao | BOUNDARY-missed | L12 'hA5 | dt9 | gA=HEX:A5 -1 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 -1 'hA5
+vGcai vs vGcao | BOUNDARY-missed | L13 'b101 | dt1,dt2,dt3,dt6 | gA=BIN:101 -1 'b101 gB=BIN:101 -1 'b101|BIN:101 8 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGcai vs vGcao | BOUNDARY-missed | L13 'b101 | dt4,dt5,et4,et5 | gA=BIN:101 -1 'b101 gB=BIN:101 -1 'b101|BIN:101 32 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGcai vs vGcao | BOUNDARY-missed | L13 'b101 | dt7 | gA=BIN:101 -1 'b101 gB=BIN:101 -1 'b101|BIN:101 64 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGcai vs vGcao | BOUNDARY-missed | L13 'b101 | dt9 | gA=BIN:101 -1 'b101 gB=BIN:101 -1 'b101|BIN:101 40 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGcai vs vGcao | BOUNDARY-missed | L14 'o17 | dt1,dt2,dt3,dt6 | gA=OCT:17 -1 'o17 gB=OCT:17 -1 'o17|OCT:17 8 'o17 | A=OCT:17 -1 'o17 B=OCT:17 -1 'o17
+vGcai vs vGcao | BOUNDARY-missed | L14 'o17 | dt4,dt5,et4,et5 | gA=OCT:17 -1 'o17 gB=OCT:17 -1 'o17|OCT:17 32 'o17 | A=OCT:17 -1 'o17 B=OCT:17 -1 'o17
+vGcai vs vGcao | BOUNDARY-missed | L14 'o17 | dt7 | gA=OCT:17 -1 'o17 gB=OCT:17 -1 'o17|OCT:17 64 'o17 | A=OCT:17 -1 'o17 B=OCT:17 -1 'o17
+vGcai vs vGcao | BOUNDARY-missed | L14 'o17 | dt9 | gA=OCT:17 -1 'o17 gB=OCT:17 -1 'o17|OCT:17 40 'o17 | A=OCT:17 -1 'o17 B=OCT:17 -1 'o17
+vGcai vs vGcao | BOUNDARY-missed | L16 4'shA | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:A 4 4'shA gB=HEX:A 4 4'shA|HEX:A 8 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcai vs vGcao | BOUNDARY-missed | L16 4'shA | dt4,dt5,et4,et5 | gA=HEX:A 4 4'shA gB=HEX:A 32 4'shA|HEX:A 4 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcai vs vGcao | BOUNDARY-missed | L16 4'shA | dt7,et7 | gA=HEX:A 4 4'shA gB=HEX:A 4 4'shA|HEX:A 64 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcai vs vGcao | BOUNDARY-missed | L16 4'shA | dt9,et9 | gA=HEX:A 4 4'shA gB=HEX:A 4 4'shA|HEX:A 40 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcai vs vGcao | BOUNDARY-missed | L17 2'sb10 | dt1,dt3,dt6,et1,et3,et6 | gA=BIN:10 2 2'sb10 gB=BIN:10 2 2'sb10|INT:191 8 191 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10
+vGcai vs vGcao | BOUNDARY-missed | L17 2'sb10 | dt2,dt4,et2,et4 | gA=BIN:10 2 2'sb10 gB=BIN:10 2 2'sb10|INT:-2 2 -2 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10
+vGcai vs vGcao | BOUNDARY-missed | L17 2'sb10 | dt5,et5 | gA=BIN:10 2 2'sb10 gB=BIN:10 2 2'sb10|INT:3221225471 32 3221225471 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10
+vGcai vs vGcao | BOUNDARY-missed | L17 2'sb10 | dt7,et7 | gA=BIN:10 2 2'sb10 gB=BIN:10 2 2'sb10|BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10
+vGcai vs vGcao | BOUNDARY-missed | L17 2'sb10 | dt9,et9 | gA=BIN:10 2 2'sb10 gB=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10
+vGcai vs vGcao | BOUNDARY-missed | L19 'sb1010 | dt1,dt2,dt3,dt6 | gA=BIN:1010 -1 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGcai vs vGcao | BOUNDARY-missed | L19 'sb1010 | dt4,dt5,et4,et5 | gA=BIN:1010 -1 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 32 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGcai vs vGcao | BOUNDARY-missed | L19 'sb1010 | dt7 | gA=BIN:1010 -1 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGcai vs vGcao | BOUNDARY-missed | L19 'sb1010 | dt9 | gA=BIN:1010 -1 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGcai vs vGcao | BOUNDARY-missed | L21 4'b1x0z | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+vGcai vs vGcao | BOUNDARY-missed | L21 4'b1x0z | dt4,dt5,et4,et5 | gA=BIN:1x0z 4 4'b1x0z gB=BIN:00000000000000000000000000001x0z 32 32'b00000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+vGcai vs vGcao | BOUNDARY-missed | L21 4'b1x0z | dt7,et7 | gA=BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+vGcai vs vGcao | BOUNDARY-missed | L21 4'b1x0z | dt9,et9 | gA=BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+vGcai vs vGcao | BOUNDARY-missed | L23 '0 | dt7 | gA=BIN:0 -1 '0 gB=BIN:0 -1 '0|BIN:0 64 '0 | A=BIN:0 -1 '0 B=BIN:0 -1 '0
+vGcai vs vGcao | BOUNDARY-missed | L24 '1 | dt7 | gA=BIN:1 -1 '1 gB=BIN:1 -1 '1|UINT:18446744073709551615 64 18446744073709551615 | A=BIN:1 -1 '1 B=BIN:1 -1 '1
+vGcai vs vGcao | BOUNDARY-missed | L28 10ns | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=UINT:10 64 - gB=UINT:10 64 -|UINT:10 8 10 | A=UINT:10 64 - B=UINT:10 64 -
+vGcai vs vGcao | BOUNDARY-missed | L28 10ns | dt4,dt5,et4,et5 | gA=UINT:10 64 - gB=UINT:10 32 10|UINT:10 64 - | A=UINT:10 64 - B=UINT:10 64 -
+vGcai vs vGcao | BOUNDARY-missed | L28 10ns | dt7,et7 | gA=UINT:10 64 - gB=UINT:10 64 -|UINT:10 64 10 | A=UINT:10 64 - B=UINT:10 64 -
+vGcai vs vGcao | BOUNDARY-missed | L28 10ns | dt9,et9 | gA=UINT:10 64 - gB=UINT:10 40 10|UINT:10 64 - | A=UINT:10 64 - B=UINT:10 64 -
+vGcai vs vGcao | BOUNDARY-missed | L31 'h123456789 | dt1,dt2,dt3,dt6 | gA=HEX:123456789 -1 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 -1 'h123456789
+vGcai vs vGcao | BOUNDARY-missed | L31 'h123456789 | dt4,dt5,et4,et5 | gA=HEX:123456789 -1 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 32 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 -1 'h123456789
+vGcai vs vGcao | BOUNDARY-missed | L31 'h123456789 | dt7 | gA=HEX:123456789 -1 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 -1 'h123456789
+vGcai vs vGcao | BOUNDARY-missed | L31 'h123456789 | dt9 | gA=HEX:123456789 -1 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 -1 'h123456789
+vGcai vs vGcao | BOUNDARY-missed | L33 8'sb11110000 | dt1,dt3,dt6,et1,et3,et6 | gA=BIN:11110000 8 8'sb11110000 gB=BIN:11110000 8 8'sb11110000|INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000
+vGcai vs vGcao | BOUNDARY-missed | L33 8'sb11110000 | dt2,dt4,et2,et4 | gA=BIN:11110000 8 8'sb11110000 gB=BIN:11110000 8 8'sb11110000|INT:-16 8 -16 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000
+vGcai vs vGcao | BOUNDARY-missed | L33 8'sb11110000 | dt5,et5 | gA=BIN:11110000 8 8'sb11110000 gB=BIN:11110000 8 8'sb11110000|INT:4043309055 32 4043309055 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000
+vGcai vs vGcao | BOUNDARY-missed | L33 8'sb11110000 | dt7,et7 | gA=BIN:11110000 8 8'sb11110000 gB=BIN:11110000 8 8'sb11110000|BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000
+vGcai vs vGcao | BOUNDARY-missed | L33 8'sb11110000 | dt9,et9 | gA=BIN:11110000 8 8'sb11110000 gB=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000
+vGcai vs vGcao | BOUNDARY-missed | L35 'b1z | dt1,dt2,dt3,dt6 | gA=BIN:1z -1 'b1z gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGcai vs vGcao | BOUNDARY-missed | L35 'b1z | dt4,dt5,et4,et5 | gA=BIN:1z -1 'b1z gB=BIN:1z -1 'b1z|UINT:4294967295 32 4294967295 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGcai vs vGcao | BOUNDARY-missed | L35 'b1z | dt7 | gA=BIN:1z -1 'b1z gB=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGcai vs vGcao | BOUNDARY-missed | L35 'b1z | dt9 | gA=BIN:1z -1 'b1z gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGcai vs vGcao | BOUNDARY-missed | L12 'hA5 | et1,et2,et3,et6 | gA=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 -1 'hA5|HEX:A5 64 'hA5
+vGcai vs vGcao | BOUNDARY-missed | L12 'hA5 | et9 | gA=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 -1 'hA5|HEX:A5 64 'hA5
+vGcai vs vGcao | BOUNDARY-missed | L14 'o17 | et1,et2,et3,et6 | gA=OCT:17 -1 'o17|OCT:17 64 'o17 gB=OCT:17 -1 'o17|OCT:17 8 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 -1 'o17|OCT:17 64 'o17
+vGcai vs vGcao | BOUNDARY-missed | L14 'o17 | et9 | gA=OCT:17 -1 'o17|OCT:17 64 'o17 gB=OCT:17 -1 'o17|OCT:17 40 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 -1 'o17|OCT:17 64 'o17
+vGcai vs vGcao | BOUNDARY-missed | L19 'sb1010 | et1,et2,et3,et6 | gA=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010
+vGcai vs vGcao | BOUNDARY-missed | L19 'sb1010 | et9 | gA=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010
+vGcai vs vGcao | BOUNDARY-missed | L31 'h123456789 | et1,et2,et3,et6 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789
+vGcai vs vGcao | BOUNDARY-missed | L31 'h123456789 | et9 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789
+vGcai vs vGcao | BOUNDARY-missed | L35 'b1z | et1,et2,et3,et6 | gA=BIN:1z -1 'b1z|BIN:1z 8 'b1z gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z|BIN:1z 8 'b1z B=BIN:1z -1 'b1z|BIN:1z 8 'b1z
+vGcai vs vGcao | BOUNDARY-missed | L35 'b1z | et9 | gA=BIN:1z -1 'b1z|BIN:1z 40 'b1z gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z|BIN:1z 40 'b1z B=BIN:1z -1 'b1z|BIN:1z 40 'b1z
+vGcai vs vGcao | GAP@vGcai | L15 'd5 | et7 | gA=DEC:5 -1 'd5 gB=DEC:5 -1 'd5 | A=DEC:5 -1 'd5|DEC:5 64 'd5 B=DEC:5 -1 'd5
+vGcai vs vGcao | GAP@vGcai | L22 'bx1 | et7 | gA=BIN:x1 -1 'bx1 gB=BIN:x1 -1 'bx1 | A=BIN:x1 - 'bx1|BIN:x1 -1 'bx1 B=BIN:x1 -1 'bx1
+vGcai vs vGcao | GAP@vGcai | L25 'x | et7 | gA=BIN:X -1 'X gB=BIN:X -1 'X | A=BIN: - -|BIN:X -1 'X B=BIN:X -1 'X
+vGcai vs vGcao | GAP@vGcai | L26 'z | et7 | gA=BIN:Z -1 'Z gB=BIN:Z -1 'Z | A=BIN: - -|BIN:Z -1 'Z B=BIN:Z -1 'Z
+vGcai vs vGcao | GAP@vGcao | L01 5 | dt7,et7 | gA=UINT:5 64 5 gB=UINT:5 64 5 | A=UINT:5 64 5 B=UINT:5 32 5|UINT:5 64 5
+vGcai vs vGcao | GAP@vGcao | L02 300 | dt7,et7 | gA=UINT:300 64 300 gB=UINT:300 64 300 | A=UINT:300 64 300 B=UINT:300 32 300|UINT:300 64 300
+vGcai vs vGcao | both-differ:ours-wrong | L02 300 | dt3,et3 | gA=UINT:300 64 300 gB=UINT:300 64 300|UINT:44 8 44 | A=UINT:300 64 300|UINT:300 8 300 B=UINT:300 64 300|UINT:44 8 44
+vGcai vs vGcao | both-differ:ours-wrong | L12 'hA5 | et7 | gA=HEX:A5 -1 'hA5 gB=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 -1 'hA5
+vGcai vs vGcao | both-differ:ours-wrong | L13 'b101 | et7 | gA=BIN:101 -1 'b101 gB=BIN:101 -1 'b101|BIN:101 64 'b101 | A=BIN:101 - 'b101|BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGcai vs vGcao | both-differ:ours-wrong | L14 'o17 | et7 | gA=OCT:17 -1 'o17 gB=OCT:17 -1 'o17|OCT:17 64 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 -1 'o17
+vGcai vs vGcao | both-differ:ours-wrong | L19 'sb1010 | et7 | gA=BIN:1010 -1 'sb1010 gB=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 -1 'sb1010
+vGcai vs vGcao | both-differ:ours-wrong | L23 '0 | et7 | gA=BIN:0 -1 '0 gB=BIN:0 -1 '0|BIN:0 64 '0 | A=BIN:0 - '0|BIN:0 -1 '0 B=BIN:0 -1 '0
+vGcai vs vGcao | both-differ:ours-wrong | L24 '1 | et7 | gA=BIN:1 -1 '1 gB=BIN:1 -1 '1|UINT:18446744073709551615 64 18446744073709551615 | A=BIN:1 -1 '1|UINT:0 - 0 B=BIN:1 -1 '1
+vGcai vs vGcao | both-differ:ours-wrong | L31 'h123456789 | et7 | gA=HEX:123456789 -1 'h123456789 gB=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 -1 'h123456789
+vGcai vs vGcao | both-differ:ours-wrong | L35 'b1z | et7 | gA=BIN:1z -1 'b1z gB=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615 | A=BIN:1z - 'b1z|BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGcao vs vMca | BOUNDARY-missed | L12 'hA5 | dt7,et7 | gA=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 gB=HEX:A5 64 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 -1 'hA5
+vGcao vs vMca | BOUNDARY-missed | L13 'b101 | dt7,et7 | gA=BIN:101 -1 'b101|BIN:101 64 'b101 gB=BIN:101 64 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGcao vs vMca | BOUNDARY-missed | L14 'o17 | dt7,et7 | gA=OCT:17 -1 'o17|OCT:17 64 'o17 gB=OCT:17 64 'o17 | A=OCT:17 -1 'o17 B=OCT:17 -1 'o17
+vGcao vs vMca | BOUNDARY-missed | L16 4'shA | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:A 4 4'shA|HEX:A 8 4'shA gB=HEX:A 8 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcao vs vMca | BOUNDARY-missed | L16 4'shA | dt4,dt5,et4,et5 | gA=HEX:A 32 4'shA|HEX:A 4 4'shA gB=HEX:A 32 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcao vs vMca | BOUNDARY-missed | L16 4'shA | dt7,et7 | gA=HEX:A 4 4'shA|HEX:A 64 4'shA gB=HEX:A 64 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcao vs vMca | BOUNDARY-missed | L16 4'shA | dt9,et9 | gA=HEX:A 4 4'shA|HEX:A 40 4'shA gB=HEX:A 40 4'shA | A=HEX:A 4 4'shA B=HEX:A 4 4'shA
+vGcao vs vMca | BOUNDARY-missed | L19 'sb1010 | dt7,et7 | gA=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 gB=BIN:1010 64 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGcao vs vMca | BOUNDARY-missed | L31 'h123456789 | dt7,et7 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 gB=HEX:123456789 64 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 -1 'h123456789
+vGcao vs vMca | GAP@both | L17 2'sb10 | dt5,et5 | gA=BIN:10 2 2'sb10|INT:3221225471 32 3221225471 gB=BIN:10 2 2'sb10|INT:3221225471 32 3221225471 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|INT:-2 2 -2
+vGcao vs vMca | GAP@both | L33 8'sb11110000 | dt5,et5 | gA=BIN:11110000 8 8'sb11110000|INT:4043309055 32 4043309055 gB=BIN:11110000 8 8'sb11110000|INT:4043309055 32 4043309055 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|INT:-16 8 -16
+vGcao vs vMca | GAP@vGcao | L01 5 | dt7,et7 | gA=UINT:5 64 5 gB=UINT:5 64 5 | A=UINT:5 32 5|UINT:5 64 5 B=UINT:5 64 5
+vGcao vs vMca | GAP@vGcao | L02 300 | dt7,et7 | gA=UINT:300 64 300 gB=UINT:300 64 300 | A=UINT:300 32 300|UINT:300 64 300 B=UINT:300 64 300
+vGcao vs vMca | GAP@vGcao | L17 2'sb10 | dt1,dt3,dt6,et1,et3,et6 | gA=BIN:10 2 2'sb10|INT:191 8 191 gB=BIN:10 2 2'sb10|INT:191 8 191 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|INT:191 8 191
+vGcao vs vMca | GAP@vGcao | L17 2'sb10 | dt2,dt4,et2,et4 | gA=BIN:10 2 2'sb10|INT:-2 2 -2 gB=BIN:10 2 2'sb10|INT:-2 2 -2 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|INT:-2 2 -2
+vGcao vs vMca | GAP@vGcao | L17 2'sb10 | dt7,et7 | gA=BIN:10 2 2'sb10|BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 gB=BIN:10 2 2'sb10|BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111
+vGcao vs vMca | GAP@vGcao | L17 2'sb10 | dt9,et9 | gA=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 gB=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10 B=BIN:10 2 2'sb10|INT:824633720831 40 824633720831
+vGcao vs vMca | GAP@vGcao | L21 4'b1x0z | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z
+vGcao vs vMca | GAP@vGcao | L21 4'b1x0z | dt4,dt5,et4,et5 | gA=BIN:00000000000000000000000000001x0z 32 32'b00000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00000000000000000000000000001x0z 32 32'b00000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:00000000000000000000000000001x0z 32 32'b00000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z
+vGcao vs vMca | GAP@vGcao | L21 4'b1x0z | dt7,et7 | gA=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z
+vGcao vs vMca | GAP@vGcao | L21 4'b1x0z | dt9,et9 | gA=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z
+vGcao vs vMca | GAP@vGcao | L28 10ns | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=UINT:10 64 -|UINT:10 8 10 gB=UINT:10 64 -|UINT:10 8 10 | A=UINT:10 64 - B=UINT:10 64 -|UINT:10 8 10
+vGcao vs vMca | GAP@vGcao | L28 10ns | dt4,dt5,et4,et5 | gA=UINT:10 32 10|UINT:10 64 - gB=UINT:10 32 10|UINT:10 64 - | A=UINT:10 64 - B=UINT:10 32 10|UINT:10 64 -
+vGcao vs vMca | GAP@vGcao | L28 10ns | dt9,et9 | gA=UINT:10 40 10|UINT:10 64 - gB=UINT:10 40 10|UINT:10 64 - | A=UINT:10 64 - B=UINT:10 40 10|UINT:10 64 -
+vGcao vs vMca | GAP@vGcao | L33 8'sb11110000 | dt1,dt3,dt6,et1,et3,et6 | gA=BIN:11110000 8 8'sb11110000|INT:240 8 240 gB=BIN:11110000 8 8'sb11110000|INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|INT:240 8 240
+vGcao vs vMca | GAP@vGcao | L33 8'sb11110000 | dt2,dt4,et2,et4 | gA=BIN:11110000 8 8'sb11110000|INT:-16 8 -16 gB=BIN:11110000 8 8'sb11110000|INT:-16 8 -16 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|INT:-16 8 -16
+vGcao vs vMca | GAP@vGcao | L33 8'sb11110000 | dt7,et7 | gA=BIN:11110000 8 8'sb11110000|BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 gB=BIN:11110000 8 8'sb11110000|BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111
+vGcao vs vMca | GAP@vGcao | L33 8'sb11110000 | dt9,et9 | gA=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 gB=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000 B=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335
+vGcao vs vMca | GAP@vGcao | L35 'b1z | dt1,dt2,dt3,dt6 | gA=BIN:1z -1 'b1z|UINT:255 8 255 gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z|UINT:255 8 255
+vGcao vs vMca | GAP@vGcao | L35 'b1z | dt4,dt5,et4,et5 | gA=BIN:1z -1 'b1z|UINT:4294967295 32 4294967295 gB=BIN:1z -1 'b1z|UINT:4294967295 32 4294967295 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z|UINT:4294967295 32 4294967295
+vGcao vs vMca | GAP@vGcao | L35 'b1z | dt7,et7 | gA=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615 gB=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615
+vGcao vs vMca | GAP@vGcao | L35 'b1z | dt9 | gA=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775
+vGcao vs vMca | GAP@vGcao | L35 'b1z | et1,et2,et3,et6 | gA=BIN:1z -1 'b1z|UINT:255 8 255 gB=BIN:1z -1 'b1z|UINT:255 8 255 | A=BIN:1z -1 'b1z|BIN:1z 8 'b1z B=BIN:1z -1 'b1z|UINT:255 8 255
+vGcao vs vMca | GAP@vGcao | L35 'b1z | et9 | gA=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 gB=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z|BIN:1z 40 'b1z B=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775
+vGcao vs vMca | GAP@vMca | L24 '1 | dt2,et2 | gA=BIN:1 -1 '1|UINT:255 8 255 gB=BIN:1 -1 '1|UINT:255 8 255 | A=BIN:1 -1 '1|UINT:255 8 255 B=BIN:1 -1 '1|UINT:0 8 -1
+vGcao vs vMca | GAP@vMca | L24 '1 | dt4,dt5,et4,et5 | gA=BIN:1 -1 '1|UINT:4294967295 32 4294967295 gB=BIN:1 -1 '1|UINT:4294967295 32 4294967295 | A=BIN:1 -1 '1|UINT:4294967295 32 4294967295 B=BIN:1 -1 '1|UINT:0 32 -1
+vGcao vs vMca | GAP@vMca | L03 -3 | et7 | gA=(none) gB=(none) | A=(none) B=INT:-3 64 -3
+vGcao vs vMca | both-differ:ours-wrong | L12 'hA5 | dt1,dt2,dt3,dt6 | gA=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 8 'hA5
+vGcao vs vMca | both-differ:ours-wrong | L12 'hA5 | dt4,dt5,et4,et5 | gA=HEX:A5 -1 'hA5|HEX:A5 32 'hA5 gB=HEX:A5 32 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 32 'hA5
+vGcao vs vMca | both-differ:ours-wrong | L12 'hA5 | dt9 | gA=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 gB=HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 40 'hA5
+vGcao vs vMca | both-differ:ours-wrong | L13 'b101 | dt1,dt2,dt3,dt6 | gA=BIN:101 -1 'b101|BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=BIN:101 -1 'b101 B=BIN:101 8 'b101
+vGcao vs vMca | both-differ:ours-wrong | L13 'b101 | dt4,dt5,et4,et5 | gA=BIN:101 -1 'b101|BIN:101 32 'b101 gB=BIN:101 32 'b101 | A=BIN:101 -1 'b101 B=BIN:101 32 'b101
+vGcao vs vMca | both-differ:ours-wrong | L13 'b101 | dt9 | gA=BIN:101 -1 'b101|BIN:101 40 'b101 gB=BIN:101 40 'b101 | A=BIN:101 -1 'b101 B=BIN:101 40 'b101
+vGcao vs vMca | both-differ:ours-wrong | L14 'o17 | dt1,dt2,dt3,dt6 | gA=OCT:17 -1 'o17|OCT:17 8 'o17 gB=OCT:17 8 'o17 | A=OCT:17 -1 'o17 B=OCT:17 8 'o17
+vGcao vs vMca | both-differ:ours-wrong | L14 'o17 | dt4,dt5,et4,et5 | gA=OCT:17 -1 'o17|OCT:17 32 'o17 gB=OCT:17 32 'o17 | A=OCT:17 -1 'o17 B=OCT:17 32 'o17
+vGcao vs vMca | both-differ:ours-wrong | L14 'o17 | dt9 | gA=OCT:17 -1 'o17|OCT:17 40 'o17 gB=OCT:17 40 'o17 | A=OCT:17 -1 'o17 B=OCT:17 40 'o17
+vGcao vs vMca | both-differ:ours-wrong | L19 'sb1010 | dt1,dt2,dt3,dt6 | gA=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 8 'sb1010
+vGcao vs vMca | both-differ:ours-wrong | L19 'sb1010 | dt4,dt5,et4,et5 | gA=BIN:1010 -1 'sb1010|BIN:1010 32 'sb1010 gB=BIN:1010 32 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 32 'sb1010
+vGcao vs vMca | both-differ:ours-wrong | L19 'sb1010 | dt9 | gA=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 40 'sb1010
+vGcao vs vMca | both-differ:ours-wrong | L23 '0 | dt7,et7 | gA=BIN:0 -1 '0|BIN:0 64 '0 gB=BIN:0 64 '0 | A=BIN:0 -1 '0 B=BIN:0 64 '0
+vGcao vs vMca | both-differ:ours-wrong | L31 'h123456789 | dt1,dt2,dt3,dt6 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 8 'h123456789
+vGcao vs vMca | both-differ:ours-wrong | L31 'h123456789 | dt4,dt5,et4,et5 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 32 'h123456789 gB=HEX:123456789 32 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 32 'h123456789
+vGcao vs vMca | both-differ:ours-wrong | L31 'h123456789 | dt9 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 gB=HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 40 'h123456789
+vGcao vs vMca | both-differ:ours-wrong | L12 'hA5 | et1,et2,et3,et6 | gA=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 8 'hA5
+vGcao vs vMca | both-differ:ours-wrong | L12 'hA5 | et9 | gA=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 gB=HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 B=HEX:A5 40 'hA5
+vGcao vs vMca | both-differ:ours-wrong | L14 'o17 | et1,et2,et3,et6 | gA=OCT:17 -1 'o17|OCT:17 8 'o17 gB=OCT:17 8 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 8 'o17
+vGcao vs vMca | both-differ:ours-wrong | L14 'o17 | et9 | gA=OCT:17 -1 'o17|OCT:17 40 'o17 gB=OCT:17 40 'o17 | A=OCT:17 -1 'o17|OCT:17 64 'o17 B=OCT:17 40 'o17
+vGcao vs vMca | both-differ:ours-wrong | L19 'sb1010 | et1,et2,et3,et6 | gA=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 8 'sb1010
+vGcao vs vMca | both-differ:ours-wrong | L19 'sb1010 | et9 | gA=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 B=BIN:1010 40 'sb1010
+vGcao vs vMca | both-differ:ours-wrong | L31 'h123456789 | et1,et2,et3,et6 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 8 'h123456789
+vGcao vs vMca | both-differ:ours-wrong | L31 'h123456789 | et9 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 gB=HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 B=HEX:123456789 40 'h123456789
+vGvar vs vMvar | BOUNDARY-missed | L13 'b101 | dt1,dt2,dt3,et1,et2,et3 | gA=BIN:101 -1 'b101|BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGvar vs vMvar | BOUNDARY-missed | L13 'b101 | dt4,dt5,et4,et5 | gA=BIN:101 -1 'b101|BIN:101 32 'b101 gB=BIN:101 32 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGvar vs vMvar | BOUNDARY-missed | L13 'b101 | dt9,et9 | gA=BIN:101 -1 'b101|BIN:101 40 'b101 gB=BIN:101 40 'b101 | A=BIN:101 -1 'b101 B=BIN:101 -1 'b101
+vGvar vs vMvar | BOUNDARY-missed | L19 'sb1010 | dt1,dt2,dt3,et1,et2,et3 | gA=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGvar vs vMvar | BOUNDARY-missed | L19 'sb1010 | dt4,dt5,et4,et5 | gA=BIN:1010 -1 'sb1010|BIN:1010 32 'sb1010 gB=BIN:1010 32 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGvar vs vMvar | BOUNDARY-missed | L19 'sb1010 | dt9,et9 | gA=BIN:1010 -1 'sb1010|BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 -1 'sb1010
+vGvar vs vMvar | BOUNDARY-missed | L21 4'b1x0z | dt6,et6 | gA=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+vGvar vs vMvar | BOUNDARY-missed | L28 10ns | dt7,et7 | gA=UINT:10 64 -|UINT:10 64 10 gB=UINT:10 64 10 | A=(none) B=(none)
+vGvar vs vMvar | BOUNDARY-missed | L29 "hi" | dt6,et6 | gA=STRING:hi 16 "hi"|STRING:hi 8 "hi" gB=STRING:hi 8 "hi" | A=STRING:hi 16 "hi" B=STRING:hi 16 "hi"
+vGvar vs vMvar | BOUNDARY-missed | L32 4'sh5 | dt1,dt2,dt3,et1,et2,et3 | gA=HEX:5 4 4'sh5|HEX:5 8 4'sh5 gB=HEX:5 8 4'sh5 | A=HEX:5 4 4'sh5 B=HEX:5 4 4'sh5
+vGvar vs vMvar | BOUNDARY-missed | L32 4'sh5 | dt4,dt5,et4,et5 | gA=HEX:5 32 4'sh5|HEX:5 4 4'sh5 gB=HEX:5 32 4'sh5 | A=HEX:5 4 4'sh5 B=HEX:5 4 4'sh5
+vGvar vs vMvar | BOUNDARY-missed | L32 4'sh5 | dt9,et9 | gA=HEX:5 4 4'sh5|HEX:5 40 4'sh5 gB=HEX:5 40 4'sh5 | A=HEX:5 4 4'sh5 B=HEX:5 4 4'sh5
+vGvar vs vMvar | BOUNDARY-missed | L35 'b1z | dt1,dt2,dt3,et1,et2,et3 | gA=BIN:1z -1 'b1z|UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGvar vs vMvar | BOUNDARY-missed | L35 'b1z | dt4,dt5,et4,et5 | gA=BIN:1z -1 'b1z|UINT:4294967295 32 4294967295 gB=UINT:4294967295 32 4294967295 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGvar vs vMvar | BOUNDARY-missed | L35 'b1z | dt9,et9 | gA=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 gB=UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z B=BIN:1z -1 'b1z
+vGvar vs vMvar | GAP@vGvar | L01 5 | dt7,et7 | gA=UINT:5 64 5 gB=UINT:5 64 5 | A=(none) B=UINT:5 64 5
+vGvar vs vMvar | GAP@vGvar | L02 300 | dt7,et7 | gA=UINT:300 64 300 gB=UINT:300 64 300 | A=(none) B=UINT:300 64 300
+vGvar vs vMvar | GAP@vGvar | L07 8'b10100101 | dt7,et7 | gA=BIN:10100101 8 8'b10100101 gB=BIN:10100101 8 8'b10100101 | A=(none) B=BIN:10100101 8 8'b10100101
+vGvar vs vMvar | GAP@vGvar | L08 12'b101010101010 | dt7,et7 | gA=BIN:101010101010 12 12'b101010101010 gB=BIN:101010101010 12 12'b101010101010 | A=(none) B=BIN:101010101010 12 12'b101010101010
+vGvar vs vMvar | GAP@vGvar | L09 2'b10 | dt7,et7 | gA=BIN:10 2 2'b10 gB=BIN:10 2 2'b10 | A=(none) B=BIN:10 2 2'b10
+vGvar vs vMvar | GAP@vGvar | L11 8'd200 | dt7,et7 | gA=DEC:200 8 8'd200 gB=DEC:200 8 8'd200 | A=(none) B=DEC:200 8 8'd200
+vGvar vs vMvar | GAP@vGvar | L15 'd5 | dt7,et7 | gA=DEC:5 -1 'd5 gB=DEC:5 -1 'd5 | A=(none) B=DEC:5 -1 'd5
+vGvar vs vMvar | GAP@vGvar | L18 8'sd5 | dt7,et7 | gA=DEC:5 8 8'sd5 gB=DEC:5 8 8'sd5 | A=(none) B=DEC:5 8 8'sd5
+vGvar vs vMvar | GAP@vGvar | L20 8'hxF | dt7,et7 | gA=HEX:xF 8 8'hxF gB=HEX:xF 8 8'hxF | A=(none) B=HEX:xF 8 8'hxF
+vGvar vs vMvar | GAP@vGvar | L22 'bx1 | dt7,et7 | gA=BIN:x1 -1 'bx1 gB=BIN:x1 -1 'bx1 | A=(none) B=BIN:x1 -1 'bx1
+vGvar vs vMvar | GAP@vGvar | L25 'x | dt7,et7 | gA=BIN:X -1 'X gB=BIN:X -1 'X | A=(none) B=BIN:X -1 'X
+vGvar vs vMvar | GAP@vGvar | L26 'z | dt7,et7 | gA=BIN:Z -1 'Z gB=BIN:Z -1 'Z | A=(none) B=BIN:Z -1 'Z
+vGvar vs vMvar | GAP@vGvar | L27 1.5 | dt6,dt7,et6,et7 | gA=REAL:1.500000 64 1.5 gB=REAL:1.500000 64 1.5 | A=(none) B=REAL:1.500000 64 1.5
+vGvar vs vMvar | GAP@vGvar | L29 "hi" | dt8,et8 | gA=STRING:hi 16 "hi" gB=STRING:hi 16 "hi" | A=(none) B=STRING:hi 16 "hi"
+vGvar vs vMvar | both-differ:ours-wrong | L01 5 | dt6,et6 | gA=UINT:5 64 5|UINT:5 8 5 gB=UINT:5 8 5 | A=UINT:5 64 5 B=UINT:5 8 5
+vGvar vs vMvar | both-differ:ours-wrong | L02 300 | dt1,dt2,dt3,et1,et2,et3 | gA=UINT:300 64 300|UINT:44 8 44 gB=UINT:44 8 44 | A=UINT:300 64 300|UINT:300 8 300 B=UINT:44 8 44
+vGvar vs vMvar | both-differ:ours-wrong | L02 300 | dt6,et6 | gA=UINT:300 64 300|UINT:44 8 44 gB=UINT:44 8 44 | A=UINT:300 64 300 B=UINT:44 8 44
+vGvar vs vMvar | both-differ:ours-wrong | L04 8'hA5 | dt4,dt5,et4,et5 | gA=HEX:A5 32 8'hA5|HEX:A5 8 8'hA5 gB=HEX:A5 32 8'hA5 | A=HEX:A5 8 8'hA5 B=HEX:A5 32 8'hA5
+vGvar vs vMvar | both-differ:ours-wrong | L04 8'hA5 | dt7,et7 | gA=HEX:A5 64 8'hA5|HEX:A5 8 8'hA5 gB=HEX:A5 64 8'hA5 | A=(none) B=HEX:A5 8 8'hA5
+vGvar vs vMvar | both-differ:ours-wrong | L04 8'hA5 | dt9,et9 | gA=HEX:A5 40 8'hA5|HEX:A5 8 8'hA5 gB=HEX:A5 40 8'hA5 | A=HEX:A5 8 8'hA5 B=HEX:A5 40 8'hA5
+vGvar vs vMvar | both-differ:ours-wrong | L05 12'hABC | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:ABC 12 12'hABC|HEX:ABC 8 12'hABC gB=HEX:ABC 8 12'hABC | A=HEX:ABC 12 12'hABC B=HEX:ABC 8 12'hABC
+vGvar vs vMvar | both-differ:ours-wrong | L05 12'hABC | dt4,dt5,et4,et5 | gA=HEX:ABC 12 12'hABC|HEX:ABC 32 12'hABC gB=HEX:ABC 32 12'hABC | A=HEX:ABC 12 12'hABC B=HEX:ABC 32 12'hABC
+vGvar vs vMvar | both-differ:ours-wrong | L05 12'hABC | dt7,et7 | gA=HEX:ABC 12 12'hABC|HEX:ABC 64 12'hABC gB=HEX:ABC 64 12'hABC | A=(none) B=HEX:ABC 12 12'hABC
+vGvar vs vMvar | both-differ:ours-wrong | L05 12'hABC | dt9,et9 | gA=HEX:ABC 12 12'hABC|HEX:ABC 40 12'hABC gB=HEX:ABC 40 12'hABC | A=HEX:ABC 12 12'hABC B=HEX:ABC 40 12'hABC
+vGvar vs vMvar | both-differ:ours-wrong | L06 4'hA | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:A 4 4'hA|HEX:A 8 4'hA gB=HEX:A 8 4'hA | A=HEX:A 4 4'hA B=HEX:A 8 4'hA
+vGvar vs vMvar | both-differ:ours-wrong | L06 4'hA | dt4,dt5,et4,et5 | gA=HEX:A 32 4'hA|HEX:A 4 4'hA gB=HEX:A 32 4'hA | A=HEX:A 4 4'hA B=HEX:A 32 4'hA
+vGvar vs vMvar | both-differ:ours-wrong | L06 4'hA | dt7,et7 | gA=HEX:A 4 4'hA|HEX:A 64 4'hA gB=HEX:A 64 4'hA | A=(none) B=HEX:A 4 4'hA
+vGvar vs vMvar | both-differ:ours-wrong | L06 4'hA | dt9,et9 | gA=HEX:A 4 4'hA|HEX:A 40 4'hA gB=HEX:A 40 4'hA | A=HEX:A 4 4'hA B=HEX:A 40 4'hA
+vGvar vs vMvar | both-differ:ours-wrong | L08 12'b101010101010 | dt1,dt2,et1,et2 | gA=BIN:10101010 8 10101010|BIN:101010101010 12 12'b101010101010 gB=BIN:10101010 8 10101010 | A=BIN:101010101010 12 12'b101010101010 B=BIN:10101010 8 10101010
+vGvar vs vMvar | both-differ:ours-wrong | L10 8'o17 | dt4,dt5,et4,et5 | gA=OCT:17 32 8'o17|OCT:17 8 8'o17 gB=OCT:17 32 8'o17 | A=OCT:17 8 8'o17 B=OCT:17 32 8'o17
+vGvar vs vMvar | both-differ:ours-wrong | L10 8'o17 | dt7,et7 | gA=OCT:17 64 8'o17|OCT:17 8 8'o17 gB=OCT:17 64 8'o17 | A=(none) B=OCT:17 8 8'o17
+vGvar vs vMvar | both-differ:ours-wrong | L10 8'o17 | dt9,et9 | gA=OCT:17 40 8'o17|OCT:17 8 8'o17 gB=OCT:17 40 8'o17 | A=OCT:17 8 8'o17 B=OCT:17 40 8'o17
+vGvar vs vMvar | both-differ:ours-wrong | L12 'hA5 | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:A5 -1 'hA5|HEX:A5 8 'hA5 gB=HEX:A5 8 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 8 'hA5
+vGvar vs vMvar | both-differ:ours-wrong | L12 'hA5 | dt4,dt5,et4,et5 | gA=HEX:A5 -1 'hA5|HEX:A5 32 'hA5 gB=HEX:A5 32 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 32 'hA5
+vGvar vs vMvar | both-differ:ours-wrong | L12 'hA5 | dt7,et7 | gA=HEX:A5 -1 'hA5|HEX:A5 64 'hA5 gB=HEX:A5 64 'hA5 | A=(none) B=HEX:A5 -1 'hA5
+vGvar vs vMvar | both-differ:ours-wrong | L12 'hA5 | dt9,et9 | gA=HEX:A5 -1 'hA5|HEX:A5 40 'hA5 gB=HEX:A5 40 'hA5 | A=HEX:A5 -1 'hA5 B=HEX:A5 40 'hA5
+vGvar vs vMvar | both-differ:ours-wrong | L13 'b101 | dt6,et6 | gA=BIN:101 -1 'b101|BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=BIN:101 -1 'b101 B=BIN:101 8 'b101
+vGvar vs vMvar | both-differ:ours-wrong | L13 'b101 | dt7,et7 | gA=BIN:101 -1 'b101|BIN:101 64 'b101 gB=BIN:101 64 'b101 | A=(none) B=BIN:101 -1 'b101
+vGvar vs vMvar | both-differ:ours-wrong | L14 'o17 | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=OCT:17 -1 'o17|OCT:17 8 'o17 gB=OCT:17 8 'o17 | A=OCT:17 -1 'o17 B=OCT:17 8 'o17
+vGvar vs vMvar | both-differ:ours-wrong | L14 'o17 | dt4,dt5,et4,et5 | gA=OCT:17 -1 'o17|OCT:17 32 'o17 gB=OCT:17 32 'o17 | A=OCT:17 -1 'o17 B=OCT:17 32 'o17
+vGvar vs vMvar | both-differ:ours-wrong | L14 'o17 | dt7,et7 | gA=OCT:17 -1 'o17|OCT:17 64 'o17 gB=OCT:17 64 'o17 | A=(none) B=OCT:17 -1 'o17
+vGvar vs vMvar | both-differ:ours-wrong | L14 'o17 | dt9,et9 | gA=OCT:17 -1 'o17|OCT:17 40 'o17 gB=OCT:17 40 'o17 | A=OCT:17 -1 'o17 B=OCT:17 40 'o17
+vGvar vs vMvar | both-differ:ours-wrong | L16 4'shA | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:A 4 4'shA|HEX:A 8 4'shA gB=HEX:A 8 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+vGvar vs vMvar | both-differ:ours-wrong | L16 4'shA | dt4,dt5,et4,et5 | gA=HEX:A 32 4'shA|HEX:A 4 4'shA gB=HEX:A 32 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+vGvar vs vMvar | both-differ:ours-wrong | L16 4'shA | dt7,et7 | gA=HEX:A 4 4'shA|HEX:A 64 4'shA gB=HEX:A 64 4'shA | A=(none) B=INT:-6 4 -6
+vGvar vs vMvar | both-differ:ours-wrong | L16 4'shA | dt9,et9 | gA=HEX:A 4 4'shA|HEX:A 40 4'shA gB=HEX:A 40 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+vGvar vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt1,dt3,et1,et3 | gA=BIN:10 2 2'sb10|INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10 B=INT:-2 2 -2
+vGvar vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt2,dt4,et2,et4 | gA=BIN:10 2 2'sb10|INT:-2 2 -2 gB=INT:-2 2 -2 | A=BIN:10 2 2'sb10 B=INT:-2 2 -2
+vGvar vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt5,et5 | gA=BIN:10 2 2'sb10|INT:3221225471 32 3221225471 gB=INT:3221225471 32 3221225471 | A=BIN:10 2 2'sb10 B=INT:-2 2 -2
+vGvar vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt6,et6 | gA=BIN:10 2 2'sb10|INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10 B=INT:191 8 191
+vGvar vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt7,et7 | gA=BIN:10 2 2'sb10|BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 gB=BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 | A=(none) B=INT:-2 2 -2
+vGvar vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt9,et9 | gA=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 gB=INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10 B=INT:-2 2 -2
+vGvar vs vMvar | both-differ:ours-wrong | L19 'sb1010 | dt6,et6 | gA=BIN:1010 -1 'sb1010|BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 -1 'sb1010 B=BIN:1010 8 'sb1010
+vGvar vs vMvar | both-differ:ours-wrong | L19 'sb1010 | dt7,et7 | gA=BIN:1010 -1 'sb1010|BIN:1010 64 'sb1010 gB=BIN:1010 64 'sb1010 | A=(none) B=BIN:1010 -1 'sb1010
+vGvar vs vMvar | both-differ:ours-wrong | L21 4'b1x0z | dt1,dt2,dt3,et1,et2,et3 | gA=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:00001x0z 8 8'b00001x0z
+vGvar vs vMvar | both-differ:ours-wrong | L21 4'b1x0z | dt4,dt5,et4,et5 | gA=BIN:00000000000000000000000000001x0z 32 32'b00000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00000000000000000000000000001x0z 32 32'b00000000000000000000000000001x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:00000000000000000000000000001x0z 32 32'b00000000000000000000000000001x0z
+vGvar vs vMvar | both-differ:ours-wrong | L21 4'b1x0z | dt7,et7 | gA=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z | A=(none) B=BIN:1x0z 4 4'b1x0z
+vGvar vs vMvar | both-differ:ours-wrong | L21 4'b1x0z | dt9,et9 | gA=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z | A=BIN:1x0z 4 4'b1x0z B=BIN:0000000000000000000000000000000000001x0z 40 40'b0000000000000000000000000000000000001x0z
+vGvar vs vMvar | both-differ:ours-wrong | L23 '0 | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=BIN:0 -1 '0|BIN:0 8 '0 gB=BIN:0 8 '0 | A=BIN:0 -1 '0 B=BIN:0 8 '0
+vGvar vs vMvar | both-differ:ours-wrong | L23 '0 | dt4,dt5,et4,et5 | gA=BIN:0 -1 '0|BIN:0 32 '0 gB=BIN:0 32 '0 | A=BIN:0 -1 '0 B=BIN:0 32 '0
+vGvar vs vMvar | both-differ:ours-wrong | L23 '0 | dt7,et7 | gA=BIN:0 -1 '0|BIN:0 64 '0 gB=BIN:0 64 '0 | A=(none) B=BIN:0 64 '0
+vGvar vs vMvar | both-differ:ours-wrong | L23 '0 | dt9,et9 | gA=BIN:0 -1 '0|BIN:0 40 '0 gB=BIN:0 40 '0 | A=BIN:0 -1 '0 B=BIN:0 40 '0
+vGvar vs vMvar | both-differ:ours-wrong | L24 '1 | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=BIN:1 -1 '1|UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1 -1 '1 B=UINT:255 8 255
+vGvar vs vMvar | both-differ:ours-wrong | L24 '1 | dt4,dt5,et4,et5 | gA=BIN:1 -1 '1|UINT:4294967295 32 4294967295 gB=UINT:4294967295 32 4294967295 | A=BIN:1 -1 '1 B=UINT:4294967295 32 4294967295
+vGvar vs vMvar | both-differ:ours-wrong | L24 '1 | dt7,et7 | gA=BIN:1 -1 '1|UINT:18446744073709551615 64 18446744073709551615 gB=UINT:18446744073709551615 64 18446744073709551615 | A=(none) B=UINT:18446744073709551615 64 18446744073709551615
+vGvar vs vMvar | both-differ:ours-wrong | L24 '1 | dt9,et9 | gA=BIN:1 -1 '1|UINT:1099511627775 40 1099511627775 gB=UINT:1099511627775 40 1099511627775 | A=BIN:1 -1 '1 B=UINT:1099511627775 40 1099511627775
+vGvar vs vMvar | both-differ:ours-wrong | L28 10ns | dt1,dt2,dt3,et1,et2,et3 | gA=UINT:10 64 -|UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 8 - B=(none)
+vGvar vs vMvar | both-differ:ours-wrong | L28 10ns | dt4,dt5,et4,et5 | gA=UINT:10 32 10|UINT:10 64 - gB=UINT:10 32 10 | A=UINT:10 32 - B=(none)
+vGvar vs vMvar | both-differ:ours-wrong | L28 10ns | dt6,et6 | gA=UINT:10 64 -|UINT:10 8 10 gB=UINT:10 8 10 | A=(none) B=UINT:10 64 -
+vGvar vs vMvar | both-differ:ours-wrong | L28 10ns | dt9,et9 | gA=UINT:10 40 10|UINT:10 64 - gB=UINT:10 40 10 | A=UINT:10 40 - B=(none)
+vGvar vs vMvar | both-differ:ours-wrong | L29 "hi" | dt1,dt2,dt3,et1,et2,et3 | gA=STRING:hi 16 "hi"|STRING:hi 8 "hi" gB=STRING:hi 8 "hi" | A=STRING:hi 16 "hi" B=STRING:hi 8 "hi"
+vGvar vs vMvar | both-differ:ours-wrong | L29 "hi" | dt4,dt5,et4,et5 | gA=STRING:hi 16 "hi"|STRING:hi 32 "hi" gB=STRING:hi 32 "hi" | A=STRING:hi 16 "hi" B=STRING:hi 32 "hi"
+vGvar vs vMvar | both-differ:ours-wrong | L29 "hi" | dt9,et9 | gA=STRING:hi 16 "hi"|STRING:hi 40 "hi" gB=STRING:hi 40 "hi" | A=STRING:hi 16 "hi" B=STRING:hi 40 "hi"
+vGvar vs vMvar | both-differ:ours-wrong | L30 40'h123456789 | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:123456789 40 40'h123456789|HEX:123456789 8 40'h123456789 gB=HEX:123456789 8 40'h123456789 | A=HEX:123456789 40 40'h123456789 B=HEX:123456789 8 40'h123456789
+vGvar vs vMvar | both-differ:ours-wrong | L30 40'h123456789 | dt4,dt5,et4,et5 | gA=HEX:123456789 32 40'h123456789|HEX:123456789 40 40'h123456789 gB=HEX:123456789 32 40'h123456789 | A=HEX:123456789 40 40'h123456789 B=HEX:123456789 32 40'h123456789
+vGvar vs vMvar | both-differ:ours-wrong | L30 40'h123456789 | dt7,et7 | gA=HEX:123456789 40 40'h123456789|HEX:123456789 64 40'h123456789 gB=HEX:123456789 64 40'h123456789 | A=(none) B=HEX:123456789 40 40'h123456789
+vGvar vs vMvar | both-differ:ours-wrong | L31 'h123456789 | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 8 'h123456789 gB=HEX:123456789 8 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 8 'h123456789
+vGvar vs vMvar | both-differ:ours-wrong | L31 'h123456789 | dt4,dt5,et4,et5 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 32 'h123456789 gB=HEX:123456789 32 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 32 'h123456789
+vGvar vs vMvar | both-differ:ours-wrong | L31 'h123456789 | dt7,et7 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 64 'h123456789 gB=HEX:123456789 64 'h123456789 | A=(none) B=HEX:123456789 -1 'h123456789
+vGvar vs vMvar | both-differ:ours-wrong | L31 'h123456789 | dt9,et9 | gA=HEX:123456789 -1 'h123456789|HEX:123456789 40 'h123456789 gB=HEX:123456789 40 'h123456789 | A=HEX:123456789 -1 'h123456789 B=HEX:123456789 40 'h123456789
+vGvar vs vMvar | both-differ:ours-wrong | L32 4'sh5 | dt6,et6 | gA=HEX:5 4 4'sh5|HEX:5 8 4'sh5 gB=HEX:5 8 4'sh5 | A=HEX:5 4 4'sh5 B=HEX:5 8 4'sh5
+vGvar vs vMvar | both-differ:ours-wrong | L32 4'sh5 | dt7,et7 | gA=HEX:5 4 4'sh5|HEX:5 64 4'sh5 gB=HEX:5 64 4'sh5 | A=(none) B=HEX:5 4 4'sh5
+vGvar vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt1,dt3,et1,et3 | gA=BIN:11110000 8 8'sb11110000|INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=INT:-16 8 -16
+vGvar vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt2,dt4,et2,et4 | gA=BIN:11110000 8 8'sb11110000|INT:-16 8 -16 gB=INT:-16 8 -16 | A=BIN:11110000 8 8'sb11110000 B=INT:-16 8 -16
+vGvar vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt5,et5 | gA=BIN:11110000 8 8'sb11110000|INT:4043309055 32 4043309055 gB=INT:4043309055 32 4043309055 | A=BIN:11110000 8 8'sb11110000 B=INT:-16 8 -16
+vGvar vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt6,et6 | gA=BIN:11110000 8 8'sb11110000|INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000 B=INT:240 8 240
+vGvar vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt7,et7 | gA=BIN:11110000 8 8'sb11110000|BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 gB=BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 | A=(none) B=INT:-16 8 -16
+vGvar vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt9,et9 | gA=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 gB=INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000 B=INT:-16 8 -16
+vGvar vs vMvar | both-differ:ours-wrong | L34 16'hFFFF | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:FFFF 16 16'hFFFF|HEX:FFFF 8 16'hFFFF gB=HEX:FFFF 8 16'hFFFF | A=HEX:FFFF 16 16'hFFFF B=HEX:FFFF 8 16'hFFFF
+vGvar vs vMvar | both-differ:ours-wrong | L34 16'hFFFF | dt4,dt5,et4,et5 | gA=HEX:FFFF 16 16'hFFFF|HEX:FFFF 32 16'hFFFF gB=HEX:FFFF 32 16'hFFFF | A=HEX:FFFF 16 16'hFFFF B=HEX:FFFF 32 16'hFFFF
+vGvar vs vMvar | both-differ:ours-wrong | L34 16'hFFFF | dt7,et7 | gA=HEX:FFFF 16 16'hFFFF|HEX:FFFF 64 16'hFFFF gB=HEX:FFFF 64 16'hFFFF | A=(none) B=HEX:FFFF 16 16'hFFFF
+vGvar vs vMvar | both-differ:ours-wrong | L34 16'hFFFF | dt9,et9 | gA=HEX:FFFF 16 16'hFFFF|HEX:FFFF 40 16'hFFFF gB=HEX:FFFF 40 16'hFFFF | A=HEX:FFFF 16 16'hFFFF B=HEX:FFFF 40 16'hFFFF
+vGvar vs vMvar | both-differ:ours-wrong | L35 'b1z | dt6,et6 | gA=BIN:1z -1 'b1z|UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1z -1 'b1z B=UINT:255 8 255
+vGvar vs vMvar | both-differ:ours-wrong | L35 'b1z | dt7,et7 | gA=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615 gB=UINT:18446744073709551615 64 18446744073709551615 | A=(none) B=BIN:1z -1 'b1z
+vMca vs vMvar | BOUNDARY-missed | L03 -3 | et6 | gA=(none) gB=INT:-3 64 -3 | A=(none) B=(none)
+vMca vs vMvar | GAP@both | L16 4'shA | dt1,dt2,dt3,dt6,et1,et2,et3,et6 | gA=HEX:A 8 4'shA gB=HEX:A 8 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+vMca vs vMvar | GAP@both | L16 4'shA | dt4,dt5,et4,et5 | gA=HEX:A 32 4'shA gB=HEX:A 32 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+vMca vs vMvar | GAP@both | L16 4'shA | dt7,et7 | gA=HEX:A 64 4'shA gB=HEX:A 64 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+vMca vs vMvar | GAP@both | L16 4'shA | dt9,et9 | gA=HEX:A 40 4'shA gB=HEX:A 40 4'shA | A=HEX:A 4 4'shA B=INT:-6 4 -6
+vMca vs vMvar | GAP@vMca | L03 -3 | et7 | gA=(none) gB=(none) | A=INT:-3 64 -3 B=(none)
+vMca vs vMvar | GAP@vMvar | L04 8'hA5 | dt7,et7 | gA=HEX:A5 64 8'hA5 gB=HEX:A5 64 8'hA5 | A=HEX:A5 64 8'hA5 B=HEX:A5 8 8'hA5
+vMca vs vMvar | GAP@vMvar | L05 12'hABC | dt7,et7 | gA=HEX:ABC 64 12'hABC gB=HEX:ABC 64 12'hABC | A=HEX:ABC 64 12'hABC B=HEX:ABC 12 12'hABC
+vMca vs vMvar | GAP@vMvar | L06 4'hA | dt7,et7 | gA=HEX:A 64 4'hA gB=HEX:A 64 4'hA | A=HEX:A 64 4'hA B=HEX:A 4 4'hA
+vMca vs vMvar | GAP@vMvar | L10 8'o17 | dt7,et7 | gA=OCT:17 64 8'o17 gB=OCT:17 64 8'o17 | A=OCT:17 64 8'o17 B=OCT:17 8 8'o17
+vMca vs vMvar | GAP@vMvar | L13 'b101 | dt1,dt2,dt3,et1,et2,et3 | gA=BIN:101 8 'b101 gB=BIN:101 8 'b101 | A=BIN:101 8 'b101 B=BIN:101 -1 'b101
+vMca vs vMvar | GAP@vMvar | L13 'b101 | dt4,dt5,et4,et5 | gA=BIN:101 32 'b101 gB=BIN:101 32 'b101 | A=BIN:101 32 'b101 B=BIN:101 -1 'b101
+vMca vs vMvar | GAP@vMvar | L13 'b101 | dt9,et9 | gA=BIN:101 40 'b101 gB=BIN:101 40 'b101 | A=BIN:101 40 'b101 B=BIN:101 -1 'b101
+vMca vs vMvar | GAP@vMvar | L19 'sb1010 | dt1,dt2,dt3,et1,et2,et3 | gA=BIN:1010 8 'sb1010 gB=BIN:1010 8 'sb1010 | A=BIN:1010 8 'sb1010 B=BIN:1010 -1 'sb1010
+vMca vs vMvar | GAP@vMvar | L19 'sb1010 | dt4,dt5,et4,et5 | gA=BIN:1010 32 'sb1010 gB=BIN:1010 32 'sb1010 | A=BIN:1010 32 'sb1010 B=BIN:1010 -1 'sb1010
+vMca vs vMvar | GAP@vMvar | L19 'sb1010 | dt9,et9 | gA=BIN:1010 40 'sb1010 gB=BIN:1010 40 'sb1010 | A=BIN:1010 40 'sb1010 B=BIN:1010 -1 'sb1010
+vMca vs vMvar | GAP@vMvar | L29 "hi" | dt6,et6 | gA=STRING:hi 8 "hi" gB=STRING:hi 8 "hi" | A=STRING:hi 8 "hi" B=STRING:hi 16 "hi"
+vMca vs vMvar | GAP@vMvar | L30 40'h123456789 | dt7,et7 | gA=HEX:123456789 64 40'h123456789 gB=HEX:123456789 64 40'h123456789 | A=HEX:123456789 64 40'h123456789 B=HEX:123456789 40 40'h123456789
+vMca vs vMvar | GAP@vMvar | L32 4'sh5 | dt1,dt2,dt3,et1,et2,et3 | gA=HEX:5 8 4'sh5 gB=HEX:5 8 4'sh5 | A=HEX:5 8 4'sh5 B=HEX:5 4 4'sh5
+vMca vs vMvar | GAP@vMvar | L32 4'sh5 | dt4,dt5,et4,et5 | gA=HEX:5 32 4'sh5 gB=HEX:5 32 4'sh5 | A=HEX:5 32 4'sh5 B=HEX:5 4 4'sh5
+vMca vs vMvar | GAP@vMvar | L32 4'sh5 | dt7,et7 | gA=HEX:5 64 4'sh5 gB=HEX:5 64 4'sh5 | A=HEX:5 64 4'sh5 B=HEX:5 4 4'sh5
+vMca vs vMvar | GAP@vMvar | L32 4'sh5 | dt9,et9 | gA=HEX:5 40 4'sh5 gB=HEX:5 40 4'sh5 | A=HEX:5 40 4'sh5 B=HEX:5 4 4'sh5
+vMca vs vMvar | GAP@vMvar | L34 16'hFFFF | dt7,et7 | gA=HEX:FFFF 64 16'hFFFF gB=HEX:FFFF 64 16'hFFFF | A=HEX:FFFF 64 16'hFFFF B=HEX:FFFF 16 16'hFFFF
+vMca vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt1,dt3,et1,et3 | gA=BIN:10 2 2'sb10|INT:191 8 191 gB=INT:191 8 191 | A=BIN:10 2 2'sb10|INT:191 8 191 B=INT:-2 2 -2
+vMca vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt5,et5 | gA=BIN:10 2 2'sb10|INT:3221225471 32 3221225471 gB=INT:3221225471 32 3221225471 | A=BIN:10 2 2'sb10|INT:-2 2 -2 B=INT:-2 2 -2
+vMca vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt7,et7 | gA=BIN:10 2 2'sb10|BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 gB=BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 | A=BIN:10 2 2'sb10|BIN:1011111111111111111111111111111111111111111111111111111111111111 64 1011111111111111111111111111111111111111111111111111111111111111 B=INT:-2 2 -2
+vMca vs vMvar | both-differ:ours-wrong | L17 2'sb10 | dt9,et9 | gA=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 gB=INT:824633720831 40 824633720831 | A=BIN:10 2 2'sb10|INT:824633720831 40 824633720831 B=INT:-2 2 -2
+vMca vs vMvar | both-differ:ours-wrong | L21 4'b1x0z | dt6,et6 | gA=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:00001x0z 8 8'b00001x0z | A=BIN:00001x0z 8 8'b00001x0z|BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+vMca vs vMvar | both-differ:ours-wrong | L21 4'b1x0z | dt7,et7 | gA=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z gB=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z | A=BIN:0000000000000000000000000000000000000000000000000000000000001x0z 64 64'b0000000000000000000000000000000000000000000000000000000000001x0z|BIN:1x0z 4 4'b1x0z B=BIN:1x0z 4 4'b1x0z
+vMca vs vMvar | both-differ:ours-wrong | L24 '1 | dt2,et2 | gA=BIN:1 -1 '1|UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1 -1 '1|UINT:0 8 -1 B=UINT:255 8 255
+vMca vs vMvar | both-differ:ours-wrong | L24 '1 | dt4,dt5,et4,et5 | gA=BIN:1 -1 '1|UINT:4294967295 32 4294967295 gB=UINT:4294967295 32 4294967295 | A=BIN:1 -1 '1|UINT:0 32 -1 B=UINT:4294967295 32 4294967295
+vMca vs vMvar | both-differ:ours-wrong | L24 '1 | dt7,et7 | gA=BIN:1 -1 '1|UINT:18446744073709551615 64 18446744073709551615 gB=UINT:18446744073709551615 64 18446744073709551615 | A=BIN:1 -1 '1 B=UINT:18446744073709551615 64 18446744073709551615
+vMca vs vMvar | both-differ:ours-wrong | L28 10ns | dt1,dt2,dt3,et1,et2,et3 | gA=UINT:10 64 -|UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 64 -|UINT:10 8 10 B=(none)
+vMca vs vMvar | both-differ:ours-wrong | L28 10ns | dt4,dt5,et4,et5 | gA=UINT:10 32 10|UINT:10 64 - gB=UINT:10 32 10 | A=UINT:10 32 10|UINT:10 64 - B=(none)
+vMca vs vMvar | both-differ:ours-wrong | L28 10ns | dt6,et6 | gA=UINT:10 64 -|UINT:10 8 10 gB=UINT:10 8 10 | A=UINT:10 64 -|UINT:10 8 10 B=UINT:10 64 -
+vMca vs vMvar | both-differ:ours-wrong | L28 10ns | dt7,et7 | gA=UINT:10 64 -|UINT:10 64 10 gB=UINT:10 64 10 | A=UINT:10 64 - B=(none)
+vMca vs vMvar | both-differ:ours-wrong | L28 10ns | dt9,et9 | gA=UINT:10 40 10|UINT:10 64 - gB=UINT:10 40 10 | A=UINT:10 40 10|UINT:10 64 - B=(none)
+vMca vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt1,dt3,et1,et3 | gA=BIN:11110000 8 8'sb11110000|INT:240 8 240 gB=INT:240 8 240 | A=BIN:11110000 8 8'sb11110000|INT:240 8 240 B=INT:-16 8 -16
+vMca vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt5,et5 | gA=BIN:11110000 8 8'sb11110000|INT:4043309055 32 4043309055 gB=INT:4043309055 32 4043309055 | A=BIN:11110000 8 8'sb11110000|INT:-16 8 -16 B=INT:-16 8 -16
+vMca vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt7,et7 | gA=BIN:11110000 8 8'sb11110000|BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 gB=BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 | A=BIN:11110000 8 8'sb11110000|BIN:1111000011111111111111111111111111111111111111111111111111111111 64 1111000011111111111111111111111111111111111111111111111111111111 B=INT:-16 8 -16
+vMca vs vMvar | both-differ:ours-wrong | L33 8'sb11110000 | dt9,et9 | gA=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 gB=INT:1035087118335 40 1035087118335 | A=BIN:11110000 8 8'sb11110000|INT:1035087118335 40 1035087118335 B=INT:-16 8 -16
+vMca vs vMvar | both-differ:ours-wrong | L35 'b1z | dt1,dt2,dt3,et1,et2,et3 | gA=BIN:1z -1 'b1z|UINT:255 8 255 gB=UINT:255 8 255 | A=BIN:1z -1 'b1z|UINT:255 8 255 B=BIN:1z -1 'b1z
+vMca vs vMvar | both-differ:ours-wrong | L35 'b1z | dt4,dt5,et4,et5 | gA=BIN:1z -1 'b1z|UINT:4294967295 32 4294967295 gB=UINT:4294967295 32 4294967295 | A=BIN:1z -1 'b1z|UINT:4294967295 32 4294967295 B=BIN:1z -1 'b1z
+vMca vs vMvar | both-differ:ours-wrong | L35 'b1z | dt7,et7 | gA=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615 gB=UINT:18446744073709551615 64 18446744073709551615 | A=BIN:1z -1 'b1z|UINT:18446744073709551615 64 18446744073709551615 B=BIN:1z -1 'b1z
+vMca vs vMvar | both-differ:ours-wrong | L35 'b1z | dt9,et9 | gA=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 gB=UINT:1099511627775 40 1099511627775 | A=BIN:1z -1 'b1z|UINT:1099511627775 40 1099511627775 B=BIN:1z -1 'b1z

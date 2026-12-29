@@ -32603,174 +32603,16 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                         }
                                     }
                             }
-                            // § litAdjustAtTarget843 — a string literal
-                            // initializer of an integral variable takes the
-                            // variable's width, adjustSize's value-less arm
-                            // (golden S s12 `logic [31:0] v = "hi"` 32, s24
-                            // an int 32; a `string` variable keeps 8*len,
-                            // s23).
-                            if (e->UhdmType() == UHDM::uhdmconstant &&
-                                ic.kind == ExpressionKind::StringLiteral &&
-                                dt->getType().isIntegral() &&
-                                dt->getType().getBitWidth() > 0 &&
-                                litValued843((UHDM::constant*)e) &&
-                                lawOn(843, "R11U843_LITADJ_OFF")) {
-                                ((UHDM::constant*)e)
-                                    ->VpiSize((int32_t)dt->getType().getBitWidth());
-                                lawTrace(843, "§ litAdjustAtTarget843", "var " + fullName);
-                            }
-                            // Bare-decimal inits size at the var type width
-                            // (string literals keep their 8*len size).
-                            if (e->UhdmType() == UHDM::uhdmconstant &&
-                                ic.kind != ExpressionKind::StringLiteral &&
-                                rawText(ic.sourceRange).find('\'') == std::string::npos) {
-                                // § tpVarInitSizedByDefault424 (r11u424,
-                                // cases/TV; sv-tests hdlconvertor p88, p124)
-                                // — a variable typed by an OVERRIDDEN type
-                                // parameter sizes its bare-decimal
-                                // initializer at the parameter's DEFAULT
-                                // type: Surelog adjusts the constant when it
-                                // compiles the definition (`parameter type
-                                // p2 = shortint`, `p2 j = 0` under
-                                // `.p2(int)`: golden size 16, ours 32).
-                                // Switch R11U424_TPVARINIT_OFF.
-                                int32_t w424 = (int32_t)dt->getType().getBitWidth();
-                                if (dt->getType().kind == SymbolKind::TypeAlias &&
-                                    lawOn(424, "R11U424_TPVARINIT_OFF"))
-                                    if (auto* tp424 = typeParamOfAlias(
-                                            dt->getType().as<TypeAliasType>());
-                                        tp424 && tp424->isOverridden() &&
-                                        tp424->getParentScope() &&
-                                        tp424->getParentScope()->asSymbol().kind ==
-                                            SymbolKind::InstanceBody) {
-                                        auto& ib424 = tp424->getParentScope()
-                                                          ->asSymbol()
-                                                          .as<InstanceBodySymbol>();
-                                        const syntax::DataTypeSyntax* ds424 = nullptr;
-                                        if (auto* mds424 = ib424.getDefinition().getSyntax())
-                                            if (mds424->kind == syntax::SyntaxKind::ModuleDeclaration ||
-                                                mds424->kind == syntax::SyntaxKind::InterfaceDeclaration ||
-                                                mds424->kind == syntax::SyntaxKind::ProgramDeclaration)
-                                                if (auto* ppl424 = mds424->as<syntax::ModuleDeclarationSyntax>()
-                                                                       .header->parameters)
-                                                    for (auto* d424 : ppl424->declarations)
-                                                        if (auto* tpd424 = d424->as_if<
-                                                                syntax::TypeParameterDeclarationSyntax>())
-                                                            for (auto* dd424 : tpd424->declarators)
-                                                                if (dd424->name.valueText() == tp424->name &&
-                                                                    dd424->assignment)
-                                                                    ds424 = dd424->assignment->type;
-                                        if (ds424) {
-                                            ASTContext ac424(ib424, LookupLocation::max);
-                                            const Type& dft424 = comp.getType(*ds424, ac424);
-                                            if (dft424.isIntegral() &&
-                                                (int32_t)dft424.getBitWidth() != w424) {
-                                                w424 = (int32_t)dft424.getBitWidth();
-                                                lawTrace(424, "tpVarInitSizedByDefault424", fullName);
-                                            }
-                                        }
-                                    }
-                                ((UHDM::constant*)e)->VpiSize(w424);
-                                // § varInitUintMask414 (r11u414,
-                                // R11U414_VARINITMASK_OFF; cases
-                                // tests/probe/r11u414repro/cases/VM; sv-tests
-                                // chapter-10/10.4.1--blocking-assignment.sv)
-                                // — CompileHelper::adjustSize's UINT branch also
-                                // MASKS the value to the variable's width and
-                                // re-renders it (`logic a = 3` -> UINT:1,
-                                // `byte a = 300` -> 44); the size alone was
-                                // adjusted here.
-                                auto* cm414 = (UHDM::constant*)e;
-                                const int32_t w414 = w424;
-                                std::string_view uv414 = cm414->VpiValue();
-                                if (cm414->VpiConstType() == vpiUIntConst &&
-                                    dt->getType().isIntegral() && w414 > 0 &&
-                                    w414 < 64 && uv414.rfind("UINT:", 0) == 0 &&
-                                    lawOn(414, "R11U414_VARINITMASK_OFF")) {
-                                    uint64_t n414 = strtoull(
-                                        std::string(uv414.substr(5)).c_str(),
-                                        nullptr, 10);
-                                    uint64_t m414 = n414 & ((1ULL << w414) - 1);
-                                    if (m414 != n414) {
-                                        cm414->VpiValue("UINT:" + std::to_string(m414));
-                                        cm414->VpiDecompile(std::to_string(m414));
-                                        lawTrace(414, "varInitUintMask414", fullName);
-                                    }
-                                }
-                            }
-                            // § constAdjustAtTarget835 (the variable-init
-                            // half; cases tests/probe/r11u835repro/cases/V)
-                            // — a BASED literal initializer of a variable of
-                            // the module body is adjusted at the variable's
-                            // typespec as well; a signed one (`'s`, the arm
-                            // below) and a package variable (golden V/v11
-                            // keeps `8'h42` size 8) abstain, and so does a
-                            // variable typed by a TYPE PARAMETER: Bits() of
-                            // its typespec has no width, so adjustSize leaves
-                            // the literal's own (golden
-                            // tests/probe/v11u110repro/brk/v1/b11_nonlocal_param_init:
-                            // `rt_t x = 8'h5a` keeps 8 under `.rt_t(logic
-                            // [5:0])` and unoverridden).
-                            else if (e->UhdmType() == UHDM::uhdmconstant &&
-                                     ic.kind == ExpressionKind::IntegerLiteral &&
-                                     !(dt->getType().kind == SymbolKind::TypeAlias &&
-                                       typeParamOfAlias(dt->getType().as<TypeAliasType>())) &&
-                                     rawText(ic.sourceRange).find("'s") == std::string::npos &&
-                                     rawText(ic.sourceRange).find("'S") == std::string::npos &&
-                                     it.sym->getParentScope() &&
-                                     it.sym->getParentScope()->asSymbol().kind ==
-                                         SymbolKind::InstanceBody &&
-                                     lawOn(835, "R11U835_ADJUSTTARGET_OFF")) {
-                                // § initSharedByWholeRead835v (v11u835,
-                                // R11V835_INITREAD_OFF; pairs
-                                // tools/probe/v11u835repro/cases/S
-                                // s02_int_hex_read_expr / s01_int_hex_read_whole,
-                                // s11_logic32_hex_read_whole / s01) — a
-                                // variable of an integer atom type (int,
-                                // integer, shortint, longint, byte) read by
-                                // its whole name as a cont_assign's Rhs:
-                                // golden's initializer IS the object that
-                                // read reduces to (its parent the cont_assign,
-                                // adjusted at the Lhs: `int x = 8'h3; assign
-                                // y = x` size 4 at a 4-bit y, written or not,
-                                // S/s01, s04, s05, s06, s09), so the
-                                // adjust at the variable's own type is not
-                                // the last word there; the law abstains (the
-                                // base's bytes, a residue).  A logic vector
-                                // read the same way keeps its own initializer
-                                // (s11, M3 p14).
-                                const bool shared835v =
-                                    dt->getType().getCanonicalType().kind ==
-                                        SymbolKind::PredefinedIntegerType &&
-                                    caReadsWhole835v(*it.sym->getParentScope(), *it.sym) &&
-                                    fixOn(835, "R11V835_INITREAD_OFF");
-                                if (shared835v)
-                                    lawTrace(835, "§ initSharedByWholeRead835v", fullName);
-                                else if (adjustConstAtTarget835((UHDM::constant*)e, dt->getType()))
-                                    lawTrace(835, "§ constAdjustAtTarget835",
-                                             fullName + " var init");
-                            }
-                            // A SIGNED based literal var init re-encodes as its
-                            // signed decimal value (INT:<v>, vpiIntConst) and
-                            // — unlike the net/param forms — keeps the
-                            // LITERAL's own width: Surelog evaluates a var's
-                            // vpiExpr self-determined, with no target
-                            // conversion (SignedBinConst top2: `int p3 =
-                            // 2'sb10` -> INT:-2 size 2, not size 32).
-                            if (e->UhdmType() == UHDM::uhdmconstant &&
-                                ic.kind == ExpressionKind::IntegerLiteral &&
-                                rawText(ic.sourceRange).find("'s") !=
-                                    std::string::npos) {
-                                auto ivv = ic.as<IntegerLiteral>().getValue();
-                                if (!ivv.hasUnknown() && ivv.isSigned() &&
-                                    ivv.isNegative()) {
-                                    auto* rc9 = (UHDM::constant*)e;
-                                    std::string sd9 = ivv.toString(
-                                        LiteralBase::Decimal, false);
-                                    rc9->VpiDecompile(sd9);
-                                    rc9->VpiValue("INT:" + sd9);
-                                    rc9->VpiConstType(vpiIntConst);
-                                }
+                            // The literal at the target (litAtTarget, site
+                            // VarInit).
+                            {
+                                LitAtTarget q855{LitSite::VarInit};
+                                q855.rhs = e;
+                                q855.lit = &ic;
+                                q855.dt = dt;
+                                q855.sym = it.sym;
+                                q855.where = fullName;
+                                litAtTarget(q855);
                             }
                             // A pkg-scoped enum-const init on an enum_var
                             // parents at the var.
@@ -50026,44 +49868,13 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     netMap.erase(sy546);
                 ndaReaderWidth104 = savedRW104g;
                 if (auto* rhs = rhs104g) {
-                    if (rhs->UhdmType() == UHDM::uhdmconstant) {
-                        auto* c = (UHDM::constant*)rhs;
-                        int32_t w = (int32_t)dt->getType().getBitWidth();
-                        const std::string w585 = fullName + "." + std::string(gm.name);
-                        if (ndaRealConstKeepsSize585(rhs, dt, w585)) {
-                        }
-                        else if (c->VpiSize() == 64) {
-                            c->VpiSize(w);
-                            ndaTimeLitDecompile585(rhs, dt, w585);
-                        }
-                        else if (c->VpiSize() == -1) {
-                            // Unbased-unsized ('1/'0) folds to the net width, UINT.
-                            ASTContext actx(comp.getRoot(), LookupLocation::max);
-                            auto cv = tryEval557(actx, *dt->getInitializer());
-                            if (cv.isInteger() && !cv.integer().hasUnknown()) {
-                                std::string d = cv.integer().toString(LiteralBase::Decimal, false);
-                                c->VpiValue("UINT:" + d);
-                                c->VpiDecompile(d);
-                                c->VpiSize(w);
-                                c->VpiConstType(vpiUIntConst);
-                            }
-                        }
-                        // § litAdjustAtTarget843 — the generate scope's net
-                        // declaration cell, as the module's (golden N n09,
-                        // S s16: every iteration's literal at the net's size).
-                        else if (c->VpiParent() == ca &&
-                                 lawOn(843, "R11U843_LITADJ_OFF")) {
-                            auto& li843 = stripImplicitConv(*dt->getInitializer());
-                            const bool strParam843 =
-                                li843.kind == ExpressionKind::NamedValue &&
-                                li843.as<NamedValueExpression>().symbol.kind ==
-                                    SymbolKind::Parameter &&
-                                c->VpiConstType() == vpiStringConst;
-                            if ((sizedLitRhs843(li843) || strParam843) &&
-                                litAdjustAtTarget843(c, w, logicTargetType843(dt->getType())))
-                                lawTrace(843, "§ litAdjustAtTarget843", "gen nda " + w585);
-                        }
-                    }
+                    // The literal at the target (litAtTarget, site GenNda).
+                    LitAtTarget q855{LitSite::GenNda};
+                    q855.rhs = rhs;
+                    q855.dt = dt;
+                    q855.cell = ca;
+                    q855.where = fullName + "." + std::string(gm.name);
+                    litAtTarget(q855);
                     ca->Rhs((UHDM::expr*)rhs);
                 }
                 forceConstParent = fcp;
@@ -53475,24 +53286,14 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     forceConstParent = true;
                     rhs = emitExpr(rlit, ca, fullName, netMap);
                     forceConstParent = forceSaved;
-                    // § litAdjustAtTarget843 — only when writeCont_assign's
-                    // `bindVariable` finds the Lhs (a target declared in
-                    // the module body): a target declared in the generate
-                    // block leaves tps null and the literal its own size
-                    // (golden A a20 `"A"` size 8 against a21 size 4, S s18).
-                    int32_t w843 = 0;
-                    std::string n843;
-                    const bool unbound843 =
-                        (!caLhsAdjustBind106(ae.left(), w843, n843) ||
-                         (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
-                          !litValued843((UHDM::constant*)rhs))) &&
-                        lawOn(843, "R11U843_LITADJ_OFF");
-                    if (unbound843)
-                        lawTrace(843, "§ litAdjustAtTarget843", "gen unbound " + fullName);
-                    if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
-                        ae.left().type && !unbound843)
-                        ((UHDM::constant*)rhs)
-                            ->VpiSize((int32_t)ae.left().type->getBitWidth());
+                    // The literal at the target (litAtTarget, site
+                    // GenCaString).
+                    LitAtTarget q855{LitSite::GenCaString};
+                    q855.rhs = rhs;
+                    q855.lhs = &ae.left();
+                    q855.lit = &ae.right();
+                    q855.where = fullName;
+                    litAtTarget(q855);
                 }
             }
             // § genCaEnumWholeRhsFold25 (r10earl25) — IN AN ELABORATED GEN
@@ -55642,22 +55443,14 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 if (suppress)
                     suppressRefActual = false;
             }
-            // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — the
-            // elaborated generate scope's cell: its literal is the
-            // unrolling's own copy, and adjustSize re-sizes it at the target
-            // `bindVariable` finds, a net or variable of the module body
-            // (golden A a17 `assign w = 6'h2e` from `if (1)`: HEX size 4 in
-            // the instance view, the definition's gen_if keeps 6); a target
-            // declared in the generate block is not found and keeps the
-            // literal (a18).
-            if (rhs && rhs->UhdmType() == UHDM::uhdmconstant && sizedLitRhs843(ae.right()) &&
-                ae.left().type && lawOn(843, "R11U843_LITADJ_OFF")) {
-                int32_t w843 = 0;
-                std::string n843;
-                if (caLhsAdjustBind106(ae.left(), w843, n843) &&
-                    litAdjustAtTarget843((UHDM::constant*)rhs, w843,
-                                         logicTargetType843(*ae.left().type)))
-                    lawTrace(843, "§ litAdjustAtTarget843", "gen ca " + fullName);
+            // The literal at the target (litAtTarget, site GenCa).
+            if (rhs) {
+                LitAtTarget q855{LitSite::GenCa};
+                q855.rhs = rhs;
+                q855.lhs = &ae.left();
+                q855.lit = &ae.right();
+                q855.where = fullName;
+                litAtTarget(q855);
             }
             if (rhs)
                 ca->Rhs((UHDM::expr*)rhs);
@@ -67201,6 +66994,711 @@ static bool unszLitHasValue529(std::string_view raw, bool* one = nullptr) {
     return n > 0;
 }
 
+// ---------------------------------------------------------------------------
+// THE LITERAL AT A TARGET (pass 855; the table is
+// tools/probe/r11u855repro/README.md).  Surelog decides what a constant that
+// stands at an assignment's target is written as in one function,
+// `CompileHelper::adjustSize` (CompileHelper.cpp:4539), called where
+// `UhdmWriter::writeCont_assign` binds the target; the exporter's clauses of
+// that decision stand here, each with its own law, switch and trace.  `q.site`
+// names the site, `q.rhs` the constant (a clause may hand back a fresh cell).
+// Returns whether a clause changed the constant.
+bool UhdmExporter::litAtTarget(LitAtTarget& q) {
+    UHDM::any*& rhs = q.rhs;
+    bool changed = false;
+    switch (q.site) {
+    case LitSite::GenCaString: {
+        // A gen-scope CA RHS that is a bare STRING LITERAL is sized to the
+        // LHS width in the elab view (Surelog assignment-context sizing):
+        // `assign outB = "HI"` -> 24-bit (outB is [23:0]), not the 16-bit
+        // natural width. const_func e4.genblk2.
+        // § litAdjustAtTarget843 — only when writeCont_assign's
+        // `bindVariable` finds the Lhs (a target declared in
+        // the module body): a target declared in the generate
+        // block leaves tps null and the literal its own size
+        // (golden A a20 `"A"` size 8 against a21 size 4, S s18).
+        const Expression& lhs = *q.lhs;
+        int32_t w843 = 0;
+        std::string n843;
+        const bool unbound843 =
+            (!caLhsAdjustBind106(lhs, w843, n843) ||
+             (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+              !litValued843((UHDM::constant*)rhs))) &&
+            lawOn(843, "R11U843_LITADJ_OFF");
+        if (unbound843)
+            lawTrace(843, "§ litAdjustAtTarget843", "gen unbound " + q.where);
+        if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+            lhs.type && !unbound843) {
+            ((UHDM::constant*)rhs)
+                ->VpiSize((int32_t)lhs.type->getBitWidth());
+            changed = true;
+        }
+        break;
+    }
+    case LitSite::GenNda: {
+        // A generate scope's net declaration assignment: the arms in the
+        // order the cell is written (tools/probe/r11u855repro/README.md,
+        // rows S5).
+        const DeclaredType* dt = q.dt;
+        const UHDM::any* ca = q.cell;
+        if (rhs->UhdmType() == UHDM::uhdmconstant) {
+            auto* c = (UHDM::constant*)rhs;
+            int32_t w = (int32_t)dt->getType().getBitWidth();
+            const std::string& w585 = q.where;
+            changed = true;
+            if (ndaRealConstKeepsSize585(rhs, dt, w585)) {
+                changed = false;
+            }
+            else if (c->VpiSize() == 64) {
+                c->VpiSize(w);
+                ndaTimeLitDecompile585(rhs, dt, w585);
+            }
+            else if (c->VpiSize() == -1) {
+                // Unbased-unsized ('1/'0) folds to the net width, UINT.
+                ASTContext actx(comp.getRoot(), LookupLocation::max);
+                auto cv = tryEval557(actx, *dt->getInitializer());
+                if (cv.isInteger() && !cv.integer().hasUnknown()) {
+                    std::string d = cv.integer().toString(LiteralBase::Decimal, false);
+                    c->VpiValue("UINT:" + d);
+                    c->VpiDecompile(d);
+                    c->VpiSize(w);
+                    c->VpiConstType(vpiUIntConst);
+                }
+                else
+                    changed = false;
+            }
+            // § litAdjustAtTarget843 — the generate scope's net
+            // declaration cell, as the module's (golden N n09,
+            // S s16: every iteration's literal at the net's size).
+            else if (c->VpiParent() == ca &&
+                     lawOn(843, "R11U843_LITADJ_OFF")) {
+                auto& li843 = stripImplicitConv(*dt->getInitializer());
+                const bool strParam843 =
+                    li843.kind == ExpressionKind::NamedValue &&
+                    li843.as<NamedValueExpression>().symbol.kind ==
+                        SymbolKind::Parameter &&
+                    c->VpiConstType() == vpiStringConst;
+                changed = (sizedLitRhs843(li843) || strParam843) &&
+                          litAdjustAtTarget843(c, w, logicTargetType843(dt->getType()));
+                if (changed)
+                    lawTrace(843, "§ litAdjustAtTarget843", "gen nda " + w585);
+            }
+            else
+                changed = false;
+        }
+        break;
+    }
+    case LitSite::ModuleNda: {
+        // A module body's net declaration assignment: the arms in the order
+        // the cell is written (tools/probe/r11u855repro/README.md, rows S4).
+        const DeclaredType* dt = q.dt;
+        const UHDM::any* ca = q.cell;
+        const bool topView = q.topView;
+        const std::string& prefix = q.where;
+        auto snap855 = [](const UHDM::any* a) {
+            if (!a || a->UhdmType() != UHDM::uhdmconstant)
+                return std::string();
+            auto* c = (const UHDM::constant*)a;
+            return std::string(c->VpiValue()) + "|" + std::string(c->VpiDecompile()) + "|" +
+                   std::to_string(c->VpiSize()) + "|" + std::to_string(c->VpiConstType());
+        };
+        const UHDM::any* const in855 = rhs;
+        const std::string sv855 = snap855(rhs);
+        if (rhs) {
+            // Surelog sizes a bare-decimal RHS (default 64) to the net width.
+            // § ndaRealConstKeepsSize585 (the helper above emitGenScopes).
+            const bool realKeep585 = ndaRealConstKeepsSize585(
+                rhs, dt, prefix + "." + q.name);
+            if (!realKeep585 && rhs->UhdmType() == UHDM::uhdmconstant &&
+                (((UHDM::expr*)rhs)->VpiSize() == 64 ||
+                 (dt->getType().isIntegral() && dt->getInitializer() &&
+                  ndaParamReadSize592v(rhs, *dt->getInitializer())))) {
+                ((UHDM::expr*)rhs)->VpiSize((int32_t)dt->getType().getBitWidth());
+                // § varInitUintMask414 (the net-declaration half; cases
+                // VM/vm07, vm08) — writeCont_assign's adjustSize masks a
+                // bare-decimal UINT to the net (`wire a = 3` -> UINT:1,
+                // `reg r = 2` -> UINT:0); a based literal keeps its value.
+                auto* cm414 = (UHDM::constant*)rhs;
+                const int32_t w414 = (int32_t)dt->getType().getBitWidth();
+                std::string_view uv414 = cm414->VpiValue();
+                if (cm414->VpiConstType() == vpiUIntConst && w414 > 0 && w414 < 64 &&
+                    dt->getType().isIntegral() && uv414.rfind("UINT:", 0) == 0 &&
+                    dt->getInitializer() &&
+                    ((stripImplicitConv(*dt->getInitializer()).kind ==
+                          ExpressionKind::IntegerLiteral &&
+                      rawText(stripImplicitConv(*dt->getInitializer()).sourceRange)
+                              .find('\'') == std::string::npos) ||
+                     ndaParamReadMask592(*dt->getInitializer())) &&
+                    lawOn(414, "R11U414_VARINITMASK_OFF")) {
+                    uint64_t n414 =
+                        strtoull(std::string(uv414.substr(5)).c_str(), nullptr, 10);
+                    uint64_t m414 = n414 & ((1ULL << w414) - 1);
+                    if (m414 != n414) {
+                        cm414->VpiValue("UINT:" + std::to_string(m414));
+                        cm414->VpiDecompile(std::to_string(m414));
+                        lawTrace(414, "varInitUintMask414",
+                                 "net " + prefix + "." + q.name);
+                    }
+                }
+                // § ndaTimeLitDecompile585 (the helper above emitGenScopes).
+                ndaTimeLitDecompile585(rhs, dt, prefix + "." + q.name);
+            }
+            // Unbased-unsized inits: '0 keeps BIN:0 but sizes at the net
+            // width; '1 UINT-folds at the width; 'x/'z stay unsized.
+            if (rhs->UhdmType() == UHDM::uhdmconstant &&
+                ((UHDM::expr*)rhs)->VpiSize() == -1) {
+                auto& uic = stripImplicitConv(*dt->getInitializer());
+                if (uic.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral) {
+                    logic_t ub = uic.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue();
+                    auto* rc = (UHDM::constant*)rhs;
+                    int32_t w = (int32_t)dt->getType().getBitWidth();
+                    if (!ub.isUnknown()) {
+                        rc->VpiSize(w);
+                        if (ub.value && w > 64) {
+                            // Wider than a UINT payload: Surelog keeps the
+                            // BINARY digit string (PartSelectInFor's 512-bit
+                            // struct fill).
+                            std::string bits((size_t)w, '1');
+                            rc->VpiValue("BIN:" + bits);
+                            rc->VpiDecompile(bits);
+                            rc->VpiConstType(vpiBinaryConst);
+                        }
+                        else if (ub.value) {
+                            slang::SVInt ones((slang::bitwidth_t)w, 0, false);
+                            ones = ~ones;
+                            std::string digits = ones.toString(LiteralBase::Decimal, false);
+                            rc->VpiValue("UINT:" + digits);
+                            rc->VpiDecompile(digits);
+                            rc->VpiConstType(vpiUIntConst);
+                        }
+                    }
+                }
+            }
+            // § ndaUnsizedBasedLitNetWidth529 (r11u529, R11U529_UNSZLHSW_OFF;
+            // grid UL u04, u14) — the net-declaration twin of
+            // § caUnsizedBasedLitLhsWidth529: `wire [39:0] n = 'h80000000;`,
+            // `wire signed [39:0] ww = 'sh80000000;` reach the same reduce leg
+            // and adjustSize (CompileHelper.cpp:4397-4399, :4609), so the
+            // constant keeps its own encoding (HEX, `'sh80000000`) at the net's
+            // width.  Ours kept size -1 and re-encoded a signed one as the
+            // 32-bit negative INT below (the plugin sign-extended it).  Only a
+            // TOP-view cell of a hex or octal literal with no x/z digit; a
+            // binary one keeps its rules.
+            bool unsz529 = false;
+            if (topView && rhs->UhdmType() == UHDM::uhdmconstant &&
+                ((UHDM::expr*)rhs)->VpiSize() == -1 &&
+                dt->getType().isIntegral()) {
+                auto& u529 = stripImplicitConv(*dt->getInitializer());
+                if (u529.kind == ExpressionKind::IntegerLiteral) {
+                    std::string r529 = rawText(u529.sourceRange);
+                    size_t b529 = 1;
+                    if (r529.size() > 1 && (r529[1] == 's' || r529[1] == 'S'))
+                        b529 = 2;
+                    const char k529 = r529.size() > b529
+                                          ? (char)std::tolower((unsigned char)r529[b529])
+                                          : 0;
+                    // verifier fix (R11V529_UNSZVALID_OFF): the value rule of
+                    // unszLitHasValue529 in place of slang's x/z test, and an
+                    // UNSIGNED binary literal worth other than 1 sized the same
+                    // way (golden UA ua13 `wire [39:0] ib = 'b1010` size 40,
+                    // ua19); a signed binary or one worth 1 keeps its rules.
+                    bool one529 = false;
+                    const bool vfix529 = fixOn(529, "R11V529_UNSZVALID_OFF");
+                    // § unszBinXzPrefixMask533 (r11u533,
+                    // R11U533_UNSZBINXZ_OFF), the net-declaration half: a
+                    // SIGNED unsized binary literal reaches the same
+                    // adjustSize tail (its own int_typespec governs, the
+                    // `msb` test reads bit `orig_size - 1` of a size -1
+                    // literal and is not taken for a non-negative value,
+                    // CompileHelper.cpp:4520-4530), so it resizes in place
+                    // too (golden UA ua19 `wire [39:0] n3 = 'sb1010` size 40);
+                    // an unsigned binary whose leading [01] prefix is worth 1
+                    // with an x/z digit after it (`'b1z`, `'b01x`) is the
+                    // mask arm's fresh UINT cell (golden ua19 n4, UB ub02 n1
+                    // n2: UINT:1099511627775 size 40 at the literal).
+                    static const bool nda533 = lawOn(533, "R11U533_UNSZBINXZ_OFF");
+                    const bool sgnBin533 =
+                        nda533 && vfix529 && k529 == 'b' && b529 == 2 &&
+                        !u529.as<IntegerLiteral>().getValue().isNegative() &&
+                        unszLitHasValue529(r529, &one529) && !one529;
+                    bool mask533 = false;
+                    if (nda533 && vfix529 && k529 == 'b' && b529 == 1 &&
+                        r529.find_first_of("xXzZ?") != std::string::npos) {
+                        bool o533 = false;
+                        mask533 = unszLitHasValue529(r529, &o533) && o533;
+                    }
+                    const bool kind529 =
+                        k529 == 'h' || k529 == 'o' || sgnBin533 ||
+                        (vfix529 && k529 == 'b' && b529 == 1 &&
+                         unszLitHasValue529(r529, &one529) && !one529);
+                    const int32_t w533 = (int32_t)dt->getType().getBitWidth();
+                    if (mask533 && w533 > 0 && !r529.empty() && r529[0] == '\'' &&
+                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
+                        auto* c533 = s.MakeConstant();
+                        if (w533 <= 64) {
+                            const uint64_t m533 = w533 == 64 ? ~(uint64_t)0
+                                                             : (((uint64_t)1 << w533) - 1);
+                            c533->VpiValue("UINT:" + std::to_string(m533));
+                            c533->VpiDecompile(std::to_string(m533));
+                            c533->VpiConstType(vpiUIntConst);
+                        } else {
+                            const std::string o533((size_t)w533, '1');
+                            c533->VpiValue("BIN:" + o533);
+                            c533->VpiDecompile(o533);
+                            c533->VpiConstType(vpiBinaryConst);
+                        }
+                        c533->VpiSize(w533);
+                        c533->VpiParent(((UHDM::expr*)rhs)->VpiParent());
+                        setLoc(c533, u529.sourceRange);
+                        rhs = c533;
+                        unsz529 = true;
+                        lawTrace(533, "§ unszBinXzPrefixMask533",
+                                 "nda " + prefix + "." + q.name + " " + r529);
+                    }
+                    const bool has529 =
+                        vfix529 ? unszLitHasValue529(r529)
+                                : !u529.as<IntegerLiteral>().getValue().hasUnknown();
+                    if (!unsz529 && !r529.empty() && r529[0] == '\'' && kind529 && has529 &&
+                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
+                        auto* c529 = (UHDM::constant*)rhs;
+                        c529->VpiSize((int32_t)dt->getType().getBitWidth());
+                        unsz529 = true;
+                        lawTrace(529, "ndaUnsizedBasedLitNetWidth529",
+                                 prefix + "." + q.name + " " + r529);
+                    }
+                }
+            }
+            // A SIGNED based-literal RHS ('sb..) re-encodes as its signed
+            // value (INT:<v>, decompile <v>, vpiIntConst).
+            //
+            // A signed-BINARY one additionally re-sizes to the NET's width and
+            // takes the same widening quirk the param path measured (see the
+            // SIGNED-BINARY table in ParamEmit): the net's declared type
+            // governs, so an UNSIGNED net shows `(pattern << k) | ((1<<k)-1)`
+            // for k = netWidth - literalWidth. Measured (SignedBinConst top2):
+            //   reg [1:0] p1 = 1'sb1   -> INT:3 size 2   (k=1)
+            //   reg [1:0] p2 = 2'sb10  -> INT:2 size 2   (k=0)
+            // Other bases ('sh/'sd/'so) keep the plain signed re-encode.
+            if (rhs->UhdmType() == UHDM::uhdmconstant && !unsz529) {
+                auto& lic = stripImplicitConv(*dt->getInitializer());
+                std::string lraw = lic.kind == ExpressionKind::IntegerLiteral
+                                       ? rawText(lic.sourceRange)
+                                       : std::string();
+                auto tk7 = lraw.find('\'');
+                bool sgnBin7 =
+                    tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
+                    (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
+                    tolower(lraw[tk7 + 2]) == 'b';
+                // § litAdjustAtTarget843: a signed SIZED HEX or OCT literal is
+                // not re-encoded: adjustSize's value-less arm keeps its text
+                // at the net's size (golden N n11 `wire [7:0] w = 4'shA`:
+                // HEX:A `4'shA` size 8; the binary form keeps the re-encode,
+                // n19 `2'sb10`).
+                bool hexOct843 =
+                    tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
+                    (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
+                    (tolower(lraw[tk7 + 2]) == 'h' || tolower(lraw[tk7 + 2]) == 'o') &&
+                    tk7 > 0 && sizedLitRhs843(lic) && lawOn(843, "R11U843_LITADJ_OFF");
+                // § signExtValueKept843v (v11u843, R11V843_SIGNEXT_OFF) — a
+                // negative signed literal narrower than the net keeps the
+                // base's signed re-encode (its standard value; golden's HEX
+                // text at the net's size reads another value: VQ q01).
+                if (hexOct843 && lic.kind == ExpressionKind::IntegerLiteral &&
+                    fixOn(843, "R11V843_SIGNEXT_OFF")) {
+                    auto iv843 = lic.as<IntegerLiteral>().getValue();
+                    if (!iv843.hasUnknown() && iv843.isSigned() && iv843.isNegative() &&
+                        (uint64_t)iv843.getBitWidth() < (uint64_t)dt->getType().getBitWidth()) {
+                        hexOct843 = false;
+                        lawTrace(843, "§ signExtValueKept843v", lraw);
+                    }
+                }
+                if (lic.kind == ExpressionKind::IntegerLiteral && !hexOct843 &&
+                    lraw.find("'s") != std::string::npos) {
+                    auto ivl = lic.as<IntegerLiteral>().getValue();
+                    if (!ivl.hasUnknown() && ivl.isSigned() && ivl.isNegative()) {
+                        auto* rc = (UHDM::constant*)rhs;
+                        std::string sd = ivl.toString(LiteralBase::Decimal, false);
+                        uint64_t lw7 = ivl.getBitWidth();
+                        uint64_t tw7 = dt->getType().getBitWidth();
+                        if (sgnBin7 && lw7 > 0 && lw7 <= 64 && tw7 > 0 &&
+                            tw7 <= 64) {
+                            uint64_t pat7 =
+                                ivl.as<uint64_t>().value_or(0) &
+                                (lw7 == 64 ? ~0ull : ((1ull << lw7) - 1));
+                            if (dt->getType().isSigned()) {
+                                int64_t sv7 = (int64_t)(pat7 |
+                                                        (lw7 == 64
+                                                             ? 0
+                                                             : (~0ull << lw7)));
+                                if (tw7 < 64) {
+                                    sv7 = (int64_t)((uint64_t)sv7 &
+                                                    ((1ull << tw7) - 1));
+                                    if (((uint64_t)sv7 >> (tw7 - 1)) & 1)
+                                        sv7 = (int64_t)((uint64_t)sv7 |
+                                                        (~0ull << tw7));
+                                }
+                                sd = std::to_string(sv7);
+                            }
+                            else {
+                                uint64_t k7 = tw7 > lw7 ? tw7 - lw7 : 0;
+                                uint64_t uv7 =
+                                    (pat7 << k7) | (k7 ? ((1ull << k7) - 1) : 0);
+                                if (tw7 < 64)
+                                    uv7 &= (1ull << tw7) - 1;
+                                sd = std::to_string(uv7);
+                            }
+                            rc->VpiSize((int32_t)tw7);
+                        }
+                        rc->VpiDecompile(sd);
+                        rc->VpiValue("INT:" + sd);
+                        rc->VpiConstType(vpiIntConst);
+                    }
+                }
+            }
+            // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — the
+            // net declaration's cell: writeCont_assign's tps is the net's
+            // own typespec (UhdmWriter.cpp:2115-2117), so adjustSize re-sizes
+            // the cell's literal at the net (golden N n01-n16), and a string
+            // parameter read there is the parameter's value re-sized the
+            // same way (golden S s03, s14 `reg [40:1] r = P`, P = "SYNC":
+            // STRING size 40).  Only the cell's own constant.
+            if (rhs->UhdmType() == UHDM::uhdmconstant && !unsz529 &&
+                ((UHDM::constant*)rhs)->VpiParent() == ca &&
+                lawOn(843, "R11U843_LITADJ_OFF")) {
+                auto& li843 = stripImplicitConv(*dt->getInitializer());
+                const bool strParam843 =
+                    li843.kind == ExpressionKind::NamedValue &&
+                    li843.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                    ((UHDM::constant*)rhs)->VpiConstType() == vpiStringConst;
+                if ((sizedLitRhs843(li843) || strParam843) &&
+                    litAdjustAtTarget843((UHDM::constant*)rhs,
+                                         (int32_t)dt->getType().getBitWidth(),
+                                         logicTargetType843(dt->getType())))
+                    lawTrace(843, "§ litAdjustAtTarget843",
+                             "nda " + prefix + "." + q.name);
+            }
+        }
+        changed = rhs != in855 || snap855(rhs) != sv855;
+        break;
+    }
+    case LitSite::VarInit: {
+        // A module variable's initializer: the arms in the order the
+        // variable's vpiExpr is written (tools/probe/r11u855repro/README.md,
+        // rows S6).
+        UHDM::any* const e = rhs;
+        const Expression& ic = *q.lit;
+        const DeclaredType* dt = q.dt;
+        const Symbol* const sym = q.sym;
+        const std::string& fullName = q.where;
+        if (!e)
+            break;
+        auto snap855 = [](const UHDM::any* a) {
+            if (!a || a->UhdmType() != UHDM::uhdmconstant)
+                return std::string();
+            auto* c = (const UHDM::constant*)a;
+            return std::string(c->VpiValue()) + "|" + std::string(c->VpiDecompile()) + "|" +
+                   std::to_string(c->VpiSize()) + "|" + std::to_string(c->VpiConstType());
+        };
+        const std::string sv855 = snap855(e);
+        // § litAdjustAtTarget843 — a string literal
+        // initializer of an integral variable takes the
+        // variable's width, adjustSize's value-less arm
+        // (golden S s12 `logic [31:0] v = "hi"` 32, s24
+        // an int 32; a `string` variable keeps 8*len,
+        // s23).
+        if (e->UhdmType() == UHDM::uhdmconstant &&
+            ic.kind == ExpressionKind::StringLiteral &&
+            dt->getType().isIntegral() &&
+            dt->getType().getBitWidth() > 0 &&
+            litValued843((UHDM::constant*)e) &&
+            lawOn(843, "R11U843_LITADJ_OFF")) {
+            ((UHDM::constant*)e)
+                ->VpiSize((int32_t)dt->getType().getBitWidth());
+            lawTrace(843, "§ litAdjustAtTarget843", "var " + fullName);
+        }
+        // Bare-decimal inits size at the var type width
+        // (string literals keep their 8*len size).
+        if (e->UhdmType() == UHDM::uhdmconstant &&
+            ic.kind != ExpressionKind::StringLiteral &&
+            rawText(ic.sourceRange).find('\'') == std::string::npos) {
+            // § tpVarInitSizedByDefault424 (r11u424,
+            // cases/TV; sv-tests hdlconvertor p88, p124)
+            // — a variable typed by an OVERRIDDEN type
+            // parameter sizes its bare-decimal
+            // initializer at the parameter's DEFAULT
+            // type: Surelog adjusts the constant when it
+            // compiles the definition (`parameter type
+            // p2 = shortint`, `p2 j = 0` under
+            // `.p2(int)`: golden size 16, ours 32).
+            // Switch R11U424_TPVARINIT_OFF.
+            int32_t w424 = (int32_t)dt->getType().getBitWidth();
+            if (dt->getType().kind == SymbolKind::TypeAlias &&
+                lawOn(424, "R11U424_TPVARINIT_OFF"))
+                if (auto* tp424 = typeParamOfAlias(
+                        dt->getType().as<TypeAliasType>());
+                    tp424 && tp424->isOverridden() &&
+                    tp424->getParentScope() &&
+                    tp424->getParentScope()->asSymbol().kind ==
+                        SymbolKind::InstanceBody) {
+                    auto& ib424 = tp424->getParentScope()
+                                      ->asSymbol()
+                                      .as<InstanceBodySymbol>();
+                    const syntax::DataTypeSyntax* ds424 = nullptr;
+                    if (auto* mds424 = ib424.getDefinition().getSyntax())
+                        if (mds424->kind == syntax::SyntaxKind::ModuleDeclaration ||
+                            mds424->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                            mds424->kind == syntax::SyntaxKind::ProgramDeclaration)
+                            if (auto* ppl424 = mds424->as<syntax::ModuleDeclarationSyntax>()
+                                                   .header->parameters)
+                                for (auto* d424 : ppl424->declarations)
+                                    if (auto* tpd424 = d424->as_if<
+                                            syntax::TypeParameterDeclarationSyntax>())
+                                        for (auto* dd424 : tpd424->declarators)
+                                            if (dd424->name.valueText() == tp424->name &&
+                                                dd424->assignment)
+                                                ds424 = dd424->assignment->type;
+                    if (ds424) {
+                        ASTContext ac424(ib424, LookupLocation::max);
+                        const Type& dft424 = comp.getType(*ds424, ac424);
+                        if (dft424.isIntegral() &&
+                            (int32_t)dft424.getBitWidth() != w424) {
+                            w424 = (int32_t)dft424.getBitWidth();
+                            lawTrace(424, "tpVarInitSizedByDefault424", fullName);
+                        }
+                    }
+                }
+            ((UHDM::constant*)e)->VpiSize(w424);
+            // § varInitUintMask414 (r11u414,
+            // R11U414_VARINITMASK_OFF; cases
+            // tests/probe/r11u414repro/cases/VM; sv-tests
+            // chapter-10/10.4.1--blocking-assignment.sv)
+            // — CompileHelper::adjustSize's UINT branch also
+            // MASKS the value to the variable's width and
+            // re-renders it (`logic a = 3` -> UINT:1,
+            // `byte a = 300` -> 44); the size alone was
+            // adjusted here.
+            auto* cm414 = (UHDM::constant*)e;
+            const int32_t w414 = w424;
+            std::string_view uv414 = cm414->VpiValue();
+            if (cm414->VpiConstType() == vpiUIntConst &&
+                dt->getType().isIntegral() && w414 > 0 &&
+                w414 < 64 && uv414.rfind("UINT:", 0) == 0 &&
+                lawOn(414, "R11U414_VARINITMASK_OFF")) {
+                uint64_t n414 = strtoull(
+                    std::string(uv414.substr(5)).c_str(),
+                    nullptr, 10);
+                uint64_t m414 = n414 & ((1ULL << w414) - 1);
+                if (m414 != n414) {
+                    cm414->VpiValue("UINT:" + std::to_string(m414));
+                    cm414->VpiDecompile(std::to_string(m414));
+                    lawTrace(414, "varInitUintMask414", fullName);
+                }
+            }
+        }
+        // § constAdjustAtTarget835 (the variable-init
+        // half; cases tests/probe/r11u835repro/cases/V)
+        // — a BASED literal initializer of a variable of
+        // the module body is adjusted at the variable's
+        // typespec as well; a signed one (`'s`, the arm
+        // below) and a package variable (golden V/v11
+        // keeps `8'h42` size 8) abstain, and so does a
+        // variable typed by a TYPE PARAMETER: Bits() of
+        // its typespec has no width, so adjustSize leaves
+        // the literal's own (golden
+        // tests/probe/v11u110repro/brk/v1/b11_nonlocal_param_init:
+        // `rt_t x = 8'h5a` keeps 8 under `.rt_t(logic
+        // [5:0])` and unoverridden).
+        else if (e->UhdmType() == UHDM::uhdmconstant &&
+                 ic.kind == ExpressionKind::IntegerLiteral &&
+                 !(dt->getType().kind == SymbolKind::TypeAlias &&
+                   typeParamOfAlias(dt->getType().as<TypeAliasType>())) &&
+                 rawText(ic.sourceRange).find("'s") == std::string::npos &&
+                 rawText(ic.sourceRange).find("'S") == std::string::npos &&
+                 sym->getParentScope() &&
+                 sym->getParentScope()->asSymbol().kind ==
+                     SymbolKind::InstanceBody &&
+                 lawOn(835, "R11U835_ADJUSTTARGET_OFF")) {
+            // § initSharedByWholeRead835v (v11u835,
+            // R11V835_INITREAD_OFF; pairs
+            // tools/probe/v11u835repro/cases/S
+            // s02_int_hex_read_expr / s01_int_hex_read_whole,
+            // s11_logic32_hex_read_whole / s01) — a
+            // variable of an integer atom type (int,
+            // integer, shortint, longint, byte) read by
+            // its whole name as a cont_assign's Rhs:
+            // golden's initializer IS the object that
+            // read reduces to (its parent the cont_assign,
+            // adjusted at the Lhs: `int x = 8'h3; assign
+            // y = x` size 4 at a 4-bit y, written or not,
+            // S/s01, s04, s05, s06, s09), so the
+            // adjust at the variable's own type is not
+            // the last word there; the law abstains (the
+            // base's bytes, a residue).  A logic vector
+            // read the same way keeps its own initializer
+            // (s11, M3 p14).
+            const bool shared835v =
+                dt->getType().getCanonicalType().kind ==
+                    SymbolKind::PredefinedIntegerType &&
+                caReadsWhole835v(*sym->getParentScope(), *sym) &&
+                fixOn(835, "R11V835_INITREAD_OFF");
+            if (shared835v)
+                lawTrace(835, "§ initSharedByWholeRead835v", fullName);
+            else if (adjustConstAtTarget835((UHDM::constant*)e, dt->getType()))
+                lawTrace(835, "§ constAdjustAtTarget835",
+                         fullName + " var init");
+        }
+        // A SIGNED based literal var init re-encodes as its
+        // signed decimal value (INT:<v>, vpiIntConst) and
+        // — unlike the net/param forms — keeps the
+        // LITERAL's own width: Surelog evaluates a var's
+        // vpiExpr self-determined, with no target
+        // conversion (SignedBinConst top2: `int p3 =
+        // 2'sb10` -> INT:-2 size 2, not size 32).
+        if (e->UhdmType() == UHDM::uhdmconstant &&
+            ic.kind == ExpressionKind::IntegerLiteral &&
+            rawText(ic.sourceRange).find("'s") !=
+                std::string::npos) {
+            auto ivv = ic.as<IntegerLiteral>().getValue();
+            if (!ivv.hasUnknown() && ivv.isSigned() &&
+                ivv.isNegative()) {
+                auto* rc9 = (UHDM::constant*)e;
+                std::string sd9 = ivv.toString(
+                    LiteralBase::Decimal, false);
+                rc9->VpiDecompile(sd9);
+                rc9->VpiValue("INT:" + sd9);
+                rc9->VpiConstType(vpiIntConst);
+            }
+        }
+        changed = snap855(e) != sv855;
+        break;
+    }
+    case LitSite::ModuleCaParamFold:
+    case LitSite::ModuleCaParamClone: {
+        // § elabCaConstLhsSized191 (r11u191, R11U191_UNSIZEDPKG_OFF) —
+        // UhdmWriter::writeCont_assign (UhdmWriter.cpp:2255-2280) reduces
+        // the elaborated Rhs to a constant and calls
+        // CompileHelper::adjustSize(<the LHS variable's typespec>, c,
+        // uniquify=true) (CompileHelper.cpp:4065): size = Bits(LHS) for
+        // every constant type but vpiDecConst; a UINT is CLONED, masked
+        // and takes that size (grow or shrink); a BIN keeps its width
+        // unless wider, then its low bits are kept IN PLACE (the
+        // decompile loses its size prefix); every other type (HEX, OCT,
+        // INT) takes the size IN PLACE — and the object is the
+        // definition's own reference constant (§
+        // pkgParamElabCaSharesDefFold183), so the definition view reads
+        // the resized object too, the last elaborated reader winning
+        // (grid tools/probe/r11u191dec/cases/U: u01 16'h12 into 8 bits
+        // reads 8, p01 into `int` 32, u09 two instances W=8 then W=32
+        // read 32, u11 8'b11000101 into 4 bits reads BIN:0101).  Ours
+        // kept the parameter's width.  Only a plain variable LHS: a
+        // select's typespec is none (adjustSize returns unchanged).
+        const Expression& lhs = *q.lhs;
+        int32_t lhsW191 = -1;
+        if (r191ME("R11U191_UNSIZEDPKG_OFF") &&
+            stripImplicitConv(lhs).kind == ExpressionKind::NamedValue &&
+            lhs.type && lhs.type->isIntegral())
+            lhsW191 = (int32_t)lhs.type->getBitWidth();
+        if (!rhs)
+            break;
+        if (q.site == LitSite::ModuleCaParamFold) {
+            auto* defFold183 = (UHDM::constant*)rhs;
+            if (lhsW191 > 0) {
+                int32_t o191 = defFold183->VpiSize();
+                int ct191 = defFold183->VpiConstType();
+                std::string v191(defFold183->VpiValue());
+                if (ct191 == vpiDecConst) {
+                }
+                else if (ct191 == vpiBinaryConst) {
+                    if (o191 > lhsW191 && v191.rfind("BIN:", 0) == 0 &&
+                        v191.size() - 4 >= (size_t)o191) {
+                        tr191ME("elabCaConstLhsSized191");
+                        std::string b191 = v191.substr(v191.size() - lhsW191);
+                        defFold183->VpiValue("BIN:" + b191);
+                        defFold183->VpiDecompile(b191);
+                        defFold183->VpiSize(lhsW191);
+                        changed = true;
+                    }
+                }
+                else if (o191 != lhsW191) {
+                    tr191ME("elabCaConstLhsSized191");
+                    defFold183->VpiSize(lhsW191);
+                    changed = true;
+                }
+            }
+        }
+        else {
+            auto* c = (UHDM::constant*)rhs;
+            if (lhsW191 > c->VpiSize()) {
+                // the clone of a UINT (or an INT) grows to the LHS width
+                tr191ME("elabCaConstLhsSized191");
+                c->VpiSize(lhsW191);
+                changed = true;
+            }
+        }
+        break;
+    }
+    case LitSite::ModuleCaVarRead: {
+        // § constAdjustAtTarget835 (the read half; cases
+        // tests/probe/r11u835repro/cases/K) — the clone of an unsized
+        // decimal initializer is adjusted at the bound whole-name Lhs.
+        // Abstentions, each a K cell: a select Lhs (k06, bindVariable
+        // finds no typespec), a negative value (k07: golden mints an
+        // unlocated INT; the site does not ask), a based initializer (k10:
+        // golden keeps the literal's own encoding).
+        if (!rhs)
+            break;
+        auto* c = (UHDM::constant*)rhs;
+        const Expression& lhs = *q.lhs;
+        int32_t w835 = 0;
+        std::string n835;
+        auto& il835 = stripImplicitConv(*q.lit);
+        if (il835.kind == ExpressionKind::IntegerLiteral &&
+            rawText(il835.sourceRange).find('\'') == std::string::npos &&
+            caLhsAdjustBind106(lhs, w835, n835) &&
+            stripImplicitConv(lhs).type &&
+            lawOn(835, "R11U835_ADJUSTTARGET_OFF") &&
+            adjustConstAtTarget835(c, *stripImplicitConv(lhs).type)) {
+            lawTrace(835, "§ constAdjustAtTarget835", q.where + " read " + n835);
+            changed = true;
+        }
+        break;
+    }
+    case LitSite::ModuleCa:
+    case LitSite::GenCa: {
+        // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — a module
+        // body's `assign w = <sized literal>`: writeCont_assign reduces the
+        // Rhs to the literal's own constant and adjustSize re-sizes THAT
+        // object in place at the target bindVariable finds, so the
+        // definition's cell and the instance's clone hold one constant at the
+        // target's size (golden A a01-a16, S s01 s11 s20 s22; I i01 an
+        // interface body and a19 a select Lhs keep the literal).  The
+        // elaborated generate scope's cell (GenCa) the same: its literal is
+        // the unrolling's own copy, and adjustSize re-sizes it at the target
+        // `bindVariable` finds, a net or variable of the module body (golden
+        // A a17 `assign w = 6'h2e` from `if (1)`: HEX size 4 in the instance
+        // view, the definition's gen_if keeps 6); a target declared in the
+        // generate block is not found and keeps the literal (a18).
+        const Expression& lhs = *q.lhs;
+        if (rhs && rhs->UhdmType() == UHDM::uhdmconstant && lhs.type &&
+            sizedLitRhs843(*q.lit) && lawOn(843, "R11U843_LITADJ_OFF")) {
+            int32_t w843 = 0;
+            std::string n843;
+            if (caLhsAdjustBind106(lhs, w843, n843) &&
+                litAdjustAtTarget843((UHDM::constant*)rhs, w843,
+                                     logicTargetType843(*lhs.type))) {
+                lawTrace(843, "§ litAdjustAtTarget843",
+                         (q.site == LitSite::ModuleCa ? "ca " : "gen ca ") + q.where);
+                changed = true;
+            }
+        }
+        break;
+    }
+    default:
+        break;
+    }
+    return changed;
+}
+
 // § caRealCondKeeps631 — HOW SURELOG READS A REAL OPERAND of an operator
 // whose reduce takes `ExprEval::get_value` (the condition of `?:`, the
 // operand of `!`, either operand of `&&` / `||`; UHDM
@@ -68379,278 +68877,16 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             }
         }
         if (rhs) {
-            // Surelog sizes a bare-decimal RHS (default 64) to the net width.
-            // § ndaRealConstKeepsSize585 (the helper above emitGenScopes).
-            const bool realKeep585 = ndaRealConstKeepsSize585(
-                rhs, dt, prefix + "." + std::string(it.sym->name));
-            if (!realKeep585 && rhs->UhdmType() == UHDM::uhdmconstant &&
-                (((UHDM::expr*)rhs)->VpiSize() == 64 ||
-                 (dt->getType().isIntegral() && dt->getInitializer() &&
-                  ndaParamReadSize592v(rhs, *dt->getInitializer())))) {
-                ((UHDM::expr*)rhs)->VpiSize((int32_t)dt->getType().getBitWidth());
-                // § varInitUintMask414 (the net-declaration half; cases
-                // VM/vm07, vm08) — writeCont_assign's adjustSize masks a
-                // bare-decimal UINT to the net (`wire a = 3` -> UINT:1,
-                // `reg r = 2` -> UINT:0); a based literal keeps its value.
-                auto* cm414 = (UHDM::constant*)rhs;
-                const int32_t w414 = (int32_t)dt->getType().getBitWidth();
-                std::string_view uv414 = cm414->VpiValue();
-                if (cm414->VpiConstType() == vpiUIntConst && w414 > 0 && w414 < 64 &&
-                    dt->getType().isIntegral() && uv414.rfind("UINT:", 0) == 0 &&
-                    dt->getInitializer() &&
-                    ((stripImplicitConv(*dt->getInitializer()).kind ==
-                          ExpressionKind::IntegerLiteral &&
-                      rawText(stripImplicitConv(*dt->getInitializer()).sourceRange)
-                              .find('\'') == std::string::npos) ||
-                     ndaParamReadMask592(*dt->getInitializer())) &&
-                    lawOn(414, "R11U414_VARINITMASK_OFF")) {
-                    uint64_t n414 =
-                        strtoull(std::string(uv414.substr(5)).c_str(), nullptr, 10);
-                    uint64_t m414 = n414 & ((1ULL << w414) - 1);
-                    if (m414 != n414) {
-                        cm414->VpiValue("UINT:" + std::to_string(m414));
-                        cm414->VpiDecompile(std::to_string(m414));
-                        lawTrace(414, "varInitUintMask414",
-                                 "net " + prefix + "." + std::string(it.sym->name));
-                    }
-                }
-                // § ndaTimeLitDecompile585 (the helper above emitGenScopes).
-                ndaTimeLitDecompile585(rhs, dt, prefix + "." + std::string(it.sym->name));
-            }
-            // Unbased-unsized inits: '0 keeps BIN:0 but sizes at the net
-            // width; '1 UINT-folds at the width; 'x/'z stay unsized.
-            if (rhs->UhdmType() == UHDM::uhdmconstant &&
-                ((UHDM::expr*)rhs)->VpiSize() == -1) {
-                auto& uic = stripImplicitConv(*dt->getInitializer());
-                if (uic.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral) {
-                    logic_t ub = uic.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue();
-                    auto* rc = (UHDM::constant*)rhs;
-                    int32_t w = (int32_t)dt->getType().getBitWidth();
-                    if (!ub.isUnknown()) {
-                        rc->VpiSize(w);
-                        if (ub.value && w > 64) {
-                            // Wider than a UINT payload: Surelog keeps the
-                            // BINARY digit string (PartSelectInFor's 512-bit
-                            // struct fill).
-                            std::string bits((size_t)w, '1');
-                            rc->VpiValue("BIN:" + bits);
-                            rc->VpiDecompile(bits);
-                            rc->VpiConstType(vpiBinaryConst);
-                        }
-                        else if (ub.value) {
-                            slang::SVInt ones((slang::bitwidth_t)w, 0, false);
-                            ones = ~ones;
-                            std::string digits = ones.toString(LiteralBase::Decimal, false);
-                            rc->VpiValue("UINT:" + digits);
-                            rc->VpiDecompile(digits);
-                            rc->VpiConstType(vpiUIntConst);
-                        }
-                    }
-                }
-            }
-            // § ndaUnsizedBasedLitNetWidth529 (r11u529, R11U529_UNSZLHSW_OFF;
-            // grid UL u04, u14) — the net-declaration twin of
-            // § caUnsizedBasedLitLhsWidth529: `wire [39:0] n = 'h80000000;`,
-            // `wire signed [39:0] ww = 'sh80000000;` reach the same reduce leg
-            // and adjustSize (CompileHelper.cpp:4397-4399, :4609), so the
-            // constant keeps its own encoding (HEX, `'sh80000000`) at the net's
-            // width.  Ours kept size -1 and re-encoded a signed one as the
-            // 32-bit negative INT below (the plugin sign-extended it).  Only a
-            // TOP-view cell of a hex or octal literal with no x/z digit; a
-            // binary one keeps its rules.
-            bool unsz529 = false;
-            if (topView && rhs->UhdmType() == UHDM::uhdmconstant &&
-                ((UHDM::expr*)rhs)->VpiSize() == -1 &&
-                dt->getType().isIntegral()) {
-                auto& u529 = stripImplicitConv(*dt->getInitializer());
-                if (u529.kind == ExpressionKind::IntegerLiteral) {
-                    std::string r529 = rawText(u529.sourceRange);
-                    size_t b529 = 1;
-                    if (r529.size() > 1 && (r529[1] == 's' || r529[1] == 'S'))
-                        b529 = 2;
-                    const char k529 = r529.size() > b529
-                                          ? (char)std::tolower((unsigned char)r529[b529])
-                                          : 0;
-                    // verifier fix (R11V529_UNSZVALID_OFF): the value rule of
-                    // unszLitHasValue529 in place of slang's x/z test, and an
-                    // UNSIGNED binary literal worth other than 1 sized the same
-                    // way (golden UA ua13 `wire [39:0] ib = 'b1010` size 40,
-                    // ua19); a signed binary or one worth 1 keeps its rules.
-                    bool one529 = false;
-                    const bool vfix529 = fixOn(529, "R11V529_UNSZVALID_OFF");
-                    // § unszBinXzPrefixMask533 (r11u533,
-                    // R11U533_UNSZBINXZ_OFF), the net-declaration half: a
-                    // SIGNED unsized binary literal reaches the same
-                    // adjustSize tail (its own int_typespec governs, the
-                    // `msb` test reads bit `orig_size - 1` of a size -1
-                    // literal and is not taken for a non-negative value,
-                    // CompileHelper.cpp:4520-4530), so it resizes in place
-                    // too (golden UA ua19 `wire [39:0] n3 = 'sb1010` size 40);
-                    // an unsigned binary whose leading [01] prefix is worth 1
-                    // with an x/z digit after it (`'b1z`, `'b01x`) is the
-                    // mask arm's fresh UINT cell (golden ua19 n4, UB ub02 n1
-                    // n2: UINT:1099511627775 size 40 at the literal).
-                    static const bool nda533 = lawOn(533, "R11U533_UNSZBINXZ_OFF");
-                    const bool sgnBin533 =
-                        nda533 && vfix529 && k529 == 'b' && b529 == 2 &&
-                        !u529.as<IntegerLiteral>().getValue().isNegative() &&
-                        unszLitHasValue529(r529, &one529) && !one529;
-                    bool mask533 = false;
-                    if (nda533 && vfix529 && k529 == 'b' && b529 == 1 &&
-                        r529.find_first_of("xXzZ?") != std::string::npos) {
-                        bool o533 = false;
-                        mask533 = unszLitHasValue529(r529, &o533) && o533;
-                    }
-                    const bool kind529 =
-                        k529 == 'h' || k529 == 'o' || sgnBin533 ||
-                        (vfix529 && k529 == 'b' && b529 == 1 &&
-                         unszLitHasValue529(r529, &one529) && !one529);
-                    const int32_t w533 = (int32_t)dt->getType().getBitWidth();
-                    if (mask533 && w533 > 0 && !r529.empty() && r529[0] == '\'' &&
-                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
-                        auto* c533 = s.MakeConstant();
-                        if (w533 <= 64) {
-                            const uint64_t m533 = w533 == 64 ? ~(uint64_t)0
-                                                             : (((uint64_t)1 << w533) - 1);
-                            c533->VpiValue("UINT:" + std::to_string(m533));
-                            c533->VpiDecompile(std::to_string(m533));
-                            c533->VpiConstType(vpiUIntConst);
-                        } else {
-                            const std::string o533((size_t)w533, '1');
-                            c533->VpiValue("BIN:" + o533);
-                            c533->VpiDecompile(o533);
-                            c533->VpiConstType(vpiBinaryConst);
-                        }
-                        c533->VpiSize(w533);
-                        c533->VpiParent(((UHDM::expr*)rhs)->VpiParent());
-                        setLoc(c533, u529.sourceRange);
-                        rhs = c533;
-                        unsz529 = true;
-                        lawTrace(533, "§ unszBinXzPrefixMask533",
-                                 "nda " + prefix + "." + std::string(it.sym->name) + " " + r529);
-                    }
-                    const bool has529 =
-                        vfix529 ? unszLitHasValue529(r529)
-                                : !u529.as<IntegerLiteral>().getValue().hasUnknown();
-                    if (!unsz529 && !r529.empty() && r529[0] == '\'' && kind529 && has529 &&
-                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
-                        auto* c529 = (UHDM::constant*)rhs;
-                        c529->VpiSize((int32_t)dt->getType().getBitWidth());
-                        unsz529 = true;
-                        lawTrace(529, "ndaUnsizedBasedLitNetWidth529",
-                                 prefix + "." + std::string(it.sym->name) + " " + r529);
-                    }
-                }
-            }
-            // A SIGNED based-literal RHS ('sb..) re-encodes as its signed
-            // value (INT:<v>, decompile <v>, vpiIntConst).
-            //
-            // A signed-BINARY one additionally re-sizes to the NET's width and
-            // takes the same widening quirk the param path measured (see the
-            // SIGNED-BINARY table in ParamEmit): the net's declared type
-            // governs, so an UNSIGNED net shows `(pattern << k) | ((1<<k)-1)`
-            // for k = netWidth - literalWidth. Measured (SignedBinConst top2):
-            //   reg [1:0] p1 = 1'sb1   -> INT:3 size 2   (k=1)
-            //   reg [1:0] p2 = 2'sb10  -> INT:2 size 2   (k=0)
-            // Other bases ('sh/'sd/'so) keep the plain signed re-encode.
-            if (rhs->UhdmType() == UHDM::uhdmconstant && !unsz529) {
-                auto& lic = stripImplicitConv(*dt->getInitializer());
-                std::string lraw = lic.kind == ExpressionKind::IntegerLiteral
-                                       ? rawText(lic.sourceRange)
-                                       : std::string();
-                auto tk7 = lraw.find('\'');
-                bool sgnBin7 =
-                    tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
-                    (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
-                    tolower(lraw[tk7 + 2]) == 'b';
-                // § litAdjustAtTarget843: a signed SIZED HEX or OCT literal is
-                // not re-encoded: adjustSize's value-less arm keeps its text
-                // at the net's size (golden N n11 `wire [7:0] w = 4'shA`:
-                // HEX:A `4'shA` size 8; the binary form keeps the re-encode,
-                // n19 `2'sb10`).
-                bool hexOct843 =
-                    tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
-                    (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
-                    (tolower(lraw[tk7 + 2]) == 'h' || tolower(lraw[tk7 + 2]) == 'o') &&
-                    tk7 > 0 && sizedLitRhs843(lic) && lawOn(843, "R11U843_LITADJ_OFF");
-                // § signExtValueKept843v (v11u843, R11V843_SIGNEXT_OFF) — a
-                // negative signed literal narrower than the net keeps the
-                // base's signed re-encode (its standard value; golden's HEX
-                // text at the net's size reads another value: VQ q01).
-                if (hexOct843 && lic.kind == ExpressionKind::IntegerLiteral &&
-                    fixOn(843, "R11V843_SIGNEXT_OFF")) {
-                    auto iv843 = lic.as<IntegerLiteral>().getValue();
-                    if (!iv843.hasUnknown() && iv843.isSigned() && iv843.isNegative() &&
-                        (uint64_t)iv843.getBitWidth() < (uint64_t)dt->getType().getBitWidth()) {
-                        hexOct843 = false;
-                        lawTrace(843, "§ signExtValueKept843v", lraw);
-                    }
-                }
-                if (lic.kind == ExpressionKind::IntegerLiteral && !hexOct843 &&
-                    lraw.find("'s") != std::string::npos) {
-                    auto ivl = lic.as<IntegerLiteral>().getValue();
-                    if (!ivl.hasUnknown() && ivl.isSigned() && ivl.isNegative()) {
-                        auto* rc = (UHDM::constant*)rhs;
-                        std::string sd = ivl.toString(LiteralBase::Decimal, false);
-                        uint64_t lw7 = ivl.getBitWidth();
-                        uint64_t tw7 = dt->getType().getBitWidth();
-                        if (sgnBin7 && lw7 > 0 && lw7 <= 64 && tw7 > 0 &&
-                            tw7 <= 64) {
-                            uint64_t pat7 =
-                                ivl.as<uint64_t>().value_or(0) &
-                                (lw7 == 64 ? ~0ull : ((1ull << lw7) - 1));
-                            if (dt->getType().isSigned()) {
-                                int64_t sv7 = (int64_t)(pat7 |
-                                                        (lw7 == 64
-                                                             ? 0
-                                                             : (~0ull << lw7)));
-                                if (tw7 < 64) {
-                                    sv7 = (int64_t)((uint64_t)sv7 &
-                                                    ((1ull << tw7) - 1));
-                                    if (((uint64_t)sv7 >> (tw7 - 1)) & 1)
-                                        sv7 = (int64_t)((uint64_t)sv7 |
-                                                        (~0ull << tw7));
-                                }
-                                sd = std::to_string(sv7);
-                            }
-                            else {
-                                uint64_t k7 = tw7 > lw7 ? tw7 - lw7 : 0;
-                                uint64_t uv7 =
-                                    (pat7 << k7) | (k7 ? ((1ull << k7) - 1) : 0);
-                                if (tw7 < 64)
-                                    uv7 &= (1ull << tw7) - 1;
-                                sd = std::to_string(uv7);
-                            }
-                            rc->VpiSize((int32_t)tw7);
-                        }
-                        rc->VpiDecompile(sd);
-                        rc->VpiValue("INT:" + sd);
-                        rc->VpiConstType(vpiIntConst);
-                    }
-                }
-            }
-            // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — the
-            // net declaration's cell: writeCont_assign's tps is the net's
-            // own typespec (UhdmWriter.cpp:2115-2117), so adjustSize re-sizes
-            // the cell's literal at the net (golden N n01-n16), and a string
-            // parameter read there is the parameter's value re-sized the
-            // same way (golden S s03, s14 `reg [40:1] r = P`, P = "SYNC":
-            // STRING size 40).  Only the cell's own constant.
-            if (rhs->UhdmType() == UHDM::uhdmconstant && !unsz529 &&
-                ((UHDM::constant*)rhs)->VpiParent() == ca &&
-                lawOn(843, "R11U843_LITADJ_OFF")) {
-                auto& li843 = stripImplicitConv(*dt->getInitializer());
-                const bool strParam843 =
-                    li843.kind == ExpressionKind::NamedValue &&
-                    li843.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
-                    ((UHDM::constant*)rhs)->VpiConstType() == vpiStringConst;
-                if ((sizedLitRhs843(li843) || strParam843) &&
-                    litAdjustAtTarget843((UHDM::constant*)rhs,
-                                         (int32_t)dt->getType().getBitWidth(),
-                                         logicTargetType843(dt->getType())))
-                    lawTrace(843, "§ litAdjustAtTarget843",
-                             "nda " + prefix + "." + std::string(it.sym->name));
-            }
+            // The literal at the target (litAtTarget, site ModuleNda).
+            LitAtTarget q855{LitSite::ModuleNda};
+            q855.topView = topView;
+            q855.rhs = rhs;
+            q855.dt = dt;
+            q855.cell = ca;
+            q855.where = prefix;
+            q855.name = std::string(it.sym->name);
+            litAtTarget(q855);
+            rhs = q855.rhs;
             ca->Rhs((UHDM::expr*)rhs);
         }
         forceConstParent = fcp;
@@ -74560,55 +74796,18 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 lawOn(183, "R11U183_ELABCAFOLD_OFF"))
                 defFold183 =
                     (UHDM::constant*)defInfo->contAssigns[myIdx]->Rhs();
-            // § elabCaConstLhsSized191 (r11u191, R11U191_UNSIZEDPKG_OFF) —
-            // UhdmWriter::writeCont_assign (UhdmWriter.cpp:2255-2280) reduces
-            // the elaborated Rhs to a constant and calls
-            // CompileHelper::adjustSize(<the LHS variable's typespec>, c,
-            // uniquify=true) (CompileHelper.cpp:4065): size = Bits(LHS) for
-            // every constant type but vpiDecConst; a UINT is CLONED, masked
-            // and takes that size (grow or shrink); a BIN keeps its width
-            // unless wider, then its low bits are kept IN PLACE (the
-            // decompile loses its size prefix); every other type (HEX, OCT,
-            // INT) takes the size IN PLACE — and the object is the
-            // definition's own reference constant (§
-            // pkgParamElabCaSharesDefFold183), so the definition view reads
-            // the resized object too, the last elaborated reader winning
-            // (grid tools/probe/r11u191dec/cases/U: u01 16'h12 into 8 bits
-            // reads 8, p01 into `int` 32, u09 two instances W=8 then W=32
-            // read 32, u11 8'b11000101 into 4 bits reads BIN:0101).  Ours
-            // kept the parameter's width.  Only a plain variable LHS: a
-            // select's typespec is none (adjustSize returns unchanged).
-            int32_t lhsW191 = -1;
-            if (r191ME("R11U191_UNSIZEDPKG_OFF") &&
-                stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
-                ae.left().type && ae.left().type->isIntegral())
-                lhsW191 = (int32_t)ae.left().type->getBitWidth();
+            // The literal at the target (litAtTarget, sites
+            // ModuleCaParamFold and ModuleCaParamClone: § elabCaConstLhsSized191).
+            LitAtTarget q855{defFold183 ? LitSite::ModuleCaParamFold
+                                        : LitSite::ModuleCaParamClone};
+            q855.lhs = &ae.left();
             if (defFold183) {
                 tr183ME("pkgParamElabCaSharesDefFold183");
                 if (auto* drt183 = defFold183->Typespec())
                     drt183->VpiFullName(prefix);
                 rhs = defFold183;
-                if (lhsW191 > 0) {
-                    int32_t o191 = defFold183->VpiSize();
-                    int ct191 = defFold183->VpiConstType();
-                    std::string v191(defFold183->VpiValue());
-                    if (ct191 == vpiDecConst) {
-                    }
-                    else if (ct191 == vpiBinaryConst) {
-                        if (o191 > lhsW191 && v191.rfind("BIN:", 0) == 0 &&
-                            v191.size() - 4 >= (size_t)o191) {
-                            tr191ME("elabCaConstLhsSized191");
-                            std::string b191 = v191.substr(v191.size() - lhsW191);
-                            defFold183->VpiValue("BIN:" + b191);
-                            defFold183->VpiDecompile(b191);
-                            defFold183->VpiSize(lhsW191);
-                        }
-                    }
-                    else if (o191 != lhsW191) {
-                        tr191ME("elabCaConstLhsSized191");
-                        defFold183->VpiSize(lhsW191);
-                    }
-                }
+                q855.rhs = rhs;
+                litAtTarget(q855);
             }
             else {
             if (!unit636) {  // § unitParamCaRhsNoLocTs636
@@ -74619,11 +74818,8 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             pendingParamCloneTs.push_back({rt, &ps2});
             }
             rhs = c;
-            if (lhsW191 > c->VpiSize()) {
-                // the clone of a UINT (or an INT) grows to the LHS width
-                tr191ME("elabCaConstLhsSized191");
-                c->VpiSize(lhsW191);
-            }
+            q855.rhs = c;
+            litAtTarget(q855);
             // § realTsBits64_592 — a `real` Lhs: adjustSize's Bits is 64 since
             // UHDM v1.94 and the clone grows to it (pair
             // tools/probe/r11u592repro/cases/CA c24_real_intparam /
@@ -74692,24 +74888,15 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             c->VpiSize((int32_t)iv.getBitWidth());
             c->VpiParent(ca);
             setLoc(c, stripImplicitConv(*constVarInit).sourceRange);
-            // § constAdjustAtTarget835 (the read half; cases
-            // tests/probe/r11u835repro/cases/K) — the clone of an unsized
-            // decimal initializer is adjusted at the bound whole-name Lhs.
-            // Abstentions, each a K cell: a select Lhs (k06, bindVariable
-            // finds no typespec), a negative value (k07: golden mints an
-            // unlocated INT), a based initializer (k10: golden keeps the
-            // literal's own encoding).
-            {
-                int32_t w835 = 0;
-                std::string n835;
-                auto& il835 = stripImplicitConv(*constVarInit);
-                if (!neg && il835.kind == ExpressionKind::IntegerLiteral &&
-                    rawText(il835.sourceRange).find('\'') == std::string::npos &&
-                    caLhsAdjustBind106(ae.left(), w835, n835) &&
-                    stripImplicitConv(ae.left()).type &&
-                    lawOn(835, "R11U835_ADJUSTTARGET_OFF") &&
-                    adjustConstAtTarget835(c, *stripImplicitConv(ae.left()).type))
-                    lawTrace(835, "§ constAdjustAtTarget835", prefix + " read " + n835);
+            // The literal at the target (litAtTarget, site ModuleCaVarRead;
+            // a negative value abstains, golden k07 of § constAdjustAtTarget835).
+            if (!neg) {
+                LitAtTarget q855{LitSite::ModuleCaVarRead};
+                q855.rhs = c;
+                q855.lhs = &ae.left();
+                q855.lit = constVarInit;
+                q855.where = prefix;
+                litAtTarget(q855);
             }
             rhs = c;
         }
@@ -80028,22 +80215,14 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                              std::string(x729->as<NamedValueExpression>().symbol.name));
                 }
         }
-        // § litAdjustAtTarget843 (r11u843, R11U843_LITADJ_OFF) — a module
-        // body's `assign w = <sized literal>`: writeCont_assign reduces the
-        // Rhs to the literal's own constant and adjustSize re-sizes THAT
-        // object in place at the target bindVariable finds, so the
-        // definition's cell and the instance's clone hold one constant at the
-        // target's size (golden A a01-a16, S s01 s11 s20 s22; I i01 an
-        // interface body and a19 a select Lhs keep the literal).
-        if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
-            assign.kind == ExpressionKind::Assignment && ae.left().type &&
-            sizedLitRhs843(ae.right()) && lawOn(843, "R11U843_LITADJ_OFF")) {
-            int32_t w843 = 0;
-            std::string n843;
-            if (caLhsAdjustBind106(ae.left(), w843, n843) &&
-                litAdjustAtTarget843((UHDM::constant*)rhs, w843,
-                                     logicTargetType843(*ae.left().type)))
-                lawTrace(843, "§ litAdjustAtTarget843", "ca " + prefix);
+        // The literal at the target (litAtTarget, site ModuleCa).
+        if (rhs && assign.kind == ExpressionKind::Assignment) {
+            LitAtTarget q855{LitSite::ModuleCa};
+            q855.rhs = (UHDM::any*)rhs;
+            q855.lhs = &ae.left();
+            q855.lit = &ae.right();
+            q855.where = prefix;
+            litAtTarget(q855);
         }
         if (rhs)
             ca->Rhs((UHDM::expr*)rhs);

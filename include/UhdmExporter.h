@@ -6040,6 +6040,36 @@ private:
     // § constAdjustAtTarget835 — adjustSize of a cloned constant at a typed
     // target (ParamEmit.cpp).
     bool adjustConstAtTarget835(UHDM::constant* c, const slang::ast::Type& tgt);
+    // The literal at a target (pass 855, ModuleEmit.cpp): what the constant
+    // standing at an assignment's target is written as (its vpiSize, constant
+    // type, value and decompile): CompileHelper::adjustSize at the target's
+    // typespec, as the laws that measured each arm state it.  The site kind
+    // is a parameter: where two sites read the same literal differently the
+    // difference is a row of the table (tools/probe/r11u855repro/README.md).
+    enum class LitSite {
+        ModuleCa,     // a module body's `assign` (emitContAssigns)
+        GenCa,        // an elaborated generate scope's `assign` (emitGenScopes)
+        GenCaString,  // a generate scope's `assign` of a bare string literal
+        ModuleNda,    // a module body's net declaration assignment
+        GenNda,       // a generate scope's net declaration assignment
+        VarInit,      // a module variable's initializer (emitInstance)
+        ModuleCaParamFold,   // the elaborated `assign` of a parameter read: the definition's folded constant
+        ModuleCaParamClone,  // the same: the reduce's fresh clone of the parameter's value
+        ModuleCaVarRead,     // the elaborated `assign` of a constant-driven variable's read
+    };
+    struct LitAtTarget {
+        LitSite site;
+        bool topView = false;                           // the elaborated view
+        UHDM::any* rhs = nullptr;                       // in/out: the constant (or a fresh cell)
+        const slang::ast::Expression* lhs = nullptr;    // an assign's Lhs
+        const slang::ast::Expression* lit = nullptr;    // an assign's Rhs; VarInit: the initializer stripped
+        const slang::ast::DeclaredType* dt = nullptr;   // a declaration's target (Nda, VarInit)
+        const slang::ast::Symbol* sym = nullptr;        // the declared symbol (VarInit)
+        const UHDM::any* cell = nullptr;                // the cont_assign
+        std::string where;                              // the trace's scope name
+        std::string name;                               // the declared name (ModuleNda)
+    };
+    bool litAtTarget(LitAtTarget& q);
     bool unitReadValueRoundTrip835(const UHDM::constant* src,
                                    const slang::ast::Type* tgt, std::string& val,
                                    int32_t& ct, int32_t& size, std::string& dec);
