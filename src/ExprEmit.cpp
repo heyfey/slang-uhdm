@@ -1616,9 +1616,19 @@ static void lhsIfaceElemHpSpan551(UHDM::any* lhs, const Expression& left,
     if (e->kind != ExpressionKind::HierarchicalValue || trailSel > 1)
         return;
     const auto& ref = e->as<HierarchicalValueExpression>().ref;
+    // § lhsGenArrayElemHpSpan854 (r11u854, R11U854_LHSGENHP_OFF; cases
+    // tests/probe/r11u854repro/cases/P) — a GENERATE-BLOCK array element
+    // leading the path (`gen[0].mem[addr] <= d`, `gen[0].mem <= d`) is no
+    // variable either: the same compileComplexFuncCall path, the hier_path
+    // on `gen` alone, a trailing element select at its index named with the
+    // whole path (golden P p01, p03, p05; sv_elab_issues issue_240 h0); the
+    // right side keeps the whole span (p02, p07 equal on the base).
+    const bool genArr854 = ref.path.size() >= 3 &&
+                           ref.path[0].symbol->kind == SymbolKind::GenerateBlockArray &&
+                           lawOn(854, "R11U854_LHSGENHP_OFF");
     if (ref.path.size() < 3 || ref.upwardCount != 0 ||
         (ref.path[0].symbol->kind != SymbolKind::InstanceArray &&
-         ref.path[0].symbol->kind != SymbolKind::InterfacePort) ||
+         ref.path[0].symbol->kind != SymbolKind::InterfacePort && !genArr854) ||
         !std::holds_alternative<int32_t>(ref.path[1].selector))
         return;
     auto* hp = (UHDM::hier_path*)lhs;

@@ -4270,6 +4270,58 @@ static bool pkgAliasBitsCall657(Compilation& comp, const syntax::SyntaxNode& roo
 UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                            const syntax::SyntaxNode* typeSynOverride,
                                            const PortSymbol* portCtx) {
+    // § assertFormalKeywordTypeNoTs854 (r11u854, R11U854_FORMALKWTS_OFF;
+    // cases tests/probe/r11u854repro/cases/H) — a formal written with the
+    // `property`, `sequence` or `untyped` keyword type has NO typespec:
+    // Surelog's compilePropertyDeclaration / compileSequenceDeclaration
+    // (CompileAssertion.cpp:457-475, 550-570) hand compileTypespec the
+    // formal type's Data_type child, which a keyword type does not have, so
+    // the formal's ref_typespec carries no actual (golden H h01, h02, h03,
+    // h05, h06, h13; slang_issues issue_2057).  A data type keeps its
+    // typespec (h04 logic, h07, h14 bit), an implicit formal has none either
+    // way (h12).  Every caller asks here, so the rule is the type's, not the
+    // site's: a `let` formal written `untyped` (h11) already wrote none.
+    {
+        const syntax::SyntaxNode* tsyn854 = typeSynOverride;
+        if (!tsyn854)
+            if (auto* dt854 = declSymbol.getDeclaredType())
+                tsyn854 = dt854->getTypeSyntax();
+        if (tsyn854 &&
+            (tsyn854->kind == syntax::SyntaxKind::PropertyType ||
+             tsyn854->kind == syntax::SyntaxKind::SequenceType ||
+             tsyn854->kind == syntax::SyntaxKind::Untyped) &&
+            lawOn(854, "R11U854_FORMALKWTS_OFF")) {
+            lawTrace(854, "§ assertFormalKeywordTypeNoTs854", std::string(declSymbol.name));
+            return nullptr;
+        }
+        // § assertFormalInheritedTypeNoTs854v (v11u854,
+        // R11V854_FORMALINHERIT_OFF; cases tests/probe/v11u854repro/cases/H)
+        // — the same rule for a formal of a SEQUENCE or PROPERTY written
+        // with no type of its own after a typed one (`sequence s(logic x,
+        // y)`): slang hands it the previous formal's type syntax, Surelog
+        // compiles the formal's own (absent) Data_type child, so its
+        // ref_typespec has no actual (golden v11u854 H ha02 against ha23,
+        // ha24 against ha25).  A `let` (ha29) and a checker formal (ha26)
+        // keep the inherited typespec, equal on the base.
+        if (tsyn854 && declSymbol.kind == SymbolKind::AssertionPort && declSymbol.getParentScope() &&
+            (declSymbol.getParentScope()->asSymbol().kind == SymbolKind::Sequence ||
+             declSymbol.getParentScope()->asSymbol().kind == SymbolKind::Property)) {
+            if (auto* psyn854 = declSymbol.getSyntax();
+                psyn854 && psyn854->kind == syntax::SyntaxKind::AssertionItemPort) {
+                const syntax::DataTypeSyntax& own854 =
+                    *psyn854->as<syntax::AssertionItemPortSyntax>().type;
+                if ((const syntax::SyntaxNode*)&own854 != tsyn854 &&
+                    own854.kind == syntax::SyntaxKind::ImplicitType &&
+                    !own854.as<syntax::ImplicitTypeSyntax>().signing &&
+                    own854.as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                    lawFixOn(854, "R11V854_FORMALINHERIT_OFF")) {
+                    lawTrace(854, "§ assertFormalInheritedTypeNoTs854v",
+                             std::string(declSymbol.name));
+                    return nullptr;
+                }
+            }
+        }
+    }
     {
         const syntax::SyntaxNode* tsyn564 = typeSynOverride;
         if (!tsyn564)
@@ -50300,7 +50352,18 @@ UHDM::VectorOftypespec* UhdmExporter::makeStmtScopeTdListing157(const Scope& sc)
         bool savedTf157 = tfContext;
         bypassTypedefShare = true;
         tfContext = true;
-        auto* ts157 = makeTypespec(*ta157, tsyn157);
+        // § stmtScopeStructTdListed854 — an enum is built by the enum
+        // builder, spanned at the whole typedef declaration (golden F f12
+        // 4:5-4:30, its constants under it).
+        UHDM::typespec* ts157 = nullptr;
+        const auto& ct854 = ta157->targetType.getType().getCanonicalType();
+        if (ct854.kind == SymbolKind::EnumType && lawOn(854, "R11U854_BLKSTRUCTTD_OFF")) {
+            ts157 = buildEnumTs(ct854.as<EnumType>(), tsyn157, std::string(ta157->name));
+            if (auto* syn854 = ta157->getSyntax())
+                setLoc(ts157, syn854->sourceRange());
+        }
+        else
+            ts157 = makeTypespec(*ta157, tsyn157);
         tfContext = savedTf157;
         bypassTypedefShare = savedBTS157;
         if (!ts157) {
@@ -50315,6 +50378,15 @@ UHDM::VectorOftypespec* UhdmExporter::makeStmtScopeTdListing157(const Scope& sc)
         // (`CompileStmt.cpp:1286`).  No vpiInstance, no Typedef_alias, no
         // vpiParent — all three are inside `reduce == Reduce::Yes` guards.
         ts157->VpiName(ta157->name);
+        // § stmtScopeStructTdListed854 — the listed struct or union spans its
+        // whole written type, `struct packed { ... }` through the closing
+        // brace (golden F f02 4:13-4:38; the factory's span ends at the
+        // keywords).
+        if (tsyn157 &&
+            (ts157->UhdmType() == UHDM::uhdmstruct_typespec ||
+             ts157->UhdmType() == UHDM::uhdmunion_typespec) &&
+            lawOn(854, "R11U854_BLKSTRUCTTD_OFF"))
+            setLoc(ts157, tsyn157->sourceRange());
         tds157->push_back(ts157);
     }
     return tds157;

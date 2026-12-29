@@ -7208,12 +7208,27 @@ private:
     // to name+location identity when the pointer key misses.
     const std::vector<UHDM::attribute*>* findAttrs(const slang::ast::Symbol* sym);
     // The attribute objects of a definition-view net (ModuleEmit.cpp).
+    // § genDeclAttrs854 is one more caller: `share` replaces sharedAttrObjs
+    // (a generate scope's own map), a null `n` leaves the objects
+    // unparented, and `allGroups` keeps every (* *) group.
     void fillNetAttrs(std::span<const slang::ast::AttributeSymbol* const> attrs,
                       UHDM::BaseClass* n, UHDM::VectorOfattribute* av,
-                      std::vector<UHDM::attribute*>& stored);
+                      std::vector<UHDM::attribute*>& stored,
+                      std::map<const void*, UHDM::attribute*>* share = nullptr,
+                      bool allGroups = false);
     // The value of an attribute object: compileAttributes' one rule, shared
     // by every site that writes one (ModuleEmit.cpp, § modAttrValue836).
     void writeAttrValue(UHDM::attribute* ua, const slang::ast::AttributeSymbol& a);
+    // § genDeclAttrs854: the attribute objects of a generate block's
+    // declaration (fillNetAttrs' objects: the last (* *) group, every group
+    // on a declaration statement when `stmt`, § genDeclStmtAllGroups854v),
+    // one per spec within `share` (the declarators of one declaration share
+    // it), parented at the last `parent` given (none when null); nullptr
+    // when it has none.
+    UHDM::VectorOfattribute* genDeclAttrs854(const slang::ast::Symbol& sym,
+                                             UHDM::BaseClass* parent,
+                                             std::map<const void*, UHDM::attribute*>& share,
+                                             bool stmt = false);
     // ONE attribute object per (* *) spec, shared across a multi-declarator
     // group (parent = the LAST net emitted with it — Surelog).
     std::map<const void*, UHDM::attribute*> sharedAttrObjs;

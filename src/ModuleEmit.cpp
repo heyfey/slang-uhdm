@@ -26781,7 +26781,11 @@ bool UhdmExporter::implicitNetKeptInElab(const Symbol* sym,
 // § ansiPortAttrLeak640 writes the same objects): fills `av` and `stored`.
 void UhdmExporter::fillNetAttrs(std::span<const AttributeSymbol* const> attrs,
                                 UHDM::BaseClass* n, UHDM::VectorOfattribute* av,
-                                std::vector<UHDM::attribute*>& stored) {
+                                std::vector<UHDM::attribute*>& stored,
+                                std::map<const void*, UHDM::attribute*>* share,
+                                bool allGroups) {
+    // § genDeclAttrs854 (caller): a generate scope's own share map.
+    auto& shared = share ? *share : sharedAttrObjs;
     // Surelog keeps only the LAST (* *) group; within that group every
     // attribute is emitted (with its value, for direct literals only).
     // The objects are shared with the instance view.
@@ -26796,31 +26800,76 @@ void UhdmExporter::fillNetAttrs(std::span<const AttributeSymbol* const> attrs,
     // all groups (golden r11u836 P/p17 against the net declaration's last
     // group, P/p26 and the ANSI port's, P/p24).
     const bool allGroups836 =
-        lastGroup && lastGroup->parent &&
-        lastGroup->parent->kind == syntax::SyntaxKind::PortDeclaration &&
-        lawOn(836, "R11U836_PORTDECLATTR_OFF");
+        allGroups ||
+        (lastGroup && lastGroup->parent &&
+         lastGroup->parent->kind == syntax::SyntaxKind::PortDeclaration &&
+         lawOn(836, "R11U836_PORTDECLATTR_OFF"));
     for (auto* a : attrs) {
         auto asyn = a->getSyntax();
         if (asyn && asyn->parent != lastGroup && !allGroups836)
             continue;
-        if (auto sit = sharedAttrObjs.find((const void*)asyn);
-            asyn && sit != sharedAttrObjs.end()) {
-            sit->second->VpiParent(n); // last-writer
+        if (auto sit = shared.find((const void*)asyn);
+            asyn && sit != shared.end()) {
+            if (n)
+                sit->second->VpiParent(n); // last-writer
             av->push_back(sit->second);
             stored.push_back(sit->second);
             continue;
         }
         auto* ua = s.MakeAttribute();
         if (asyn)
-            sharedAttrObjs[(const void*)asyn] = ua;
+            shared[(const void*)asyn] = ua;
         ua->VpiName(a->name);
         if (asyn)
             setLoc(ua, asyn->sourceRange());
-        ua->VpiParent(n);
+        if (n)
+            ua->VpiParent(n);
         writeAttrValue(ua, *a);
         av->push_back(ua);
         stored.push_back(ua);
     }
+}
+
+// § genDeclAttrs854 (r11u854, R11U854_GENDECLATTR_OFF; cases
+// tests/probe/r11u854repro/cases/D) — a declaration inside a generate block
+// carries its attribute instances in both of golden's listings of it, where
+// the exporter wrote none: the definition view's declaration statement (the
+// named begin's assignment, the attribute parented there) and the elaborated
+// gen_scope object (a variable: a fresh attribute per iteration, unparented;
+// in the -elabuhdm view the elaborator's DeepClone parents the clone's copy
+// at the cloned variable and leaves this one unparented in the unreached
+// tail, as golden's; a net: parented at the net, an array net's attribute
+// shared by the array_net and its element net).  Surelog makeVar_ / makeNet stamp
+// `sig->attributes()` on every elaborated signal, and compileStmt's
+// Data_declaration arm compiles the attribute instances of the statement
+// (golden D d02-d10, sv_elab_issues issue_240 h0).  The module-scope
+// declaration (d01) keeps its def-net-shared objects (attrMap).  Same last
+// (* *) group rule as fillNetAttrs, same value rule (writeAttrValue).
+//
+// § genDeclAttrs854 fix (v11u854) — ONE writer: the objects are
+// fillNetAttrs' (the module-scope writer of passes 640 / 836), with the
+// scope's own share map in place of sharedAttrObjs and no parent for a
+// variable; the generate scope is one more caller of it, not a copy.
+//
+// § genDeclStmtAllGroups854v (v11u854, R11V854_STMTALLGROUPS_OFF; cases
+// tests/probe/v11u854repro/cases/D) — the DECLARATION STATEMENT of the
+// definition view lists EVERY (* *) group of the declaration (`(* first *)
+// (* keep *) logic a;`: golden's assignment holds `first` and `keep`), where
+// the elaborated variable and the net keep the last group only (golden
+// v11u854 D da04 against da19, both views; Surelog's compileStmt reads every
+// leading Attribute_instance, makeVar_ / makeNet the signal's last group).
+UHDM::VectorOfattribute* UhdmExporter::genDeclAttrs854(
+    const Symbol& sym, UHDM::BaseClass* parent,
+    std::map<const void*, UHDM::attribute*>& share, bool stmt) {
+    auto attrs = comp.getAttributes(sym);
+    if (attrs.empty())
+        return nullptr;
+    auto* av = s.MakeAttributeVec();
+    std::vector<UHDM::attribute*> stored854;
+    fillNetAttrs(attrs, parent, av, stored854, &share,
+                 stmt && fixOn(854, "R11V854_STMTALLGROUPS_OFF"));
+    lawTrace(854, "§ genDeclAttrs854", std::string(sym.name));
+    return av;
 }
 
 // The value of one attribute object (moved out of fillNetAttrs unchanged,
@@ -50813,6 +50862,52 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         // the NET loop had already filled the vector.
         if (!genArrayNets->empty() && !gs->Array_nets())
             gs->Array_nets(genArrayNets);
+        // § genDeclAttrs854 — the elaborated half: every signal of the block
+        // that the listings above wrote takes its declaration's attributes.
+        // One attribute object per (* *) spec and scope, shared by the
+        // declarators of one declaration (golden D d11).
+        std::map<const void*, UHDM::attribute*> share854;
+        if (lawOn(854, "R11U854_GENDECLATTR_OFF"))
+            for (auto& gm : blk.members()) {
+                if (gm.kind != SymbolKind::Variable && gm.kind != SymbolKind::Net)
+                    continue;
+                UHDM::BaseClass* o854 = nullptr;
+                if (auto g854 = genScopeNets.find(&gm); g854 != genScopeNets.end())
+                    o854 = (UHDM::BaseClass*)g854->second;
+                else if (auto nit854 = netMap.find(&gm); nit854 != netMap.end())
+                    o854 = (UHDM::BaseClass*)nit854->second;
+                if (!o854)
+                    continue;
+                if (o854->UhdmType() == UHDM::uhdmarray_net) {
+                    auto* an854 = (UHDM::array_net*)o854;
+                    if (an854->Attributes())
+                        continue;
+                    UHDM::net* el854 = nullptr;
+                    if (an854->Nets() && !an854->Nets()->empty())
+                        el854 = dynamic_cast<UHDM::net*>((*an854->Nets())[0]);
+                    if (auto* av854 = genDeclAttrs854(
+                            gm, el854 ? (UHDM::BaseClass*)el854 : (UHDM::BaseClass*)an854,
+                            share854)) {
+                        an854->Attributes(av854);
+                        if (el854 && !el854->Attributes()) {
+                            auto* av854e = s.MakeAttributeVec();
+                            for (auto* ua : *av854)
+                                av854e->push_back(ua);
+                            el854->Attributes(av854e);
+                        }
+                    }
+                }
+                else if (auto* n854 = dynamic_cast<UHDM::net*>(o854)) {
+                    if (!n854->Attributes())
+                        if (auto* av854 = genDeclAttrs854(gm, n854, share854))
+                            n854->Attributes(av854);
+                }
+                else if (auto* v854 = dynamic_cast<UHDM::variables*>(o854)) {
+                    if (!v854->Attributes())
+                        if (auto* av854 = genDeclAttrs854(gm, nullptr, share854))
+                            v854->Attributes(av854);
+                }
+            }
 
         // Module instances declared inside the block: full elab children
         // under vpiModule, re-parented at the gen_scope (Surelog). The
@@ -95956,6 +96051,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
             // region does bind its $unit refs (ConstCapital regressed when
             // this covered the function).
             bool savedIDG9 = inDefGenDeclTs;
+            const size_t declStmt0854 = stmts->size();  // § genDeclAttrs854
             inDefGenDeclTs = true;
             for (auto* item : items) {
                 mark9(item);
@@ -97695,6 +97791,26 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                 }
             }
             inDefGenDeclTs = savedIDG9;
+            // § genDeclAttrs854 — the definition half: each declaration
+            // statement the loop above wrote carries its declaration's
+            // attributes, parented at the statement.
+            std::map<const void*, UHDM::attribute*> share854;
+            if (astBlock && lawOn(854, "R11U854_GENDECLATTR_OFF"))
+                for (size_t k854 = declStmt0854; k854 < stmts->size(); ++k854) {
+                    auto* st854 = (*stmts)[k854];
+                    if (!st854 || st854->UhdmType() != UHDM::uhdmassignment)
+                        continue;
+                    auto* as854 = (UHDM::assignment*)st854;
+                    if (as854->Attributes() || !as854->Lhs())
+                        continue;
+                    const std::string ln854(as854->Lhs()->VpiName());
+                    for (auto& mb854 : astBlock->members())
+                        if (mb854.kind == SymbolKind::Variable && mb854.name == ln854) {
+                            if (auto* av854 = genDeclAttrs854(mb854, as854, share854, true))
+                                as854->Attributes(av854);
+                            break;
+                        }
+                }
             // Gen-block module instances (def view): a ref_module stmt named by
             // the instance, DefName work@<def>, with a port per NAMED conn —
             // HighConn ref_obj scoped branchPrefix.<inst>.<formal>.<actual>

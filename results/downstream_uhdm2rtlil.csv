@@ -1850,7 +1850,7 @@ sv_elab_issues/issue_222_conflicting_init_values_for_signal_during_s0,IDENTICAL,
 sv_elab_issues/issue_227_possible_regression_in_interface_handling_h0,IDENTICAL,OK,OK,1,1,,
 sv_elab_issues/issue_229_x_values_from_partially_initialised_unpacked,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_230_weird_assignement_to_int_error_h0,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-sv_elab_issues/issue_240_segmentation_fault_while_generating_the_netlist_h0,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier,ℹ️  No common assign statements to compare — skipping
+sv_elab_issues/issue_240_segmentation_fault_while_generating_the_netlist_h0,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_243_inference_of_multi_dimensional_memories,IDENTICAL,OK,OK,5482,5482,,
 sv_elab_issues/issue_247_assertion_in_order_symbols_within_scope,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_249_initializers_ignored_h0,IDENTICAL,OK,OK,21,21,,

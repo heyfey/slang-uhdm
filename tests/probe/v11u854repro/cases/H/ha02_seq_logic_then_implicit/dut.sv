@@ -1,0 +1,6 @@
+module top(input logic clk, a, b);
+  sequence s(logic x, y);
+    x ##1 y;
+  endsequence
+  a1: assert property (@(posedge clk) s(a, b));
+endmodule

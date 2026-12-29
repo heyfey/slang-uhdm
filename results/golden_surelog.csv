@@ -7679,7 +7679,7 @@ Verilator/t_gen_var_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/t
 Verilator/t_gen_var_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_generate_fatal_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_generate_fatal_bad.v:8:4: error: $fatal encountered: boom,,
 Verilator/t_generate_fatal_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_genfor_hier.v,default,STRICT_NOTEQUAL,differ:endcol(10),,differ:endcol(10)
+Verilator/t_genfor_hier.v,default,CMP_EQUAL,,,equal
 Verilator/t_genfor_hier.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_genvar_misuse_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_genvar_misuse_bad.v:15:24: error: 'i' cannot be used in an expression,,
 Verilator/t_genvar_misuse_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9591,12 +9591,12 @@ YosysTests/architecture/synth_xilinx_srl/test17a.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_srl/test17a.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_srl/test17b.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_srl/test17b.v,testflags,CMP_EQUAL,,,equal
-YosysTests/architecture/synth_xilinx_srl/test17c.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/synth_xilinx_srl/test17c.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/synth_xilinx_srl/test17d.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/synth_xilinx_srl/test17d.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/synth_xilinx_srl/test17e.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/synth_xilinx_srl/test17e.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/architecture/synth_xilinx_srl/test17c.v,default,CMP_EQUAL,,,equal
+YosysTests/architecture/synth_xilinx_srl/test17c.v,testflags,CMP_EQUAL,,,equal
+YosysTests/architecture/synth_xilinx_srl/test17d.v,default,CMP_EQUAL,,,equal
+YosysTests/architecture/synth_xilinx_srl/test17d.v,testflags,CMP_EQUAL,,,equal
+YosysTests/architecture/synth_xilinx_srl/test17e.v,default,CMP_EQUAL,,,equal
+YosysTests/architecture/synth_xilinx_srl/test17e.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_srl/test20.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 YosysTests/architecture/synth_xilinx_srl/test20.v,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 YosysTests/architecture/synth_xilinx_srl/test21a.v,default,SURELOG_FAIL,[   NOTE] : 0,,

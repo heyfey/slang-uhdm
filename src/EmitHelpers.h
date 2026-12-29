@@ -11924,6 +11924,59 @@ inline StmtTdList157 stmtScopeTdListForm157(const slang::ast::TypeAliasType& ta)
         case slang::ast::SymbolKind::CHandleType:
         case slang::ast::SymbolKind::EventType:
             return StmtTdList157::Build;
+        // § stmtScopeStructTdListed854 (r11u854, R11U854_BLKSTRUCTTD_OFF;
+        // cases tests/probe/r11u854repro/cases/F) — a STRUCT, UNION or ENUM
+        // typedef of a statement block is listed on the block too, like the
+        // other types above: the typespec named for the typedef with no
+        // parent, its members or constants as a module typedef's (golden F
+        // f01-f03, f05-f10, f12; slang_issues issue_995).
+        case slang::ast::SymbolKind::PackedStructType:
+        case slang::ast::SymbolKind::UnpackedStructType:
+        case slang::ast::SymbolKind::PackedUnionType:
+        case slang::ast::SymbolKind::UnpackedUnionType:
+        case slang::ast::SymbolKind::EnumType: {
+            if (!lawOn(854, "R11U854_BLKSTRUCTTD_OFF"))
+                return StmtTdList157::Decline;
+            // § blkStructBareNameDecline854v (v11u854,
+            // R11V854_BLKSTRUCTNAME_OFF; cases tools/probe/v11u854repro/cases/F)
+            // — the law abstains on a struct, union or enum whose written
+            // type holds a member or base type written as a BARE type name
+            // (`d_t a;`, `enum d_t {..}`, the typedef in the block or in the
+            // module): golden writes an unsupported_typespec named `d_t` at
+            // the written name (F fa18, fa20, fa22, fa23), where ours built the
+            // resolved typedef (an object golden lacks); a package-qualified
+            // name resolves (fa21, equal).  It also abstains on a nested
+            // struct or union member (fa11: golden's member ref_typespec is
+            // named `<in>st_t.in.p`, ours `in.p`).  The base's bytes stay.
+            if (fixOn(854, "R11V854_BLKSTRUCTNAME_OFF")) {
+                bool bare854 = false;
+                const syntax::SyntaxNode* top854 = tsyn157;
+                std::function<void(const syntax::SyntaxNode&)> walk854 =
+                    [&](const syntax::SyntaxNode& n) {
+                        if (bare854)
+                            return;
+                        if (n.kind == syntax::SyntaxKind::NamedType) {
+                            const syntax::SyntaxNode& nm = *n.as<syntax::NamedTypeSyntax>().name;
+                            if (nm.kind != syntax::SyntaxKind::ScopedName)
+                                bare854 = true;
+                            return;
+                        }
+                        if (&n != top854 &&
+                            (n.kind == syntax::SyntaxKind::StructType ||
+                             n.kind == syntax::SyntaxKind::UnionType)) {
+                            bare854 = true;
+                            return;
+                        }
+                        for (size_t i = 0; i < n.getChildCount(); i++)
+                            if (auto* c = n.childNode(i))
+                                walk854(*c);
+                    };
+                walk854(*tsyn157);
+                if (bare854)
+                    return StmtTdList157::Decline;
+            }
+            return StmtTdList157::Build;
+        }
         default:
             return StmtTdList157::Decline;
     }
