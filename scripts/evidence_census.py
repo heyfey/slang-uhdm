@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""The death census of the evidence tree: slang-uhdm on every `dut.sv` and
-`dut.v` under tools/probe (the sources of earlier passes that are not gate
-cases), in both views, with no database kept.
+"""The death census: slang-uhdm on every `dut.sv` and `dut.v` under tools/probe
+(the evidence tree: the sources of earlier passes that are not gate cases) and
+under tests/probe (the gate's cases), with no database kept. The evidence tree
+is run in both views. The gate's cases are run in the elaborated view only:
+the probe stage compares each of them in the definition view, where a case
+that dies cannot read equal.
 
 A run of slang-uhdm on a source slang compiles without an error must end with
 a database: exit 0, or exit 4 (a database is written and the tool names what
@@ -54,12 +57,18 @@ SLANG_DIAG = re.compile(r':\d+:\d+: error: ')
 VIEWS = ('d', 'e')
 
 
+# a tree and the views its cells are run in
+TREES = ((('tools', 'probe'), ('d', 'e')), (('tests', 'probe'), ('e',)))
+
+
 def cells():
+    """[(cell, views)]"""
     out = []
-    for d, _, files in os.walk(os.path.join(ROOT, 'tools', 'probe')):
-        for f in files:
-            if f in ('dut.sv', 'dut.v'):
-                out.append(os.path.relpath(os.path.join(d, f), ROOT))
+    for tree, views in TREES:
+        for d, _, files in os.walk(os.path.join(ROOT, *tree)):
+            for f in files:
+                if f in ('dut.sv', 'dut.v'):
+                    out.append((os.path.relpath(os.path.join(d, f), ROOT), views))
     return sorted(out)
 
 
@@ -170,15 +179,15 @@ def main():
         return local.n
 
     all_cells = cells()
-    rep, todo_cells = {}, []
-    for c in all_cells:
-        k = None if a.md5 else source_key(c)
-        if k is not None and k in rep:
-            continue
-        if k is not None:
-            rep[k] = c
-        todo_cells.append(c)
-    todo = [(c, v) for c in todo_cells for v in VIEWS]
+    rep, keys, todo = {}, {}, []
+    for c, views in all_cells:
+        k = keys[c] = None if a.md5 else source_key(c)
+        for v in views:
+            if k is not None and (k, v) in rep:
+                continue
+            if k is not None:
+                rep[(k, v)] = c
+            todo.append((c, v))
     with ThreadPoolExecutor(max_workers=a.jobs) as pool:
         res = list(pool.map(lambda cv: run(cv[0], cv[1], a, slot, a.timeout), todo))
     # a timeout under the load of the pool is run once more, alone
@@ -195,10 +204,10 @@ def main():
     # every copy of a source gets its representative's verdict
     byrep = {(r[0], r[1]): r for r in res}
     full = []
-    for c in all_cells:
-        k = None if a.md5 else source_key(c)
-        src = rep.get(k, c) if k is not None else c
-        for v in VIEWS:
+    for c, views in all_cells:
+        k = keys[c]
+        for v in views:
+            src = rep[(k, v)] if k is not None else c
             r = list(byrep[(src, v)])
             if src != c:
                 r[0] = c
@@ -217,6 +226,10 @@ def main():
     n = {s: sum(1 for r in res if r[2] == s) for s in ('exit5', 'exit4', 'exit3exc', 'signal', 'timeout', 'reject')}
     print('evidence cells: runs=%d deaths=%d exit5=%d exit4=%d (%d runs made: byte-identical sources share one)'
           % (len(res), len(deaths), n['exit5'], n['exit4'], len(todo)))
+    print('  (%s)' % ', '.join('%s: %d cells, view%s %s' % ('/'.join(t), sum(1 for c, _ in all_cells
+                                                                         if c.startswith('/'.join(t) + os.sep)),
+                                                          's' if len(vs) > 1 else '', '+'.join(vs))
+                              for t, vs in TREES))
     print('  (signal=%d timeout=%d exit3 with an exception and no diagnostic of slang=%d, rejected by slang=%d)'
           % (n['signal'], n['timeout'], n['exit3exc'], n['reject']))
     rc = 0

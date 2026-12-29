@@ -191,9 +191,11 @@ verdict is not IDENTICAL or the verdict recorded in
   mode `harness` (verify_golden.py's record of an exception); a key listed
   twice in either csv; and in the probe stage any case uhdm-cmp does not read
   equal. After the probe cases the probe stage runs slang-uhdm on every
-  `dut.sv` and `dut.v` under `tools/probe` in both views
-  (`scripts/evidence_census.py`, no database kept, about two to three minutes
-  at 6 jobs; byte-identical sources share one run) and fails on any run that
+  `dut.sv` and `dut.v` under `tools/probe` in both views and on every case
+  under `tests/probe` in the elaborated view (`scripts/evidence_census.py`,
+  no database kept, some minutes at 6 jobs; byte-identical sources share one
+  run; the cases under `tests/probe` are compared in the definition view
+  only, so this is what reads them in the elaborated view) and fails on any run that
   dies (a signal, a run that passes the timeout twice, the second time alone,
   exit 5, an exception before the export) in a view
   `results/known_deaths.txt` does not list for its cell, and on a listed view

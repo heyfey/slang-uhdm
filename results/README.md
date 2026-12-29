@@ -16,7 +16,7 @@ and updates this page. How the gate works is in
 | `golden_svtests.csv` | 2346: one per sv-tests test |
 | `golden_probe.csv` | one per probe case (the count is in the root README) |
 | `downstream_uhdm2rtlil.csv` | 2886: one downstream verdict per uhdm2rtlil test |
-| `known_deaths.txt` | the evidence cells under `tools/probe` on which slang-uhdm is known to die, each with the view and who owes the fix. The gate fails on a death that is not listed and on a listed one that no longer dies |
+| `known_deaths.txt` | the cells under `tools/probe` and `tests/probe` on which slang-uhdm is known to die, each with the view and who owes the fix. The gate fails on a death that is not listed and on a listed one that no longer dies |
 
 The sv-tests baseline reads EQUAL 1952, DIFFERENT 7,
 SURELOG_ONLY 48, BOTH_REJECT 330, SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
