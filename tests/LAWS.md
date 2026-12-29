@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5568. Cases in the gate: 75001, tied to one law 69208, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4843;
+Laws with a commit on this branch: 4852;
 laws with cases in the gate: 4435.
 
 ## 1. Laws
@@ -1095,7 +1095,7 @@ laws with cases in the gate: 4435.
 - cases in the evidence (tools/probe/): r11u407repro/evidence/residue_cases/BK/bk04/dut.sv? r11u407repro/evidence/residue_cases/BK/bk06/dut.sv? v11u407repro/cases/VL/vl02/dut.sv v11u407repro/cases/VL/vl04/dut.sv v11u407repro/cases/VL/vl06/dut.sv v11u407repro/cases/VL/vl10/dut.sv
 
 ### `assignDelayValueAsWritten857v`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: - (verified by v11u857repro)
 - switches: R11V857_ASSIGNDLY_OFF R11V857_BAREUNDER_OFF R11V857_GATESTRENGTH_OFF R11V857_SPLITVAR_OFF R11V857_VLOGSPLIT_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -1483,7 +1483,7 @@ laws with cases in the gate: 4435.
 - also mentioned by: r11u806repro
 
 ### `bareRealDelayNoUnderscore857v`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: - (verified by v11u857repro)
 - switches: R11V857_ASSIGNDLY_OFF R11V857_BAREUNDER_OFF R11V857_GATESTRENGTH_OFF R11V857_SPLITVAR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -15492,7 +15492,7 @@ laws with cases in the gate: 4435.
 - cases in the evidence (tools/probe/): r11u841repro/cases/GA/g12_sized_param/dut.sv? r11u841repro/cases/HC/h38_pkg_param/dut.sv? r11u841repro/cases/HC/h40_cond_int_param_arm/dut.sv? r11u841repro/cases/IX/x05_op_index/dut.sv? r11u841repro/cases/IX/x09_sized_lp/dut.sv? r11u841repro/cases/IX/x10_overridden/dut.sv? v11u841repro/cases/A/a05_caseeq/dut.sv? v11u841repro/cases/A/a06_uplus/dut.sv? v11u841repro/cases/A/a10_clog2/dut.sv? v11u841repro/cases/A/a11_bitsel/dut.sv? v11u841repro/cases/A/a13_x_lit/dut.sv? v11u841repro/cases/A/a14_z_lit/dut.sv? v11u841repro/cases/A/a15_signed_lit/dut.sv? v11u841repro/cases/A/a29_div_zero/dut.sv? v11u841repro/cases/A/a30_mod_zero/dut.sv? v11u841repro/cases/A/a36_x_param/dut.sv? v11u841repro/cases/A/a42_gate_terminal/dut.sv? v11u841repro/cases/A/a44_positional_paren/dut.sv? v11u841repro/cases/A/a46_neq_case/dut.sv? v11u841repro/cases/A/a48_xnor/dut.sv? v11u841repro/cases/A/a66_bitsel_idx/dut.sv? v11u841repro/cases/B/b02_enum/dut.sv? v11u841repro/cases/B/b03_pkg_import/dut.sv? v11u841repro/cases/B/b04_pkg_scoped/dut.sv? v11u841repro/cases/B/b05_lp_expr_value/dut.sv? v11u841repro/cases/B/b07_int_unsigned/dut.sv? v11u841repro/cases/B/b12_modport_sel/dut.sv? v11u841repro/cases/B/b13_param_integer/dut.sv? v11u841repro/cases/B/b15_paren_idx/dut.sv? v11u841repro/cases/B/b19_2d/dut.sv? v11u841repro/cases/B/b20_int_op_default/dut.sv? v11u841repro/cases/B/b21_sized_lit_default/dut.sv? v11u841repro/cases/C/c01_localparam/dut.sv? v11u841repro/cases/C/c03_clog2/dut.sv? v11u841repro/cases/C/c06_typed_logic/dut.sv? v11u841repro/cases/C/c07_enum/dut.sv? v11u841repro/cases/C/c08_pkg/dut.sv? v11u841repro/cases/C/c10_lp_derived/dut.sv? v11u841repro/cases/C/c14_ashr/dut.sv? v11u841repro/cases/C/c16_sized_lit_op/dut.sv? v11u841repro/cases/C/c18_genfor/dut.sv? v11u841repro/cases/C/c20_child_overridden/dut.sv? v11u841repro/cases/C/c21_child_default/dut.sv? v11u841repro/cases/C/c24_udp_array/dut.sv? v11u841repro/cases/C/c25_pkg_import/dut.sv? v11u841repro/cases/C/c26_pkg_explicit_import/dut.sv? v11u841repro/cases/C/c27_unit_param/dut.sv? v11u841repro/cases/C/c28_redor_bound/dut.sv? v11u841repro/cases/C/c29_lp_op_bare/dut.sv? v11u841repro/cases/D/d05_typedef_bit/dut.sv? v11u841repro/cases/D/d06_enum_bit/dut.sv? v11u841repro/cases/D/d07_struct_bit/dut.sv? v11u841repro/cases/D/d12_typedef_vec/dut.sv? v11u841repro/cases/D/d19_interface/dut.sv? v11u841repro/landing/z01/dut.sv? v11u841repro/landing/z02/dut.sv? v11u841repro/landing/z03/dut.sv?
 
 ### `gateDelayValueAsWritten857`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: r11u857repro (verified by v11u857repro)
 - switches: R11U857_GATEDLY_OFF R11U857_SPLITINIT_OFF R11V857_GATESTRENGTH_OFF
 - source: src/ModuleEmit.cpp(10)
@@ -15555,7 +15555,7 @@ laws with cases in the gate: 4435.
 - also mentioned by: r11u574repro
 
 ### `gateStrengthNoDelay857v`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: - (verified by v11u857repro)
 - switches: R11V857_ASSIGNDLY_OFF R11V857_BAREUNDER_OFF R11V857_GATESTRENGTH_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -39074,7 +39074,7 @@ laws with cases in the gate: 4435.
 - cases in the evidence (tools/probe/): r11u603repro/cases/elseloop/e13_highconn_forms/dut.sv r11u603repro/cases/elseloop/e18_elseif_bare_loop/dut.sv r11u603repro/cases/elseloop/e19_notrig_sibling/dut.sv r11u603repro/cases/elseloop/e5_named_block_in_unnamed_if/dut.sv r11u603repro/cases/elseloop/e7_case_default_loop/dut.sv v11u603repro/cases/d03_elsebeginif_in_hoisted_loop_gate/dut.sv v11u603repro/cases/d15_elseif_bare_inst/dut.sv v11u603repro/cases/d17_elseif_second_cond/dut.sv v11u603repro/cases/d18_elseif_bare_gate/dut.sv v11u603repro/cases/d19_elseif_iface_inst/dut.sv v11u603repro/cases/g01_gate_terms/dut.sv v11u603repro/cases/h01_case_item/dut.sv v11u603repro/cases/h02_case_default_begin/dut.sv v11u603repro/cases/h06_loop_and_inst/dut.sv v11u603repro/cases/landing/y01_case_item_begin_loop/dut.sv v11u603repro/cases/landing/y02_case_default_begin_loop/dut.sv v11u603repro/cases/landing/y03_case_item_bare_loop/dut.sv v11u603repro/cases/landing/y04_case_item_named_block/dut.sv v11u603repro/cases/landing/y05_case_in_else/dut.sv v11u603repro/cases/landing/y06_case_second_construct/dut.sv v11u603repro/cases/landing/y09_named_in_if_in_loop/dut.sv v11u603repro/cases/landing/y13_hier_into_sibling_scope/dut.sv v11u603repro/cases/n08_second_cond_elseif_loop/dut.sv v11u603repro/cases/n09_second_cond_elseif3/dut.sv v11u603repro/cases/n10_third_cond_elseif/dut.sv v11u603repro/cases/n11_second_cond_elseif_gate/dut.sv
 
 ### `splitPortBodyInitNoInitial857`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: r11u857repro (verified by v11u857repro)
 - switches: R11U857_GATEDLY_OFF R11U857_SPLITINIT_OFF R11V857_GATESTRENGTH_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -39109,7 +39109,7 @@ laws with cases in the gate: 4435.
 - also mentioned by: r11u182verify
 
 ### `splitPortVarWrittenSign857v`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: - (verified by v11u857repro)
 - switches: R11V857_ASSIGNDLY_OFF R11V857_BAREUNDER_OFF R11V857_GATESTRENGTH_OFF R11V857_SPLITVAR_OFF R11V857_VLOGSPLIT_OFF
 - source: src/TypeEmit.cpp(4)
@@ -39117,7 +39117,7 @@ laws with cases in the gate: 4435.
 - cases in the evidence (tools/probe/): v11u857repro/cases/G/g01/dut.sv v11u857repro/cases/G/g05/dut.sv v11u857repro/cases/G/g06/dut.sv v11u857repro/cases/G/g07/dut.sv v11u857repro/cases/G/g14/dut.sv v11u857repro/cases/G/g15/dut.sv v11u857repro/cases/T/g_par/dut.sv v11u857repro/cases/T/g_ppar/dut.sv v11u857repro/cases/T/nd_par/dut.sv v11u857repro/cases/T/nd_ppar/dut.sv v11u857repro/cases/T2/c03/dut.sv v11u857repro/cases/T2/c03b/dut.sv? v11u857repro/cases/T2/c04/dut.sv v11u857repro/cases/T2/c06/dut.sv? v11u857repro/cases/T2/c10/dut.sv v11u857repro/cases/T2/c12/dut.sv? v11u857repro/cases/T2/c13/dut.sv? v11u857repro/cases/T2/c14/dut.sv? v11u857repro/cases/T2/c18/dut.sv? v11u857repro/cases/W/w04/dut.v? v11u857repro/cases/W/w24/dut.v? v11u857repro/cases/W/w26/dut.v? v11u857repro/cases/W/w27/dut.v v11u857repro/cases/W/w32/dut.v? v11u857repro/cases/X/x01/dut.v v11u857repro/cases/X/x02/dut.sv v11u857repro/cases/X/x02/lib.v? v11u857repro/landing/z01/dut.sv v11u857repro/landing/z02/dut.v v11u857repro/landing/z03/dut.sv v11u857repro/landing/z04/dut.sv
 
 ### `splitPortWrittenSign857`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: r11u857repro (verified by v11u857repro)
 - switches: R11U857_OFF R11U857_SPLITSIGN_OFF R11V857_GATESTRENGTH_OFF
 - source: src/EmitHelpers.h(3) src/ModuleEmit.cpp(1) src/TypeEmit.cpp(2)
@@ -47227,7 +47227,7 @@ laws with cases in the gate: 4435.
 - also mentioned by: v11u237repro
 
 ### `vlogVecKwIsTypeName857`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: r11u857repro (verified by v11u857repro)
 - switches: R11U857_VLOGVEC_OFF R11V857_GATESTRENGTH_OFF
 - source: include/UhdmExporter.h(1) src/ModuleEmit.cpp(4) src/TypeEmit.cpp(3)
@@ -47235,7 +47235,7 @@ laws with cases in the gate: 4435.
 - cases in the evidence (tools/probe/): r11u857repro/cases/I/i06/dut.sv? r11u857repro/cases/N/n01/dut.sv? r11u857repro/cases/N/n02/dut.sv? r11u857repro/cases/N/n03/dut.sv? r11u857repro/cases/N/n04/dut.sv? r11u857repro/cases/N/n05/dut.sv? r11u857repro/cases/N/n06/dut.sv? r11u857repro/cases/N/n07/dut.sv? r11u857repro/cases/N/n08/dut.sv? r11u857repro/cases/N/n09/dut.sv? r11u857repro/cases/S/s08/dut.sv? r11u857repro/cases/S/s09/dut.sv? r11u857repro/cases/V/v09/dut.v r11u857repro/cases/V/v19/dut.v v11u857repro/cases/G/g01/dut.sv v11u857repro/cases/G/g05/dut.sv v11u857repro/cases/G/g06/dut.sv v11u857repro/cases/G/g07/dut.sv v11u857repro/cases/G/g14/dut.sv v11u857repro/cases/G/g15/dut.sv v11u857repro/cases/T/g_par/dut.sv v11u857repro/cases/T/g_ppar/dut.sv v11u857repro/cases/T/nd_par/dut.sv v11u857repro/cases/T/nd_ppar/dut.sv v11u857repro/cases/T2/c03/dut.sv v11u857repro/cases/T2/c03b/dut.sv? v11u857repro/cases/T2/c04/dut.sv v11u857repro/cases/T2/c06/dut.sv? v11u857repro/cases/T2/c10/dut.sv v11u857repro/cases/T2/c12/dut.sv? v11u857repro/cases/T2/c13/dut.sv? v11u857repro/cases/T2/c14/dut.sv? v11u857repro/cases/T2/c18/dut.sv? v11u857repro/cases/W/w04/dut.v? v11u857repro/cases/W/w24/dut.v? v11u857repro/cases/W/w26/dut.v? v11u857repro/cases/W/w27/dut.v v11u857repro/cases/W/w32/dut.v? v11u857repro/cases/X/x01/dut.v v11u857repro/cases/X/x02/dut.sv v11u857repro/cases/X/x02/lib.v? v11u857repro/landing/z01/dut.sv v11u857repro/landing/z02/dut.v v11u857repro/landing/z03/dut.sv v11u857repro/landing/z04/dut.sv
 
 ### `vlogVecSplitBodyNoNetType857v`
-- commits: none on this branch
+- commits: 3b30b4b1a
 - pass: - (verified by v11u857repro)
 - switches: R11V857_ASSIGNDLY_OFF R11V857_GATESTRENGTH_OFF R11V857_SPLITVAR_OFF R11V857_VLOGSPLIT_OFF
 - source: src/ModuleEmit.cpp(1)
