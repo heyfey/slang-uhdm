@@ -58,6 +58,15 @@ the one place every stage builds a row's commands):
   otherwise (`--std`); a source that slang rejects only because a construct
   needs 1800-2023 is read again at 1800-2023 (§ std2023Default833 in
   uhdm_main.cpp, tools/probe/r11u833repro/README.md).
+- **Accept options.** Every slang-uhdm run of every stage ends with the
+  options under which slang accepts what Surelog accepts (`SLANG_ACCEPT` in
+  scripts/verify_golden.py: eight options such as
+  `--ignore-unknown-modules` and `--allow-use-before-declare`, and
+  `-Wno-error=<name>` for the diagnostics slang's `--compat all` leaves as
+  warnings; GOLDEN_EQUIVALENCE.md 2.12 has the list and the three options
+  that are left out). `SLANG_REJECT` is a row slang rejects with them. The
+  list is a constant of the measurement: `SLANG_ACCEPT=0` runs without it,
+  and the baselines hold only with it.
 - **Reasons.** The `detail` of a row where slang-uhdm wrote no database is
   slang's smallest error line, in every stage (`reject_reason`).
 

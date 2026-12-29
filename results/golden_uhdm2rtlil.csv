@@ -513,8 +513,8 @@ const_func_shadow,default,CMP_EQUAL,,,equal
 const_func_shadow,testflags,CMP_EQUAL,,,equal
 constfunc_disable_forever,default,SLANG_REJECT,third_party/uhdm2rtlil/test/constfunc_disable_forever/dut.sv:41:26: error: disable statement must specify a task or block name,,
 constfunc_disable_forever,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/constfunc_disable_forever/dut.sv:41:26: error: disable statement must specify a task or block name,,
-constfunc_local_array_neg_range,default,SLANG_REJECT,third_party/uhdm2rtlil/test/constfunc_local_array_neg_range/dut.sv:14:39: error: cannot refer to element -2 of 'reg[31:0]$[1:-1]' [-Windex-o,,
-constfunc_local_array_neg_range,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/constfunc_local_array_neg_range/dut.sv:14:39: error: cannot refer to element -2 of 'reg[31:0]$[1:-1]' [-Windex-o,,
+constfunc_local_array_neg_range,default,CMP_NOTEQUAL,decompile:,,
+constfunc_local_array_neg_range,testflags,CMP_NOTEQUAL,decompile:,,
 constmsk_test,default,CMP_EQUAL,,,equal
 constmsk_test,testflags,CMP_EQUAL,,,equal
 ConstSizes,default,CMP_EQUAL,,,equal
@@ -545,8 +545,8 @@ CppMacroNameAsVariableName,default,CMP_EQUAL,,,equal
 CppMacroNameAsVariableName,testflags,CMP_EQUAL,,,equal
 cs_registers,default,CMP_EQUAL,,,equal
 cs_registers,testflags,CMP_EQUAL,,,equal
-custom_map_incomp,default,SLANG_REJECT,third_party/uhdm2rtlil/test/custom_map_incomp/dut.sv:2:9: error: unknown module 'ALU',,
-custom_map_incomp,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/custom_map_incomp/dut.sv:2:9: error: unknown module 'ALU',,
+custom_map_incomp,default,CMP_NOTEQUAL,decompile:,,
+custom_map_incomp,testflags,CMP_NOTEQUAL,decompile:,,
 cva6_struct_param_field,default,CMP_EQUAL,,,equal
 cva6_struct_param_field,testflags,CMP_EQUAL,,,equal
 dead_loopvar_func_formal_name,default,CMP_EQUAL,,,equal
@@ -591,10 +591,10 @@ DotRange,default,CMP_EQUAL,,,equal
 DotRange,testflags,CMP_EQUAL,,,equal
 DpiChandle,default,SLANG_REJECT,third_party/uhdm2rtlil/test/DpiChandle/dut.sv:12:11: error: invalid operands to binary expression ('chandle' and 'int'),,
 DpiChandle,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/DpiChandle/dut.sv:12:11: error: invalid operands to binary expression ('chandle' and 'int'),,
-dyn_array_new,default,SLANG_REJECT,third_party/uhdm2rtlil/test/dyn_array_new/dut.sv:34:15: error: cannot refer to an element or member of a dynamic type outside of a procedura,,
-dyn_array_new,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/dyn_array_new/dut.sv:34:15: error: cannot refer to an element or member of a dynamic type outside of a procedura,,
-dyn_array_unallocated,default,SLANG_REJECT,third_party/uhdm2rtlil/test/dyn_array_unallocated/dut.sv:22:16: error: cannot refer to an element or member of a dynamic type outside of a p,,
-dyn_array_unallocated,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/dyn_array_unallocated/dut.sv:22:16: error: cannot refer to an element or member of a dynamic type outside of a p,,
+dyn_array_new,default,CMP_EQUAL,,,equal
+dyn_array_new,testflags,CMP_EQUAL,,,equal
+dyn_array_unallocated,default,CMP_EQUAL,,,equal
+dyn_array_unallocated,testflags,CMP_EQUAL,,,equal
 dyn_array_unpopulated_read,default,CMP_EQUAL,,,equal
 dyn_array_unpopulated_read,testflags,CMP_EQUAL,,,equal
 dyn_elem_const_partsel_write,default,CMP_EQUAL,,,equal
@@ -681,10 +681,10 @@ EnumFirstInInitial,default,CMP_EQUAL,,,equal
 EnumFirstInInitial,testflags,CMP_EQUAL,,,equal
 EnumInPackage,default,CMP_EQUAL,,,equal
 EnumInPackage,testflags,CMP_EQUAL,,,equal
-EnumMultirange,default,SLANG_REJECT,third_party/uhdm2rtlil/test/EnumMultirange/dut.sv:39:30: error: no implicit conversion from 'int' to 'dec_lc_state_e'; explicit conversion e,,
-EnumMultirange,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/EnumMultirange/dut.sv:39:30: error: no implicit conversion from 'int' to 'dec_lc_state_e'; explicit conversion e,,
-EnumParameterInNestedModules,default,SLANG_REJECT,third_party/uhdm2rtlil/test/EnumParameterInNestedModules/dut.sv:26:15: error: no implicit conversion from 'top.enum_t' to 'prim_subreg_shado,,
-EnumParameterInNestedModules,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/EnumParameterInNestedModules/dut.sv:26:15: error: no implicit conversion from 'top.enum_t' to 'prim_subreg_shado,,
+EnumMultirange,default,CMP_EQUAL,,,equal
+EnumMultirange,testflags,CMP_EQUAL,,,equal
+EnumParameterInNestedModules,default,CMP_NOTEQUAL,decompile:,,
+EnumParameterInNestedModules,testflags,CMP_NOTEQUAL,decompile:,,
 EnumVariantInPackage,default,CMP_EQUAL,,,equal
 EnumVariantInPackage,testflags,CMP_EQUAL,,,equal
 EnumWidth,default,CMP_EQUAL,,,equal
@@ -693,18 +693,18 @@ eq_narrow_const_zero_extend,default,CMP_EQUAL,,,equal
 eq_narrow_const_zero_extend,testflags,CMP_EQUAL,,,equal
 err_array_class_compat,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_array_class_compat/dut.sv:40:24: error: value of type 'int' cannot be assigned to type 'ms_t',,
 err_array_class_compat,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_array_class_compat/dut.sv:40:24: error: value of type 'int' cannot be assigned to type 'ms_t',,
-err_dup_signal,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_dup_signal/dut.sv:5:20: error: redefinition of 'value' [-Wredefinition],,
-err_dup_signal,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_dup_signal/dut.sv:5:20: error: redefinition of 'value' [-Wredefinition],,
-err_enum_assign,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_assign/dut.sv:53:24: error: no implicit conversion from 'int' to 'state_e'; explicit conversion exists;,,
-err_enum_assign,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_assign/dut.sv:53:24: error: no implicit conversion from 'int' to 'state_e'; explicit conversion exists;,,
+err_dup_signal,default,CMP_EQUAL,,,equal
+err_dup_signal,testflags,CMP_EQUAL,,,equal
+err_enum_assign,default,CMP_EQUAL,,,equal
+err_enum_assign,testflags,CMP_EQUAL,,,equal
 err_enum_base,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_base/dut.sv:7:8: error: invalid enum base type 'T' (aka 'real') (must be a single dimensional integer t,,
 err_enum_base,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_base/dut.sv:7:8: error: invalid enum base type 'T' (aka 'real') (must be a single dimensional integer t,,
 err_enum_dup_task_redef,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_dup_task_redef/dut.sv:11:40: error: redefinition of enum value 2,,
 err_enum_dup_task_redef,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_dup_task_redef/dut.sv:11:40: error: redefinition of enum value 2,,
 err_enum_inout_rules,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_inout_rules/dut.sv:100:5: error: member not allowed in generate block,,
 err_enum_inout_rules,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_inout_rules/dut.sv:100:5: error: member not allowed in generate block,,
-err_enum_instance_scope,default,SLANG_REJECT,    m1.e = m2.e;                 // error: two different anonymous enum types,,
-err_enum_instance_scope,testflags,SLANG_REJECT,    m1.e = m2.e;                 // error: two different anonymous enum types,,
+err_enum_instance_scope,default,CMP_NOTEQUAL,decompile:,,
+err_enum_instance_scope,testflags,CMP_NOTEQUAL,decompile:,,
 err_enum_size_empty_concat,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_size_empty_concat/dut.sv:12:33: error: expression width of 4 does not exactly match declared enum type ,,
 err_enum_size_empty_concat,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_enum_size_empty_concat/dut.sv:12:33: error: expression width of 4 does not exactly match declared enum type ,,
 err_genvar_param_member,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_genvar_param_member/dut.sv:41:8: error: 'k' is not a genvar,,
@@ -731,16 +731,16 @@ err_port_redecl,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_port_redecl
 err_port_redecl,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_port_redecl/dut.sv:5:10: error: inconsistent dimensions declared for 'x',,
 err_proc_cont_queue_defparam,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_proc_cont_queue_defparam/dut.sv:12:15: error: value must be positive,,
 err_proc_cont_queue_defparam,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_proc_cont_queue_defparam/dut.sv:12:15: error: value must be positive,,
-err_scope_name_clash,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_scope_name_clash/dut.sv:23:42: error: redefinition of 'named' [-Wredefinition],,
-err_scope_name_clash,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_scope_name_clash/dut.sv:23:42: error: redefinition of 'named' [-Wredefinition],,
+err_scope_name_clash,default,CMP_EQUAL,,,equal
+err_scope_name_clash,testflags,CMP_EQUAL,,,equal
 err_specparam_const,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_specparam_const/dut.sv:18:23: error: specparams cannot be used in general constant expressions,,
 err_specparam_const,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_specparam_const/dut.sv:18:23: error: specparams cannot be used in general constant expressions,,
 err_typeparam_args_enum_select,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_typeparam_args_enum_select/dut.sv:16:14: error: invalid initializer for type parameter 'T',,
 err_typeparam_args_enum_select,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_typeparam_args_enum_select/dut.sv:16:14: error: invalid initializer for type parameter 'T',,
 err_undeclared_identifier,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_undeclared_identifier/dut.sv:15:14: error: use of undeclared identifier 'missing',,
 err_undeclared_identifier,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_undeclared_identifier/dut.sv:15:14: error: use of undeclared identifier 'missing',,
-err_undef_argtype_scope_value,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_undef_argtype_scope_value/dut.sv:11:28: error: 'top' is a module definition but is used as a value,,
-err_undef_argtype_scope_value,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_undef_argtype_scope_value/dut.sv:11:28: error: 'top' is a module definition but is used as a value,,
+err_undef_argtype_scope_value,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_undef_argtype_scope_value/dut.sv:11:28: error: 'top' cannot be used in an expression,,
+err_undef_argtype_scope_value,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_undef_argtype_scope_value/dut.sv:11:28: error: 'top' cannot be used in an expression,,
 err_unpacked_assign,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_unpacked_assign/dut.sv:6:12: error: value of type 'logic[1:0]' cannot be assigned to type 'logic[1:0]$[1:0]',,
 err_unpacked_assign,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/err_unpacked_assign/dut.sv:6:12: error: value of type 'logic[1:0]' cannot be assigned to type 'logic[1:0]$[1:0]',,
 err_var_drivers_dims,default,SLANG_REJECT,third_party/uhdm2rtlil/test/err_var_drivers_dims/dut.sv:23:16: error: invalid target type 'bit' for assignment pattern,,
@@ -1303,8 +1303,8 @@ genvar_exprfold_ancestor_shadow,default,CMP_EQUAL,,,equal
 genvar_exprfold_ancestor_shadow,testflags,CMP_EQUAL,,,equal
 genvar_iface_struct,default,CMP_EQUAL,,,equal
 genvar_iface_struct,testflags,CMP_EQUAL,,,equal
-genvar_loop_decl_1,default,SLANG_REJECT,third_party/uhdm2rtlil/test/genvar_loop_decl_1/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use ,,
-genvar_loop_decl_1,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/genvar_loop_decl_1/dut.sv:8:27: error: cannot reference unnamed generate block via external name 'genblk1' (use ,,
+genvar_loop_decl_1,default,CMP_EQUAL,,,equal
+genvar_loop_decl_1,testflags,CMP_EQUAL,,,equal
 genvar_loop_decl_2,default,CMP_EQUAL,,,equal
 genvar_loop_decl_2,testflags,CMP_EQUAL,,,equal
 genvar_loop_decl_3,default,CMP_EQUAL,,,equal
@@ -1683,8 +1683,8 @@ initial_seq_values,default,CMP_EQUAL,,,equal
 initial_seq_values,testflags,CMP_EQUAL,,,equal
 initial_testbench_loop_ignored,default,CMP_EQUAL,,,equal
 initial_testbench_loop_ignored,testflags,CMP_EQUAL,,,equal
-initval,default,SLANG_REJECT,third_party/uhdm2rtlil/test/initval/dut.sv:1:57: error: redefinition of 'foo' [-Wredefinition],,
-initval,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/initval/dut.sv:1:57: error: redefinition of 'foo' [-Wredefinition],,
+initval,default,CMP_NOTEQUAL,decompile:,,
+initval,testflags,CMP_NOTEQUAL,decompile:,,
 inside_wildcard_pattern_member,default,CMP_EQUAL,,,equal
 inside_wildcard_pattern_member,testflags,CMP_EQUAL,,,equal
 inst_arr_dyn_read,default,CMP_EQUAL,,,equal
@@ -1747,8 +1747,8 @@ jeras_tcb_gpio,default,CMP_EQUAL,,,equal
 jeras_tcb_gpio,testflags,CMP_EQUAL,,,equal
 jeras_union,default,CMP_EQUAL,,,equal
 jeras_union,testflags,CMP_EQUAL,,,equal
-LargeModuleParameter,default,SLANG_REJECT,third_party/uhdm2rtlil/test/LargeModuleParameter/dut.sv:19:1: error: unknown module 'PRIMITIVE',,
-LargeModuleParameter,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/LargeModuleParameter/dut.sv:19:1: error: unknown module 'PRIMITIVE',,
+LargeModuleParameter,default,CMP_NOTEQUAL,decompile:,,
+LargeModuleParameter,testflags,CMP_NOTEQUAL,decompile:,,
 latch_002,default,CMP_EQUAL,,,equal
 latch_002,testflags,CMP_EQUAL,,,equal
 latch_axi_adapter,default,CMP_EQUAL,,,equal
@@ -2489,8 +2489,8 @@ packed_dim_index_is_part_select,default,CMP_EQUAL,,,equal
 packed_dim_index_is_part_select,testflags,CMP_EQUAL,,,equal
 packed_func_formal_elem_width,default,CMP_EQUAL,,,equal
 packed_func_formal_elem_width,testflags,CMP_EQUAL,,,equal
-packed_inner_index_oor,default,SLANG_REJECT,third_party/uhdm2rtlil/test/packed_inner_index_oor/dut.sv:10:19: error: cannot refer to element 4 of 'logic[3:0]' [-Windex-oob],,
-packed_inner_index_oor,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/packed_inner_index_oor/dut.sv:10:19: error: cannot refer to element 4 of 'logic[3:0]' [-Windex-oob],,
+packed_inner_index_oor,default,CMP_EQUAL,,,equal
+packed_inner_index_oor,testflags,CMP_EQUAL,,,equal
 packed_multi_index_dyn_write,default,CMP_EQUAL,,,equal
 packed_multi_index_dyn_write,testflags,CMP_EQUAL,,,equal
 packed_param_array_elem_if_arm,default,CMP_EQUAL,,,equal
@@ -2535,8 +2535,8 @@ param_2d_unpacked_default_map,default,CMP_EQUAL,,,equal
 param_2d_unpacked_default_map,testflags,CMP_EQUAL,,,equal
 param_array_wildcard,default,CMP_EQUAL,,,equal
 param_array_wildcard,testflags,CMP_EQUAL,,,equal
-param_bitselect_oob,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_bitselect_oob/dut.sv:18:24: error: cannot refer to element 40 of 'int' [-Windex-oob],,
-param_bitselect_oob,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/param_bitselect_oob/dut.sv:18:24: error: cannot refer to element 40 of 'int' [-Windex-oob],,
+param_bitselect_oob,default,CMP_EQUAL,,,equal
+param_bitselect_oob,testflags,CMP_EQUAL,,,equal
 param_default_pattern_packed_words,default,CMP_EQUAL,,,equal
 param_default_pattern_packed_words,testflags,CMP_EQUAL,,,equal
 param_dyn_elem_select,default,CMP_EQUAL,,,equal
@@ -2557,8 +2557,8 @@ param_nested_struct_field_width,default,CMP_EQUAL,,,equal
 param_nested_struct_field_width,testflags,CMP_EQUAL,,,equal
 param_no_default,default,CMP_EQUAL,,,equal
 param_no_default,testflags,CMP_EQUAL,,,equal
-param_override_no_parens_ports,default,SLANG_REJECT,third_party/uhdm2rtlil/test/param_override_no_parens_ports/dut.sv:17:8: error: missing '(' in parameter list,,
-param_override_no_parens_ports,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/param_override_no_parens_ports/dut.sv:17:8: error: missing '(' in parameter list,,
+param_override_no_parens_ports,default,CMP_NOTEQUAL,decompile:,,
+param_override_no_parens_ports,testflags,CMP_NOTEQUAL,decompile:,,
 param_packed_2d_elem_select_int_typespec,default,CMP_EQUAL,,,equal
 param_packed_2d_elem_select_int_typespec,testflags,CMP_EQUAL,,,equal
 param_packed_3d_elem_override,default,CMP_NOTEQUAL,decompile:,,
@@ -2811,8 +2811,8 @@ PutC,default,CMP_EQUAL,,,equal
 PutC,testflags,CMP_EQUAL,,,equal
 r5p_gpr_cosim,default,CMP_EQUAL,,,equal
 r5p_gpr_cosim,testflags,CMP_EQUAL,,,equal
-rand_const,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rand_const/dut.sv:10:19: error: constant variable must have an initializer [-Wconst-no-initializer],,
-rand_const,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rand_const/dut.sv:10:19: error: constant variable must have an initializer [-Wconst-no-initializer],,
+rand_const,default,CMP_NOTEQUAL,decompile:,,
+rand_const,testflags,CMP_NOTEQUAL,decompile:,,
 read_remux,default,CMP_EQUAL,,,equal
 read_remux,testflags,CMP_EQUAL,,,equal
 read_sv_defines_yosys,default,CMP_EQUAL,,,equal
@@ -2879,8 +2879,8 @@ rp32_r5p_alu,default,CMP_EQUAL,,,equal
 rp32_r5p_alu,testflags,CMP_EQUAL,,,equal
 rp32_r5p_bru,default,CMP_EQUAL,,,equal
 rp32_r5p_bru,testflags,CMP_EQUAL,,,equal
-rp32_r5p_csr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p32_csr_pkg.sv:324:16: error: no implicit conversion from 'bit[0:0]' to 'csr_vector_t'; explicit con,,
-rp32_r5p_csr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p32_csr_pkg.sv:324:16: error: no implicit conversion from 'bit[0:0]' to 'csr_vector_t'; explicit con,,
+rp32_r5p_csr,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_csr.sv:132:3: error: use of undeclared identifier 'dec_priv_t'; did you mean 'isa_priv_t'?,,
+rp32_r5p_csr,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_csr.sv:132:3: error: use of undeclared identifier 'dec_priv_t'; did you mean 'isa_priv_t'?,,
 rp32_r5p_degu,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_degu.sv:56:19: error: top-level module 'r5p_degu' has unconnected interface port 'tcb_ifu',,
 rp32_r5p_degu,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/degu/r5p_degu.sv:56:19: error: top-level module 'r5p_degu' has unconnected interface port 'tcb_ifu',,
 rp32_r5p_degu_soc_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/rp32/tcb/lite_lib/tcb_lite_lib_multiplexer.sv:29:21: error: top-level module 'tcb_lite_lib_multiplexer' has unco,,
@@ -2957,8 +2957,8 @@ signed_sub_unsigned_ctx,default,CMP_EQUAL,,,equal
 signed_sub_unsigned_ctx,testflags,CMP_EQUAL,,,equal
 SignedWire,default,CMP_EQUAL,,,equal
 SignedWire,testflags,CMP_EQUAL,,,equal
-simple_abc9,default,SLANG_REJECT,third_party/uhdm2rtlil/test/simple_abc9/dut.sv:88:15: error: cannot select range of [7:4] from 'reg[3:0]' [-Wrange-oob],,
-simple_abc9,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/simple_abc9/dut.sv:88:15: error: cannot select range of [7:4] from 'reg[3:0]' [-Wrange-oob],,
+simple_abc9,default,CMP_NOTEQUAL,decompile:,,
+simple_abc9,testflags,CMP_NOTEQUAL,decompile:,,
 simple_always_ff,default,CMP_EQUAL,,,equal
 simple_always_ff,testflags,CMP_EQUAL,,,equal
 simple_always_ifelse,default,CMP_EQUAL,,,equal
@@ -3107,8 +3107,8 @@ slang_issues/issue_1411_invalid_expression_nodes_with_ignore_unknown_s1,default,
 slang_issues/issue_1411_invalid_expression_nodes_with_ignore_unknown_s1,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1432_slang_ast_continuous_assignment_instead_of_v2,default,CMP_EQUAL,,,equal
 slang_issues/issue_1432_slang_ast_continuous_assignment_instead_of_v2,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1433_spurious_unresolved_hierarchical_path_error,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1433_spurious_unresolved_hierarchical_path_error/dut.sv:22:30: note: declared here,,
-slang_issues/issue_1433_spurious_unresolved_hierarchical_path_error,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1433_spurious_unresolved_hierarchical_path_error/dut.sv:22:30: note: declared here,,
+slang_issues/issue_1433_spurious_unresolved_hierarchical_path_error,default,CMP_EQUAL,,,equal
+slang_issues/issue_1433_spurious_unresolved_hierarchical_path_error,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1443_overly_conservative_race_detection_for_separate,default,CMP_EQUAL,,,equal
 slang_issues/issue_1443_overly_conservative_race_detection_for_separate,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1460_unexpected_error_disallowing_intra_assignment_de,default,CMP_EQUAL,,,equal
@@ -3141,24 +3141,24 @@ slang_issues/issue_1581_slang_doesn_t_like_time_delays,default,CMP_EQUAL,,,equal
 slang_issues/issue_1581_slang_doesn_t_like_time_delays,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1584_expression_difference_when_using_wildcard_connec,default,CMP_EQUAL,,,equal
 slang_issues/issue_1584_expression_difference_when_using_wildcard_connec,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1591_should_support_cont_assignment_by_an,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1591_should_support_cont_assignment_by_an/dut.sv:12:17: error: cannot refer to an element or ,,
-slang_issues/issue_1591_should_support_cont_assignment_by_an,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1591_should_support_cont_assignment_by_an/dut.sv:12:17: error: cannot refer to an element or ,,
+slang_issues/issue_1591_should_support_cont_assignment_by_an,default,CMP_EQUAL,,,equal
+slang_issues/issue_1591_should_support_cont_assignment_by_an,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1601_wpacked_array_conv_triggers_on_structs,default,CMP_EQUAL,,,equal
 slang_issues/issue_1601_wpacked_array_conv_triggers_on_structs,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1602_undriven_port_warning_is_not_flagged,default,CMP_EQUAL,,,equal
 slang_issues/issue_1602_undriven_port_warning_is_not_flagged,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1608_width_expand_warnings_for_string_assignments,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1608_width_expand_warnings_for_string_assignments/dut.sv:33:16: error: no implicit conversion,,
-slang_issues/issue_1608_width_expand_warnings_for_string_assignments,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1608_width_expand_warnings_for_string_assignments/dut.sv:33:16: error: no implicit conversion,,
+slang_issues/issue_1608_width_expand_warnings_for_string_assignments,default,CMP_EQUAL,,,equal
+slang_issues/issue_1608_width_expand_warnings_for_string_assignments,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1617_adding_issigned_to_scalartypes_in_the,default,CMP_EQUAL,,,equal
 slang_issues/issue_1617_adding_issigned_to_scalartypes_in_the,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1619_potential_regression_for_loop_unrolling_and,default,CMP_EQUAL,,,equal
 slang_issues/issue_1619_potential_regression_for_loop_unrolling_and,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1632_allow_use_before_declare_not_working,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1632_allow_use_before_declare_not_working/dut.sv:21:23: error: identifier 'COLS' used before ,,
-slang_issues/issue_1632_allow_use_before_declare_not_working,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1632_allow_use_before_declare_not_working/dut.sv:21:23: error: identifier 'COLS' used before ,,
+slang_issues/issue_1632_allow_use_before_declare_not_working,default,CMP_EQUAL,,,equal
+slang_issues/issue_1632_allow_use_before_declare_not_working,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1634_ast_omits_default_disable_iff,default,CMP_EQUAL,,,equal
 slang_issues/issue_1634_ast_omits_default_disable_iff,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1635_feature_add_blocking_and_non_blocking,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1635_feature_add_blocking_and_non_blocking/dut.sv:16:23: error: identifier 'clk' used before ,,
-slang_issues/issue_1635_feature_add_blocking_and_non_blocking,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1635_feature_add_blocking_and_non_blocking/dut.sv:16:23: error: identifier 'clk' used before ,,
+slang_issues/issue_1635_feature_add_blocking_and_non_blocking,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1635_feature_add_blocking_and_non_blocking/dut.sv:26:19: error: no implicit conversion from ',,
+slang_issues/issue_1635_feature_add_blocking_and_non_blocking,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_1635_feature_add_blocking_and_non_blocking/dut.sv:26:19: error: no implicit conversion from ',,
 slang_issues/issue_1638_feature_infinite_loop_error_warning,default,CMP_EQUAL,,,equal
 slang_issues/issue_1638_feature_infinite_loop_error_warning,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1642_readmemh_not_working_with_yosys_slang,default,CMP_EQUAL,,,equal
@@ -3251,16 +3251,16 @@ slang_issues/issue_2079_implicit_return_variable_of_a_static,default,CMP_EQUAL,,
 slang_issues/issue_2079_implicit_return_variable_of_a_static,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_2082_wunsized_concat_should_not_be_thrown,default,CMP_EQUAL,,,equal
 slang_issues/issue_2082_wunsized_concat_should_not_be_thrown,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_2097_speculative_evaluation_of_a_procedural_call,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_2097_speculative_evaluation_of_a_procedural_call/dut.sv:8:12: error: cannot refer to element ,,
-slang_issues/issue_2097_speculative_evaluation_of_a_procedural_call,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_2097_speculative_evaluation_of_a_procedural_call/dut.sv:8:12: error: cannot refer to element ,,
+slang_issues/issue_2097_speculative_evaluation_of_a_procedural_call,default,CMP_EQUAL,,,equal
+slang_issues/issue_2097_speculative_evaluation_of_a_procedural_call,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_2108_items_of_a_case_that_a,default,CMP_EQUAL,,,equal
 slang_issues/issue_2108_items_of_a_case_that_a,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_328_false_positive_statement_can_only_be,default,CMP_EQUAL,,,equal
 slang_issues/issue_328_false_positive_statement_can_only_be,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_329_double_backtick_in_macros,default,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
 slang_issues/issue_329_double_backtick_in_macros,testflags,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
-slang_issues/issue_331_port_declaration_in_module_v2,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_331_port_declaration_in_module_v2/dut.sv:18:20: error: identifier 'a' used before its declara,,
-slang_issues/issue_331_port_declaration_in_module_v2,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_331_port_declaration_in_module_v2/dut.sv:18:20: error: identifier 'a' used before its declara,,
+slang_issues/issue_331_port_declaration_in_module_v2,default,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_331_port_declaration_in_module_v2,testflags,CMP_NOTEQUAL,decompile:,,
 slang_issues/issue_332_ability_to_make_unknownmodule_error_suppressible,default,CMP_EQUAL,,,equal
 slang_issues/issue_332_ability_to_make_unknownmodule_error_suppressible,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_398_parsing_interface_port_assignment_to_json_tc,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_398_parsing_interface_port_assignment_to_json_tc/dut.sv:19:44: error: top-level module 'test_,,
@@ -3323,8 +3323,8 @@ slang_issues/issue_792_slang_netlist_assertion_on_bus_expression,default,CMP_EQU
 slang_issues/issue_792_slang_netlist_assertion_on_bus_expression,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_793_slang_netlist_assertion_on_port_name,default,CMP_EQUAL,,,equal
 slang_issues/issue_793_slang_netlist_assertion_on_port_name,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_798_wrong_type_printed_for_type_mismatch,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_798_wrong_type_printed_for_type_mismatch/dut.sv:15:9: error: implicit named port 'a' of type ,,
-slang_issues/issue_798_wrong_type_printed_for_type_mismatch,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_798_wrong_type_printed_for_type_mismatch/dut.sv:15:9: error: implicit named port 'a' of type ,,
+slang_issues/issue_798_wrong_type_printed_for_type_mismatch,default,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
+slang_issues/issue_798_wrong_type_printed_for_type_mismatch,testflags,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
 slang_issues/issue_813_feature_allow_union_to_struct_assignments,default,CMP_EQUAL,,,equal
 slang_issues/issue_813_feature_allow_union_to_struct_assignments,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_829_undriven_struct_members_do_not_trigger,default,CMP_EQUAL,,,equal
@@ -3335,8 +3335,8 @@ slang_issues/issue_855_slang_netlist_iskind_assertion_on_code,default,CMP_EQUAL,
 slang_issues/issue_855_slang_netlist_iskind_assertion_on_code,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_863_nested_module_definition_not_reflected_in,default,CMP_EQUAL,,,equal
 slang_issues/issue_863_nested_module_definition_not_reflected_in,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_868_error_occurs_when_instantiating_submodule_and/dut.sv:20:4: error: missing '(' in paramete,,
-slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_868_error_occurs_when_instantiating_submodule_and/dut.sv:20:4: error: missing '(' in paramete,,
+slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,default,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,testflags,CMP_NOTEQUAL,decompile:,,
 slang_issues/issue_874_unexpected_statementblock_member_in_syntax_tree,default,CMP_EQUAL,,,equal
 slang_issues/issue_874_unexpected_statementblock_member_in_syntax_tree,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_875_allow_post_elaboration_diagnostics_with_missing_s1,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_875_allow_post_elaboration_diagnostics_with_missing_s1/dut.sv:7:12: error: use of undeclared ,,
@@ -3353,8 +3353,8 @@ slang_issues/issue_918_warnings_to_capture_binary_operations_width,default,CMP_E
 slang_issues/issue_918_warnings_to_capture_binary_operations_width,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_923_range_selection_in_unpacked_arrays_triggers,default,CMP_EQUAL,,,equal
 slang_issues/issue_923_range_selection_in_unpacked_arrays_triggers,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_924_non_standard_ansi_port_definition,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_924_non_standard_ansi_port_definition/dut.sv:6:18: error: redefinition of 'a' with a differen,,
-slang_issues/issue_924_non_standard_ansi_port_definition,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_924_non_standard_ansi_port_definition/dut.sv:6:18: error: redefinition of 'a' with a differen,,
+slang_issues/issue_924_non_standard_ansi_port_definition,default,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_924_non_standard_ansi_port_definition,testflags,CMP_NOTEQUAL,decompile:,,
 slang_issues/issue_932_slang_refuses_always_ff_with_non,default,CMP_EQUAL,,,equal
 slang_issues/issue_932_slang_refuses_always_ff_with_non,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_944_pattern_variables_are_not_visible_from,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_944_pattern_variables_are_not_visible_from/dut.sv:16:19: error: use of undeclared identifier ,,
@@ -3461,8 +3461,8 @@ struct_member_trailing_index,default,CMP_EQUAL,,,equal
 struct_member_trailing_index,testflags,CMP_EQUAL,,,equal
 struct_member_typeparam_array,default,CMP_EQUAL,,,equal
 struct_member_typeparam_array,testflags,CMP_EQUAL,,,equal
-struct_negative_index,default,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_negative_index/dut.sv:14:13: error: cannot refer to element -1 of 'bit[3:0][7:0]' [-Windex-oob],,
-struct_negative_index,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/struct_negative_index/dut.sv:14:13: error: cannot refer to element -1 of 'bit[3:0][7:0]' [-Windex-oob],,
+struct_negative_index,default,CMP_EQUAL,,,equal
+struct_negative_index,testflags,CMP_EQUAL,,,equal
 struct_param_compare_genif,default,CMP_EQUAL,,,equal
 struct_param_compare_genif,testflags,CMP_EQUAL,,,equal
 struct_param_dim,default,CMP_EQUAL,,,equal
@@ -3765,8 +3765,8 @@ sv_elab_issues/issue_387_case_inside_covering_every_selector_value,default,CMP_E
 sv_elab_issues/issue_387_case_inside_covering_every_selector_value,testflags,CMP_EQUAL,,,equal
 sv_elab_issues/issue_38_issue_with_memory_inference_on_variables,default,CMP_NOTEQUAL,decompile:,,
 sv_elab_issues/issue_38_issue_with_memory_inference_on_variables,testflags,CMP_NOTEQUAL,decompile:,,
-sv_elab_issues/issue_395_orfs_ariane_design_fails_should_work,default,SLANG_REJECT,third_party/uhdm2rtlil/test/sv_elab_issues/issue_395_orfs_ariane_design_fails_should_work/dut.sv:9:11: error: redefinition of 'q' [-Wredefin,,
-sv_elab_issues/issue_395_orfs_ariane_design_fails_should_work,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/sv_elab_issues/issue_395_orfs_ariane_design_fails_should_work/dut.sv:9:11: error: redefinition of 'q' [-Wredefin,,
+sv_elab_issues/issue_395_orfs_ariane_design_fails_should_work,default,CMP_NOTEQUAL,decompile:,,
+sv_elab_issues/issue_395_orfs_ariane_design_fails_should_work,testflags,CMP_NOTEQUAL,decompile:,,
 sv_elab_issues/issue_400_synth_gowin_mult_alu_problem_h0,default,CMP_EQUAL,,,equal
 sv_elab_issues/issue_400_synth_gowin_mult_alu_problem_h0,testflags,CMP_EQUAL,,,equal
 sv_elab_issues/issue_400_synth_gowin_mult_alu_problem_h1,default,CMP_EQUAL,,,equal
@@ -3781,8 +3781,8 @@ sv_elab_issues/issue_413_formal_check_cells_are_not_marked,default,CMP_EQUAL,,,e
 sv_elab_issues/issue_413_formal_check_cells_are_not_marked,testflags,CMP_EQUAL,,,equal
 sv_elab_issues/issue_414_undriven_interface_outputs_has_conflicting_outpu,default,CMP_EQUAL,,,equal
 sv_elab_issues/issue_414_undriven_interface_outputs_has_conflicting_outpu,testflags,CMP_EQUAL,,,equal
-sv_elab_issues/issue_50_failures_in_elaboration_not_caught_in,default,SLANG_REJECT,third_party/uhdm2rtlil/test/sv_elab_issues/issue_50_failures_in_elaboration_not_caught_in/dut.sv:8:1: error: unknown system name '$t' [-Wunk,,
-sv_elab_issues/issue_50_failures_in_elaboration_not_caught_in,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/sv_elab_issues/issue_50_failures_in_elaboration_not_caught_in/dut.sv:8:1: error: unknown system name '$t' [-Wunk,,
+sv_elab_issues/issue_50_failures_in_elaboration_not_caught_in,default,CMP_NOTEQUAL,decompile:,,
+sv_elab_issues/issue_50_failures_in_elaboration_not_caught_in,testflags,CMP_NOTEQUAL,decompile:,,
 sv_elab_issues/issue_56_lack_of_warnings_errors_for_unwanted,default,CMP_EQUAL,,,equal
 sv_elab_issues/issue_56_lack_of_warnings_errors_for_unwanted,testflags,CMP_EQUAL,,,equal
 sv_elab_issues/issue_62_memories_with_initialization_fail_parsing,default,CMP_EQUAL,,,equal
@@ -4711,8 +4711,8 @@ svinterface_at_top,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface_
 svinterface_at_top,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svinterface_at_top/dut.sv:109:47: error: use of undeclared identifier 'u_MyInterfaceFromTop',,
 svtypes_enum_simple,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_enum_simple/dut.sv:9:26: error: expected a declaration name,,
 svtypes_enum_simple,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_enum_simple/dut.sv:9:26: error: expected a declaration name,,
-svtypes_struct_array,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_struct_array/dut.sv:15:21: error: cannot refer to element -1 of 'bit[5:0][7:0]' [-Windex-oob],,
-svtypes_struct_array,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_struct_array/dut.sv:15:21: error: cannot refer to element -1 of 'bit[5:0][7:0]' [-Windex-oob],,
+svtypes_struct_array,default,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_struct_array/dut.sv:219:27: error: packed members must be of integral type (not 'bit[7:0]$[7:0]'),,
+svtypes_struct_array,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/svtypes_struct_array/dut.sv:219:27: error: packed members must be of integral type (not 'bit[7:0]$[7:0]'),,
 svtypes_struct_simple,default,CMP_EQUAL,,,equal
 svtypes_struct_simple,testflags,CMP_EQUAL,,,equal
 sync_concat_lhs_then_member_reset,default,CMP_EQUAL,,,equal
@@ -4915,10 +4915,10 @@ unbased_unsized_param,default,CMP_EQUAL,,,equal
 unbased_unsized_param,testflags,CMP_EQUAL,,,equal
 unbased_unsized_shift,default,CMP_EQUAL,,,equal
 unbased_unsized_shift,testflags,CMP_EQUAL,,,equal
-undefined_module_refused,default,SLANG_REJECT,third_party/uhdm2rtlil/test/undefined_module_refused/dut.sv:10:3: error: unknown module 'prim_clock_buf',,
-undefined_module_refused,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/undefined_module_refused/dut.sv:10:3: error: unknown module 'prim_clock_buf',,
-undefined_paramod_blackbox,default,SLANG_REJECT,third_party/uhdm2rtlil/test/undefined_paramod_blackbox/dut.sv:16:3: error: unknown module 'hub',,
-undefined_paramod_blackbox,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/undefined_paramod_blackbox/dut.sv:16:3: error: unknown module 'hub',,
+undefined_module_refused,default,CMP_NOTEQUAL,decompile:,,
+undefined_module_refused,testflags,CMP_NOTEQUAL,decompile:,,
+undefined_paramod_blackbox,default,CMP_NOTEQUAL,decompile:,,
+undefined_paramod_blackbox,testflags,CMP_NOTEQUAL,decompile:,,
 union4_repro,default,SLANG_REJECT,third_party/uhdm2rtlil/test/union4_repro/dut.sv:3:44: error: all members of a packed union must have the same width; 'raw' has width of 32; ,,
 union4_repro,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/union4_repro/dut.sv:3:44: error: all members of a packed union must have the same width; 'raw' has width of 32; ,,
 union_array_elem_member_write,default,CMP_EQUAL,,,equal
@@ -5187,8 +5187,8 @@ vhdl_alias_next_when,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_alias
 vhdl_alias_next_when,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_alias_next_when/dut.vhd:1:12: error: expected ';',,
 vhdl_arith_mixed_sign,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_arith_mixed_sign/dut.vhd:1:19: error: expected a declaration name,,
 vhdl_arith_mixed_sign,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_arith_mixed_sign/dut.vhd:1:19: error: expected a declaration name,,
-vhdl_async_array_dyn_write,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_async_array_dyn_write/dut.vhd:1:12: error: redefinition of 'writes' [-Wredefinition],,
-vhdl_async_array_dyn_write,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_async_array_dyn_write/dut.vhd:1:12: error: redefinition of 'writes' [-Wredefinition],,
+vhdl_async_array_dyn_write,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_async_array_dyn_write/dut.vhd:1:18: error: expected ';',,
+vhdl_async_array_dyn_write,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_async_array_dyn_write/dut.vhd:1:18: error: expected ';',,
 vhdl_bare_reset,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_bare_reset/dut.vhd:1:14: error: use of undeclared identifier 'implicit',,
 vhdl_bare_reset,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_bare_reset/dut.vhd:1:14: error: use of undeclared identifier 'implicit',,
 vhdl_block_child_instance,default,SLANG_REJECT,third_party/uhdm2rtlil/test/vhdl_block_child_instance/dut.vhd:1:1: error: expected member,,
@@ -5339,8 +5339,8 @@ wreduce_test0,default,CMP_EQUAL,,,equal
 wreduce_test0,testflags,CMP_EQUAL,,,equal
 wreduce_test1,default,CMP_EQUAL,,,equal
 wreduce_test1,testflags,CMP_EQUAL,,,equal
-xmr_absolute_genscope_path,default,SLANG_REJECT,third_party/uhdm2rtlil/test/xmr_absolute_genscope_path/dut.sv:20:29: error: cannot reference unnamed generate block via external name 'genbl,,
-xmr_absolute_genscope_path,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/xmr_absolute_genscope_path/dut.sv:20:29: error: cannot reference unnamed generate block via external name 'genbl,,
+xmr_absolute_genscope_path,default,CMP_EQUAL,,,equal
+xmr_absolute_genscope_path,testflags,CMP_EQUAL,,,equal
 xmr_read,default,CMP_EQUAL,,,equal
 xmr_read,testflags,CMP_EQUAL,,,equal
 xmr_write_into_child,default,CMP_EQUAL,,,equal
@@ -5385,8 +5385,8 @@ yosys_issue_3657_async_reset_ternary_body,default,CMP_EQUAL,,,equal
 yosys_issue_3657_async_reset_ternary_body,testflags,CMP_EQUAL,,,equal
 yosys_issue_4318_package_param_cross_ref,default,CMP_EQUAL,,,equal
 yosys_issue_4318_package_param_cross_ref,testflags,CMP_EQUAL,,,equal
-yosys_issue_4798_signed_genvar_modulo,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issue_4798_signed_genvar_modulo/dut.sv:12:30: error: cannot refer to element -1 of 'logic[4:0][7:0]' [-Win,,
-yosys_issue_4798_signed_genvar_modulo,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issue_4798_signed_genvar_modulo/dut.sv:12:30: error: cannot refer to element -1 of 'logic[4:0][7:0]' [-Win,,
+yosys_issue_4798_signed_genvar_modulo,default,CMP_EQUAL,,,equal
+yosys_issue_4798_signed_genvar_modulo,testflags,CMP_EQUAL,,,equal
 yosys_issue_4871_multiline_string,default,CMP_EQUAL,,,equal
 yosys_issue_4871_multiline_string,testflags,CMP_EQUAL,,,equal
 yosys_issue_50_param_dead_else_async_reset,default,CMP_EQUAL,,,equal
@@ -5473,8 +5473,8 @@ yosys_issues/issue_2423_yosys_does_not_support_local_variables,default,CMP_EQUAL
 yosys_issues/issue_2423_yosys_does_not_support_local_variables,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_2451_sv_parameterised_module_names_not_always,default,CMP_EQUAL,,,equal
 yosys_issues/issue_2451_sv_parameterised_module_names_not_always,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_2465_smt2_backend_treats_non_pot_sized,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_2465_smt2_backend_treats_non_pot_sized/dut.sv:12:15: error: identifier 'data_out' used before,,
-yosys_issues/issue_2465_smt2_backend_treats_non_pot_sized,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_2465_smt2_backend_treats_non_pot_sized/dut.sv:12:15: error: identifier 'data_out' used before,,
+yosys_issues/issue_2465_smt2_backend_treats_non_pot_sized,default,CMP_EQUAL,,,equal
+yosys_issues/issue_2465_smt2_backend_treats_non_pot_sized,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_248_systemverilog_enum_types,default,CMP_EQUAL,,,equal
 yosys_issues/issue_248_systemverilog_enum_types,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_2570_2d_array_assignment_in_port_does,default,CMP_EQUAL,,,equal
@@ -5483,18 +5483,18 @@ yosys_issues/issue_2589_cxxrtl_top_attribute_causes_wildcard_port_tc,default,CMP
 yosys_issues/issue_2589_cxxrtl_top_attribute_causes_wildcard_port_tc,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_2596_assertpmux_pass_generates_wrong_assertions_for,default,CMP_EQUAL,,,equal
 yosys_issues/issue_2596_assertpmux_pass_generates_wrong_assertions_for,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_2654_yosys_asserts_on_signed_signal_assigned,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_2654_yosys_asserts_on_signed_signal_assigned/dut.sv:15:20: error: identifier 'a_ff' used befo,,
-yosys_issues/issue_2654_yosys_asserts_on_signed_signal_assigned,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_2654_yosys_asserts_on_signed_signal_assigned/dut.sv:15:20: error: identifier 'a_ff' used befo,,
+yosys_issues/issue_2654_yosys_asserts_on_signed_signal_assigned,default,CMP_EQUAL,,,equal
+yosys_issues/issue_2654_yosys_asserts_on_signed_signal_assigned,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_2691_verilog_modules_can_t_override_global,default,CMP_EQUAL,,,equal
 yosys_issues/issue_2691_verilog_modules_can_t_override_global,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_269_a_0_can_be_optimized_if,default,CMP_EQUAL,,,equal
 yosys_issues/issue_269_a_0_can_be_optimized_if,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_273_design_size_increases_after_flattening,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_273_design_size_increases_after_flattening/dut.sv:119:36: error: identifier 'N' used before i,,
-yosys_issues/issue_273_design_size_increases_after_flattening,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_273_design_size_increases_after_flattening/dut.sv:119:36: error: identifier 'N' used before i,,
+yosys_issues/issue_273_design_size_increases_after_flattening,default,CMP_EQUAL,,,equal
+yosys_issues/issue_273_design_size_increases_after_flattening,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_2762_double_equal_operator_not_working_as,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_2762_double_equal_operator_not_working_as/dut.sv:10:8: error: design element does not have a ,,
 yosys_issues/issue_2762_double_equal_operator_not_working_as,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_2762_double_equal_operator_not_working_as/dut.sv:10:8: error: design element does not have a ,,
-yosys_issues/issue_27_problem_with_hls_generated_code,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_27_problem_with_hls_generated_code/dut.sv:29:29: error: cannot select range of [4:0] from 'lo,,
-yosys_issues/issue_27_problem_with_hls_generated_code,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_27_problem_with_hls_generated_code/dut.sv:29:29: error: cannot select range of [4:0] from 'lo,,
+yosys_issues/issue_27_problem_with_hls_generated_code,default,CMP_EQUAL,,,equal
+yosys_issues/issue_27_problem_with_hls_generated_code,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_2843_error_parsing_systemverilog_struct_accessor_with,default,CMP_EQUAL,,,equal
 yosys_issues/issue_2843_error_parsing_systemverilog_struct_accessor_with,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_2846_user_defined_types_declared_with_initializer,default,CMP_EQUAL,,,equal
@@ -5529,8 +5529,8 @@ yosys_issues/issue_3329_submod_command_introduces_inout_ports_which,default,CMP_
 yosys_issues/issue_3329_submod_command_introduces_inout_ports_which,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3545_globally_defined_sv_function_breaks_cxxrtl,default,CMP_EQUAL,,,equal
 yosys_issues/issue_3545_globally_defined_sv_function_breaks_cxxrtl,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_3549_cxxrtl_edge_detector_not_working_for,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_3549_cxxrtl_edge_detector_not_working_for/dut.sv:9:18: error: identifier 'counter' used befor,,
-yosys_issues/issue_3549_cxxrtl_edge_detector_not_working_for,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_3549_cxxrtl_edge_detector_not_working_for/dut.sv:9:18: error: identifier 'counter' used befor,,
+yosys_issues/issue_3549_cxxrtl_edge_detector_not_working_for,default,CMP_EQUAL,,,equal
+yosys_issues/issue_3549_cxxrtl_edge_detector_not_working_for,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3555_issue_using_typedef_with_packed_struct,default,CMP_EQUAL,,,equal
 yosys_issues/issue_3555_issue_using_typedef_with_packed_struct,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3592_wider_ports_in_systemverilog_interfaces_are,default,CMP_EQUAL,,,equal
@@ -5545,8 +5545,8 @@ yosys_issues/issue_3689_error_for_partly_out_of_bounds,default,CMP_EQUAL,,,equal
 yosys_issues/issue_3689_error_for_partly_out_of_bounds,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3693_gowin_nolutram_needed_for_simple_initialised,default,CMP_EQUAL,,,equal
 yosys_issues/issue_3693_gowin_nolutram_needed_for_simple_initialised,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_3712_failure_to_change_top_module_parameter,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_3712_failure_to_change_top_module_parameter/dut.sv:12:26: error: redefinition of 'm' [-Wredef,,
-yosys_issues/issue_3712_failure_to_change_top_module_parameter,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_3712_failure_to_change_top_module_parameter/dut.sv:12:26: error: redefinition of 'm' [-Wredef,,
+yosys_issues/issue_3712_failure_to_change_top_module_parameter,default,CMP_EQUAL,,,equal
+yosys_issues/issue_3712_failure_to_change_top_module_parameter,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3741_crash_when_using_chparam_and_0,default,CMP_EQUAL,,,equal
 yosys_issues/issue_3741_crash_when_using_chparam_and_0,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3748_write_smt2_bugs_caused_by_the,default,CMP_EQUAL,,,equal
@@ -5557,8 +5557,8 @@ yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v1,default,CMP_
 yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v1,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v2,default,CMP_EQUAL,,,equal
 yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v2,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals/dut.sv:7:23: error: redefinition of 'bar',,
-yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals/dut.sv:7:23: error: redefinition of 'bar',,
+yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,default,CMP_NOTEQUAL,decompile:,,
+yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,testflags,CMP_NOTEQUAL,decompile:,,
 yosys_issues/issue_394_feature_request_pre_calculate_constants_on,default,CMP_EQUAL,,,equal
 yosys_issues/issue_394_feature_request_pre_calculate_constants_on,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3960_cxxrtl_output_doesn_t_compile_with,default,CMP_EQUAL,,,equal
@@ -5603,8 +5603,8 @@ yosys_issues/issue_4653_systemverilog_packed_structs_not_supported,default,CMP_E
 yosys_issues/issue_4653_systemverilog_packed_structs_not_supported,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4751_write_verilog_does_not_replace_bwmux_h0,default,CMP_EQUAL,,,equal
 yosys_issues/issue_4751_write_verilog_does_not_replace_bwmux_h0,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_4798_synthesis_with_nowidelut_gives_drastically_bette,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_4798_synthesis_with_nowidelut_gives_drastically_bette/dut.sv:31:19: error: cannot refer to el,,
-yosys_issues/issue_4798_synthesis_with_nowidelut_gives_drastically_bette,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_4798_synthesis_with_nowidelut_gives_drastically_bette/dut.sv:31:19: error: cannot refer to el,,
+yosys_issues/issue_4798_synthesis_with_nowidelut_gives_drastically_bette,default,CMP_EQUAL,,,equal
+yosys_issues/issue_4798_synthesis_with_nowidelut_gives_drastically_bette,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4861_fail_to_detect_fsm_with_specific,default,CMP_EQUAL,,,equal
 yosys_issues/issue_4861_fail_to_detect_fsm_with_specific,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_4869_level_of_non_const_reset_logged,default,CMP_EQUAL,,,equal
@@ -5665,8 +5665,8 @@ yosys_issues/issue_5405_interface_synthesis_bug_logic_missing_from_h0,default,CM
 yosys_issues/issue_5405_interface_synthesis_bug_logic_missing_from_h0,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h0,default,CMP_EQUAL,,,equal
 yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h0,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1/dut.sv:17:16: error: identifier 'o' ,,
-yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1/dut.sv:17:16: error: identifier 'o' ,,
+yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1,default,CMP_EQUAL,,,equal
+yosys_issues/issue_5465_systemverilog_unsized_literal_1_incorrectly_eval_h1,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_5487_proc_prune_undefines_connections_incorrect_sched_v1,default,CMP_EQUAL,,,equal
 yosys_issues/issue_5487_proc_prune_undefines_connections_incorrect_sched_v1,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_5533_read_verilog_doesn_t_support_imports_h0,default,CMP_EQUAL,,,equal
@@ -5713,8 +5713,8 @@ yosys_issues/issue_604_yosys_fails_to_ignore_the_following,default,CMP_EQUAL,,,e
 yosys_issues/issue_604_yosys_fails_to_ignore_the_following,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio,default,CMP_EQUAL,,,equal
 yosys_issues/issue_6063_signed_comparison_with_nested_ternary_subtractio,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_607_x_values_not_uniformly_exported_to,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_607_x_values_not_uniformly_exported_to/dut.sv:6:19: error: identifier 'N' used before its dec,,
-yosys_issues/issue_607_x_values_not_uniformly_exported_to,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_607_x_values_not_uniformly_exported_to/dut.sv:6:19: error: identifier 'N' used before its dec,,
+yosys_issues/issue_607_x_values_not_uniformly_exported_to,default,CMP_EQUAL,,,equal
+yosys_issues/issue_607_x_values_not_uniformly_exported_to,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6085_cmp2lut_mis_maps_signed_comparisons_against,default,CMP_EQUAL,,,equal
 yosys_issues/issue_6085_cmp2lut_mis_maps_signed_comparisons_against,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6089_case_expression_with_unsized_constant_loses,default,CMP_EQUAL,,,equal
@@ -5729,8 +5729,8 @@ yosys_issues/issue_6153_slowness_in_opt_dff_dff_dffe,default,CMP_EQUAL,,,equal
 yosys_issues/issue_6153_slowness_in_opt_dff_dff_dffe,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6163_gowin_spx9_bsram_returns_wrong_synchronous,default,CMP_EQUAL,,,equal
 yosys_issues/issue_6163_gowin_spx9_bsram_returns_wrong_synchronous,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_6165_fails_to_substitute_module_code_for,default,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_6165_fails_to_substitute_module_code_for/dut.sv:15:15: error: identifier 'q_inst' used before,,
-yosys_issues/issue_6165_fails_to_substitute_module_code_for,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/yosys_issues/issue_6165_fails_to_substitute_module_code_for/dut.sv:15:15: error: identifier 'q_inst' used before,,
+yosys_issues/issue_6165_fails_to_substitute_module_code_for,default,CMP_EQUAL,,,equal
+yosys_issues/issue_6165_fails_to_substitute_module_code_for,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6183_name_conflict_when_using_labels_inside,default,CMP_EQUAL,,,equal
 yosys_issues/issue_6183_name_conflict_when_using_labels_inside,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_6214_dynamic_right_shift_followed_by_logical,default,CMP_EQUAL,,,equal

@@ -38,19 +38,23 @@ its tag.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 6396 | 4605 | 4288 | 93.1% |
-| uhdm2rtlil | 2886 | 2493 | 2457 | 98.6% |
-| sv-tests | 2346 | 1959 | 1952 | 99.6% |
-| uhdm2rtlil downstream synthesis | 2886 | 2500 | 2493 | 99.7% |
+| Surelog suite | 6396 | 5489 | 4339 | 79.0% |
+| uhdm2rtlil | 2886 | 2538 | 2484 | 97.9% |
+| sv-tests | 2346 | 1970 | 1952 | 99.1% |
+| uhdm2rtlil downstream synthesis | 2886 | 2545 | 2535 | 99.6% |
 | probe cases, `uhdm-cmp` | 74668 | 74668 | 74340 | 99.6% |
 | probe cases, strict | 74668 | 74668 | 72323 | 96.9% |
 
 - A test of the Surelog suite that runs a batch of commands counts once
   per command: 5404 commands of 18 tests, which entered the gate with
   this measurement.
-- 360 tests of the three suites compile in both tools and are not equal.
-  In 32 the cause lies in slang or in Surelog. 328 are gaps of the
-  exporter: 305 commands of the batch tests, 15 small tests of the four
+- 1222 tests of the three suites compile in both tools and are not equal.
+  In 32 the cause lies in slang or in Surelog. 1190 are gaps of the
+  exporter.
+- 862 of the gaps are tests that slang compiles only with the options the
+  gate gives it, 800 of them commands of the batch tests. They entered the
+  gate when it began to pass those options.
+- The other gaps: 305 commands of the batch tests, 15 small tests of the four
   nested corpora of uhdm2rtlil (`sv_tests`, `yosys_issues`,
   `sv_elab_issues`, `slang_issues`), 2 designs of the Surelog suite,
   2 tests of a construct of 1800-2023 and 4 tests whose Verilog files
@@ -58,9 +62,10 @@ its tag.
 - 3 more tests of uhdm2rtlil compile in slang only with the test's own
   flags, and there they are not equal yet. They are open rows.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
-- Of the 7 downstream tests that are not equivalent, 3 are among the 32
-  with a known cause, 3 are those open rows and 1 is a nested test whose
-  databases are equal without the downstream flags.
+- Of the 10 downstream tests that are not equivalent, 3 are among the 32
+  with a known cause, 3 are those open rows, 3 are among the tests the
+  gate's options opened and 1 is a nested test whose databases are equal
+  without the downstream flags.
 - On 2 more sources slang-uhdm writes no database because pinned slang
   or pinned UHDM ends the run. They are failing tests with a known cause
   and no rows of the suites.
@@ -69,9 +74,12 @@ its tag.
 
 Not claimed:
 
-- **Sources slang rejects.** slang-uhdm compiles what slang compiles. Tests
-  Surelog accepts and slang diagnoses are out of scope (see tests/README.md
-  for the counts).
+- **Sources slang rejects.** slang-uhdm compiles what slang compiles. The
+  gate gives slang the options under which it accepts what Surelog accepts,
+  such as `--ignore-unknown-modules` and `--allow-use-before-declare`
+  ([GOLDEN_EQUIVALENCE.md](GOLDEN_EQUIVALENCE.md), 2.12, has the list). Tests
+  that slang still diagnoses are out of scope (see tests/README.md for the
+  counts).
 - **Surelog's non-database output:** caching, logging, preprocessor dumps.
 
 ## Quick start

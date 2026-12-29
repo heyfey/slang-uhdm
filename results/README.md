@@ -16,6 +16,7 @@ and updates this page. How the gate works is in
 | `golden_svtests.csv` | 2346: one per sv-tests test |
 | `golden_probe.csv` | one per probe case (the count is in the root README) |
 | `downstream_uhdm2rtlil.csv` | 2886: one downstream verdict per uhdm2rtlil test |
+| `opened_by_slang_options.txt` | the rows that left `SLANG_REJECT` when the gate began to give slang the options under which it accepts what Surelog accepts, as the gate's compare lines |
 | `known_deaths.txt` | the cells under `tools/probe` and `tests/probe` on which slang-uhdm is known to die, each with the view and who owes the fix. The gate fails on a death that is not listed and on a listed one that no longer dies |
 
 The sv-tests baseline reads EQUAL 1952, DIFFERENT 7,
@@ -27,15 +28,26 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-360 tests that both tools compile are not EQUAL in the default mode: 317
-of the Surelog suite (S), 36 of uhdm2rtlil (U), 7 of sv-tests (V). They
+1222 tests that both tools compile are not EQUAL in the default mode: 1150
+of the Surelog suite (S), 54 of uhdm2rtlil (U), 18 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
-test's flags they are not equal either, except 139 commands of the batch
-tests and `YosysOpenSparc`, which write no database there (`-nouhdm`,
-`-noelab`, `-nocomp`).
+test's flags they are not equal either, except 183 commands of the batch
+tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
+(`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary` and one command of
+`ParamLine`, which slang rejects there.
 
-328 of them are open rows, targets for the exporter:
+1190 of them are open rows, targets for the exporter:
 
+- 862 tests that slang compiles only with the options under which it
+  accepts what Surelog accepts (`SLANG_ACCEPT` in
+  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 833 (800 commands
+  of the batch tests and 33 single tests), U 18 (7 of them nested tests),
+  V 11. The gate passes those options since this measurement, and 78
+  more such tests were equal at once. In most of the commands the first
+  difference is an instance of a module that no file of the command
+  defines: golden holds the instance in the elaborated design, and the
+  exporter does not write it yet. `opened_by_slang_options.txt` names
+  them. The counts of the bullets below are without them.
 - S: `Earlgrey_f49474bc` is a new test of Surelog v2.3 and the largest
   design of the suite (a golden of 558 MB, 9.2 million objects).
   slang-uhdm exports it in ten minutes, and the database is not equal
@@ -47,8 +59,8 @@ tests and `YosysOpenSparc`, which write no database there (`-nouhdm`,
 - S: 305 commands of the batch tests of the Surelog suite (Verilator
   122, Unisim 47, Icarus 43, YosysTests 45, YosysTestSuite 10, Yosys 9,
   Zachjs 12, the six GoogleSet tests 17). The gate read a batch test as
-  one row without a source before: of the 5404 commands 3660 are equal,
-  slang rejects 1243 and Surelog gives no golden for 196. Each is a
+  one row without a source before: of the 5404 commands 3703 are equal,
+  slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
   differences are a constant's decompiled text (21 tests), a reference
@@ -66,15 +78,15 @@ tests and `YosysOpenSparc`, which write no database there (`-nouhdm`,
   compiles them at 1800-2023 now, and the databases are not equal yet.
 - U: 15 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
   8, `yosys_issues` 2, `sv_elab_issues` 4, `sv_tests` 1). The gate
-  did not discover these corpora before: of their 924 tests 856 are
-  equal, slang rejects 46 and 7 are in the table below. The 15 are
-  small single-file tests. `opened_by_gate_coverage.txt` names them.
+  did not discover these corpora before: of their 924 tests 871 are
+  equal, slang rejects 24, 7 are in the table below and 7 are among
+  the tests of the first bullet. The 15 are small single-file tests. `opened_by_gate_coverage.txt` names them.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 360:
+the 1222:
 
-- S: the fourth command of the batch test `ParamLine`. Without the
-  test's flags slang rejects it.
+- S: `AzadiRTL`. Without the test's flags slang rejects it (a design
+  element without a time scale beside others that have one).
 
 - U: `rp32_r5p_degu_soc_top`, `rp32_r5p_mouse_soc_top` and
   `rp32_soc_vfriendly`. Without the test's flags slang rejects their
@@ -152,3 +164,6 @@ uhdm2rtlil and `Ibex`, then the batch tests of the Surelog suite and the
 sources of 1800-2023, then the Verilog files that use a SystemVerilog
 keyword as a name, then the sources that declare an escaped identifier
 whose text is no simple name) are named in `opened_by_gate_coverage.txt`.
+The rows that left `SLANG_REJECT` when the gate began to give slang the
+options under which it accepts what Surelog accepts are named in
+`opened_by_slang_options.txt`.

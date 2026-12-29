@@ -135,7 +135,7 @@ def slang_cmd(params, sverilog, out):
     cmd += [vg.slang_define('-D' + d) for d in params['defines']]
     cmd += ['-I' + i for i in params['incdirs']]
     cmd += params['files']
-    cmd += ['--single-unit', '-o', out]
+    cmd += ['--single-unit'] + vg.SLANG_ACCEPT + ['-o', out]
     return cmd
 
 

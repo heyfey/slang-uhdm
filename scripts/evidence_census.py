@@ -24,7 +24,8 @@ its second run. A run that passes the memory cap ends in std::bad_alloc
 
 The binary is SLANG_UHDM (default build/slang-uhdm), as in every harness. Each
 cell is run in its own directory as the probe stage runs a case
-(`dut.sv --single-unit --nobuiltin`, and `--elabuhdm` for the second view),
+(`dut.sv --single-unit --nobuiltin` with the harness's SLANG_ACCEPT options,
+and `--elabuhdm` for the second view),
 under an address-space cap and a timeout. Sources that are byte-identical
 (same file name, same text, no `include) are run once per view and the
 verdict is given to every copy (without --md5: the database of a copy names
@@ -75,7 +76,7 @@ def cells():
 def run(rel, view, a, slot, timeout):
     d, f = os.path.split(os.path.join(ROOT, rel))
     out = os.path.join(a.workdir, 'o%d.uhdm' % slot())
-    cmd = [vg.SLANG_UHDM, f, '--single-unit', '--nobuiltin', '-o', out]
+    cmd = [vg.SLANG_UHDM, f, '--single-unit', '--nobuiltin'] + vg.SLANG_ACCEPT + ['-o', out]
     if view == 'e':
         cmd.append('--elabuhdm')
     # The caps are set by a shell that then becomes the binary (exec): a

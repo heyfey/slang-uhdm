@@ -16374,7 +16374,7 @@ r11u412repro/cases/TB/tb04,EQUAL,,equal
 r11u412repro/cases/TP/tp01,EQUAL,,equal
 r11u412repro/cases/TP/tp02,EQUAL,,equal
 r11u412repro/cases/TP/tp03,EQUAL,,equal
-r11u412repro/cases/UD/ud02,SLANG_FAIL,tests/probe/r11u412repro/c,
+r11u412repro/cases/UD/ud02,NOT_EQUAL,decompile:,
 r11u412repro/cases/UP/up01,EQUAL,,equal
 r11u412repro/cases/UP/up02,EQUAL,,equal
 r11u412repro/cases/UP/up03,EQUAL,,equal
@@ -46423,7 +46423,7 @@ v11u412repro/cases/VT/vt02,EQUAL,,equal
 v11u412repro/cases/VT/vt03,EQUAL,,equal
 v11u412repro/cases/VT/vt04,EQUAL,,equal
 v11u412repro/cases/VT/vt05,EQUAL,,equal
-v11u412repro/cases/VU/vu01,SLANG_FAIL,tests/probe/v11u412repro/c,
+v11u412repro/cases/VU/vu01,NOT_EQUAL,decompile:,
 v11u412repro/cases/VU/vu02,EQUAL,,equal
 v11u412repro/cases/VU/vu03,EQUAL,,equal
 v11u412repro/cases/VU/vu04,EQUAL,,equal

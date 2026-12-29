@@ -137,7 +137,8 @@ def check(rel, workdir, timeout):
         except FileNotFoundError:
             pass
     try:
-        su = subprocess.run([vg.SLANG_UHDM] + (SU_ARGS_V if is_verilog_case(rel) else SU_ARGS) + ['-o', out], cwd=d,
+        su = subprocess.run([vg.SLANG_UHDM] + (SU_ARGS_V if is_verilog_case(rel) else SU_ARGS) + vg.SLANG_ACCEPT
+                            + ['-o', out], cwd=d,
                             capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return rel, 'TIMEOUT', 'slang-uhdm', '', built

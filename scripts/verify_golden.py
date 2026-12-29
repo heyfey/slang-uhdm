@@ -145,6 +145,44 @@ def _tool(env, *candidates):
 SURELOG = _tool('SURELOG', os.path.join(SURELOG_ROOT, 'build', 'bin', 'surelog'),
                 shutil.which('surelog'))
 SLANG_UHDM = _tool('SLANG_UHDM', os.path.join(REPO_ROOT, 'build', 'slang-uhdm'))
+
+# The options under which slang accepts what Surelog accepts
+# (GOLDEN_EQUIVALENCE.md 2.12).  Surelog compiles sources that slang, read
+# strictly, rejects: an instance of a module no file defines, a name used
+# before its declaration, an index outside its range, an unknown system task.
+# slang has an option for each of these leniencies, and every harness passes
+# them to every slang-uhdm run, one by one: slang's `--compat all` bundle also
+# holds --infer-input-ports-as-vars and --allow-hierarchical-const, which
+# change the database of sources slang compiles without them, and
+# --allow-toplevel-iface-ports, with which pinned slang dies on one test.
+# The diagnostics are the ones `--compat all` leaves as warnings
+# (third_party/slang/source/driver/CompatSettings.cpp).  The list is part of
+# how a verdict is measured: a change of it measures the baselines again.
+# SLANG_ACCEPT=0 in the environment runs slang as it is (the gate before the
+# list existed).
+SLANG_ACCEPT_FLAGS = [
+    '--ignore-unknown-modules', '--allow-use-before-declare', '--allow-genblk-reference',
+    '--relax-enum-conversions', '--relax-string-conversions', '--allow-bare-value-param-assigment',
+    '--allow-merging-ansi-ports', '--allow-lib-module-redef',
+]
+SLANG_ACCEPT_DIAGS = [
+    'duplicate-definition', 'bad-procedural-force', 'unknown-sys-name', 'nonstandard-hierarchical-cross',
+    'nonstandard-string-concat', 'nonstandard-inside', 'mixed-var-assigns', 'multiple-cont-assigns',
+    'multiple-always-assigns', 'misplaced-trailing-separator', 'initializer-required', 'string-int-concat',
+    'nonstandard-null-edge', 'nonstandard-pattern-context', 'index-oob', 'range-oob', 'range-width-oob',
+    'implicit-port-type-mismatch', 'split-distweight-op', 'dpi-pure-task', 'specify-condition-expr',
+    'foreach-call-expr', 'dynamic-non-procedural', 'qualifiers-on-out-of-block', 'member-impl-not-found',
+    'package-import-in-class', 'nonstandard-bare-assoc-pattern', 'literal-leading-underscore',
+    'ref-arg-automatic', 'range-select-reversed', 'nonstandard-constraint-block', 'format-empty-arg',
+    'format-too-many-args', 'clockvar-target-assign', 'cross-ident-in-binsof', 'ref-arg-in-fork-join',
+    'cannot-index-scalar', 'string-in-constraint', 'virtual-arg-name-mismatch', 'undefined-param-override',
+    'redefinition', 'redefinition-different-type', 'nonstandard-empty-assoc-pattern', 'virtual-iface-hier-ref',
+    'udp-row-conflict', 'ifnone-edge-sensitive', 'nonstandard-stream-size-cast', 'format-type',
+    'format-no-arg', 'format-unspecified-type', 'bind-type-not-found', 'randomize-override-visibility',
+    'generic-class-scope', 'const-no-initializer', 'empty-class-params', 'qualifier-not-first',
+]
+SLANG_ACCEPT = ([] if os.environ.get('SLANG_ACCEPT') == '0' else
+                SLANG_ACCEPT_FLAGS + ['-Wno-error=' + d for d in SLANG_ACCEPT_DIAGS])
 # uhdm-cmp / uhdm-dump: the Surelog submodule's build tree first, then this
 # tree's own in-tree build of the same UHDM commit, then PATH.
 _UHDM_BINS = (os.path.join(SURELOG_ROOT, 'build', 'third_party', 'UHDM', 'bin'),
@@ -1142,7 +1180,14 @@ def row_commands(dirpath, parts, mode):
     """What the two tools get for one row: ('run', Surelog argv, slang-uhdm
     argv), or ('status', status, detail, blocked_by) where no comparison runs.
     The one place the harness builds a row's commands (scripts/audit_rejects.py
-    reads it too)."""
+    reads it too).  slang-uhdm's argv ends with SLANG_ACCEPT."""
+    c = _row_commands(dirpath, parts, mode)
+    if c and c[0] == 'run':
+        return (c[0], c[1], c[2] + SLANG_ACCEPT)
+    return c
+
+
+def _row_commands(dirpath, parts, mode):
     # The file lists (`-f`) read as Surelog reads them, for slang-uhdm only:
     # Surelog keeps its `-f`.
     xparts = expand_command_files(parts, dirpath)

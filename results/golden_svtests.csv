@@ -254,7 +254,7 @@ chapter-18/18.4.2--randc-modifier.sv,EQUAL,,equal
 chapter-18/18.5--constraint-blocks_0.sv,EQUAL,,equal
 chapter-18/18.5--constraint-blocks_1.sv,EQUAL,,equal
 chapter-18/18.5.1--explicit-external-constraint_0.sv,EQUAL,,equal
-chapter-18/18.5.1--explicit-external-constraint_1.sv,BOTH_REJECT,sv-tests/tests/chapter-18/18.5.1--explicit-external-constraint_1.sv:20:23: error: implementation not found in parent scope for 'c' [-Wmember-impl-not-found],
+chapter-18/18.5.1--explicit-external-constraint_1.sv,SLANG_ONLY,[  ERROR] : 1,
 chapter-18/18.5.1--explicit-external-constraint_2.sv,EQUAL,,equal
 chapter-18/18.5.1--implicit-external-constraint_0.sv,EQUAL,,equal
 chapter-18/18.5.1--implicit-external-constraint_1.sv,EQUAL,,equal
@@ -584,10 +584,10 @@ chapter-6/6.19.1--enum_typedef.sv,EQUAL,,equal
 chapter-6/6.19.2--enum_sequence.sv,EQUAL,,equal
 chapter-6/6.19.2--enum_sequence_range.sv,EQUAL,,equal
 chapter-6/6.19.3--enum_type_checking.sv,EQUAL,,equal
-chapter-6/6.19.3--enum_type_checking_inv.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.19.3--enum_type_checking_inv.sv:22:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you missing a,
+chapter-6/6.19.3--enum_type_checking_inv.sv,SLANG_ONLY,[  ERROR] : 1,
 chapter-6/6.19.4--enum_numerical_expr.sv,EQUAL,,equal
 chapter-6/6.19.4--enum_numerical_expr_cast.sv,EQUAL,,equal
-chapter-6/6.19.4--enum_numerical_expr_no_cast.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.19.4--enum_numerical_expr_no_cast.sv:23:21: error: no implicit conversion from 'int' to 'e'; explicit conversion exists; are you miss,
+chapter-6/6.19.4--enum_numerical_expr_no_cast.sv,SLANG_ONLY,[  ERROR] : 1,
 chapter-6/6.19.5.1--enum_first.sv,EQUAL,,equal
 chapter-6/6.19.5.2--enum_last.sv,EQUAL,,equal
 chapter-6/6.19.5.3--enum_next.sv,EQUAL,,equal
@@ -619,7 +619,7 @@ chapter-6/6.24.3--bitstream_cast.sv,EQUAL,,equal
 chapter-6/6.5--variable_assignment.sv,EQUAL,,equal
 chapter-6/6.5--variable_mixed_assignments.sv,EQUAL,,equal
 chapter-6/6.5--variable_multiple_assignments.sv,EQUAL,,equal
-chapter-6/6.5--variable_redeclare.sv,BOTH_REJECT,sv-tests/tests/chapter-6/6.5--variable_redeclare.sv:19:14: error: redefinition of 'v' [-Wredefinition],
+chapter-6/6.5--variable_redeclare.sv,SLANG_ONLY,[  ERROR] : 1,
 chapter-6/6.6.7--nettype.sv,EQUAL,,equal
 chapter-6/6.6.7--nettype_resolution_fn.sv,EQUAL,,equal
 chapter-6/6.6.8--interconnect.sv,EQUAL,,equal
@@ -751,7 +751,7 @@ chapter-8/8.22--dynamic_method_lookup.sv,EQUAL,,equal
 chapter-8/8.23--scope_resolution.sv,EQUAL,,equal
 chapter-8/8.24--out_of_block_methods.sv,EQUAL,,equal
 chapter-8/8.25--parametrized_class_extend.sv,EQUAL,,equal
-chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv,BOTH_REJECT,sv-tests/tests/chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv:29:26: error: cannot refer to generic class with '::' without providing paramete,
+chapter-8/8.25.1--parametrized_class_invalid_scope_resolution.sv,SLANG_ONLY,[  ERROR] : 1,
 chapter-8/8.25.1--parametrized_class_scope_resolution.sv,EQUAL,,equal
 chapter-8/8.26.2--implements.sv,EQUAL,,equal
 chapter-8/8.26.2--implements_extends.sv,EQUAL,,equal
@@ -1422,8 +1422,8 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p332.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p334.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p347.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p347.sv:26:32: error: could not resolve hierarchical path name 'p',
 generated/hdlconv_std2017/hdlconvertor_std2017_p348.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p371.sv:31:12: error: implicit named port 'clk' of type 'logic' connects to value of inequivalent ,
-generated/hdlconv_std2017/hdlconvertor_std2017_p372.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p372.sv:5:8: error: duplicate definition of 'm' [-Wduplicate-definition],
+generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,SURELOG_ONLY,timing control: CycleDelay,
+generated/hdlconv_std2017/hdlconvertor_std2017_p372.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p454.sv:48:17: error: checker ports with an explicit direction declared must also declare a type,
 generated/hdlconv_std2017/hdlconvertor_std2017_p469.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p475.sv,EQUAL,,equal
@@ -1474,11 +1474,11 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p737.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p738.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p738.sv:6:10: error: defparam target resolves differently post-elaboration; see 'm.n.p' vs 'm.n.m.,
 generated/hdlconv_std2017/hdlconvertor_std2017_p745.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p751.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p751.sv:40:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
-generated/hdlconv_std2017/hdlconvertor_std2017_p752.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p752.sv:16:8: error: duplicate definition of 'memMod' [-Wduplicate-definition],
+generated/hdlconv_std2017/hdlconvertor_std2017_p751.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p752.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p754.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p756.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p757.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p757.sv:29:11: error: duplicate definition of 'simple_bus' [-Wduplicate-definition],
+generated/hdlconv_std2017/hdlconvertor_std2017_p757.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p758.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p759.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p759.sv:8:14: error: cannot read from output clocking signal 'req',
 generated/hdlconv_std2017/hdlconvertor_std2017_p760.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p760.sv:6:24: error: top-level module 'dtype' has unconnected interface port 'ch',
@@ -1488,12 +1488,12 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p765.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p766.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p770.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p771.sv,SLANG_ONLY,[  ERROR] : 6,
-generated/hdlconv_std2017/hdlconvertor_std2017_p774.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p774.sv:18:12: error: no implicit conversion from 'logic signed[31:0]' to 'choice'; explicit conve,
+generated/hdlconv_std2017/hdlconvertor_std2017_p774.sv,SLANG_ONLY,[  ERROR] : 1,
 generated/hdlconv_std2017/hdlconvertor_std2017_p776.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p779.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p779.sv:14:9: error: duplicate definition of 'p' [-Wduplicate-definition],
+generated/hdlconv_std2017/hdlconvertor_std2017_p779.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p780.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p781.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p783.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p783.sv:34:5: error: redefinition of 'x' [-Wredefinition],
+generated/hdlconv_std2017/hdlconvertor_std2017_p783.sv,SLANG_ONLY,[  ERROR] : 1,
 generated/hdlconv_std2017/hdlconvertor_std2017_p790.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p791.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p801.sv,EQUAL,,equal
@@ -1966,19 +1966,19 @@ generated/utd-sv/utd-sv_ctu_jtag_id.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_ctu_level_mon.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_ctu_mask_id.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_ctu_test_stub_scan.sv,EQUAL,,equal
-generated/utd-sv/utd-sv_fpu_cnt_lead0_53b.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/fpu_cnt_lead0_53b.v:136:1: error: unknown module 'fpu_cnt_lead0_lvl1',
-generated/utd-sv/utd-sv_fpu_cnt_lead0_64b.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/fpu_cnt_lead0_64b.v:152:1: error: unknown module 'fpu_cnt_lead0_lvl1',
+generated/utd-sv/utd-sv_fpu_cnt_lead0_53b.sv,DIFFERENT,decompile:,
+generated/utd-sv/utd-sv_fpu_cnt_lead0_64b.sv,DIFFERENT,decompile:,
 generated/utd-sv/utd-sv_fpu_cnt_lead0_lvl1.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_cnt_lead0_lvl2.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_cnt_lead0_lvl3.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_cnt_lead0_lvl4.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_denorm_3b.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_denorm_3to1.sv,EQUAL,,equal
-generated/utd-sv/utd-sv_fpu_denorm_frac.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/fpu_denorm_frac.v:105:1: error: unknown module 'fpu_denorm_3b',
+generated/utd-sv/utd-sv_fpu_denorm_frac.sv,DIFFERENT,decompile:,
 generated/utd-sv/utd-sv_fpu_in2_gt_in1_2b.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_in2_gt_in1_3b.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_in2_gt_in1_3to1.sv,EQUAL,,equal
-generated/utd-sv/utd-sv_fpu_in2_gt_in1_frac.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/fpu_in2_gt_in1_frac.v:110:1: error: unknown module 'fpu_in2_gt_in1_3b',
+generated/utd-sv/utd-sv_fpu_in2_gt_in1_frac.sv,DIFFERENT,decompile:,
 generated/utd-sv/utd-sv_fpu_rptr_macros.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_fpu_rptr_min_global.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_functions.sv,EQUAL,,equal
@@ -2011,7 +2011,7 @@ generated/utd-sv/utd-sv_pcx_buf_pm_even.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_pcx_buf_pm_odd.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_pcx_buf_scache.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_pcx_databuf_pa.sv,EQUAL,,equal
-generated/utd-sv/utd-sv_primitives.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/primitives.v:10:38: error: redefinition of 'b' [-Wredefinition],
+generated/utd-sv/utd-sv_primitives.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/primitives.v:18:17: error: 'b' cannot be used in an expression,
 generated/utd-sv/utd-sv_rep_jbi_sc0_2.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_rep_jbi_sc1_2.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_rep_jbi_sc2_2.sv,EQUAL,,equal
@@ -2044,8 +2044,8 @@ generated/utd-sv/utd-sv_sparc_exu_alu_16eql.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_sparc_exu_aluadder64.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_sparc_exu_aluor32.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_sparc_exu_aluspr.sv,EQUAL,,equal
-generated/utd-sv/utd-sv_sparc_exu_aluzcmp64.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/sparc_exu_aluzcmp64.v:47:4: error: unknown module 'sparc_exu_aluor32',
-generated/utd-sv/utd-sv_sparc_exu_div_32eql.sv,SURELOG_ONLY,sv-tests/third_party/tests/utd-sv/sparc_exu_div_32eql.v:68:4: error: unknown module 'sparc_exu_aluor32',
+generated/utd-sv/utd-sv_sparc_exu_aluzcmp64.sv,DIFFERENT,decompile:,
+generated/utd-sv/utd-sv_sparc_exu_div_32eql.sv,DIFFERENT,decompile:,
 generated/utd-sv/utd-sv_sparc_exu_ecc_dec.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_sparc_exu_eclcomp7.sv,EQUAL,,equal
 generated/utd-sv/utd-sv_sparc_exu_rml_inc3.sv,EQUAL,,equal

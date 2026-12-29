@@ -115,7 +115,7 @@ def slang_db(dirpath, su_args, work, timeout):
     if os.path.exists(out):
         os.unlink(out)
     try:
-        su = subprocess.run([vg.SLANG_UHDM] + su_args + ['-o', out], cwd=dirpath,
+        su = subprocess.run([vg.SLANG_UHDM] + su_args + vg.SLANG_ACCEPT + ['-o', out], cwd=dirpath,
                             capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return None, ''

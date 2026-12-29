@@ -131,8 +131,9 @@ it or given by the operator:
   the verifier runs every stage but the downstream one, and the master
   runs the full gate at landing (converge-group §4).
 - **Reproducibility constants are not machine settings.** `EQUIV_MEM_GB`
-  (default 6, the address-space cap of the downstream equivalence check) and
-  the harness timeouts are part of how a verdict is measured: change one and
+  (default 6, the address-space cap of the downstream equivalence check),
+  the harness timeouts and the list of slang options every harness passes
+  (`SLANG_ACCEPT`) are part of how a verdict is measured: change one and
   the baselines must be measured again.
 - **Operator choices** (how many agents, which model and effort for spawned
   agents, where scratch lives) come from the user's prompt, or from an
@@ -168,8 +169,10 @@ See `.agents/skills/fix-one-test/SKILL.md`.
 ## Hard rules
 
 - **Do not patch the submodules** (slang, Surelog, UHDM, uhdm2rtlil) or the
-  sv-tests checkout. slang rejects some sources Surelog accepts; those tests
-  are out of scope, not bugs to fix here.
+  sv-tests checkout. The harnesses give slang the options under which it
+  accepts what Surelog accepts (`SLANG_ACCEPT` in scripts/verify_golden.py,
+  GOLDEN_EQUIVALENCE.md 2.12); the sources slang still rejects are out of
+  scope, not bugs to fix here.
 - **`results/*.csv` change only by promotion**: the exact rows a gated sweep
   read as conversions, in the commit that lands the fix. Never edit a row to
   make a gate pass. The one other change is the record of a pin move: the

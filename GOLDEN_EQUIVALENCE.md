@@ -158,7 +158,9 @@ load-bearing for multi-file ones.
 slang is stricter than Surelog and rejects sources Surelog accepts leniently
 (unimported package identifiers, assignment-pattern arity, `\`protected`
 regions). **Patching slang is out of scope for this campaign.** We do not
-loosen slang and we do not chase its diagnostics.
+chase its diagnostics. Where slang itself has an option for a leniency of
+Surelog, the gate passes it (§2.12): what slang rejects with those options
+is what this section calls `SLANG_REJECT`.
 
 The language version is not a strictness of slang but an input: Surelog reads
 the 1800-2023 constructs it knows (`union soft`, the array method `map`, the
@@ -320,6 +322,39 @@ compilers differ), and no consumer walks to them. This was settled
 after five passes had been sent back for unreached objects that only
 existed because our save did not collect them.
 
+### 2.12 slang reads with the options under which it accepts what Surelog accepts
+
+Surelog compiles sources that slang, read strictly, rejects, and for many
+of these leniencies slang has an option. The gate gives them to every
+slang-uhdm run of every stage (`SLANG_ACCEPT` in scripts/verify_golden.py),
+so the claim covers the tests both tools compile THAT way:
+
+- eight options: `--ignore-unknown-modules` (an instance of a module no file
+  defines), `--allow-use-before-declare`, `--allow-genblk-reference`,
+  `--relax-enum-conversions`, `--relax-string-conversions`,
+  `--allow-bare-value-param-assigment`, `--allow-merging-ansi-ports`,
+  `--allow-lib-module-redef`;
+- `-Wno-error=<name>` for the 56 diagnostics that slang raises to errors by
+  default and its `--compat all` leaves as warnings (an index or a range
+  outside its bounds, an unknown system task, a redefinition, a duplicate
+  definition and the like: third_party/slang/source/driver/CompatSettings.cpp).
+
+The options are passed one by one and not as `--compat all`, because that
+bundle holds three options that are not passed:
+`--infer-input-ports-as-vars` and `--allow-hierarchical-const` change the
+database of sources that slang compiles without them (measured on 900 equal
+rows: 7 moved, all away from golden), and with
+`--allow-toplevel-iface-ports` pinned slang dies on one test of uhdm2rtlil.
+Measured on every row of the gate: with the list no row that was compared
+before changes its status and no database written before changes a byte.
+
+The list is part of how a verdict is measured: a change of it measures the
+baselines again and records the rows it moved
+(`results/opened_by_slang_options.txt`). A user who wants slang-uhdm to
+accept what Surelog accepts passes the same options on its command line:
+slang-uhdm takes the full slang command line. `SLANG_ACCEPT=0` in the
+environment runs the harnesses without the list.
+
 ## 3. Status
 
 ### 3.1 Landed
@@ -416,10 +451,10 @@ exists.
 
 | Corpus | Mode | Total | Status breakdown | Comparable | Judge-equal | Strict-equal (`CMP_EQUAL`) |
 |---|---|---|---|---|---|---|
-| Surelog suite | default | 6396 | CMP_EQUAL=4288 SLANG_REJECT=1551 CMP_NOTEQUAL=289 SURELOG_FAIL=221 STRICT_NOTEQUAL=28 VHDL=15 DEFERRED=4 | 4605 | 4316 (93.7%) | 4288 (93.1%) |
-| Surelog suite | testflags | 6396 | CMP_EQUAL=2840 NO_DATABASE=1974 SLANG_REJECT=1245 CMP_NOTEQUAL=165 SURELOG_FAIL=137 VHDL=15 STRICT_NOTEQUAL=13 DEFERRED=4 UNTRANSLATABLE=2 NO_UHDM=1 | 3018 | 2853 (94.5%) | 2840 (94.1%) |
-| uhdm2rtlil | default | 2886 | CMP_EQUAL=2457 SLANG_REJECT=393 CMP_NOTEQUAL=33 STRICT_NOTEQUAL=3 | 2493 | 2460 (98.7%) | 2457 (98.6%) |
-| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2457 SLANG_REJECT=390 CMP_NOTEQUAL=36 STRICT_NOTEQUAL=3 | 2496 | 2460 (98.6%) | 2457 (98.4%) |
+| Surelog suite | default | 6396 | CMP_EQUAL=4339 CMP_NOTEQUAL=1112 SLANG_REJECT=667 SURELOG_FAIL=221 STRICT_NOTEQUAL=38 VHDL=15 DEFERRED=4 | 5489 | 4377 (79.7%) | 4339 (79.0%) |
+| Surelog suite | testflags | 6396 | CMP_EQUAL=2868 NO_DATABASE=1974 CMP_NOTEQUAL=948 SLANG_REJECT=431 SURELOG_FAIL=137 STRICT_NOTEQUAL=16 VHDL=15 DEFERRED=4 UNTRANSLATABLE=2 NO_UHDM=1 | 3832 | 2884 (75.3%) | 2868 (74.8%) |
+| uhdm2rtlil | default | 2886 | CMP_EQUAL=2484 SLANG_REJECT=348 CMP_NOTEQUAL=50 STRICT_NOTEQUAL=4 | 2538 | 2488 (98.0%) | 2484 (97.9%) |
+| uhdm2rtlil | testflags | 2886 | CMP_EQUAL=2484 SLANG_REJECT=345 CMP_NOTEQUAL=53 STRICT_NOTEQUAL=4 | 2541 | 2488 (97.9%) | 2484 (97.8%) |
 
 Comparable = `CMP_EQUAL` + `STRICT_NOTEQUAL` + `CMP_NOTEQUAL`; judge-equal =
 `CMP_EQUAL` + `STRICT_NOTEQUAL` (uhdm-cmp equal); strict-equal = `CMP_EQUAL`.

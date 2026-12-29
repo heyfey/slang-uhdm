@@ -145,7 +145,7 @@ def rows_downstream(results):
             su, _b, _n, nobuiltin = vg.translate(vg.expand_command_files(sl, dirpath))
             if nobuiltin:
                 su.append('--nobuiltin')
-            job.update(cwd=dirpath, sl=sl, su=su, env={})
+            job.update(cwd=dirpath, sl=sl, su=su + vg.SLANG_ACCEPT, env={})
         out.append(job)
     return out
 
@@ -196,7 +196,7 @@ def rows_probe(results):
         v = cp.is_verilog_case(r['case'])
         out.append(dict(stage='probe', name=r['case'], mode='', status=r['status'], detail=r['detail'],
                         cwd=d, sl=[a for a in (cp.SL_ARGS_V if v else cp.SL_ARGS) if a not in ('-mt', '0', '-mp')],
-                        su=list(cp.SU_ARGS_V if v else cp.SU_ARGS), env={}))
+                        su=list(cp.SU_ARGS_V if v else cp.SU_ARGS) + vg.SLANG_ACCEPT, env={}))
     return out
 
 
