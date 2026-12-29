@@ -5484,6 +5484,14 @@ private:
                                         UHDM::BaseClass* parent,
                                         const std::string& prefix,
                                         NetMap& netMap);
+    /// § hierStmtCallMethodShape856 — the call STATEMENT whose callee is
+    /// written `a.b...`: Surelog's `compileTfCall` shape (a method_func_call
+    /// named after the second written name, a ref_obj prefix named after the
+    /// first).  Takes the object the statement arm emitted and returns the
+    /// object to keep (the same one when the law abstains).  Decode at the
+    /// definition in src/StmtEmit.cpp.
+    UHDM::any* hierStmtCall856(const slang::ast::Expression& e, UHDM::any* r,
+                               const std::string& prefix);
 
     bool curSubClassScope9 = false;
     bool curSubOob9 = false;

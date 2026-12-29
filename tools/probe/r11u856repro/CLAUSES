@@ -1,0 +1,25 @@
+# Pass 856: clauses of each law (law | B pair or A abstention | clause | cases)
+hierStmtCallMethodShape856 | B | a call statement whose callee is written with a dot is a method_func_call named after the second name with a ref_obj prefix named after the first, even when the calling module has a task of that name (a plain call keeps the bound task_call) | tests/probe/r11u856repro/cases/HC/hc13 | tools/probe/r11u856repro/cases/HC/hc14
+hierStmtCallMethodShape856 | B | three or more written names: the call is named after the second name and keeps no argument | tests/probe/r11u856repro/cases/HC/hc31 | tests/probe/r11u856repro/cases/HC/hc30
+hierStmtCallMethodShape856 | B | a subscript on the first name is dropped from the prefix | tests/probe/r11u856repro/cases/HC/hc08 | tests/probe/r11u856repro/cases/HC/hc02
+hierStmtCallMethodShape856 | B | an interface callee through an array element takes the same prefix (a plain interface instance was already golden's) | tests/probe/r11u856repro/cases/HC/hc23 | tools/probe/r11u856repro/cases/HC/hc17
+hierStmtCallMethodShape856 | B | a package import that names no subroutine of the first name does not collapse the call | tests/probe/r11u856repro/cases/HC/hc28 | tests/probe/r11u856repro/cases/HC/hc02
+hierStmtCallMethodShape856 | B | the call in a task body and in a generate scope takes the same shape, with the prefix's full name through that scope | tests/probe/r11u856repro/cases/HC/hc09 | tests/probe/r11u856repro/cases/HC/hc12
+hierStmtCallMethodShape856 | B | a void cast is a statement call (an assignment's call stays the expression-position hier_path) | tests/probe/r11u856repro/cases/HC/hc19 | tools/probe/r11u856repro/cases/HC/hc04
+hierStmtCallMethodShape856 | B | a labelled call drops its label like every call statement (§ labelHierModCallKeep415v stands down) | tests/probe/r11u856repro/cases/HC/hc33 | tests/probe/r11u856repro/cases/HC/hc02
+hierStmtCallMethodShape856 | A | the first name names an imported package subroutine: getTaskFunc collapses the call, abstains | tools/probe/r11u856repro/cases/HC/hc15
+hierStmtCallMethodShape856 | A | the first name names a $unit subroutine: abstains | tools/probe/r11u856repro/cases/HC/hc29
+hierStmtCallMethodShape856 | A | a subscript on a later name: abstains | tools/probe/r11u856repro/cases/HC/hc32
+disableChainCutAtLateParent856 | B | a delay control between the disable and its enclosing block: no vpiExpr (an event control lets it through) | tests/probe/r11u856repro/cases/DB/db02 | tools/probe/r11u856repro/cases/DB/db03
+disableChainCutAtLateParent856 | B | a for loop between: no vpiExpr (a while loop lets it through) | tests/probe/r11u856repro/cases/DB/db06 | tools/probe/r11u856repro/cases/DB/db07
+disableChainCutAtLateParent856 | B | a foreach loop between: no vpiExpr | tests/probe/r11u856repro/cases/DB/db18 | tools/probe/r11u856repro/cases/DB/db30
+disableChainCutAtLateParent856 | B | a case item between: no vpiExpr (an if lets it through) | tests/probe/r11u856repro/cases/DB/db10 | tools/probe/r11u856repro/cases/DB/db04
+disableChainCutAtLateParent856 | B | a randcase item between: no vpiExpr | tests/probe/r11u856repro/cases/DB/db20 | tools/probe/r11u856repro/cases/DB/db04
+disableChainCutAtLateParent856 | B | a wait between: no vpiExpr (a while lets it through) | tests/probe/r11u856repro/cases/DB/db14 | tools/probe/r11u856repro/cases/DB/db07
+disableChainCutAtLateParent856 | B | the target block is the breaker's own body: still bound (a block outside the loop is not) | tools/probe/r11u856repro/cases/DB/db23 | tests/probe/r11u856repro/cases/DB/db16
+forHeaderAtomVarKind856 | B | a byte loop variable is a byte_var (an int one an int_var) | tests/probe/r11u856repro/cases/FL/fl02 | tools/probe/r11u856repro/cases/FL/fl01
+forHeaderAtomVarKind856 | B | shortint is a short_int_var, in a function body too | tests/probe/r11u856repro/cases/FL/fl04 | tests/probe/r11u856repro/cases/FL/fl09
+forHeaderAtomVarKind856 | B | longint is a long_int_var, unsigned too (int unsigned stays an int_var) | tests/probe/r11u856repro/cases/FL/fl12 | tools/probe/r11u856repro/cases/FL/fl10
+forHeaderAtomVarKind856 | B | time is a time_var (integer stays an integer_var) | tests/probe/r11u856repro/cases/FL/fl06 | tools/probe/r11u856repro/cases/FL/fl07
+forHeaderAtomVarKind856 | B | each of several header declarations takes its own atom's kind | tests/probe/r11u856repro/cases/FL/fl11 | tests/probe/r11u856repro/cases/FL/fl03
+forHeaderAtomVarKind856 | A | a typedef of an atom: the alias typespec golden lists is not written | tools/probe/r11u856repro/cases/FL/fl08

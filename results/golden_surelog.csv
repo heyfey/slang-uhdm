@@ -3411,8 +3411,8 @@ Icarus/ivltests/disable3.6A.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/disable3.6A.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/disable3.6B.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/disable3.6B.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/disable_fork.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/disable_fork.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/disable_fork.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/disable_fork.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/disblock.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/disblock.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/disblock2.v,default,CMP_EQUAL,,,equal
@@ -3655,8 +3655,8 @@ Icarus/ivltests/meminit2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/meminit2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/memport_bs.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/memport_bs.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/mhead_task.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/mhead_task.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/mhead_task.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/mhead_task.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/modparam.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/modparam.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/module3.12A.v,default,CMP_EQUAL,,,equal
@@ -3811,8 +3811,8 @@ Icarus/ivltests/pr513.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr513.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr519.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr519.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/pr522.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr522.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/pr522.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/pr522.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr524.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr524.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr528.v,default,CMP_EQUAL,,,equal
@@ -3839,10 +3839,10 @@ Icarus/ivltests/pr534.v,default,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/pr534.v,testflags,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/pr538.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr538.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/pr540.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr540.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr540b.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr540b.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/pr540.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/pr540.v,testflags,CMP_EQUAL,,,equal
+Icarus/ivltests/pr540b.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/pr540b.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr540c.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr540c.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr541.v,default,CMP_EQUAL,,,equal
@@ -4191,8 +4191,8 @@ Icarus/ivltests/sysargs.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/sysargs.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/talu.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/talu.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/task-scope.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/task-scope.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/task-scope.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/task-scope.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/task3.14A.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/task3.14A.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/task3.14B.v,default,CMP_EQUAL,,,equal
@@ -4205,8 +4205,8 @@ Icarus/ivltests/task3.14E.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/task3.14E.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/task3.14F.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/task3.14F.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/task_bypath.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/task_bypath.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/task_bypath.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/task_bypath.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/task_inpad.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/task_inpad.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/task_iotypes.v,default,CMP_EQUAL,,,equal
@@ -4225,8 +4225,8 @@ Icarus/ivltests/task_omemw3.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/task_omemw3.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/task_port_size.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/task_port_size.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/task_scope.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/task_scope.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/task_scope.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/task_scope.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/tern1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/tern1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/tern2.v,default,CMP_EQUAL,,,equal
@@ -7289,7 +7289,7 @@ Verilator/t_const_dec_mixed_bad.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_const_dec_mixed_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_const_overflow_bad.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_const_overflow_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_cover_line.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_cover_line.v,default,CMP_EQUAL,,,equal
 Verilator/t_cover_line.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_cover_sva_notflat.v,default,CMP_EQUAL,,,equal
 Verilator/t_cover_sva_notflat.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7339,7 +7339,7 @@ Verilator/t_dpi_2exp_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/
 Verilator/t_dpi_2exp_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_dpi_accessors.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_dpi_accessors_inc.vh:14:22: error: 'bit[0:0]' is not a valid return type for a DPI subrout,,
 Verilator/t_dpi_accessors.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_dpi_context.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_dpi_context.v,default,CMP_EQUAL,,,equal
 Verilator/t_dpi_context.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_dpi_display.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_dpi_display.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7483,17 +7483,17 @@ Verilator/t_flag_xinitial_0.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_xinitial_0.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_flag_xinitial_unique.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_xinitial_unique.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_for_break.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_for_break.v,default,CMP_EQUAL,,,equal
 Verilator/t_for_break.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_for_comma_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_for_comma_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_for_count.v,default,CMP_EQUAL,,,equal
 Verilator/t_for_count.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_for_funcbound.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_for_funcbound.v,default,CMP_EQUAL,,,equal
 Verilator/t_for_funcbound.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_for_init_bug.v,default,CMP_EQUAL,,,equal
 Verilator/t_for_init_bug.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_for_local.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_for_local.v,default,CMP_EQUAL,,,equal
 Verilator/t_for_local.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_for_loop.v,default,CMP_EQUAL,,,equal
 Verilator/t_for_loop.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7533,7 +7533,7 @@ Verilator/t_func_default_warn.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_default_warn.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_defaults.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_defaults.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_func_dotted.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_func_dotted.v,default,STRICT_NOTEQUAL,differ:col(4),,differ:col(4)
 Verilator/t_func_dotted.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_endian.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_func_endian.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7597,7 +7597,7 @@ Verilator/t_func_under2.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_under2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_unit.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_func_unit.v:19:11: error: cannot assign to a net within a procedural context,,
 Verilator/t_func_unit.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_func_v.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_func_v.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_v.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_void.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_void.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7835,7 +7835,7 @@ Verilator/t_interface_modport_import.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_modport_import.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_modportlist.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_interface_modportlist.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_interface_mp_func.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_interface_mp_func.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_mp_func.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_nest.v,default,STRICT_NOTEQUAL,differ:col(4),,differ:col(4)
 Verilator/t_interface_nest.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8121,7 +8121,7 @@ Verilator/t_mem_slice_dtype_bad.v,default,SLANG_REJECT,third_party/Surelog/third
 Verilator/t_mem_slice_dtype_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_mem_slot.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_mem_slot.v:23:7: error: cannot assign to a net within a procedural context,,
 Verilator/t_mem_slot.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_mem_twoedge.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_mem_twoedge.v,default,CMP_EQUAL,,,equal
 Verilator/t_mem_twoedge.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_metacmt_onoff.v,default,CMP_EQUAL,,,equal
 Verilator/t_metacmt_onoff.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,

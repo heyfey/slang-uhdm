@@ -11305,6 +11305,30 @@ inline const syntax::InvocationExpressionSyntax* parenCallInvocation477(
     return &n->as<syntax::InvocationExpressionSyntax>();
 }
 
+// lateParentedStmt856v (v11u856, a shared predicate, no law of its own) — THE STATEMENTS SURELOG PARENTS AFTER
+// THEIR BODY: a `for` (CompileStmt.cpp:3255), a `foreach` (:549), a `case`
+// item (:1545), a `wait` (:745-766) and a `#` delay-controlled statement
+// (compileProceduralTimingControlStmt, CompileHelper.cpp:3346-3363).  A walk
+// that climbs `VpiParent()` from a statement compiled inside one of them stops
+// there.  One predicate, asked by predWalkThroughEarlyParented605 (above a
+// predicate) and by § disableChainCutAtLateParent856 (between a disable and
+// its block); a `randcase` item breaks the same way and each caller asks it
+// under its own switch (predWalkRandcaseBreaks605v; R11U856_DISABLECUT_OFF).
+inline bool lateParentedStmt856v(const syntax::SyntaxNode& p) {
+    switch (p.kind) {
+        case syntax::SyntaxKind::ForLoopStatement:
+        case syntax::SyntaxKind::ForeachLoopStatement:
+        case syntax::SyntaxKind::CaseStatement:
+        case syntax::SyntaxKind::WaitStatement:
+            return true;
+        case syntax::SyntaxKind::TimingControlStatement:
+            return p.as<syntax::TimingControlStatementSyntax>().timingControl->kind ==
+                   syntax::SyntaxKind::DelayControl;
+        default:
+            return false;
+    }
+}
+
 inline const syntax::InvocationExpressionSyntax* callInvocation167(
     const CallExpression& call) {
     if (call.syntax) {

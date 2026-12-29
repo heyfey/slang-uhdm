@@ -1,0 +1,12 @@
+# Pass 856 verifier: clauses of the verifier's laws (law | B pair or A abstention | clause | cases)
+dottedCallBlankSpelling856v | B | a blank after the dot of a dotted call in expression position: golden writes the plain spelling's hier_path (u.f, its ref_obj and method_func_call at their tokens), the base a bound func_call | tests/probe/v11u856repro/cases/BL/Rs1 | tests/probe/v11u856repro/cases/BL/Rs0
+dottedCallBlankSpelling856v | B | a blank before the dot: the same hier_path | tests/probe/v11u856repro/cases/BL/Rs2 | tests/probe/v11u856repro/cases/BL/Rs0
+dottedCallBlankSpelling856v | B | a line break after the dot: the same hier_path, the method_func_call on the next line | tests/probe/v11u856repro/cases/BL/Rs4 | tests/probe/v11u856repro/cases/BL/Rs0
+dottedCallBlankSpelling856v | B | a comment after the dot: the same hier_path | tests/probe/v11u856repro/cases/BL/Rs5 | tests/probe/v11u856repro/cases/BL/Rs0
+dottedCallBlankSpelling856v | B | three names with blanks: the hier_path u.v.h | tests/probe/v11u856repro/cases/BL/Rs6 | tests/probe/v11u856repro/cases/BL/Rs7
+dottedCallBlankSpelling856v | B | in an if condition: the same hier_path | tests/probe/v11u856repro/cases/BL/Is1 | tests/probe/v11u856repro/cases/BL/Is0
+dottedCallBlankSpelling856v | B | as the argument of a dotted call statement (Verilator t_func_dotted): the same hier_path under the method_func_call | tests/probe/v11u856repro/cases/BL/Ss1 | tests/probe/v11u856repro/cases/BL/Ss0
+hierStmtCallNamedArgsWritten856v | B | a named call statement on a dotted callee lists its actuals in written order | tests/probe/v11u856repro/cases/HG/mi_tn | tests/probe/v11u856repro/cases/HG/mi_t2
+hierStmtCallNamedArgsWritten856v | B | an unwritten defaulted formal of a named call contributes no argument (no placeholder) | tests/probe/v11u856repro/cases/HG/mi_tp | tests/probe/v11u856repro/cases/HG/mi_t3
+forVarGenDefAliasAbstains856v | B | a typedef of an atom as the loop variable's type in a generate block's process: the law abstains (a direct atom there takes its kind) | tools/probe/v11u856repro/cases/FV/gb_tdb | tests/probe/v11u856repro/cases/FV/gb_byt
+forVarGenDefAliasAbstains856v | A | the definition copy of that variable is golden's ref_var over an unsupported_typespec: not written | tools/probe/v11u856repro/cases/FV/gb_tdb

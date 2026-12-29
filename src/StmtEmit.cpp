@@ -3463,7 +3463,8 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // `Purge()`s it out of the database, and we do not purge.
             auto* r = emitCollapsedStmtCall172(es.expr, parent, prefix, netMap);
             if (!r)
-                r = emitExpr(es.expr, parent, prefix, netMap);
+                r = hierStmtCall856(es.expr, emitExpr(es.expr, parent, prefix, netMap),
+                                    prefix);  // § hierStmtCallMethodShape856
             incDecStmtPos21 = false;
             callStmtContext = false;
             // § localBlockStmtSelBinds122 — this statement is a DIRECT member
@@ -3562,10 +3563,15 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 // the fresh case v11u415 cases/VA va08 downstream
                 // IDENTICAL -> EQUIVALENT.  Interface and class method calls
                 // (`callr: b.Read(raddr);`, `lc: h.run(3);`) are unaffected.
+                // § hierStmtCallMethodShape856 takes the cell over: with the
+                // unlabeled call in golden's shape, the labeled one drops its
+                // label like every other call (labeledCallStmtLabelDropped415;
+                // golden v11u415 cases/VA va08: method_func_call, no named_begin).
                 bool hierModCall415v = false;
                 if (inner->kind == StatementKind::ExpressionStatement &&
                     inner->as<ExpressionStatement>().expr.kind == ExpressionKind::Call &&
-                    fixOn(415, "R11V415_LABELHIER_OFF")) {
+                    fixOn(415, "R11V415_LABELHIER_OFF") &&
+                    !lawOn(856, "R11U856_HIERSTMTCALL_OFF")) {
                     auto& call415v =
                         inner->as<ExpressionStatement>().expr.as<CallExpression>();
                     const syntax::SyntaxNode* cs415v = call415v.syntax;
@@ -5006,7 +5012,40 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     lawTrace(405, "disableTargetScopeChain405", "sibling " + std::string(tgt->name));
                 }
             }
-            if (tgt && !sibling405)
+            // § disableChainCutAtLateParent856 (r11u856,
+            // R11U856_DISABLECUT_OFF) — the enclosing-block search climbs
+            // `VpiParent()` from the statement being compiled
+            // (CompileHelper::searchObjectName, CompileStmt.cpp:81-115, called
+            // at :883 with the disable's holder `pstmt`), so it stops at the
+            // first statement whose own parent is set only AFTER its body is
+            // compiled: a `for` (CompileStmt.cpp:3255), a `foreach` (:549), a
+            // `case` / `randcase` item (:1545), a `wait` (:745-766) and a `#`
+            // delay-controlled statement (compileProceduralTimingControlStmt,
+            // CompileHelper.cpp:3346-3363) — the same breakers
+            // predWalkThroughEarlyParented605 reads for a predicate (one
+            // predicate, lateParentedStmt856v in EmitHelpers.h).  A block,
+            // a fork, an `if` / `else`, a `while` / `do-while` / `repeat` /
+            // `forever` and an `@` event control are parented first and let
+            // the search through.  A target reached BEFORE the breaker (the
+            // block that is the breaker's own body) still binds.  Grid
+            // tools/probe/r11u856repro/cases/DB, both views: breakers db02
+            // db06 db10 db14 db16 db17 db18 db20 db21 db22 db25 db26 db28,
+            // transparent db01 db03-db05 db07-db09 db11-db13 db15 db19 db24
+            // db27, the block inside the loop db23; a TASK target is found by
+            // getTaskFunc first and stays bound (db29).
+            bool cut856 = false;
+            if (tgt && !sibling405 && tgt->kind == SymbolKind::StatementBlock &&
+                stmt.syntax && tgt->getSyntax() &&
+                lawOn(856, "R11U856_DISABLECUT_OFF")) {
+                const syntax::SyntaxNode* bsyn856 = tgt->getSyntax();
+                for (const syntax::SyntaxNode* up = stmt.syntax->parent;
+                     up && up != bsyn856 && !cut856; up = up->parent)
+                    cut856 = lateParentedStmt856v(*up) ||
+                             up->kind == syntax::SyntaxKind::RandCaseStatement;
+                if (cut856)
+                    lawTrace(856, "§ disableChainCutAtLateParent856", std::string(tgt->name));
+            }
+            if (tgt && !sibling405 && !cut856)
                 if (auto it2 = namedBlockMap.find(tgt); it2 != namedBlockMap.end())
                     d->VpiExpr((UHDM::expr*)(UHDM::any*)it2->second);
             // § disableHierNoTaskExpr415 (r11u415, R11U415_DISABLEHIERTASK_OFF)
@@ -10164,8 +10203,39 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // Deliberately ADDITIVE — the integral/logic arms below
                     // are byte-for-byte what they were, so no loop that
                     // already emitted can change kind.
+                    // § forHeaderAtomVarKind856 (r11u856,
+                    // R11U856_FORVARKIND_OFF) — the loop variable's object is
+                    // the one its integer atom names: Surelog compiles the
+                    // header declaration through the ordinary variable factory
+                    // (CompileHelper::getSimpleVarFromTypespec), so `byte` is a
+                    // byte_var, `shortint` a short_int_var, `longint` a
+                    // long_int_var, `time` a time_var, through a typedef too
+                    // (grid tools/probe/r11u856repro/cases/FL, both views:
+                    // fl02-fl06 fl08 fl09 fl11 fl12 against int fl01 / fl10
+                    // and integer fl07).  The base wrote int_var for all four.
+                    // The kind is the one makeReturnVar (the statement-scope
+                    // variable factory a subroutine local and a block local
+                    // take) gives the CANONICAL atom: one function decides it
+                    // (verifier v11u856: the implementer's own switch over the
+                    // four kinds is gone; int and integer come out as before).
+                    // § forVarGenDefAliasAbstains856v (v11u856,
+                    // R11V856_FORVARGENALIAS_OFF): in the DEFINITION copy of a
+                    // generate block's process a typedef'd atom is golden's
+                    // ref_var over an unsupported_typespec (the alias is not
+                    // bound there), not the atom's variable: the law abstains
+                    // there (pair tools/probe/v11u856repro/cases/FV gb_tdb
+                    // against gb_byt; in_tdb, outside a generate block, takes
+                    // the atom's kind).
+                    const bool genAlias856v =
+                        defGenProcessEmit && lv->getType().kind == SymbolKind::TypeAlias &&
+                        fixOn(856, "R11V856_FORVARGENALIAS_OFF");
+                    UHDM::variables* atom856 = nullptr;
+                    if (intLoopVar && !logicLoopVar && !genAlias856v &&
+                        lawOn(856, "R11U856_FORVARKIND_OFF"))
+                        atom856 = makeReturnVar(s, ct);
                     UHDM::variables* v =
-                        logicLoopVar ? (UHDM::variables*)s.MakeLogic_var()
+                        atom856 ? atom856
+                        : logicLoopVar ? (UHDM::variables*)s.MakeLogic_var()
                         : !intLoopVar
                             ? makeReturnVar(s, lv->getType())
                         : ct.as<PredefinedIntegerType>().integerKind ==
@@ -13869,6 +13939,9 @@ namespace {
 struct CalleeName172 {
     std::string text;      // the identifier ALONE — never the subscript
     bool selected = false; // the component carries `[...]`
+    // § hierStmtCallMethodShape856 — the identifier token's own range (read
+    // only by that law; pass 172 reads the text alone).
+    slang::SourceRange range;
 };
 
 // Flatten slang's LEFT-ASSOCIATIVE `ScopedName` tree into the written name
@@ -13880,10 +13953,11 @@ bool flattenCallee172(const slang::syntax::SyntaxNode& n,
                       std::vector<CalleeName172>& out) {
     switch (n.kind) {
         case syntax::SyntaxKind::IdentifierName: {
-            auto t = n.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+            auto& idt = n.as<syntax::IdentifierNameSyntax>().identifier;
+            auto t = idt.valueText();
             if (t.empty())
                 return false;
-            out.push_back({std::string(t), false});
+            out.push_back({std::string(t), false, idt.range()});
             return true;
         }
         case syntax::SyntaxKind::IdentifierSelectName: {
@@ -13891,7 +13965,7 @@ bool flattenCallee172(const slang::syntax::SyntaxNode& n,
             auto t = isn.identifier.valueText();
             if (t.empty())
                 return false;
-            out.push_back({std::string(t), !isn.selectors.empty()});
+            out.push_back({std::string(t), !isn.selectors.empty(), isn.identifier.range()});
             return true;
         }
         case syntax::SyntaxKind::ScopedName: {
@@ -14105,6 +14179,157 @@ UHDM::any* UhdmExporter::emitCollapsedStmtCall172(const slang::ast::Expression& 
         callStmtContext = savedSC172;
     }
     return fc;
+}
+
+// § hierStmtCallMethodShape856 (r11u856, R11U856_HIERSTMTCALL_OFF) — A CALL
+// STATEMENT WHOSE CALLEE IS WRITTEN AS A DOTTED NAME IS SURELOG'S
+// `compileTfCall` METHOD SHAPE, WHATEVER THE CALLEE IS DECLARED IN.
+//
+// Surelog (CompileHelper::compileTfCall, CompileHelper.cpp:4857-4877, the
+// user-call arm every `Subroutine_call_statement` and every `void'(...)` cast
+// statement reaches): the callee's FIRST name node is followed by a
+// `paConstant_bit_select` (empty, or the first name's subscript); the arm mints
+// a method_func_call named after the node AFTER that select (the SECOND written
+// name), located at that name, with a ref_obj prefix named after the FIRST
+// name (its subscript dropped), located at the first name, and links nothing.
+// The argument list is the sibling of the second name, so a callee of three or
+// more names keeps no argument.  `getTaskFunc(first name)` then replaces the
+// shape when the FIRST name names a subroutine (recvNamesSubroutineCollapses
+// StmtCall172's ground; this law abstains there).  The --elabuhdm view is
+// UHDM's ElaboratorListener's clone of this object (its isFunctionCall /
+// bindTaskFunc pick method_func_call or method_task_call, the link and the
+// prefix's actual), which uhdm_main runs over our database as Surelog does.
+//
+// Ours wrote a task_call / func_call bound to the callee for a module or
+// generate-block callee (the expression-position hier_path arm stops at the
+// statement, the interface arm takes interface callees only), and for an
+// interface callee with a subscript or three names kept the subscript and the
+// whole receiver text in the prefix and named the call after the callee.
+// Grid tools/probe/r11u856repro/cases/HC (both views): a module instance
+// (hc01-hc03, hc11), the module's own name (hc05), a generate block (hc06),
+// three names (hc07, hc24), an instance-array element (hc08, hc23), the body of
+// a task / function (hc09, hc10), a generate scope (hc12), a void cast (hc19),
+// named arguments (hc18), empty parentheses (hc21), named blocks / if / fork
+// (hc20).  Abstains, base bytes: a subscript on a later name (Surelog's call
+// then reads the select node as its argument list, not measured); a FIRST name
+// that names a package or $unit subroutine (hc15, golden the collapsed
+// func_call pass 172 models in subroutine bodies only).
+UHDM::any* UhdmExporter::hierStmtCall856(const slang::ast::Expression& e0, UHDM::any* r,
+                                         const std::string& prefix) {
+    if (!r)
+        return r;
+    const Expression* x = &e0;
+    while (x->kind == ExpressionKind::Conversion)
+        x = &x->as<slang::ast::ConversionExpression>().operand();
+    if (x->kind != ExpressionKind::Call || !x->syntax)
+        return r;
+    auto& call = x->as<CallExpression>();
+    if (call.isSystemCall())
+        return r;
+    auto* subp = std::get_if<const slang::ast::SubroutineSymbol*>(&call.subroutine);
+    if (!subp || !*subp)
+        return r;
+    const slang::ast::SubroutineSymbol& sub = **subp;
+    const syntax::SyntaxNode* n = x->syntax;
+    if (n->kind == syntax::SyntaxKind::InvocationExpression)
+        n = n->as<syntax::InvocationExpressionSyntax>().left;
+    if (!n)
+        return r;
+    std::vector<CalleeName172> comps;
+    if (!flattenCallee172(*n, comps) || comps.size() < 2)
+        return r;
+    for (size_t i = 1; i < comps.size(); i++)
+        if (comps[i].selected)
+            return r;
+    const auto ut = r->UhdmType();
+    const slang::ast::Scope* ps = sub.getParentScope();
+    const bool ifaceSub =
+        ps && ps->asSymbol().kind == SymbolKind::InstanceBody &&
+        ps->asSymbol().as<slang::ast::InstanceBodySymbol>().getDefinition().definitionKind ==
+            slang::ast::DefinitionKind::Interface;
+    if (ut == UHDM::uhdmmethod_func_call) {
+        // The interface arm's object: already this shape for `i.t(...)`.
+        if (!ifaceSub || (comps.size() == 2 && !comps[0].selected))
+            return r;
+    }
+    else if (ut != UHDM::uhdmtask_call && ut != UHDM::uhdmfunc_call)
+        return r;
+    else if (((UHDM::tf_call*)r)->VpiName() != std::string_view(sub.name))
+        return r;
+    if (!lawOn(856, "R11U856_HIERSTMTCALL_OFF"))
+        return r;
+    // getTaskFunc(first name): a package, $unit or (in a subroutine body) a
+    // scope-chain / imported subroutine of that name replaces the shape.
+    const std::string& n0 = comps[0].text;
+    bool collapse = pkgSubLastResort514(n0) != nullptr ||
+                    (currentSubSym && stmtCallCollapseSub172(n0) != nullptr);
+    for (auto* cu : comp.getCompilationUnits())
+        if (auto* f = cu->find(n0); f && f->kind == SymbolKind::Subroutine)
+            collapse = true;
+    if (collapse) {
+        lawTrace(856, "§ hierStmtCallMethodShape856", "abstain collapse " + n0);
+        return r;
+    }
+    auto* oc = (UHDM::tf_call*)r;
+    UHDM::method_func_call* mfc = nullptr;
+    UHDM::ref_obj* pr = nullptr;
+    if (ut == UHDM::uhdmmethod_func_call) {
+        mfc = (UHDM::method_func_call*)r;
+        if (auto* p0 = mfc->Prefix(); p0 && p0->UhdmType() == UHDM::uhdmref_obj)
+            pr = (UHDM::ref_obj*)p0;
+    }
+    else {
+        mfc = s.MakeMethod_func_call();
+        mfc->VpiParent(oc->VpiParent());
+    }
+    mfc->VpiName(comps[1].text);
+    setLoc(mfc, comps[1].range);
+    if (!pr)
+        pr = s.MakeRef_obj();
+    pr->VpiName(n0);
+    pr->VpiFullName(joinRef(prefix, n0));
+    pr->VpiParent(mfc);
+    setLoc(pr, comps[0].range);
+    mfc->Prefix(pr);
+    if (comps.size() == 2) {
+        if (mfc != oc)
+            if (auto* av = oc->Tf_call_args()) {
+                for (auto* a : *av)
+                    if (a && a->VpiParent() == oc)
+                        a->VpiParent(mfc);
+                // § hierStmtCallNamedArgsWritten856v (v11u856,
+                // R11V856_NAMEDARGS_OFF) — the method shape lists a NAMED
+                // call's actuals as written (namedMethodArgsWritten4: written
+                // order, an unwritten formal contributes nothing), while the
+                // task_call / func_call this takes over listed one slot per
+                // formal in formal order with a loc-less placeholder for an
+                // unwritten one (namedTfArgsFormalSlots4).  Pairs
+                // tools/probe/v11u856repro/cases/HG mi_tn (`u.t2(.b(2), .a(1))`)
+                // against mi_t2 (`u.t2(1, 2)`), mi_tp (`u.t3(.b(5))`, one of
+                // two defaulted formals) against mi_t1.
+                std::vector<size_t> idx856;
+                bool named856 = false;
+                auto* isy856 = callInvocation167(call);
+                if (isy856 && isy856->arguments &&
+                    writtenFormalIdx4(&isy856->arguments->parameters, sub.getArguments(),
+                                      call.arguments().size(), idx856, named856) &&
+                    named856 && av->size() == sub.getArguments().size() &&
+                    fixOn(856, "R11V856_NAMEDARGS_OFF")) {
+                    auto* wv = s.MakeAnyVec();
+                    for (size_t f : idx856)
+                        wv->push_back((*av)[f]);
+                    av = wv;
+                    lawTrace(856, "§ hierStmtCallNamedArgsWritten856v", n0 + "." + comps[1].text);
+                }
+                mfc->Tf_call_args(av);
+                oc->Tf_call_args(nullptr);
+            }
+    }
+    else
+        mfc->Tf_call_args(nullptr);
+    lawTrace(856, "§ hierStmtCallMethodShape856",
+             n0 + "." + comps[1].text + (comps.size() > 2 ? " (no args)" : ""));
+    return mfc;
 }
 
 // § droppedCall14 — a call on a handle whose declared type is an UNSPECIALIZED

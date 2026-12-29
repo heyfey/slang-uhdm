@@ -31247,20 +31247,10 @@ static bool condPredEarlyBound81(const slang::syntax::SyntaxNode* n) {
             inPred = true;
         }
         else if (inPred && on605) {
-            switch (p->kind) {
-                case SyntaxKind::ForLoopStatement:
-                case SyntaxKind::ForeachLoopStatement:
-                case SyntaxKind::CaseStatement:
-                case SyntaxKind::WaitStatement:
-                    return false;
-                case SyntaxKind::TimingControlStatement:
-                    if (p->as<slang::syntax::TimingControlStatementSyntax>()
-                            .timingControl->kind == SyntaxKind::DelayControl)
-                        return false;
-                    break;
-                default:
-                    break;
-            }
+            // The statements Surelog parents after their body (one predicate
+            // with the disable arm's: lateParentedStmt856v, EmitHelpers.h).
+            if (lateParentedStmt856v(*p))
+                return false;
         }
         else if (!inPred) {
             if (p->kind == SyntaxKind::StandardCaseItem) {
@@ -58903,6 +58893,79 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         calleeH.find(':') == std::string::npos &&
                         calleeH.find_first_of("[] \t\n\r") == std::string::npos;
                     std::vector<std::string> namesH;
+                    // § dottedCallBlankSpelling856v (v11u856,
+                    // R11V856_DOTBLANK_OFF) — a blank, a line break or a
+                    // comment around a dot of the callee is not part of the
+                    // name: Surelog reads the callee's tokens (the
+                    // Complex_func_call's StringConst children), so golden
+                    // writes the same hier_path `u.f`, its ref_obj and
+                    // method_func_call at their own tokens, for `u.f(1)`,
+                    // `u. f(1)`, `u .f(1)`, `u . f (1)`, `u.<newline>f(1)` and
+                    // `u./*c*/f(1)` (grid tools/probe/v11u856repro/cases/BL,
+                    // both views, four positions: a right side, a condition,
+                    // a task's argument, a dotted call statement's argument;
+                    // pair BL/Rs0 against BL/Rs1).  The base's `plainH` test
+                    // refused every spelling but the first.  offH856 holds
+                    // each name's offset in the callee text when this law
+                    // read it.
+                    std::vector<size_t> offH856;
+                    std::string canonH856;
+                    if ((!plainH || calleeH.find('/') != std::string::npos) &&
+                        !calleeH.empty() &&
+                        calleeH.find_first_of(".") != std::string::npos &&
+                        calleeH.find_first_of("[]:\\`$") == std::string::npos &&
+                        fixOn(856, "R11V856_DOTBLANK_OFF")) {
+                        auto idc = [](char c) {
+                            return isalnum((unsigned char)c) || c == '_';
+                        };
+                        std::vector<std::string> nm;
+                        std::vector<size_t> of;
+                        size_t i = 0;
+                        bool ok = true, wantName = true;
+                        while (ok && i < calleeH.size()) {
+                            char c = calleeH[i];
+                            if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+                                i++;
+                                continue;
+                            }
+                            if (c == '/' && i + 1 < calleeH.size() && calleeH[i + 1] == '*') {
+                                auto e = calleeH.find("*/", i + 2);
+                                if (e == std::string::npos)
+                                    ok = false;
+                                else
+                                    i = e + 2;
+                                continue;
+                            }
+                            if (c == '/' && i + 1 < calleeH.size() && calleeH[i + 1] == '/') {
+                                auto e = calleeH.find('\n', i + 2);
+                                i = e == std::string::npos ? calleeH.size() : e + 1;
+                                continue;
+                            }
+                            if (wantName && (isalpha((unsigned char)c) || c == '_')) {
+                                size_t b = i;
+                                while (i < calleeH.size() && idc(calleeH[i]))
+                                    i++;
+                                nm.push_back(calleeH.substr(b, i - b));
+                                of.push_back(b);
+                                wantName = false;
+                                continue;
+                            }
+                            if (!wantName && c == '.') {
+                                wantName = true;
+                                i++;
+                                continue;
+                            }
+                            ok = false;
+                        }
+                        if (ok && !wantName && nm.size() > 1) {
+                            for (size_t k = 0; k < nm.size(); k++)
+                                canonH856 += (k ? "." : "") + nm[k];
+                            namesH = nm;
+                            offH856 = of;
+                            plainH = false;  // a comment is no name: `u./*c*/f`
+                            lawTrace(856, "§ dottedCallBlankSpelling856v", canonH856);
+                        }
+                    }
                     if (plainH)
                         for (size_t p0 = 0;;) {
                             auto d0 = calleeH.find('.', p0);
@@ -58974,11 +59037,13 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         }
                     }
                     // The last name must be the called subroutine itself.
-                    if (((plainH && namesH.size() > 1) || !selBase635.empty()) &&
+                    if (((plainH && namesH.size() > 1) || !selBase635.empty() ||
+                         !offH856.empty()) &&
                         namesH.back() == std::string(sub.name)) {
                         auto* hpH = s.MakeHier_path();
-                        hpH->VpiName(calleeH);
-                        hpH->VpiFullName(calleeH);
+                        // § dottedCallBlankSpelling856v: the name without the blanks.
+                        hpH->VpiName(offH856.empty() ? calleeH : canonH856);
+                        hpH->VpiFullName(offH856.empty() ? calleeH : canonH856);
                         hpH->VpiParent(parent);
                         setLoc(hpH, expr.sourceRange);
                         // § dottedCallHpSpansInvocation294 (r11u294) — THE
@@ -59088,6 +59153,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             r0->VpiName(namesH[i0]);
                             r0->VpiFullName(namesH[i0]); // name-only
                             r0->VpiParent(hpH);
+                            if (!offH856.empty()) // § dottedCallBlankSpelling856v
+                                posH = expr.sourceRange.start() + offH856[i0];
                             setLoc(r0,
                                    SourceRange(posH, posH + namesH[i0].size()));
                             elemsH->push_back(r0);
@@ -59096,6 +59163,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         auto* mfcH = s.MakeMethod_func_call();
                         mfcH->VpiName(sub.name);
                         mfcH->VpiParent(hpH);
+                        if (!offH856.empty()) // § dottedCallBlankSpelling856v
+                            posH = expr.sourceRange.start() + offH856.back();
                         setLoc(mfcH,
                                SourceRange(posH, posH + namesH.back().size()));
                         auto* argsH = s.MakeAnyVec();
