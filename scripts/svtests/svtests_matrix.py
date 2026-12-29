@@ -262,7 +262,11 @@ def one(task):
         su_st = 'CRASH'
     elif rc == vg.TOOL_FAILURE_RC and not os.path.exists(out):
         su_st = 'CRASH'
-    elif os.path.exists(out) and rc == 0:
+    elif os.path.exists(out) and rc in (0, 4):
+        # Exit 4: slang compiled the source, a database is written and the
+        # tool names the constructs it left out. The row is compared, as in
+        # every other stage (read as a rejection it was out of the claim);
+        # its message keeps the constructs.
         su_st = 'OK'
     elif os.path.exists(out):
         su_st = 'DB_WITH_ERRORS'
@@ -271,7 +275,7 @@ def one(task):
     row['slang'] = su_st
     # slang-uhdm's reason as every stage gives it (verify_golden.reject_reason:
     # the smallest error line); the log's first line is the command
-    if su_st in ('OK', 'NOT_RUN'):
+    if su_st == 'NOT_RUN' or (su_st == 'OK' and rc == 0):
         row['slang_msg'] = ''
     else:
         try:

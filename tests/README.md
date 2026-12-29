@@ -334,7 +334,9 @@ The statuses: `EQUAL` (both accept, uhdm-cmp equal and strict-equal),
 `DIFFERENT` (both accept, uhdm-cmp not equal), `SLANG_ONLY`, `SURELOG_ONLY`,
 `BOTH_REJECT`, `SLANG_CRASH`, `SURELOG_CRASH`, `TIMEOUT`. On a row where
 Surelog died of a signal (`SURELOG_CRASH`) slang-uhdm is not run: no golden
-exists to compare with. Two goals order
+exists to compare with. slang-uhdm accepts a row when it writes a database
+with exit status 0 or 4 (4: slang compiled the source and the tool names the
+constructs it left out); such a row is compared, as in the other stages. Two goals order
 them: what slang accepts, slang-uhdm must
 accept (a row leaving an accepting status for `SURELOG_ONLY`, `BOTH_REJECT` or
 `SLANG_CRASH` is a REGRESSION); both-accepted pairs converge (`EQUAL` >

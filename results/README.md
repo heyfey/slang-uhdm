@@ -19,8 +19,8 @@ and updates this page. How the gate works is in
 | `opened_by_slang_options.txt` | the rows that left `SLANG_REJECT` when the gate began to give slang the options under which it accepts what Surelog accepts, as the gate's compare lines |
 | `known_deaths.txt` | the cells under `tools/probe` and `tests/probe` on which slang-uhdm is known to die, each with the view and who owes the fix. The gate fails on a death that is not listed and on a listed one that no longer dies |
 
-The sv-tests baseline reads EQUAL 1952, DIFFERENT 7,
-SURELOG_ONLY 48, BOTH_REJECT 330, SLANG_ONLY 1, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
+The sv-tests baseline reads EQUAL 1952, DIFFERENT 19,
+SURELOG_ONLY 36, BOTH_REJECT 323, SLANG_ONLY 8, SURELOG_CRASH 7, TIMEOUT 1. The `uvm` tests
 compile the UVM that Surelog bundles, 1800.2-2020.3.1. The per-mode counts
 of the two suites are the generated table of GOLDEN_EQUIVALENCE.md, section
 3.3. The other csv files of this directory are scoreboards of earlier
@@ -28,15 +28,15 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-1222 tests that both tools compile are not EQUAL in the default mode: 1150
-of the Surelog suite (S), 54 of uhdm2rtlil (U), 18 of sv-tests (V). They
+1223 tests that both tools compile are not EQUAL in the default mode: 1150
+of the Surelog suite (S), 54 of uhdm2rtlil (U), 19 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
 test's flags they are not equal either, except 183 commands of the batch
 tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary` and one command of
 `ParamLine`, which slang rejects there.
 
-1190 of them are open rows, targets for the exporter:
+1191 of them are open rows, targets for the exporter:
 
 - 862 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
@@ -81,9 +81,15 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
   did not discover these corpora before: of their 924 tests 871 are
   equal, slang rejects 24, 7 are in the table below and 7 are among
   the tests of the first bullet. The 15 are small single-file tests. `opened_by_gate_coverage.txt` names them.
+- V: one test of the hdlconvertor collection. slang compiles it with the
+  options of the first bullet, and slang-uhdm writes its database with
+  exit status 4: it names a construct it left out, a cycle delay `##`
+  as a timing control. The sv-tests stage read such a run as a rejection
+  and compares it now, as the other stages do.
+  `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 1222:
+the 1223:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).

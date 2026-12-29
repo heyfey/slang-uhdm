@@ -1422,7 +1422,7 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p332.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p334.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p347.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p347.sv:26:32: error: could not resolve hierarchical path name 'p',
 generated/hdlconv_std2017/hdlconvertor_std2017_p348.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,SURELOG_ONLY,timing control: CycleDelay,
+generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p372.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p454.sv:48:17: error: checker ports with an explicit direction declared must also declare a type,
 generated/hdlconv_std2017/hdlconvertor_std2017_p469.sv,EQUAL,,equal

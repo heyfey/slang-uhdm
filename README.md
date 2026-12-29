@@ -40,7 +40,7 @@ its tag.
 |---|---|---|---|---|
 | Surelog suite | 6396 | 5489 | 4339 | 79.0% |
 | uhdm2rtlil | 2886 | 2538 | 2484 | 97.9% |
-| sv-tests | 2346 | 1970 | 1952 | 99.1% |
+| sv-tests | 2346 | 1971 | 1952 | 99.0% |
 | uhdm2rtlil downstream synthesis | 2886 | 2545 | 2535 | 99.6% |
 | probe cases, `uhdm-cmp` | 74668 | 74668 | 74340 | 99.6% |
 | probe cases, strict | 74668 | 74668 | 72323 | 96.9% |
@@ -48,8 +48,8 @@ its tag.
 - A test of the Surelog suite that runs a batch of commands counts once
   per command: 5404 commands of 18 tests, which entered the gate with
   this measurement.
-- 1222 tests of the three suites compile in both tools and are not equal.
-  In 32 the cause lies in slang or in Surelog. 1190 are gaps of the
+- 1223 tests of the three suites compile in both tools and are not equal.
+  In 32 the cause lies in slang or in Surelog. 1191 are gaps of the
   exporter.
 - 862 of the gaps are tests that slang compiles only with the options the
   gate gives it, 800 of them commands of the batch tests. They entered the
@@ -57,8 +57,9 @@ its tag.
 - The other gaps: 305 commands of the batch tests, 15 small tests of the four
   nested corpora of uhdm2rtlil (`sv_tests`, `yosys_issues`,
   `sv_elab_issues`, `slang_issues`), 2 designs of the Surelog suite,
-  2 tests of a construct of 1800-2023 and 4 tests whose Verilog files
-  use a SystemVerilog keyword as a name.
+  2 tests of a construct of 1800-2023, 4 tests whose Verilog files
+  use a SystemVerilog keyword as a name and 1 test with a construct the
+  exporter does not write yet.
 - 3 more tests of uhdm2rtlil compile in slang only with the test's own
   flags, and there they are not equal yet. They are open rows.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.

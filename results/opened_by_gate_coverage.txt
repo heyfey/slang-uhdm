@@ -12,6 +12,10 @@
 #    and is not equal: an open row.
 # 3. TestFileSplit and TimeUnit keep SLANG_REJECT, with slang's own reason
 #    (the number of `-split <n>` had been read as a source file).
+# 4. The sv-tests stage read a run of slang-uhdm that wrote a database with
+#    exit status 4 (slang compiled the source, the tool names a construct
+#    it left out) as a rejection. It compares such a row now, as the other
+#    stages do: one test, not equal (the last line).
 #
 # The lines are the gate's own compare lines against the baselines before
 # the correction. `ONLY-FRESH` is a row the baseline did not hold: `equal`,
@@ -13751,3 +13755,4 @@ CHANGE Icarus/ivltests/escape1.v default SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE Icarus/ivltests/escape1.v testflags SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE YosysTests/regression/issue_00940/TopEntity.v default SLANG_REJECT -> CMP_NOTEQUAL
 CHANGE YosysTests/regression/issue_00940/TopEntity.v testflags SLANG_REJECT -> CMP_NOTEQUAL
+CONVERSION generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv: SURELOG_ONLY -> DIFFERENT
