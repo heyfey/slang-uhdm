@@ -1,0 +1,25 @@
+# Pass 857, verifier: clauses of the verifier's fixes (law | B pair or A abstention | clause | cases)
+assignDelayValueAsWritten857v | B | one parenthesised delay value that is no min:typ:max is that value's own object at its own span, with no operation | tests/probe/v11u857repro/cases/T/ca_pint | tests/probe/v11u857repro/cases/T/ca_mtm
+assignDelayValueAsWritten857v | B | a real literal as the one parenthesised value is the REAL constant of its spelling | tests/probe/v11u857repro/cases/T/ca_preal | tests/probe/v11u857repro/cases/T/ca_pint
+assignDelayValueAsWritten857v | B | a real literal inside a min:typ:max is a REAL constant | tests/probe/v11u857repro/cases/T/ca_mtmr | tests/probe/v11u857repro/cases/T/ca_mtm
+assignDelayValueAsWritten857v | B | a real literal inside a delay list is a REAL constant | tests/probe/v11u857repro/cases/T/ca_tworeal | tests/probe/v11u857repro/cases/T/ca_two
+assignDelayValueAsWritten857v | B | a parenthesised parameter name is the parameter reference at the name's span | tests/probe/v11u857repro/cases/T/ca_ppar | tests/probe/v11u857repro/cases/T/ca_par
+assignDelayValueAsWritten857v | B | the net declaration's delay reads the same rule | tests/probe/v11u857repro/cases/T/nd_pint | tests/probe/v11u857repro/cases/T/nd_mtm
+assignDelayValueAsWritten857v | A | a parameter name at a net declaration or at a gate (golden folds it to its value) | tools/probe/v11u857repro/cases/T/nd_ppar | tools/probe/v11u857repro/cases/T/g_ppar
+assignDelayValueAsWritten857v | A | a based literal, an expression or a package-qualified name as the one value (golden its own expression object) | tools/probe/v11u857repro/cases/T2/c10 | tools/probe/v11u857repro/cases/T2/c04
+assignDelayValueAsWritten857v | A | a package-qualified parameter as the one value (golden folds it) | tools/probe/v11u857repro/cases/T2/c18
+assignDelayValueAsWritten857v | A | a parameter name inside a delay list (golden a reference operand) | tools/probe/v11u857repro/cases/T2/c14
+assignDelayValueAsWritten857v | A | in an interface the elaborated cont_assign golden lists is missing for the bare name too (the base's) | tools/probe/v11u857repro/cases/T2/c03 | tools/probe/v11u857repro/cases/T2/c03b
+assignDelayValueAsWritten857v | A | a continuous assignment inside a generate loop (the base writes no delay there) | tools/probe/v11u857repro/cases/T2/c12 | tools/probe/v11u857repro/cases/T2/c13
+gateStrengthNoDelay857v | B | a gate written with a drive strength has no delay, integer form | tests/probe/v11u857repro/cases/G/p02 | tests/probe/v11u857repro/cases/G/p01
+gateStrengthNoDelay857v | B | a gate written with a drive strength has no delay, real form | tests/probe/v11u857repro/cases/G/p04 | tests/probe/v11u857repro/cases/G/p03
+bareRealDelayNoUnderscore857v | B | the unparenthesised real delay decompiles without its underscores, the parenthesised one keeps its spelling | tests/probe/v11u857repro/cases/G/g13 | tests/probe/v11u857repro/cases/G/g12
+bareRealDelayNoUnderscore857v | A | the same spelling at a continuous assignment (the base's decompile keeps the underscore) | tools/probe/v11u857repro/cases/T2/c06
+splitPortVarWrittenSign857v | B | the logic_var of a split port's body declaration takes that declaration's signing | tests/probe/v11u857repro/cases/A/a10 | tests/probe/v11u857repro/cases/A/a10s
+splitPortVarWrittenSign857v | B | the bit_var of a split port's body declaration takes that declaration's signing | tests/probe/v11u857repro/cases/A/a15 | tests/probe/v11u857repro/cases/A/a15s
+vlogVecSplitBodyNoNetType857v | B | a split port whose BODY declaration writes the logic vector prints no net type, the port declaration's own logic vector keeps 36 | tests/probe/v11u857repro/cases/W/w28 | tests/probe/v11u857repro/cases/W/w25
+gateDelayValueAsWritten857 | A | a based literal or a hex literal as the one value (golden the literal's own constant) | tools/probe/v11u857repro/cases/G/g05 | tools/probe/v11u857repro/cases/G/g06
+gateDelayValueAsWritten857 | A | a time literal, an expression or a nested parenthesis as the one value | tools/probe/v11u857repro/cases/G/g07 | tools/probe/v11u857repro/cases/G/g14 | tools/probe/v11u857repro/cases/G/g15
+gateDelayValueAsWritten857 | A | a parameter name as the delay (golden folds it to its value, size 32) | tools/probe/v11u857repro/cases/T/g_par | tools/probe/v11u857repro/cases/T/g_ppar
+vlogVecKwIsTypeName857 | A | a parameter's logic vector type (golden the keyword span) | tools/probe/v11u857repro/cases/W/w24
+vlogVecKwIsTypeName857 | A | a function return type, a task local, a statement block local, a generate-for variable (golden a ref_var) | tools/probe/v11u857repro/cases/W/w04 | tools/probe/v11u857repro/cases/W/w26 | tools/probe/v11u857repro/cases/W/w27 | tools/probe/v11u857repro/cases/W/w32

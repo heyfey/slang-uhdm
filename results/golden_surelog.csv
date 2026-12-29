@@ -3433,8 +3433,8 @@ Icarus/ivltests/drive_strength1.v,default,STRICT_NOTEQUAL,differ:line(36),,diffe
 Icarus/ivltests/drive_strength1.v,testflags,STRICT_NOTEQUAL,differ:line(36),,differ:line(36)
 Icarus/ivltests/drive_strength2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength2.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/drive_strength3.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/drive_strength3.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/drive_strength3.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/drive_strength3.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/dummy7.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/dummy7.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/dumpvars.v,default,CMP_EQUAL,,,equal
@@ -4155,8 +4155,8 @@ Icarus/ivltests/signed9.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/signed9.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/sp2.v,default,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/sp2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/specify1.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/specify1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/specify1.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/specify1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/specify_01.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Icarus/ivltests/specify_01.v,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 Icarus/ivltests/stask_parm1.v,default,CMP_EQUAL,,,equal
@@ -6259,8 +6259,8 @@ Unisim/verilog/src/unisims/PHASER_OUT.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/PHASER_OUT.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/PHASER_OUT_PHY.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/PHASER_OUT_PHY.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/PHASER_REF.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/PHASER_REF.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/PHASER_REF.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/PHASER_REF.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PHY_CONTROL.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/PHY_CONTROL.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/PLLE2_ADV.v,default,CMP_NOTEQUAL,decompile:,,
@@ -6279,10 +6279,10 @@ Unisim/verilog/src/unisims/PS7.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PS7.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PS8.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PS8.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/PULLDOWN.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/PULLDOWN.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/PULLUP.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/PULLUP.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/PULLDOWN.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/PULLDOWN.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/PULLUP.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/PULLUP.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RAM128X1D.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RAM128X1D.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RAM128X1S.v,default,CMP_EQUAL,,,equal
@@ -7301,7 +7301,7 @@ Verilator/t_dedupe_clk_gate.v,default,SLANG_REJECT,third_party/Surelog/third_par
 Verilator/t_dedupe_clk_gate.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_dedupe_seq_logic.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_dedupe_seq_logic.v:112:7: error: cannot assign to a net within a procedural context,,
 Verilator/t_dedupe_seq_logic.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_delay.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_delay.v,default,CMP_EQUAL,,,equal
 Verilator/t_delay.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_detectarray_1.v,default,CMP_EQUAL,,,equal
 Verilator/t_detectarray_1.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7611,7 +7611,7 @@ Verilator/t_func_wide_out_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_wide_out_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gate_array.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_gate_array.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_gate_basic.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_gate_basic.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_basic.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gate_delref.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_delref.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7701,7 +7701,7 @@ Verilator/t_initial.v,default,CMP_EQUAL,,,equal
 Verilator/t_initial.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_initial_dlyass.v,default,CMP_EQUAL,,,equal
 Verilator/t_initial_dlyass.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_initial_edge.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_initial_edge.v,default,CMP_EQUAL,,,equal
 Verilator/t_initial_edge.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_inside.v,default,STRICT_NOTEQUAL,differ:endcol(466),,differ:endcol(466)
 Verilator/t_inside.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8523,7 +8523,7 @@ Verilator/t_sys_system.v,default,CMP_EQUAL,,,equal
 Verilator/t_sys_system.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_sys_time.v,default,CMP_EQUAL,,,equal
 Verilator/t_sys_time.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_table_fsm.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_table_fsm.v,default,CMP_EQUAL,,,equal
 Verilator/t_table_fsm.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_threads_counter.v,default,CMP_EQUAL,,,equal
 Verilator/t_threads_counter.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8713,7 +8713,7 @@ Verilator/t_var_rsvd.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_var_rsvd.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_var_rsvd_port.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_rsvd_port.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_var_set_link.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_var_set_link.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_set_link.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_var_static.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_static.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9151,8 +9151,8 @@ Yosys/simple/defvalue.sv,default,CMP_EQUAL,,,equal
 Yosys/simple/defvalue.sv,testflags,CMP_EQUAL,,,equal
 Yosys/simple/dff_different_styles.v,default,CMP_EQUAL,,,equal
 Yosys/simple/dff_different_styles.v,testflags,CMP_EQUAL,,,equal
-Yosys/simple/dff_init.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/dff_init.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/simple/dff_init.v,default,CMP_EQUAL,,,equal
+Yosys/simple/dff_init.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/fiedler-cooley.v,default,CMP_EQUAL,,,equal
 Yosys/simple/fiedler-cooley.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/forgen01.v,default,CMP_EQUAL,,,equal
@@ -9261,14 +9261,14 @@ Yosys/sva/sva_throughout.sv,default,CMP_EQUAL,,,equal
 Yosys/sva/sva_throughout.sv,testflags,CMP_EQUAL,,,equal
 Yosys/svinterfaces/svinterface1.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/svinterfaces/svinterface1.sv:83:26: error: cannot connect modport 'MyInterface.submodule1' to po,,
 Yosys/svinterfaces/svinterface1.sv,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/svinterfaces/svinterface1.sv:83:26: error: cannot connect modport 'MyInterface.submodule1' to po,,
-Yosys/svinterfaces/svinterface1_ref.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/svinterfaces/svinterface1_ref.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/svinterfaces/svinterface1_ref.v,default,CMP_EQUAL,,,equal
+Yosys/svinterfaces/svinterface1_ref.v,testflags,CMP_EQUAL,,,equal
 Yosys/svinterfaces/svinterface1_tb.v,default,CMP_NOTEQUAL,decompile:,,
 Yosys/svinterfaces/svinterface1_tb.v,testflags,CMP_NOTEQUAL,decompile:,,
 Yosys/svinterfaces/svinterface_at_top.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/svinterfaces/svinterface_at_top.sv:109:47: error: use of undeclared identifier 'u_MyInterfaceFro,,
 Yosys/svinterfaces/svinterface_at_top.sv,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/svinterfaces/svinterface_at_top.sv:109:47: error: use of undeclared identifier 'u_MyInterfaceFro,,
-Yosys/svinterfaces/svinterface_at_top_ref.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/svinterfaces/svinterface_at_top_ref.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/svinterfaces/svinterface_at_top_ref.v,default,CMP_EQUAL,,,equal
+Yosys/svinterfaces/svinterface_at_top_ref.v,testflags,CMP_EQUAL,,,equal
 Yosys/svinterfaces/svinterface_at_top_tb.v,default,CMP_NOTEQUAL,decompile:,,
 Yosys/svinterfaces/svinterface_at_top_tb.v,testflags,CMP_NOTEQUAL,decompile:,,
 Yosys/svinterfaces/svinterface_at_top_tb_wrapper.v,default,CMP_NOTEQUAL,decompile:,,
@@ -9611,8 +9611,8 @@ YosysTests/architecture/synth_xilinx_srl/ug901c.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_srl/ug901c.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_srl/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/architecture/xilinx_srl/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/xilinx_srl/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/xilinx_srl/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/architecture/xilinx_srl/top.v,default,CMP_EQUAL,,,equal
+YosysTests/architecture/xilinx_srl/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/asym_ram_sdp_read_wider.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/asym_ram_sdp_read_wider.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/xilinx_ug901_synthesis_examples/asym_ram_sdp_write_wider.v,default,CMP_EQUAL,,,equal
@@ -10035,8 +10035,8 @@ YosysTests/backends/write_verilog_latch/top.v,default,CMP_EQUAL,,,equal
 YosysTests/backends/write_verilog_latch/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/backends/write_verilog_shift_shiftx/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/backends/write_verilog_shift_shiftx/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/backends/write_verilog_shift_shiftx/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/backends/write_verilog_shift_shiftx/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/backends/write_verilog_shift_shiftx/top.v,default,CMP_EQUAL,,,equal
+YosysTests/backends/write_verilog_shift_shiftx/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/backends/write_verilog_shiftx/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/backends/write_verilog_shiftx/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/backends/write_verilog_shiftx/top.v,default,CMP_EQUAL,,,equal
@@ -10501,8 +10501,8 @@ YosysTests/frontends/verilog_lexer_enum_typedef/top.v,default,SURELOG_FAIL,[   N
 YosysTests/frontends/verilog_lexer_enum_typedef/top.v,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 YosysTests/frontends/verilog_lexer_interface_logic/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/frontends/verilog_lexer_interface_logic/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/frontends/verilog_lexer_interface_logic/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/frontends/verilog_lexer_interface_logic/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/frontends/verilog_lexer_interface_logic/top.v,default,CMP_EQUAL,,,equal
+YosysTests/frontends/verilog_lexer_interface_logic/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/frontends/verilog_lexer_package/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/frontends/verilog_lexer_package/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/frontends/verilog_lexer_package/top.v,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -11023,8 +11023,8 @@ YosysTests/regression/issue_00341/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00341/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00342/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00342/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00342/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00342/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00342/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00342/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00349/testbench.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00349/testbench.v:29:18: error: expected ';',,
 YosysTests/regression/issue_00349/testbench.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00349/testbench.v:29:18: error: expected ';',,
 YosysTests/regression/issue_00349/top.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00349/top.v:3:12: error: expected ';',,
@@ -11343,8 +11343,8 @@ YosysTests/regression/issue_01014/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01014/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01016/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01016/top.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_01022/top.v,default,STRICT_NOTEQUAL,differ:endcol(3),,differ:endcol(3)
-YosysTests/regression/issue_01022/top.v,testflags,STRICT_NOTEQUAL,differ:endcol(3),,differ:endcol(3)
+YosysTests/regression/issue_01022/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_01022/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01023/top.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_01023/top.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_01033/top.v,default,CMP_EQUAL,,,equal
@@ -11757,8 +11757,8 @@ YosysTests/simple/share_macc/top.v,default,CMP_EQUAL,,,equal
 YosysTests/simple/share_macc/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/simple/share_shr/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/simple/share_shr/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/simple/share_shr/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/simple/share_shr/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/simple/share_shr/top.v,default,CMP_EQUAL,,,equal
+YosysTests/simple/share_shr/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/simple/shregmap/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/simple/shregmap/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/simple/shregmap/top.v,default,CMP_EQUAL,,,equal
@@ -12003,8 +12003,8 @@ YosysTestSuite/arch/common/mul.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 YosysTestSuite/arch/common/mul.v,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 YosysTestSuite/arch/common/mux.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/arch/common/mux.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/arch/common/shifter.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/arch/common/shifter.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/arch/common/shifter.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/arch/common/shifter.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/arch/common/tribuf.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/arch/common/tribuf.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/arch/ecp5/dpram.v,default,CMP_EQUAL,,,equal
@@ -12375,8 +12375,8 @@ YosysTestSuite/simple/defvalue.sv,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/defvalue.sv,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/dff_different_styles.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/dff_different_styles.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/simple/dff_init.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/dff_init.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/simple/dff_init.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/simple/dff_init.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/fiedler-cooley.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/fiedler-cooley.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/forgen01.v,default,CMP_EQUAL,,,equal
@@ -12483,14 +12483,14 @@ YosysTestSuite/sva/sva_throughout.sv,default,CMP_EQUAL,,,equal
 YosysTestSuite/sva/sva_throughout.sv,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/svinterfaces/svinterface1.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/svinterfaces/svinterface1.sv:83:26: error: cannot connect modport 'MyInterface.submodul,,
 YosysTestSuite/svinterfaces/svinterface1.sv,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/svinterfaces/svinterface1.sv:83:26: error: cannot connect modport 'MyInterface.submodul,,
-YosysTestSuite/svinterfaces/svinterface1_ref.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/svinterfaces/svinterface1_ref.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/svinterfaces/svinterface1_ref.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/svinterfaces/svinterface1_ref.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/svinterfaces/svinterface1_tb.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTestSuite/svinterfaces/svinterface1_tb.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTestSuite/svinterfaces/svinterface_at_top.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/svinterfaces/svinterface_at_top.sv:109:47: error: use of undeclared identifier 'u_MyInt,,
 YosysTestSuite/svinterfaces/svinterface_at_top.sv,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/svinterfaces/svinterface_at_top.sv:109:47: error: use of undeclared identifier 'u_MyInt,,
-YosysTestSuite/svinterfaces/svinterface_at_top_ref.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/svinterfaces/svinterface_at_top_ref.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/svinterfaces/svinterface_at_top_ref.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/svinterfaces/svinterface_at_top_ref.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/svinterfaces/svinterface_at_top_tb.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTestSuite/svinterfaces/svinterface_at_top_tb.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTestSuite/svinterfaces/svinterface_at_top_tb_wrapper.v,default,CMP_NOTEQUAL,decompile:,,

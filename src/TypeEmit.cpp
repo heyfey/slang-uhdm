@@ -6498,29 +6498,9 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
     const syntax::SyntaxNode* portDeclTypeSyn = nullptr;
     if (mergedPort) {
         auto scope0 = declSymbol.getParentScope();
-        const syntax::SyntaxNode* msyn0 =
-            scope0 ? scope0->asSymbol().getSyntax() : nullptr;
-        if (msyn0 && msyn0->kind == syntax::SyntaxKind::ModuleDeclaration) {
-            for (auto member : msyn0->as<syntax::ModuleDeclarationSyntax>().members) {
-                if (member->kind != syntax::SyntaxKind::PortDeclaration)
-                    continue;
-                auto& pd = member->as<syntax::PortDeclarationSyntax>();
-                bool found = false;
-                for (auto dcl : pd.declarators) {
-                    if (dcl->name.valueText() == portCtx->name)
-                        found = true;
-                }
-                if (found) {
-                    if (pd.header->kind == syntax::SyntaxKind::VariablePortHeader)
-                        portDeclTypeSyn =
-                            pd.header->as<syntax::VariablePortHeaderSyntax>().dataType;
-                    else if (pd.header->kind == syntax::SyntaxKind::NetPortHeader)
-                        portDeclTypeSyn =
-                            pd.header->as<syntax::NetPortHeaderSyntax>().dataType;
-                    break;
-                }
-            }
-        }
+        if (auto* pd = nonAnsiPortDeclOf(scope0 ? scope0->asSymbol().getSyntax() : nullptr,
+                                         portCtx->name))
+            portDeclTypeSyn = portDeclDataType(*pd);
         if (portDeclTypeSyn)
             typeSynOverride = portDeclTypeSyn;
     }
@@ -6536,24 +6516,9 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
     if (mergedPort) {
         implicitLoc = portCtx->location;
         auto scope = declSymbol.getParentScope();
-        const syntax::SyntaxNode* msyn =
-            scope ? scope->asSymbol().getSyntax() : nullptr;
-        if (msyn && msyn->kind == syntax::SyntaxKind::ModuleDeclaration) {
-            for (auto member : msyn->as<syntax::ModuleDeclarationSyntax>().members) {
-                if (member->kind != syntax::SyntaxKind::PortDeclaration)
-                    continue;
-                auto& pd = member->as<syntax::PortDeclarationSyntax>();
-                bool found = false;
-                for (auto dcl : pd.declarators) {
-                    if (dcl->name.valueText() == portCtx->name)
-                        found = true;
-                }
-                if (found && !pd.declarators.empty()) {
-                    implicitLoc = pd.declarators[0]->name.location();
-                    break;
-                }
-            }
-        }
+        if (auto* pd = nonAnsiPortDeclOf(scope ? scope->asSymbol().getSyntax() : nullptr,
+                                         portCtx->name))
+            implicitLoc = pd->declarators[0]->name.location();
     }
     else {
         implicitLoc = firstDeclaratorLoc(declSymbol);
@@ -6643,6 +6608,24 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                         its137.signing.kind == parsing::TokenKind::UnsignedKeyword &&
                         its137.dimensions.empty())
                         range = its137.keyword.range();
+                }
+                // § vlogVecKwIsTypeName857 — the Verilog-lexed `logic [N:0]`
+                // / `bit [N:0]` is a type identifier: the keyword's span.
+                // The DEFINITION view's body-net typespec (materializeDefNetTs:
+                // defNetTsScope, no port) keeps the whole `logic [3:0]` (V v01
+                // v04 v16 against the elaborated twin), and a subroutine
+                // formal or return type keeps it too (v15, compileTfPortList's
+                // populate at the data type node, tfSigningSpanFollowsCompilePath200).
+                if (explicitType && !(defNetTsScope && !portCtx) &&
+                    declSymbol.kind != SymbolKind::FormalArgument &&
+                    declSymbol.kind != SymbolKind::Subroutine &&
+                    !(declSymbol.getParentScope() &&
+                      declSymbol.getParentScope()->asSymbol().kind ==
+                          SymbolKind::Subroutine) &&
+                    vlogVecKwIsTypeName857(tsyn)) {
+                    range = tsyn->as<syntax::IntegerTypeSyntax>().keyword.range();
+                    lawTrace(857, "§ vlogVecKwIsTypeName857 span",
+                             std::string(declSymbol.name));
                 }
             }
         }
@@ -9016,6 +8999,14 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
             !netKeywordAnchor)
             ts->VpiSigned(true);
         lawTrace(841, "§ implicitPortSignFromDecl841v", std::string(declSymbol.name));
+    }
+    // § splitPortWrittenSign857 (src/EmitHelpers.h) — a split port's
+    // port-declaration typespec (typeSynOverride = the port declaration's
+    // type) and its body typespec each take their own written signing.
+    else if (bool sgn857 = false;
+             declared && splitPortWrittenSign857(declSymbol, typeSynFor(), sgn857)) {
+        if (sgn857 && !netKeywordAnchor)
+            ts->VpiSigned(true);
     }
     // Net-keyword-anchored typespecs omit the signed flag.
     else if (declared && declared->getType().isSigned() && !netKeywordAnchor)
@@ -14683,7 +14674,20 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
             // does; a typedef'd bit keeps its signing on the typespec only.
             // A `var bit signed n;` declaration stays unsigned on the var
             // (golden, case bs03).
-            if (ct.isSigned() && declared->getType().kind != SymbolKind::TypeAlias &&
+            // § splitPortVarWrittenSign857v (v11u857, R11V857_SPLITVAR_OFF;
+            // cases tools/probe/v11u857repro/cases/A) — the bit_var of a
+            // split port's body declaration is that declaration's object:
+            // its written signing (§ splitPortWrittenSign857), not the merged
+            // symbol's (golden A a15 `output signed [3:0] o; bit [3:0] o;`
+            // unsigned, against a15s `bit signed [3:0] o;` signed).
+            bool sgn857v = false;
+            const bool split857v =
+                lawFixOn(857, "R11V857_SPLITVAR_OFF") &&
+                splitPortWrittenSign857(internal, declared->getTypeSyntax(), sgn857v);
+            if (split857v)
+                lawTrace(857, "§ splitPortVarWrittenSign857v", std::string(internal.name));
+            if ((split857v ? sgn857v : ct.isSigned()) &&
+                declared->getType().kind != SymbolKind::TypeAlias &&
                 !hasVarKeywordDecl(internal) && lawOn(412, "R11U412_BITSIGNED_OFF")) {
                 v->VpiSigned(true);
                 lawTrace(412, "bitSignedElabVar412", std::string(internal.name));
@@ -14888,7 +14892,17 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
         auto* v = s.MakeLogic_var();
         v->VpiVisibility(1);
         // TYPEDEF'd vars carry signedness on the shared typespec only.
-        if (ct.isSigned() && declared->getType().kind != SymbolKind::TypeAlias &&
+        // § splitPortVarWrittenSign857v — a split port's body `logic`
+        // variable takes its own declaration's signing (golden A a10
+        // `input signed [3:0] a; logic [3:0] a;` unsigned, a10s signed).
+        bool sgn857v = false;
+        const bool split857v =
+            lawFixOn(857, "R11V857_SPLITVAR_OFF") &&
+            splitPortWrittenSign857(internal, declared->getTypeSyntax(), sgn857v);
+        if (split857v)
+            lawTrace(857, "§ splitPortVarWrittenSign857v", std::string(internal.name));
+        if ((split857v ? sgn857v : ct.isSigned()) &&
+            declared->getType().kind != SymbolKind::TypeAlias &&
             !typeOpVarNoSign564(*declared))
             v->VpiSigned(true);
         // § unitScopedTypeVarAliasCopy565 (recording side; the law at the
@@ -26343,6 +26357,37 @@ static void anonMemberRefPrefix134(UHDM::typespec* fts, UHDM::typespec_member* t
             }
         };
     pre(ms);
+}
+
+// § vlogVecKwIsTypeName857 (r11u857, R11U857_VLOGVEC_OFF; grid
+// tools/probe/r11u857repro/cases/V, CLAUSES) — Surelog's Verilog-mode lexer
+// (a root file that is not .sv, no -sverilog, no 1800 `begin_keywords:
+// verilogLexMode, r237vRootKwSv) has no `logic` or `bit` keyword
+// (SV3_1aLexer.g4 `LOGIC: 'logic' { sverilog }?`), so `logic [3:0] v` is a
+// type IDENTIFIER followed by a packed dimension: CompileType's
+// slStringConst arm builds the logic_typespec / bit_typespec with
+// populateCoreMembers(type, type, ...), the span of the identifier token
+// alone (the range still attached), and writeNets' getVpiNetType of a
+// signal typed by an unresolved name answers 0.  vlogEnumBaseKwSpan235
+// read the span for an enum base only and the Verilog-mode note at
+// vlogUnresolvedLogicNet (ModuleEmit.cpp) left the vector's net type as a
+// ranked residue.  Golden V: v01 v03 v05 v10 v11 (a body variable: no net
+// type, the keyword span, both views), v04 (an interface), v13 (`bit`:
+// the span), v14 (an ANSI port: the span, the net keeps 36), against v02
+// (scalar `logic`, vlogUnresolvedLogicNet's own arm), v07 (`reg`, a
+// Verilog keyword) and v12 (the .sv twin of v03).  `logic signed [3:0]` is
+// a syntax error for Surelog in that mode (v06, no golden).
+bool UhdmExporter::vlogVecKwIsTypeName857(const syntax::SyntaxNode* tsyn) {
+    if (!tsyn || (tsyn->kind != syntax::SyntaxKind::LogicType &&
+                  tsyn->kind != syntax::SyntaxKind::BitType))
+        return false;
+    auto& its = tsyn->as<syntax::IntegerTypeSyntax>();
+    if (its.dimensions.empty() || its.signing.valid())
+        return false;
+    auto st = its.keyword.location();
+    if (st == SourceLocation::NoLocation || !verilogLexMode(st) || r237vRootKwSv(sm, st))
+        return false;
+    return lawOn(857, "R11U857_VLOGVEC_OFF");
 }
 
 // § kwDirectiveSvMode237v (v11u237, R11V237_KWDIR_OFF) — Surelog's

@@ -1,0 +1,19 @@
+splitPortWrittenSign857 | B | the port declaration's typespec takes the port declaration's own written signing | tests/probe/r11u857repro/cases/S/s01 | tests/probe/r11u857repro/cases/S/s03
+splitPortWrittenSign857 | B | the body typespec and the net take the body declaration's own written signing | tests/probe/r11u857repro/cases/S/s02 | tests/probe/r11u857repro/cases/S/s03
+splitPortWrittenSign857 | B | a wire body re-declaration reads its own signing as a reg body does | tests/probe/r11u857repro/cases/S/s14 | tests/probe/r11u857repro/cases/S/s15
+splitPortWrittenSign857 | A | a split port of an interface (the rule reads a module declaration only) | tools/probe/r11u857repro/cases/S/s18
+vlogVecKwIsTypeName857 | B | a Verilog-lexed root file (not .sv) | tests/probe/r11u857repro/cases/V/v03 | tests/probe/r11u857repro/cases/V/v12
+vlogVecKwIsTypeName857 | B | the logic keyword carries packed dimensions | tests/probe/r11u857repro/cases/V/v01 | tests/probe/r11u857repro/cases/V/v02
+vlogVecKwIsTypeName857 | B | the keyword is logic or bit, not the Verilog keyword reg | tests/probe/r11u857repro/cases/V/v18 | tests/probe/r11u857repro/cases/V/v07
+vlogVecKwIsTypeName857 | B | the net type is dropped for a body variable only, a port keeps 36 | tests/probe/r11u857repro/cases/V/v14 | tests/probe/r11u857repro/cases/V/v03
+vlogVecKwIsTypeName857 | B | the definition view's body-net typespec keeps the whole span, the elaborated one and a port's take the keyword | tests/probe/r11u857repro/cases/V/v03 | tests/probe/r11u857repro/cases/V/v14
+vlogVecKwIsTypeName857 | B | a subroutine formal keeps the whole span | tests/probe/r11u857repro/cases/V/v15 | tests/probe/r11u857repro/cases/V/v14
+vlogVecKwIsTypeName857 | A | a subroutine local or return variable (golden a ref_var and the keyword span) | tools/probe/r11u857repro/cases/V/v19
+vlogVecKwIsTypeName857 | A | a generate block's variable (golden a ref_var) | tools/probe/r11u857repro/cases/V/v09
+vlogVecKwIsTypeName857 | A | a typedef of a Verilog-lexed logic vector and its variables | tools/probe/v11u235repro/cases/vk/k13
+splitPortBodyInitNoInitial857 | B | the initializer stands in the body re-declaration, not in the port declaration | tests/probe/r11u857repro/cases/I/i01 | tests/probe/r11u857repro/cases/I/i07
+gateDelayValueAsWritten857 | B | a real literal delay value is a REAL constant | tests/probe/r11u857repro/cases/D/d01 | tests/probe/r11u857repro/cases/D/d03
+gateDelayValueAsWritten857 | B | one parenthesised value that is no min:typ:max is the bare constant at its own span | tests/probe/r11u857repro/cases/D/d03 | tests/probe/r11u857repro/cases/D/d08
+gateDelayValueAsWritten857 | B | an unparenthesised real delay is the delay-control constant | tests/probe/r11u857repro/cases/D/d02 | tests/probe/r11u857repro/cases/D/d10
+gateDelayValueAsWritten857 | B | a real value inside a delay list | tests/probe/r11u857repro/cases/D/d04 | tests/probe/r11u857repro/cases/D/d09
+gateDelayValueAsWritten857 | A | a udp instance's delay (read by another road) | tools/probe/r11u857repro/cases/D/d05 | tools/probe/r11u857repro/cases/D/d06

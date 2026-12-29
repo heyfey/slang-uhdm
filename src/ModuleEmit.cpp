@@ -10009,8 +10009,12 @@ static const slang::ast::Symbol* delayParamSym90(
         val = dsyn->as<syntax::DelaySyntax>().delayValue;
     else if (dsyn->kind == syntax::SyntaxKind::Delay3) {
         auto& d3 = dsyn->as<syntax::Delay3Syntax>();
-        // A PARENTHESISED delay is `w7_dlyparen`'s shape, not this one.
-        if (d3.closeParen)
+        // A PARENTHESISED delay is `w7_dlyparen`'s shape, not this one —
+        // except ONE parenthesised name, `#(D)`, which golden writes as the
+        // same reference at the NAME's span (§ assignDelayValueAsWritten857v,
+        // emitAssignDelay; tools/probe/v11u857repro/cases/T ca_ppar, c01).
+        if (d3.closeParen &&
+            (d3.delay2 || !lawFixOn(857, "R11V857_ASSIGNDLY_OFF")))
             return nullptr;
         val = d3.delay1;
     }
@@ -10028,6 +10032,19 @@ static const slang::ast::Symbol* delayParamSym90(
     return nullptr;
 }
 
+// § gateDelayValueAsWritten857 / § assignDelayValueAsWritten857v — the REAL
+// constant of a real literal delay value, written once for both builders
+// (emitGates' buildDelay, emitAssignDelay): the spelling as decompile, 64 bits,
+// `REAL:%f` of the number, vpiRealConst.  The caller places it.
+static UHDM::constant* realDelayConst857(UHDM::Serializer& s, const std::string& tx) {
+    auto* c = s.MakeConstant();
+    c->VpiDecompile(tx);
+    c->VpiSize(64);
+    c->VpiValue("REAL:" + realLitValueBare514(tx));
+    c->VpiConstType(vpiRealConst);
+    return c;
+}
+
 UHDM::expr* UhdmExporter::emitAssignDelay(const slang::syntax::TimingControlSyntax* dsyn,
                                           UHDM::BaseClass* parent,
                                           const slang::ast::Scope* scope,
@@ -10037,7 +10054,12 @@ UHDM::expr* UhdmExporter::emitAssignDelay(const slang::syntax::TimingControlSynt
     // § caDelayParamRefSpelling90 — the measured spelling, on its own switch.
     if (!dlyRefOff90())
         if (auto* psym = delayParamSym90(dsyn, scope)) {
-            SourceRange span = dsyn->kind == syntax::SyntaxKind::DelayControl
+            SourceRange span =
+                // § assignDelayValueAsWritten857v — `#(D)`: the name's span.
+                dsyn->kind == syntax::SyntaxKind::Delay3 &&
+                        dsyn->as<syntax::Delay3Syntax>().closeParen
+                    ? dsyn->as<syntax::Delay3Syntax>().delay1->sourceRange()
+                : dsyn->kind == syntax::SyntaxKind::DelayControl
                                    ? SourceRange(dsyn->as<syntax::DelaySyntax>()
                                                      .hash.location(),
                                                  dsyn->as<syntax::DelaySyntax>()
@@ -10122,10 +10144,52 @@ UHDM::expr* UhdmExporter::emitAssignDelay(const slang::syntax::TimingControlSynt
         c->VpiParent(parent);
         return c;
     }
+    // § assignDelayValueAsWritten857v (v11u857, R11V857_ASSIGNDLY_OFF; grid
+    // tools/probe/v11u857repro/cases/T, CLAUSES) — § gateDelayValueAsWritten857's
+    // rule is golden's at a continuous assignment and at a net declaration too
+    // (one rule, two builders: this one and emitGates' buildDelay): a REAL
+    // literal inside a parenthesised delay is a REAL constant of its spelling
+    // (T ca_mtmr, ca_tworeal, c16, c17 against ca_mtm, ca_two), and ONE
+    // parenthesised value that is no min:typ:max is that value's own object at
+    // its own span, with no min:typ:max operation: an integer literal the bare
+    // constant (ca_pint, nd_pint, c15 `#(0)`), a real literal the REAL
+    // constant (ca_preal, nd_preal), a parameter name the reference
+    // caDelayParamRefSpelling90 writes for `#D`, at the name's span (ca_ppar,
+    // c01 localparam, c02 overridden; c03 an interface reaches c03b's state).
+    // Any other single value (a based literal `#(4'd5)`, an expression
+    // `#(d+1)`, `#(pk::PD)`, a parameter at a net declaration, which golden
+    // folds) keeps the base's operation: residues c10, c04, c18, nd_ppar.
+    static const bool dly857v = lawFixOn(857, "R11V857_ASSIGNDLY_OFF");
+    auto realConst857v = [&](const syntax::ExpressionSyntax& e) -> UHDM::constant* {
+        if (!dly857v || e.kind != syntax::SyntaxKind::RealLiteralExpression)
+            return nullptr;
+        auto* c = realDelayConst857(s, rawText(e.sourceRange()));
+        setLoc(c, e.sourceRange());
+        lawTrace(857, "§ assignDelayValueAsWritten857v", "real " + rawText(e.sourceRange()));
+        return c;
+    };
+    if (dly857v && ds.size() == 1 &&
+        ds[0]->kind != syntax::SyntaxKind::MinTypMaxExpression) {
+        if (auto* rc = realConst857v(*ds[0])) {
+            rc->VpiParent(parent);
+            return rc;
+        }
+        if (ds[0]->kind == syntax::SyntaxKind::IntegerLiteralExpression) {
+            auto* c = mkConst(delayVal(*ds[0]), ds[0]->sourceRange(),
+                              rawText(ds[0]->sourceRange()));
+            c->VpiParent(parent);
+            lawTrace(857, "§ assignDelayValueAsWritten857v", "single " + rawText(ds[0]->sourceRange()));
+            return c;
+        }
+    }
     auto mkMinTypMax = [&](const syntax::ExpressionSyntax& es, SourceRange span,
                            UHDM::BaseClass* p) -> UHDM::operation* {
         auto* ops = s.MakeAnyVec();
         auto add = [&](const syntax::ExpressionSyntax& e) {
+            if (auto* rc = realConst857v(e)) {
+                ops->push_back(rc);
+                return;
+            }
             ops->push_back(mkConst(delayVal(e), e.sourceRange(),
                                    rawText(e.sourceRange())));
         };
@@ -14157,18 +14221,9 @@ static std::span<const AttributeSymbol* const> ansiLeakAttrs640(
 // (`input a;`, `output reg [3:0] b, c;`) that declares `name`, or none.
 static const syntax::PortDeclarationSyntax* nonAnsiPortDecl836(
     const InstanceBodySymbol& body, std::string_view name) {
-    auto* ds = body.getSyntax();
-    if (!ds || ds->kind != syntax::SyntaxKind::ModuleDeclaration || name.empty())
+    if (name.empty())
         return nullptr;
-    for (auto* mem : ds->as<syntax::ModuleDeclarationSyntax>().members) {
-        if (mem->kind != syntax::SyntaxKind::PortDeclaration)
-            continue;
-        auto& pd = mem->as<syntax::PortDeclarationSyntax>();
-        for (auto* d : pd.declarators)
-            if (d->name.valueText() == name)
-                return &pd;
-    }
-    return nullptr;
+    return nonAnsiPortDeclOf(body.getSyntax(), name);
 }
 
 // § tpFormalSharesDefaultTs754 (r11u754, R11U754_TPFORMAL_OFF) — IN A MODULE
@@ -14993,6 +15048,22 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
             lawTrace(440, "defOnlyAliasVarNoNetType440",
                      std::string(n->VpiFullName()) + " " + std::to_string(defOnly440));
         }
+        // § vlogVecKwIsTypeName857 (TypeEmit.cpp) — a body variable written
+        // `logic [N:0] v;` in a Verilog-lexed file is typed by an unresolved
+        // NAME: its definition net prints no net type (golden V v01 v03 v05
+        // v10 v11; a port keeps 36, v14).
+        // § vlogVecSplitBodyNoNetType857v (v11u857, R11V857_VLOGSPLIT_OFF;
+        // cases tools/probe/v11u857repro/cases/W) — the type name is the
+        // BODY declaration's: a non-ANSI port whose body re-declaration is
+        // written `logic [3:0] z;` prints no net type either (golden W w28),
+        // where the port declaration's own `output logic [3:0] z;` keeps 36
+        // (w25, ANSI v14).
+        else if ((!it.port || (hasBodyDecl(*it.sym) &&
+                               lawFixOn(857, "R11V857_VLOGSPLIT_OFF"))) &&
+                 it.sym->kind == SymbolKind::Variable &&
+                 it.sym->getDeclaredType() &&
+                 vlogVecKwIsTypeName857(it.sym->getDeclaredType()->getTypeSyntax()))
+            lawTrace(857, "§ vlogVecKwIsTypeName857 nettype", std::string(n->VpiFullName()));
         else if (int32_t nt = (aliasOfAlias0 || classScopeTypeRef(*it.sym) ||
                           vlogUnresolvedLogicNet(*it.sym) ||
                           strPortRevertedNet92(it))
@@ -33423,7 +33494,17 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                             ->getType()
                             .getCanonicalType()
                             .kind == SymbolKind::PredefinedIntegerType;
+                // § splitPortWrittenSign857 (src/EmitHelpers.h) — a split
+                // port's net is the BODY declaration's: its written signing.
+                bool sgn857 = false;
                 if (!intBody9 && it.sym->getDeclaredType() &&
+                    splitPortWrittenSign857(*it.sym,
+                                            it.sym->getDeclaredType()->getTypeSyntax(),
+                                            sgn857)) {
+                    if (sgn857)
+                        n->VpiSigned(true);
+                }
+                else if (!intBody9 && it.sym->getDeclaredType() &&
                     it.sym->getDeclaredType()->getType().isSigned())
                     n->VpiSigned(true);
             }
@@ -40241,6 +40322,22 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             if (ps9.internalSymbol &&
                 ps9.internalSymbol->kind == SymbolKind::Net)
                 continue;
+            // § splitPortBodyInitNoInitial857 (r11u857,
+            // R11U857_SPLITINIT_OFF; grid tools/probe/r11u857repro/cases/I,
+            // CLAUSES) — only an initializer written in the PORT declaration
+            // (`output reg [1:0] s = 2'b11;`, I i07; ANSI i04) is a port
+            // initializer that synthesizes this initial: Surelog reads it
+            // off the port declaration's Signal.  A split port whose BODY
+            // re-declaration carries the initializer (`output [1:0] s;` +
+            // `reg [1:0] s = 2'b11;`, i01; scalar i02; `logic` i05) is the
+            // body variable's own initializer, and golden writes no initial
+            // for it in either view (Verilator t_var_set_link,
+            // t_initial_edge).
+            if (ps9.internalSymbol && hasBodyDecl(*ps9.internalSymbol) &&
+                lawOn(857, "R11U857_SPLITINIT_OFF")) {
+                lawTrace(857, "§ splitPortBodyInitNoInitial857", std::string(ps9.name));
+                continue;
+            }
             auto& ic9 = stripImplicitConv(*init9);
             // A LITERAL init (output reg a_old = 0) synthesizes the same
             // loc-less initial with a bare 64-bit fold (Surelog) — but NOT
@@ -58042,26 +58139,8 @@ const syntax::SyntaxNode* UhdmExporter::mergedPortDeclTypeSyn9(
     if (!hasBodyDecl(internal))
         return nullptr;
     auto* scope0 = internal.getParentScope();
-    const syntax::SyntaxNode* msyn0 = scope0 ? scope0->asSymbol().getSyntax() : nullptr;
-    if (!msyn0 || msyn0->kind != syntax::SyntaxKind::ModuleDeclaration)
-        return nullptr;
-    for (auto member : msyn0->as<syntax::ModuleDeclarationSyntax>().members) {
-        if (member->kind != syntax::SyntaxKind::PortDeclaration)
-            continue;
-        auto& pd = member->as<syntax::PortDeclarationSyntax>();
-        bool found = false;
-        for (auto dcl : pd.declarators)
-            if (dcl->name.valueText() == ps.name)
-                found = true;
-        if (!found)
-            continue;
-        if (pd.header->kind == syntax::SyntaxKind::VariablePortHeader)
-            return pd.header->as<syntax::VariablePortHeaderSyntax>().dataType;
-        if (pd.header->kind == syntax::SyntaxKind::NetPortHeader)
-            return pd.header->as<syntax::NetPortHeaderSyntax>().dataType;
-        return nullptr;
-    }
-    return nullptr;
+    auto* pd = nonAnsiPortDeclOf(scope0 ? scope0->asSymbol().getSyntax() : nullptr, ps.name);
+    return pd ? portDeclDataType(*pd) : nullptr;
 }
 
 bool UhdmExporter::rangeRefsOverriddenParam(const Symbol& sym, bool anyParam,
@@ -64094,6 +64173,48 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
         setLoc(c, r);
         return c;
     };
+    // § gateDelayValueAsWritten857 (r11u857, R11U857_GATEDLY_OFF; grid
+    // tools/probe/r11u857repro/cases/D, CLAUSES) — Surelog compiles a gate's
+    // delay values as constants of what is written: a REAL literal is a
+    // REAL constant (vpiConstType 2, decompile the spelling, value
+    // `REAL:%f` of the number: golden D d01 `#(0.5)` REAL:0.500000, d04 in a
+    // list, against d03 / d09 the integer twins), an unparenthesised real
+    // (`#0.5`, d02) the bare `#` constant UINT:0 as the delay-control path
+    // reads it (d10 `#5` UINT:5), and a parenthesised delay of ONE value
+    // that is no min:typ:max is that value's bare constant at its own span
+    // (d03 `#(5)`: constant 5 at 2:9-2:10), where a single min:typ:max
+    // keeps its operation over the whole `#(...)` (d08).  Ours dropped every
+    // real delay and wrapped the single value in a min:typ:max operation.
+    // A udp instance's delay (d05, d06) is read by another road: abstains.
+    static const bool dly857 = lawOn(857, "R11U857_GATEDLY_OFF");
+    auto realDelay857 = [&](const syntax::ExpressionSyntax& es,
+                            SourceRange r) -> UHDM::constant* {
+        if (!dly857 || es.kind != syntax::SyntaxKind::RealLiteralExpression)
+            return nullptr;
+        std::string tx857(rawText(es.sourceRange()));
+        auto* c = realDelayConst857(s, tx857);
+        setLoc(c, r);
+        lawTrace(857, "§ gateDelayValueAsWritten857", "real " + tx857);
+        return c;
+    };
+    // `#0.5`: the delay-control constant, `UINT:` + the spelling as
+    // delayLiteralValueText152 reads it at a continuous assignment.
+    auto bareRealDelay857 = [&](const syntax::ExpressionSyntax& es,
+                                SourceRange r) -> UHDM::constant* {
+        std::string tx857(rawText(es.sourceRange()));
+        std::string sp857 = tx857;
+        tx857.erase(std::remove(tx857.begin(), tx857.end(), '_'), tx857.end());
+        // § bareRealDelayNoUnderscore857v (v11u857, R11V857_BAREUNDER_OFF) —
+        // the `#` constant's decompile is the token text Surelog's
+        // compileConst keeps, with the `_` removed as from its value: golden
+        // `not #1.5_0` decompiles `#1.50` (G g13), where the parenthesised
+        // `#(1.5_0)` keeps the spelling `1.5_0` (g12).
+        auto* c = mkDelayConst(
+            0, r, "#" + (lawFixOn(857, "R11V857_BAREUNDER_OFF") ? tx857 : sp857));
+        c->VpiValue("UINT:" + tx857);
+        lawTrace(857, "§ gateDelayValueAsWritten857", "bare real " + tx857);
+        return c;
+    };
     auto buildDelay = [&](const PrimitiveInstanceSymbol& pi) -> UHDM::expr* {
         auto syn = pi.getSyntax();
         if (!syn || !syn->parent ||
@@ -64103,12 +64224,32 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             syn->parent->as<syntax::PrimitiveInstantiationSyntax>().delay;
         if (!dsyn)
             return nullptr;
+        // § gateStrengthNoDelay857v (v11u857, R11V857_GATESTRENGTH_OFF; cases
+        // tools/probe/v11u857repro/cases/G, CLAUSES) — a gate written with a
+        // drive strength before its delay (`not (strong0, strong1) #5 n0
+        // (y, a);`) has NO vpiDelay in golden, whatever the delay's form
+        // (G g21 `#(5)`, g22 `#5`, g23 `#0.5`, g24 `#(1:2:3)`, g19 `#(1.5)`),
+        // where the same gate without the strength has it (T g_int, g_pint,
+        // g_real, g_mtm, g_preal).  The base wrote the integer forms; the
+        // real forms of § gateDelayValueAsWritten857 added one golden lacks.
+        if (syn->parent->as<syntax::PrimitiveInstantiationSyntax>().strength &&
+            lawFixOn(857, "R11V857_GATESTRENGTH_OFF")) {
+            lawTrace(857, "§ gateStrengthNoDelay857v", std::string(pi.name));
+            return nullptr;
+        }
         // `#5` never reaches the delay3 production (slang falls back to a
         // plain timing control): a bare constant whose decompile keeps the
         // `#` and whose span runs from the hash through the value.
         if (dsyn->kind == syntax::SyntaxKind::DelayControl) {
             auto& d1 = dsyn->as<syntax::DelaySyntax>();
             uint64_t v = 0;
+            // § gateDelayValueAsWritten857 — `#0.5`: UINT:0 (d02).
+            if (dly857 &&
+                d1.delayValue->kind == syntax::SyntaxKind::RealLiteralExpression) {
+                return bareRealDelay857(
+                    *d1.delayValue,
+                    SourceRange(d1.hash.location(), d1.delayValue->sourceRange().end()));
+            }
             if (!delayNum(*d1.delayValue, v))
                 return nullptr;
             return mkDelayConst(
@@ -64129,15 +64270,35 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                                         : ds.back()->sourceRange().end());
         if (!d3.closeParen) {
             uint64_t v = 0;
+            // § gateDelayValueAsWritten857 — `#0.5`: UINT:0 (d02).
+            if (dly857 && ds.size() == 1 &&
+                ds[0]->kind == syntax::SyntaxKind::RealLiteralExpression)
+                return bareRealDelay857(*ds[0], whole);
             if (ds.size() != 1 || !delayNum(*ds[0], v))
                 return nullptr;
             return mkDelayConst(v, whole, "#" + std::to_string(v));
+        }
+        // § gateDelayValueAsWritten857 — one parenthesised value that is no
+        // min:typ:max: the value's bare constant at its own span (d03, d01).
+        if (dly857 && ds.size() == 1 &&
+            ds[0]->kind != syntax::SyntaxKind::MinTypMaxExpression) {
+            if (auto* rc857 = realDelay857(*ds[0], ds[0]->sourceRange()))
+                return rc857;
+            uint64_t v = 0;
+            if (!delayNum(*ds[0], v))
+                return nullptr;
+            lawTrace(857, "§ gateDelayValueAsWritten857", "single " + std::to_string(v));
+            return mkDelayConst(v, ds[0]->sourceRange(), std::to_string(v));
         }
         auto mkMinTypMax = [&](const syntax::ExpressionSyntax& es,
                                SourceRange span,
                                UHDM::BaseClass* parent) -> UHDM::operation* {
             auto* ops = s.MakeAnyVec();
             auto add = [&](const syntax::ExpressionSyntax& e) -> bool {
+                if (auto* rc857 = realDelay857(e, e.sourceRange())) {
+                    ops->push_back(rc857);
+                    return true;
+                }
                 uint64_t v = 0;
                 if (!delayNum(e, v))
                     return false;
@@ -86404,6 +86565,15 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
                         lawTrace(754, "§ uninstIfaceAliasVarNoNetType754",
                                  std::string(it.sym->name));
                     }
+        // § vlogVecKwIsTypeName857 (TypeEmit.cpp) — the interface's twin of
+        // the module arm: a Verilog-lexed `logic [N:0] v;` body variable
+        // prints no net type, instantiated or not (golden V v04, v16).
+        if (ifnt65 && !it.port && it.sym->kind == SymbolKind::Variable &&
+            it.sym->getDeclaredType() &&
+            vlogVecKwIsTypeName857(it.sym->getDeclaredType()->getTypeSyntax())) {
+            ifnt65 = 0;
+            lawTrace(857, "§ vlogVecKwIsTypeName857 nettype", std::string(it.sym->name));
+        }
         if (ifnt65)
             n->VpiNetType(ifnt65);
         // An EXPLICITLY package-qualified struct interface VARIABLE

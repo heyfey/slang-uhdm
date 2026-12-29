@@ -3289,6 +3289,11 @@ private:
     /// elaboration never promotes it to a logic_var.  See the definition
     /// (ModuleEmit.cpp) for the measured matrix.
     bool vlogUnresolvedLogicNet(const slang::ast::Symbol& sym);
+    /// § vlogVecKwIsTypeName857: a `logic [N:0]` / `bit [N:0]` data type
+    /// (packed dimensions, no signing) in a Verilog-lexed root file, which
+    /// Surelog reads as a type NAME carrying a packed dimension
+    /// (TypeEmit.cpp).
+    bool vlogVecKwIsTypeName857(const slang::syntax::SyntaxNode* tsyn);
     /// The vpiDelay expression of a continuous assign / net-decl-assign
     /// (`assign #0.1 a = b;`, `wire #3 w = a;`), or null when the statement
     /// carries no delay.  See the definition (ModuleEmit.cpp) for the model.

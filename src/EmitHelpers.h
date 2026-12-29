@@ -6080,6 +6080,86 @@ inline bool hasBodyDecl(const Symbol& sym) {
     return false;
 }
 
+// The ONE reader of a split (non-ANSI) port's PORT declaration: the first
+// `input` / `output` / `inout` declaration among the members of the module
+// declaration `modSyn` that declares `name`, or none.  The body declaration
+// of such a port is the internal symbol's own syntax (`hasBodyDecl`); every
+// question "which of the two declarations wrote this" reads the port half
+// here (makeTypespec's merged-port typespec and anchor, mergedPortDeclTypeSyn9,
+// portDeclAttrsOnPort836, § splitPortWrittenSign857; v11u857 item (a)).
+inline const syntax::PortDeclarationSyntax* nonAnsiPortDeclOf(const syntax::SyntaxNode* modSyn,
+                                                              std::string_view name) {
+    if (!modSyn || modSyn->kind != syntax::SyntaxKind::ModuleDeclaration)
+        return nullptr;
+    for (auto* mem : modSyn->as<syntax::ModuleDeclarationSyntax>().members) {
+        if (mem->kind != syntax::SyntaxKind::PortDeclaration)
+            continue;
+        auto& pd = mem->as<syntax::PortDeclarationSyntax>();
+        for (auto* dcl : pd.declarators)
+            if (dcl->name.valueText() == name)
+                return &pd;
+    }
+    return nullptr;
+}
+
+// The data type written in a port declaration's header, or none.
+inline const syntax::SyntaxNode* portDeclDataType(const syntax::PortDeclarationSyntax& pd) {
+    if (pd.header->kind == syntax::SyntaxKind::VariablePortHeader)
+        return pd.header->as<syntax::VariablePortHeaderSyntax>().dataType;
+    if (pd.header->kind == syntax::SyntaxKind::NetPortHeader)
+        return pd.header->as<syntax::NetPortHeaderSyntax>().dataType;
+    return nullptr;
+}
+
+// § splitPortWrittenSign857 (r11u857, R11U857_SPLITSIGN_OFF; grid
+// tools/probe/r11u857repro/cases/S, CLAUSES) — a non-ANSI port written
+// twice (`output [7:0] o;` and `reg signed [7:0] o;`) is two declarations in
+// Surelog: the port declaration's Signal and the body declaration's Signal
+// each compile their OWN data type (CompileHelper compilePortDeclaration /
+// compileNetDeclaration, compileTypespec per declaration), so each typespec
+// and the net carry the signing written in their own declaration; slang
+// merges the two into one symbol whose type is signed when either says so.
+// The ONE decision: the signing of a typespec or net built from the written
+// type syntax `tsyn` of such a split port is that syntax's `signed`
+// keyword.  Golden S s01 (port unsigned, body signed: the port typespec
+// unsigned, the body typespec and the net signed), s02 (port signed, body
+// unsigned: the body typespec and the net unsigned), s05 s06 s14 (`wire`
+// body), s10 s11 (scalar), s13 (a child module), against s03 s04 (both
+// alike, the base's already).  A written type that is no integer-vector
+// keyword (`integer`, a typedef) keeps the type's signedness (the r11u180,
+// r11u191 and r11u841 arms before it decide those).  Returns false when the
+// rule does not apply.
+inline bool splitPortWrittenSign857(const Symbol& sym, const syntax::SyntaxNode* tsyn,
+                                    bool& sgn) {
+    if (!tsyn || (sym.kind != SymbolKind::Net && sym.kind != SymbolKind::Variable) ||
+        !hasBodyDecl(sym))
+        return false;
+    auto* ps = sym.getParentScope();
+    if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    if (!nonAnsiPortDeclOf(ps->asSymbol().getSyntax(), sym.name))
+        return false;
+    parsing::TokenKind sk;
+    switch (tsyn->kind) {
+        case syntax::SyntaxKind::ImplicitType:
+            sk = tsyn->as<syntax::ImplicitTypeSyntax>().signing.kind;
+            break;
+        case syntax::SyntaxKind::LogicType:
+        case syntax::SyntaxKind::RegType:
+        case syntax::SyntaxKind::BitType:
+            sk = tsyn->as<syntax::IntegerTypeSyntax>().signing.kind;
+            break;
+        default:
+            return false;
+    }
+    if (!lawOn(857, "R11U857_SPLITSIGN_OFF"))
+        return false;
+    sgn = sk == parsing::TokenKind::SignedKeyword;
+    lawTrace(857, "§ splitPortWrittenSign857",
+             std::string(sym.name) + (sgn ? " signed" : " unsigned"));
+    return true;
+}
+
 inline bool hasExplicitDeclLoc(const Symbol& sym) {
     for (auto p = sym.getSyntax(); p; p = p->parent) {
         if (p->kind == syntax::SyntaxKind::NetDeclaration ||
