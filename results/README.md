@@ -34,7 +34,7 @@ test's flags they are not equal either, except 139 commands of the batch
 tests and `YosysOpenSparc`, which write no database there (`-nouhdm`,
 `-noelab`, `-nocomp`).
 
-330 of them are open rows, targets for the exporter:
+328 of them are open rows, targets for the exporter:
 
 - S: `Earlgrey_f49474bc` is a new test of Surelog v2.3 and the largest
   design of the suite (a golden of 558 MB, 9.2 million objects).
@@ -64,10 +64,10 @@ tests and `YosysOpenSparc`, which write no database there (`-nouhdm`,
 - S: `Sv2023SoftUnionTolerance`, and U: `lrm_inside_tolerance`. Their
   sources use a construct of 1800-2023 that Surelog reads. slang-uhdm
   compiles them at 1800-2023 now, and the databases are not equal yet.
-- U: 17 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
-  9, `yosys_issues` 3, `sv_elab_issues` 4, `sv_tests` 1). The gate
+- U: 15 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
+  8, `yosys_issues` 2, `sv_elab_issues` 4, `sv_tests` 1). The gate
   did not discover these corpora before: of their 924 tests 856 are
-  equal, slang rejects 46 and 5 are in the table below. The 17 are
+  equal, slang rejects 46 and 7 are in the table below. The 15 are
   small single-file tests. `opened_by_gate_coverage.txt` names them.
 
 4 more tests are open rows with the test's flags only, and are not among
@@ -86,7 +86,7 @@ the 360:
   the three as `DIVERGENT`: the plugin reads both databases and the
   netlists differ.
 
-For the other 30 the cause is known and lies in slang or in Surelog, not
+For the other 32 the cause is known and lies in slang or in Surelog, not
 in the exporter, so no pass takes them as a target, and the baselines keep
 their measured status. "Blocked by" names the tool: Surelog where its
 database contradicts IEEE 1800-2017 (the exporter does not copy a wrong
@@ -99,12 +99,13 @@ the two evaluate differently and the standard decides for neither.
 | Surelog | An unpacked array concatenation parameter is evaluated as a packed vector, and a generate branch is chosen on that value (10.10) | S `BlackParrotComplex` |
 | Surelog | An unsized fill assigned to a struct with a type-parameter member is sized by the parameter's default type in an instance that overrides it (6.20.3) | S `TypeParamMemberAccess` |
 | Surelog | A parameter in an instance array's range, in a generate-if without begin/end, becomes an implicit net (6.10) | U `instance_array_port_slice` |
-| Surelog | A `'{default: v}` actual of an unpacked array port is folded to one constant (10.9.1) | U `port_default_pattern_unpacked_array` |
+| Surelog | A `'{default: v}` actual of an unpacked array port is folded to one constant (10.9.1) | U `port_default_pattern_unpacked_array`, `slang_issues/issue_1759_compat_vcs_allow_default_0_in` |
 | Surelog | `T [d] v` drops `[d]` when `T` is a typedef of a named type with a packed dimension (7.4.1) | U `typedef_chain_dims` |
 | Surelog | Compilation-unit scope (3.12.1): a `$unit` struct member typed through a `$unit` import stays unresolved; `$bits` of a `$unit` typedef in another file binds an implicit net; a `$unit` variable takes a module's typedef of the same name | U `unit_struct_member_pkg_type`, `unit_typedef_bits_port_width`, `unit_typedef_var_shadow` |
 | Surelog | A read of an unpacked struct variable's member is folded to the member's default value (7.2.2) | U `unpacked_struct_member_default` |
 | Surelog | A constant function that writes part selects of its return variable gives the parameter no value: its right side is an empty constant or an unnamed struct variable (13.4.3) | U `slang_issues/issue_1705_concatenation_lhs_assignment_loses_signedness_fl` |
 | Surelog | A macro that pastes its argument behind an escaped identifier names every expansion by the formal, so two instances in one scope have one name (22.5.1) | U `slang_issues/issue_451_sigsegv_for_diagnostics_s1`, `slang_issues/issue_451_sigsegv_for_diagnostics_s2`, `slang_issues/issue_455_macro_argument_does_not_expand_if` |
+| Surelog | A function argument that writes its direction and no data type takes the data type of the argument before it, where it is `logic` (13.3) | U `yosys_issues/issue_6365_gowin_gw2a_byte_masked_memories_mapped` |
 | Surelog | The class-scoped return type of an out-of-block method binds a `$unit` typedef of the same name (8.24) | V `hdlconvertor_std2012_p154_1`, `hdlconvertor_std2017_p190` |
 | Surelog | An assertion in a module binds a clocking block's property of the same name | V `hdlconvertor_std2017_p482` |
 | Surelog | A defparam written in a second top-level module is not applied (23.10.1) | V `hdlconvertor_std2017_p733` |
@@ -113,6 +114,18 @@ the two evaluate differently and the standard decides for neither.
 | slang | A nested interface port gets no scope, so two modules of the design and the three instantiated under them cannot be listed | S `Tnoc`; V `generated/tnoc/tnoc.sv` |
 | slang and Surelog | A macro name built by a `` paste beside another expansion: the two preprocessors paste in different orders and 22.5.1 orders neither | S `MacroPasteName` |
 | slang and Surelog | A signed 64-bit parameter compared with an unsized decimal literal above 2^63: slang widens the literal (the comparison is false), Surelog compares 64 bits (true); 5.7.1 gives an unsized literal "at least 32 bits"; a generate branch is chosen on the result | S `UnsignedParam` |
+
+On two sources slang-uhdm writes no database and the cause lies in a
+pinned library, so the exporter cannot end it. They are failing tests
+with a known cause. Neither is a row of the three suites: the gate
+compares no database of them. `known_deaths.txt` names the cells of the
+first, which the gate runs. The second is a test of uhdm2rtlil that the
+gate runs without `--elabuhdm`.
+
+| Blocked by | Cause | Source |
+|---|---|---|
+| slang | A packed tagged union constant that `matches` reads in a constant expression throws inside slang's compilation, before the export (`std::get: wrong index for variant`). Surelog rejects the source | the cells `tools/probe/v11u511repro/slfail/CQ/cq04_param` and `tools/probe/r11u853repro/cases/TU/tu03_packed_fn` |
+| UHDM | With `--elabuhdm`, UHDM's elaboration step interprets a function's loop of 2^32 rounds and the run ends out of memory. Surelog with `-elabuhdm` ends the same way, so no golden exists. Without that option the test is EQUAL | U `slang_issues/issue_1889_internal_compiler_error_assertion_location_faile` |
 
 One sv-tests row is not compared at all:
 `generated/uvm-examples/uvm_tb_build_ss_tb.sv` (`TIMEOUT`). Surelog runs
