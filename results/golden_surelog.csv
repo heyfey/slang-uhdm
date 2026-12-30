@@ -3083,8 +3083,8 @@ Icarus/contrib/add32.v,default,SLANG_REJECT,third_party/Surelog/third_party/test
 Icarus/contrib/add32.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/contrib/add32.v:14:12: error: lvalue of procedural assign/deassign must be a variable or concat,,
 Icarus/contrib/div16.v,default,CMP_EQUAL,,,equal
 Icarus/contrib/div16.v,testflags,CMP_EQUAL,,,equal
-Icarus/contrib/fifo.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/contrib/fifo.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/contrib/fifo.v,default,CMP_EQUAL,,,equal
+Icarus/contrib/fifo.v,testflags,CMP_EQUAL,,,equal
 Icarus/contrib/gencrc.v,default,CMP_EQUAL,,,equal
 Icarus/contrib/gencrc.v,testflags,CMP_EQUAL,,,equal
 Icarus/contrib/mult16.v,default,CMP_EQUAL,,,equal
@@ -3725,8 +3725,8 @@ Icarus/ivltests/param_select2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_select2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_string.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_string.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/param_tern.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/param_tern.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/param_tern.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/param_tern.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_test1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_test1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_test2.v,default,CMP_EQUAL,,,equal
@@ -5943,14 +5943,14 @@ Unisim/verilog/src/unisims/DCM_ADV.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DCM_ADV.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DCM_SP.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DCM_SP.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DIFFINBUF.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DIFFINBUF.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/DIFFINBUF.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DIFFINBUF.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DNA_PORT.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DNA_PORT.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DNA_PORTE2.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DNA_PORTE2.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/DPHY_DIFFINBUF.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/DPHY_DIFFINBUF.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/DPHY_DIFFINBUF.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/DPHY_DIFFINBUF.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/DSP48E1.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DSP48E1.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/DSP48E2.v,default,CMP_EQUAL,,,equal
@@ -6029,8 +6029,8 @@ Unisim/verilog/src/unisims/GTYE4_CHANNEL.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/GTYE4_CHANNEL.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/GTYE4_COMMON.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/GTYE4_COMMON.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/HARD_SYNC.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/HARD_SYNC.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/HARD_SYNC.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/HARD_SYNC.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/HBM_ONE_STACK_INTF.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/HBM_ONE_STACK_INTF.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/HBM_REF_CLK.v,default,CMP_EQUAL,,,equal
@@ -6041,8 +6041,8 @@ Unisim/verilog/src/unisims/HBM_SNGLBLI_INTF_AXI.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/HBM_SNGLBLI_INTF_AXI.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/HBM_TWO_STACK_INTF.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/HBM_TWO_STACK_INTF.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/HPIO_VREF.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/HPIO_VREF.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/HPIO_VREF.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/HPIO_VREF.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/HSADC.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/HSADC.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/HSDAC.v,default,CMP_NOTEQUAL,decompile:,,
@@ -6055,8 +6055,8 @@ Unisim/verilog/src/unisims/IBUF_IBUFDISABLE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUF_IBUFDISABLE.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUF_INTERMDISABLE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUF_INTERMDISABLE.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/IBUFCTRL.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IBUFCTRL.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/IBUFCTRL.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IBUFCTRL.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_DIFF_OUT.v,default,CMP_EQUAL,,,equal
@@ -6065,8 +6065,8 @@ Unisim/verilog/src/unisims/IBUFDS_DIFF_OUT_IBUFDISABLE.v,default,CMP_EQUAL,,,equ
 Unisim/verilog/src/unisims/IBUFDS_DIFF_OUT_IBUFDISABLE.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_DIFF_OUT_INTERMDISABLE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_DIFF_OUT_INTERMDISABLE.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/IBUFDS_DPHY.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IBUFDS_DPHY.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/IBUFDS_DPHY.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IBUFDS_DPHY.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_GTE2.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_GTE2.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_GTE3.v,default,CMP_EQUAL,,,equal
@@ -6083,10 +6083,10 @@ Unisim/verilog/src/unisims/IBUFDS_INTERMDISABLE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_INTERMDISABLE.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_INTERMDISABLE_INT.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IBUFDS_INTERMDISABLE_INT.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/IBUFDSE3.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IBUFDSE3.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IBUFE3.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IBUFE3.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/IBUFDSE3.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IBUFDSE3.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IBUFE3.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IBUFE3.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ICAPE2.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/XilinxUnisimLibrary/verilog/src/unisims/ICAPE2.v:319:11: error: parallel specify path source type 'log,,
 Unisim/verilog/src/unisims/ICAPE2.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/XilinxUnisimLibrary/verilog/src/unisims/ICAPE2.v:319:11: error: parallel specify path source type 'log,,
 Unisim/verilog/src/unisims/ICAPE3.v,default,CMP_NOTEQUAL,decompile:,,
@@ -6095,8 +6095,8 @@ Unisim/verilog/src/unisims/IDDR.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDDR.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDDR_2CLK.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/IDDR_2CLK.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IDDRE1.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IDDRE1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/IDDRE1.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IDDRE1.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDELAYCTRL.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDELAYCTRL.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDELAYE2.v,default,CMP_NOTEQUAL,decompile:,,
@@ -6111,8 +6111,8 @@ Unisim/verilog/src/unisims/ILKNE4.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ILKNE4.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IN_FIFO.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IN_FIFO.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/INBUF.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/INBUF.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/INBUF.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/INBUF.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/INV.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/INV.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IOBUF.v,default,CMP_EQUAL,,,equal
@@ -6135,10 +6135,10 @@ Unisim/verilog/src/unisims/IOBUFDS_DIFF_OUT_INTERMDISABLE.v,default,CMP_EQUAL,,,
 Unisim/verilog/src/unisims/IOBUFDS_DIFF_OUT_INTERMDISABLE.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IOBUFDS_INTERMDISABLE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IOBUFDS_INTERMDISABLE.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/IOBUFDSE3.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IOBUFDSE3.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IOBUFE3.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IOBUFE3.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/IOBUFDSE3.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IOBUFDSE3.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IOBUFE3.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IOBUFE3.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ISERDES.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ISERDES.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ISERDES_NODELAY.v,default,CMP_EQUAL,,,equal
@@ -6197,8 +6197,8 @@ Unisim/verilog/src/unisims/OBUF.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUF.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/OBUFDS_DPHY.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/OBUFDS_DPHY.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/OBUFDS_DPHY.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/OBUFDS_DPHY.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS_GTE3.v,default,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
 Unisim/verilog/src/unisims/OBUFDS_GTE3.v,testflags,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
 Unisim/verilog/src/unisims/OBUFDS_GTE3_ADV.v,default,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
@@ -11293,8 +11293,8 @@ YosysTests/regression/issue_00862/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00862/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00865/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00865/top.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_00867/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00867/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00867/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00867/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00870/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00870/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00873/top.v,default,CMP_EQUAL,,,equal

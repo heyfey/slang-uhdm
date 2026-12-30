@@ -1,0 +1,7 @@
+module mF_f07 (output logic [7:0] o);
+  localparam C = 1;
+  parameter [7:0] P = 2;
+  logic [7:0] y;
+  assign y = C ? P : 0;
+  assign o = 8'd0;
+endmodule

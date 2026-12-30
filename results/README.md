@@ -28,15 +28,15 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-502 tests that both tools compile are not EQUAL in the default mode: 447
-of the Surelog suite (S), 42 of uhdm2rtlil (U), 13 of sv-tests (V). They
+485 tests that both tools compile are not EQUAL in the default mode: 431
+of the Surelog suite (S), 41 of uhdm2rtlil (U), 13 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
 test's flags they are not equal either, except 147 commands of the batch
 tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary` and one command of
 `ParamLine`, which slang rejects there.
 
-470 of them are open rows, targets for the exporter:
+453 of them are open rows, targets for the exporter:
 
 - 187 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
@@ -56,18 +56,17 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- S: 262 commands of the batch tests of the Surelog suite (Verilator
-  108, Unisim 44, Icarus 33, YosysTests 36, YosysTestSuite 6, Yosys 6,
+- S: 246 commands of the batch tests of the Surelog suite (Verilator
+  108, Unisim 31, Icarus 31, YosysTests 35, YosysTestSuite 6, Yosys 6,
   Zachjs 12, the six GoogleSet tests 17). The gate read a batch test as
-  one row without a source before: of the 5404 commands 4396 are equal,
+  one row without a source before: of the 5404 commands 4412 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
-  differences are a constant's decompiled text (21 tests), a constant's
-  reference to its typespec that the exporter does not write (15), a
-  constant's size (14) and, with 12 each, the typespec of a string
-  parameter, a constant where the exporter keeps an operation and a
-  block the exporter does not write.
+  differences are a constant's decompiled text (20 tests), a constant
+  where the exporter keeps an operation (14), a constant's size (13)
+  and, with 12 each, the typespec of a string parameter and a block
+  the exporter does not write.
 - S: `Keywords1364` and `YosysOpenSparc`, and U: `port_sign_extend` and
   `various_port_sign_extend`. Their Verilog files use a SystemVerilog
   keyword as a name (`bit`, `do`, `ref`). slang-uhdm reads such a file
@@ -77,11 +76,11 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 - S: `Sv2023SoftUnionTolerance`, and U: `lrm_inside_tolerance`. Their
   sources use a construct of 1800-2023 that Surelog reads. slang-uhdm
   compiles them at 1800-2023 now, and the databases are not equal yet.
-- U: 12 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
-  6, `yosys_issues` 2, `sv_elab_issues` 3, `sv_tests` 1). The gate
-  did not discover these corpora before: of their 924 tests 879 are
+- U: 11 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
+  6, `yosys_issues` 2, `sv_elab_issues` 2, `sv_tests` 1). The gate
+  did not discover these corpora before: of their 924 tests 880 are
   equal, slang rejects 24, 7 are in the table below and 2 are among
-  the tests of the first bullet. The 12 are small single-file tests. `opened_by_gate_coverage.txt` names them.
+  the tests of the first bullet. The 11 are small single-file tests. `opened_by_gate_coverage.txt` names them.
 - V: one test of the hdlconvertor collection. slang compiles it with the
   options of the first bullet, and slang-uhdm writes its database with
   exit status 4: it names a construct it left out, a cycle delay `##`
@@ -90,7 +89,7 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 502:
+the 485:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).

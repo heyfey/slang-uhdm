@@ -3908,6 +3908,15 @@ private:
     bool boundReduceEnc33(const slang::syntax::ExpressionSyntax& e,
                           const slang::ast::Scope* scope, int64_t value,
                           int32_t& ct, int32_t& size);
+    /// § boundReadsParamConst863 — an elaborated range bound `bound` (a
+    /// constant) written `bsyn` in `scope`: when it is a bare read of a
+    /// module parameter not overridden whose elaborated param_assign is
+    /// emitted, record it; the drain gives it that param_assign constant's
+    /// decompile, value, constant type and size.  The law is at the
+    /// definition in TypeEmit.cpp.
+    bool boundReadsParamConst863(const slang::syntax::ExpressionSyntax* bsyn,
+                                 const slang::ast::Scope* scope, UHDM::any* bound);
+    void drainBoundReadsParamConst863();
     /// § dimMemberSelBinFold38 — the member slice a size-form unpacked
     /// dimension written `[<struct param>.<member>]` folds to: the member's
     /// own bits (MSB-first, nesting simply adds the offsets), its width, THE

@@ -55269,6 +55269,9 @@ void UhdmExporter::drainPaNameCopySrc38() {
         lawTrace(485, "ifaceValNoneBindsInst485", std::string(it->second->VpiFullName()));
     }
     ifaceNoneBind485().clear();
+    // § boundReadsParamConst863 — design-final: every param_assign Rhs is
+    // settled (the law is at its record in TypeEmit.cpp).
+    drainBoundReadsParamConst863();
 }
 
 // § importCopyTsInstByRole469 (r11u469, R11U469_IMPTSINST_OFF; grid

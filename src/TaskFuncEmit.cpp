@@ -19481,7 +19481,17 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     continue;
                 auto* rt2 = s.MakeRef_typespec();
                 rt2->VpiParent(cc);
-                rt2->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
+                // § ternCloneRefUnnamed863v (v11u863, R11V863_CLONEREFNAME_OFF)
+                // — the unparented clone § ternParamArmClonesPaConst863 makes
+                // for a folded ternary keeps an UNNAMED reference (golden
+                // tools/probe/v11u863repro: F f01_tern_fcall, `C ? P : 0`
+                // over `P = f(2)`), where the cont_assign's own copy of a bare
+                // read is named (F f30_bare_fcall, the base's bytes).
+                if (!(ternClone863v().count((const void*)cc) &&
+                      fixOn(863, "R11V863_CLONEREFNAME_OFF")))
+                    rt2->VpiFullName(((const UHDM::scope*)sc)->VpiFullName());
+                else
+                    lawTrace(863, "§ ternCloneRefUnnamed863v", std::string(cc->VpiDecompile()));
                 rt2->Actual_typespec(cl);
                 cc->Typespec(rt2);
                 lawTrace(515, "§ paramFoldRetTs515 ca",

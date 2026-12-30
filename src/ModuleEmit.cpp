@@ -61981,6 +61981,36 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
                 elabPortBoundScope109 = sv537;
             }
         }
+        // § boundReadsParamConst863 — the TOP module's elaborated port copy
+        // is built apart from makeTypespec's range site (the law is at its
+        // record in TypeEmit.cpp): its bounds ask the same rule.
+        if (topActual && topActual != defPts && internal &&
+            topActual->UhdmType() == UHDM::uhdmlogic_typespec) {
+            auto* lt863 = (UHDM::logic_typespec*)topActual;
+            const syntax::SyntaxList<syntax::VariableDimensionSyntax>* dims863 = nullptr;
+            if (auto dt863 = internal->getDeclaredType())
+                if (auto* ts863 = dt863->getTypeSyntax()) {
+                    if (ts863->kind == syntax::SyntaxKind::ImplicitType)
+                        dims863 = &ts863->as<syntax::ImplicitTypeSyntax>().dimensions;
+                    else if (syntax::IntegerTypeSyntax::isKind(ts863->kind))
+                        dims863 = &ts863->as<syntax::IntegerTypeSyntax>().dimensions;
+                }
+            if (dims863 && lt863->Ranges() && lt863->Ranges()->size() == dims863->size())
+                for (size_t i863 = 0; i863 < dims863->size(); ++i863) {
+                    auto* sp863 = (*dims863)[i863]->specifier;
+                    if (!sp863 || sp863->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+                        continue;
+                    auto* sel863 = sp863->as<syntax::RangeDimensionSpecifierSyntax>().selector.get();
+                    if (!sel863 || sel863->kind != syntax::SyntaxKind::SimpleRangeSelect)
+                        continue;
+                    auto& rs863 = sel863->as<syntax::RangeSelectSyntax>();
+                    auto* rg863 = (*lt863->Ranges())[i863];
+                    boundReadsParamConst863(rs863.left, internal->getParentScope(),
+                                            rg863->Left_expr());
+                    boundReadsParamConst863(rs863.right, internal->getParentScope(),
+                                            rg863->Right_expr());
+                }
+        }
         auto* rt = s.MakeRef_typespec();
         rt->VpiFullName(tp.prefix + "." + std::string(ps.name));
         rt->VpiParent(p);
@@ -78345,6 +78375,118 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 }
                 else
                     lawTrace(545, "§ caTernLitArmKept545", "abstain " + prefix);
+            }
+            // § ternParamArmClonesPaConst863 (r11u863,
+            // R11U863_TERNPARAMARM_OFF; cases tests/probe/r11u863repro/cases
+            // C and C2, clauses in tools/probe/r11u863repro/CLAUSES, residues
+            // under tools/probe/r11u863repro/cases) — Surelog v2.3's reduceExpr
+            // vpiConditionOp arm hands
+            // a SIZED constant taken arm back unchanged
+            // (`the_val_is_sized_const`, third_party/Surelog/third_party/UHDM/
+            // templates/ExprEval.cpp:5716-5740), and a bare read of a module
+            // parameter reduces to the instance's value constant, the one its
+            // elaborated param_assign carries.  writeCont_assign's whole-name
+            // arm then runs adjustSize with uniquify on it: a UINT constant
+            // is cloned, its value masked to the Lhs width and its size set
+            // to it, at the constant's span, with a reference (no name) to a
+            // clone of the constant's typespec, and no parent (golden C
+            // v01, v02, v06 to v10, t1 and t8: `T = 5` into one bit reads
+            // UINT:1).  Where the INT mint below wrote INT:<value>, no span,
+            // no typespec.  Clauses: the taken arm is a bare parameter read
+            // (pair C v02_dec5_r2_tern_t8 against v02_dec5_r1_bare_t8, the
+            // bare read the base already writes); the parameter's constant
+            // is UINT (BIN / HEX / an unsized based literal are adjusted IN
+            // PLACE and shared, v03 to v05: abstains, residue C
+            // v04_hex_r2_tern_t8; a negative `T = -3` is INT, shared in
+            // place: residue C2 c04_neg);
+            // overridden or not (C2 c01 `#(.T(6))`, c05 defparam: the
+            // override's constant, cloned alike); a parameter of a module
+            // body (a generate-local one has no elaborated param_assign of
+            // ours here); a whole-name Lhs (the select-Lhs site is another
+            // function: residue C2 c02_sellhs).
+            if (!rhs && sawTernary && topView && sel->kind == ExpressionKind::NamedValue &&
+                sel->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                stripImplicitConv(ae.left()).kind == ExpressionKind::NamedValue &&
+                ae.left().type && ae.left().type->isIntegral() &&
+                lawOn(863, "R11U863_TERNPARAMARM_OFF")) {
+                auto& ps863 = sel->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                const Scope* hs863 = ps863.getParentScope();
+                // an override (`#(.T(6))`, a defparam) is the instance's value
+                // too: golden clones that param_assign constant the same way
+                // (C2 c01, c05)
+                bool ok863 = hs863 && hs863->asSymbol().kind == SymbolKind::InstanceBody &&
+                             !ps863.isFromGenvar();
+                const UHDM::constant* pc863 = nullptr;
+                if (ok863)
+                    if (auto pit863 = elabParamPa.find(&ps863);
+                        pit863 != elabParamPa.end() && pit863->second && pit863->second->Rhs() &&
+                        pit863->second->Rhs()->UhdmType() == UHDM::uhdmconstant)
+                        pc863 = (const UHDM::constant*)pit863->second->Rhs();
+                std::string_view v863 = pc863 ? pc863->VpiValue() : std::string_view();
+                // § ternArmPaConstTrusted863v (v11u863, R11V863_TERNGUARD_OFF;
+                // the law is above) — the clone is OUR param_assign constant's,
+                // so the law abstains where that constant does not carry the
+                // parameter's value: a NEGATIVE value (an `int` enum's member
+                // through a function: ours UINT, golden INT; verifier case
+                // tools/probe/v11u863repro/cases/F f40_tern_enumneg against
+                // f41_tern_enumpos) and a UINT whose digits are not slang's
+                // value of the parameter.
+                bool trust863v = true;
+                if (pc863 && v863.rfind("UINT:", 0) == 0 &&
+                    fixOn(863, "R11V863_TERNGUARD_OFF")) {
+                    const ConstantValue& pv863v = ps863.getValue();
+                    // an ENUM-typed parameter abstains too: the clone of its
+                    // typespec (makeParamTs) writes the enum's base type
+                    // without the parent golden gives it (F f41_tern_enumpos)
+                    if (!pv863v.isInteger() || pv863v.integer().hasUnknown() ||
+                        (pv863v.integer().isSigned() && pv863v.integer().isNegative()) ||
+                        ps863.getType().getCanonicalType().kind == SymbolKind::EnumType)
+                        trust863v = false;
+                    else {
+                        auto u = pv863v.integer().as<uint64_t>();
+                        if (!u || std::to_string(*u) != std::string(v863.substr(5)))
+                            trust863v = false;
+                    }
+                    if (!trust863v)
+                        lawTrace(863, "§ ternArmPaConstTrusted863v",
+                                 "abstain " + prefix + " " + std::string(ps863.name));
+                }
+                if (pc863 && trust863v && pc863->VpiConstType() == vpiUIntConst &&
+                    pc863->VpiSize() > 0 && v863.rfind("UINT:", 0) == 0) {
+                    const int32_t w863 = (int32_t)ae.left().type->getBitWidth();
+                    uint64_t u863 = std::strtoull(std::string(v863.substr(5)).c_str(), nullptr, 10);
+                    if (w863 > 0 && w863 < 64)
+                        u863 &= (1ull << w863) - 1;
+                    auto* c863 = s.MakeConstant();
+                    c863->VpiValue("UINT:" + std::to_string(u863));
+                    c863->VpiDecompile(std::to_string(u863));
+                    c863->VpiConstType(vpiUIntConst);
+                    c863->VpiSize(w863);
+                    if (!pc863->VpiFile().empty())
+                        c863->VpiFile(std::string(pc863->VpiFile()));
+                    c863->VpiLineNo(pc863->VpiLineNo());
+                    c863->VpiColumnNo(pc863->VpiColumnNo());
+                    c863->VpiEndLineNo(pc863->VpiEndLineNo());
+                    c863->VpiEndColumnNo(pc863->VpiEndColumnNo());
+                    if (pc863->Typespec()) {
+                        auto* rt863 = s.MakeRef_typespec();
+                        rt863->VpiParent(c863);
+                        c863->Typespec(rt863);
+                        pendingParamCloneTs.push_back({rt863, &ps863});
+                    }
+                    // § ternCloneRefUnnamed863v (v11u863,
+                    // R11V863_CLONEREFNAME_OFF) — the clone's reference stays
+                    // unnamed when a later law re-types it (paramFoldRetTs515's
+                    // cont_assign arm, TaskFuncEmit.cpp).
+                    ternClone863v().insert((const void*)c863);
+                    rhs = c863;
+                    lawTrace(863, "§ ternParamArmClonesPaConst863",
+                             prefix + " " + std::string(ps863.name) + " " +
+                                 std::string(c863->VpiValue()) + "@" + std::to_string(w863));
+                }
+                else
+                    lawTrace(863, "§ ternParamArmClonesPaConst863",
+                             "abstain " + prefix + " " + std::string(ps863.name));
             }
             if (!rhs && sawTernary && sel->kind != ExpressionKind::ConditionalOp) {
                 ASTContext sctx(comp.getRoot(), LookupLocation::max);

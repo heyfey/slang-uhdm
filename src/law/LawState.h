@@ -4600,4 +4600,28 @@ inline std::unordered_set<const void*>& ansiNdaLhs862() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 863
+// § boundReadsParamConst863 (r11u863, R11U863_BOUNDPARAMCONST_OFF): the
+// elaborated range bounds (a UHDM::constant*) that read a module parameter,
+// each with that parameter's elaborated param_assign (a UHDM::param_assign*),
+// in emission order; drained once, design-final (drainPaNameCopySrc38).
+inline std::vector<std::pair<void*, const void*>>& boundParamReads863() {
+    static std::vector<std::pair<void*, const void*>> v;
+    return v;
+}
+// § boundLitSize863v (v11u863, R11V863_LITSIZE_OFF): bound constant
+// (UHDM::constant*) -> the width of the sized decimal literal that sets the
+// typed parameter it reads, where that width is not the type's.
+inline std::map<const void*, int>& boundLitSize863v() {
+    static std::map<const void*, int> v;
+    return v;
+}
+// § ternCloneRefUnnamed863v (v11u863, R11V863_CLONEREFNAME_OFF): the clones
+// (UHDM::constant*) § ternParamArmClonesPaConst863 installed as a folded
+// ternary's Rhs, whose reference paramFoldRetTs515 re-types without a name.
+inline std::set<const void*>& ternClone863v() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

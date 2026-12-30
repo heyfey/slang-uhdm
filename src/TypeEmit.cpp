@@ -4267,6 +4267,336 @@ static bool pkgAliasBitsCall657(Compilation& comp, const syntax::SyntaxNode& roo
     return found && !other;
 }
 
+// § boundReadsParamConst863 (r11u863, R11U863_BOUNDPARAMCONST_OFF) — AN
+// ELABORATED RANGE BOUND THAT IS A BARE READ OF A MODULE PARAMETER IS THAT
+// PARAMETER'S CONSTANT: its decompile, its value (tag and digits), its
+// constant type and its size are the ones the parameter's elaborated
+// param_assign constant carries.
+//
+// PRODUCER (a lead; golden is the judge).  `CompileHelper::compileRanges`
+// reduces each bound (`Reduce::Yes`); a NAME reduces through
+// `CompileHelper::getValue`'s instance arm, which mints the folded read from
+// the instance's STORED `Value` of the parameter (`VpiValue(sval->uhdmValue())`,
+// `VpiSize(sval->getSize())`, `VpiConstType(sval->vpiValType())`).  That stored
+// Value is the parameter's initializer as `reduceExpr` left it: a based literal
+// keeps its base, its digits and its width (`3'b111` -> BIN:111 at 3, `'hA` ->
+// HEX:A at -1), a shift its 33, an `integer` its INT at 32.  The elaborated
+// param_assign constant is built from the same Value, so it is the one answer
+// every bound site asks here, instead of encoding the slang value itself.
+//
+// MEASURED (grid of 20 value forms x 13 sites plus override and scope cells,
+// both views; the README of tools/probe/r11u863repro, cases under
+// tests/probe/r11u863repro/cases R, O, X): at every site where golden folds
+// the bound (a net, a variable, a port, an unpacked dimension of a reg or a
+// logic, a generate block's net, a packed struct member, two declarators, a
+// parenthesised read) golden's bound carries the param_assign constant's four
+// fields (114 of the 120 non-typedef cells of the form grid; the base gets 50
+// of them right).  The clauses:
+//   a BARE read (parentheses allowed): `[P+0:0]` is the operator table's
+//     (case R f02_bin_s12_add0 against f02_bin_s1_wire);
+//   a parameter of a module or an interface (an instance body; X x3_iface);
+//     a generate-local or a package parameter abstains (residues X x1_genlp,
+//     x2_pkgimp: ours has no elaborated param_assign to read there);
+//   NOT OVERRIDDEN: an overridden parameter's bound is the actual's own
+//     constant (`#(.P(5))`: UINT:5 at 64 where the param_assign is resized to
+//     32; case O d1_bin_o1_inst_dec against d1_bin_o6_none) — abstains, the
+//     base's arms answer (rangeBoundStoredWidth82 and its neighbours); a
+//     defparam abstains alike (residue O d1_bin_o3_defp_dec);
+//   NOT IN A TYPEDEF: golden SHARES the param_assign constant itself as the
+//     typedef's bound (its span, no own parent) — abstains (case R
+//     f02_bin_s5_typedef, a residue).
+// THE ELABORATED VIEW ONLY: a bound is recorded only once the parameter's
+// elaborated param_assign exists (`elabParamPa`, filled by emitParameters'
+// top view), which the definition listings, compiled first, never see.  The
+// fields are copied DESIGN-FINAL (drainBoundReadsParamConst863, run from
+// drainPaNameCopySrc38): the param_assign constant of an unsized based
+// literal takes its size -1 after the nets are built (case R f05_ubin_s1_wire
+// against f02_bin_s1_wire).  The top module's port copy is built apart and
+// asks the rule at its own site (case R f02_bin_s3_port).
+// Where the param_assign constant itself differs from golden's (the signed
+// literal `4'sd3`: golden's param_assign is INT at 32 with an int_typespec,
+// its bound INT at 4), the bound follows OUR param_assign constant, which is
+// the right bound there and leaves the param_assign difference standing.
+bool UhdmExporter::boundReadsParamConst863(const syntax::ExpressionSyntax* bsyn,
+                                           const Scope* scope, UHDM::any* bound) {
+    if (!bsyn || !scope || !bound || bound->UhdmType() != UHDM::uhdmconstant)
+        return false;
+    const syntax::ExpressionSyntax* e863 = bsyn;
+    for (int i = 0; i < 8 && e863->kind == syntax::SyntaxKind::ParenthesizedExpression; i++)
+        e863 = e863->as<syntax::ParenthesizedExpressionSyntax>().expression;
+    if (e863->kind != syntax::SyntaxKind::IdentifierName)
+        return false;
+    for (const syntax::SyntaxNode* q = bsyn->parent; q; q = q->parent)
+        if (q->kind == syntax::SyntaxKind::TypedefDeclaration)
+            return false;
+    auto nm863 = e863->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+    if (nm863.empty())
+        return false;
+    const Symbol* sy863 = Lookup::unqualified(*scope, nm863);
+    if (!sy863 || sy863->kind != SymbolKind::Parameter || !sy863->getParentScope() ||
+        sy863->getParentScope()->asSymbol().kind != SymbolKind::InstanceBody)
+        return false;
+    // Overridden at the instantiation (`#(...)`) or by a defparam: slang's
+    // override table of the body holds the parameter's declaration either way.
+    auto& ps863 = sy863->as<ParameterSymbol>();
+    if (isOverriddenParam(ps863) || ps863.isOverridden())
+        return false;
+    auto& ib863 = sy863->getParentScope()->asSymbol().as<InstanceBodySymbol>();
+    if (ib863.hierarchyOverrideNode && ps863.getSyntax() &&
+        ib863.hierarchyOverrideNode->paramOverrides.count(ps863.getSyntax()))
+        return false;
+    // NOT A USER FUNCTION'S RESULT: the value of `localparam Q = f(2)` (or
+    // of a parameter that reads one) is the function evaluator's constant,
+    // whose size is not the param_assign's (golden: an `int` function's
+    // bound INT at 64 under a param_assign at 32; tests/probe/v11u575repro
+    // R r18, v11u621repro b07) — abstains (case R f21_call against
+    // f02_bin_s1_wire).  A system call (`$clog2`) folds as a literal does.
+    std::function<bool(const ParameterSymbol&, int)> call863 =
+        [&](const ParameterSymbol& p, int depth) {
+            const Expression* in = p.getInitializer();
+            if (!in || depth > 8)
+                return depth > 8;
+            bool hit = false;
+            in->visit(makeVisitor(
+                [&](auto& v, const CallExpression& ce) {
+                    if (!ce.isSystemCall())
+                        hit = true;
+                    v.visitDefault(ce);
+                },
+                [&](auto& v, const NamedValueExpression& nv) {
+                    if (nv.symbol.kind == SymbolKind::Parameter &&
+                        call863(nv.symbol.as<ParameterSymbol>(), depth + 1))
+                        hit = true;
+                    v.visitDefault(nv);
+                }));
+            return hit;
+        };
+    if (call863(ps863, 0)) {
+        lawTrace(863, "§ boundReadsParamConst863", "abstain: a function's result " +
+                                                       std::string(ps863.name));
+        return false;
+    }
+    // § boundParamConstTrusted863v (v11u863, R11V863_PACONSTGUARD_OFF; the
+    // law is above) — the law copies OUR elaborated param_assign constant,
+    // so it abstains wherever that constant or golden's own bound is
+    // measured to part from the rule (verifier grids A, B, E, G, H of
+    // tools/probe/v11u863repro; each a residue there, the base's bytes):
+    //   a CLASS member's bound: golden keeps the unreduced name, no constant
+    //     (B s27_class, G g01_class_lp; the base's folded constant stays);
+    //   a parameter set by an unsized DECIMAL-based literal that is TYPED or
+    //     RANGED (`[3:0] P = 'd2`, `int P = 'd2`) or SIGNED (`P = 'sd3`):
+    //     golden's bound keeps the literal's size -1 where its param_assign
+    //     is sized to the type (4, 32) (pairs E e11_u_ud, untyped `'d2`,
+    //     fires, against e01_r4_ud and H h12_sdec; an operation over it,
+    //     E e20_r4_op `'d2 + 1`, fires); a SIZED one under a type wider
+    //     than 64 bits (`[96:0] P = 97'd6`: our param_assign DEC, golden's
+    //     INT; r11u843 R t_param_wide_io) abstains alike, one of another
+    //     width is § boundLitSize863v;
+    //   a chain of bare parameter reads that ends at a FILL (`A = '1; [3:0]
+    //     P = A`: ours BIN:1 'b1 where golden's param_assign and bound read
+    //     UINT:15; A a02, E e15, E e23) or, for a typed or ranged parameter,
+    //     at a parameter narrower than its type (`A = 1'b1; [3:0] P = A`:
+    //     ours at 4, golden at 1; E e16, H h18);
+    //   an initializer that is a CONDITIONAL with a based-literal arm (`1'b1
+    //     ? 3'd4 : 3'd2`: ours DEC `3'd4`, golden INT:4; H h08).
+    int litSize863v = 0;
+    if (fixOn(863, "R11V863_PACONSTGUARD_OFF")) {
+        for (const Scope* sc = scope; sc; sc = sc->asSymbol().getParentScope()) {
+            if (sc->asSymbol().kind == SymbolKind::ClassType) {
+                lawTrace(863, "§ boundParamConstTrusted863v", "abstain: class " +
+                                                                  std::string(ps863.name));
+                return false;
+            }
+            if (sc->asSymbol().kind == SymbolKind::InstanceBody)
+                break;
+        }
+        bool typed863v = false;
+        if (auto dt = ps863.getDeclaredType())
+            if (auto* ts = dt->getTypeSyntax())
+                typed863v = !(ts->kind == syntax::SyntaxKind::ImplicitType &&
+                              ts->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                              !ts->as<syntax::ImplicitTypeSyntax>().signing);
+        const Expression* in863v = ps863.getInitializer();
+        if (in863v && stripImplicitConv(*in863v).kind == ExpressionKind::IntegerLiteral) {
+            auto& lit863v = stripImplicitConv(*in863v);
+            std::string t = rawText(lit863v.sourceRange);
+            size_t k = t.find_first_not_of(" \t");
+            bool sgn = false;
+            // a SIZED decimal literal under a type abstains where its width is
+            // not the parameter's (`int R = 8'd3`: golden's bound INT:3 at 8,
+            // its param_assign at 32; v11u537 U u32_based_init) or passes 64
+            // (`[96:0] P = 97'd6`: our param_assign DEC where golden's is
+            // INT; r11u843 R t_param_wide_io); `[3:0] P = 4'd2` fires (E e07)
+            bool sized863v = false;
+            if (k != std::string::npos && t[k] >= '0' && t[k] <= '9') {
+                size_t q = t.find('\'', k);
+                if (q != std::string::npos &&
+                    t.find_first_not_of("0123456789_ \t", k) == q) {
+                    sized863v = true;
+                    k = q;
+                }
+            }
+            if (k != std::string::npos && t[k] == '\'') {
+                k++;
+                if (k < t.size() && (t[k] == 's' || t[k] == 'S')) {
+                    sgn = true;
+                    k++;
+                }
+                bool dec863v = k < t.size() && (t[k] == 'd' || t[k] == 'D');
+                bool over863v = lit863v.type->getBitWidth() > 64 || !ps863.getType().isIntegral();
+                if (dec863v && sized863v && typed863v && !over863v &&
+                    lit863v.type->getBitWidth() != ps863.getType().getBitWidth())
+                    litSize863v = (int)lit863v.type->getBitWidth();
+                if (dec863v && ((!sized863v && (typed863v || sgn)) ||
+                                (sized863v && typed863v && over863v))) {
+                    lawTrace(863, "§ boundParamConstTrusted863v",
+                             "abstain: typed 'd " + std::string(ps863.name));
+                    return false;
+                }
+            }
+        }
+        const ParameterSymbol* q863v = &ps863;
+        bool hop863v = false;
+        for (int d = 0; d < 8 && q863v; d++) {
+            const Expression* qi = q863v->getInitializer();
+            if (!qi)
+                break;
+            auto& qs = stripImplicitConv(*qi);
+            if (qs.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral && hop863v) {
+                lawTrace(863, "§ boundParamConstTrusted863v",
+                         "abstain: fill chain " + std::string(ps863.name));
+                return false;
+            }
+            if (qs.kind == ExpressionKind::ConditionalOp && d == 0) {
+                auto& ce = qs.as<ConditionalExpression>();
+                for (const Expression* arm : {&ce.left(), &ce.right()}) {
+                    auto& as = stripImplicitConv(*arm);
+                    if (as.kind == ExpressionKind::IntegerLiteral &&
+                        rawText(as.sourceRange).find('\'') != std::string::npos) {
+                        lawTrace(863, "§ boundParamConstTrusted863v",
+                                 "abstain: based-literal arm " + std::string(ps863.name));
+                        return false;
+                    }
+                }
+            }
+            if (qs.kind != ExpressionKind::NamedValue ||
+                qs.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+                break;
+            q863v = &qs.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+            hop863v = true;
+            if (typed863v && q863v->getType().isIntegral() && ps863.getType().isIntegral() &&
+                q863v->getType().getBitWidth() < ps863.getType().getBitWidth()) {
+                lawTrace(863, "§ boundParamConstTrusted863v",
+                         "abstain: narrower chain " + std::string(ps863.name));
+                return false;
+            }
+        }
+    }
+    auto it863 = elabParamPa.find(sy863);
+    if (it863 == elabParamPa.end() || !it863->second)
+        return false;
+    if (!lawOn(863, "R11U863_BOUNDPARAMCONST_OFF"))
+        return false;
+    boundParamReads863().emplace_back((void*)bound, (const void*)it863->second);
+    // § boundLitSize863v (v11u863, R11V863_LITSIZE_OFF) — a typed or ranged
+    // parameter set by a SIZED decimal literal of another width than its type
+    // (`int R = 8'd3`, `[7:0] R = 4'd3`): golden's bound is the param_assign's
+    // INT:<v> at the LITERAL's width (8, 4), not the type's (J j02, j03, j11;
+    // the same width fires plain, E e07 `[3:0] P = 4'd2`, J j05 `int R =
+    // 32'd3`; a based literal of another radix is the param_assign's, J j01
+    // `int R = 8'h3`).
+    if (litSize863v && fixOn(863, "R11V863_LITSIZE_OFF"))
+        boundLitSize863v()[(const void*)bound] = litSize863v;
+    return true;
+}
+
+void UhdmExporter::drainBoundReadsParamConst863() {
+    for (auto& [b863, pa863] : boundParamReads863()) {
+        auto* c = (UHDM::constant*)b863;
+        auto* rhs = ((const UHDM::param_assign*)pa863)->Rhs();
+        if (!c || !rhs || rhs == c || rhs->UhdmType() != UHDM::uhdmconstant) {
+            lawTrace(863, "§ boundReadsParamConst863", "abstain: no constant Rhs");
+            continue;
+        }
+        auto* pc = (const UHDM::constant*)rhs;
+        // § boundParamConstTrusted863v — the param_assign constant must carry
+        // the value the bound folds (the base's arms wrote slang's value):
+        // where our constant reads another number (a02: BIN:1 for 15; E e23:
+        // INT:-1 under UINT:0) the law abstains.
+        if (fixOn(863, "R11V863_PACONSTGUARD_OFF")) {
+            auto num = [](std::string_view v, bool& ok) -> unsigned long long {
+                ok = false;
+                auto colon = v.find(':');
+                if (colon == std::string_view::npos)
+                    return 0;
+                std::string_view tag = v.substr(0, colon), d = v.substr(colon + 1);
+                unsigned long long r = 0;
+                if (tag == "STRING") {
+                    if (d.size() > 8)
+                        return 0;
+                    for (char ch : d)
+                        r = (r << 8) | (unsigned char)ch;
+                    ok = true;
+                    return r;
+                }
+                int base = tag == "BIN" ? 2 : tag == "OCT" ? 8 : tag == "HEX" ? 16
+                         : (tag == "UINT" || tag == "INT" || tag == "DEC") ? 10 : 0;
+                if (!base || d.empty())
+                    return 0;
+                bool neg = false;
+                if (base == 10 && d[0] == '-') {
+                    neg = true;
+                    d.remove_prefix(1);
+                }
+                for (char ch : d) {
+                    int x = (ch >= '0' && ch <= '9') ? ch - '0'
+                          : (ch >= 'a' && ch <= 'f') ? ch - 'a' + 10
+                          : (ch >= 'A' && ch <= 'F') ? ch - 'A' + 10 : 99;
+                    if (ch == '_')
+                        continue;
+                    if (x >= base)
+                        return 0;
+                    if (r > (~0ull - (unsigned)x) / (unsigned)base)
+                        return 0;
+                    r = r * base + x;
+                }
+                ok = true;
+                return neg ? (unsigned long long)(-(long long)r) : r;
+            };
+            bool okB = false, okP = false;
+            auto vb = num(c->VpiValue(), okB);
+            auto vp = num(pc->VpiValue(), okP);
+            // compared at the constant's own width (`[3:0] P = 'h1F` is
+            // HEX:1F at 4 where the bound folds 15)
+            if (pc->VpiSize() > 0 && pc->VpiSize() < 64) {
+                vb &= (1ull << pc->VpiSize()) - 1;
+                vp &= (1ull << pc->VpiSize()) - 1;
+            }
+            if (!okB || !okP || vb != vp) {
+                lawTrace(863, "§ boundParamConstTrusted863v",
+                         "abstain: value " + std::string(c->VpiValue()) + " / " +
+                             std::string(pc->VpiValue()));
+                continue;
+            }
+        }
+        lawTrace(863, "§ boundReadsParamConst863",
+                 std::string(c->VpiValue()) + "@" + std::to_string(c->VpiSize()) + " -> " +
+                     std::string(pc->VpiValue()) + "@" + std::to_string(pc->VpiSize()));
+        c->VpiDecompile(std::string(pc->VpiDecompile()));
+        c->VpiValue(std::string(pc->VpiValue()));
+        c->VpiConstType(pc->VpiConstType());
+        c->VpiSize(pc->VpiSize());
+        // § boundLitSize863v — the literal's width where it is not the type's
+        auto ls = boundLitSize863v().find((const void*)c);
+        if (ls != boundLitSize863v().end() && pc->VpiConstType() == vpiIntConst) {
+            lawTrace(863, "§ boundLitSize863v", std::to_string(ls->second));
+            c->VpiSize(ls->second);
+        }
+    }
+    boundParamReads863().clear();
+    boundLitSize863v().clear();
+}
+
 UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                            const syntax::SyntaxNode* typeSynOverride,
                                            const PortSymbol* portCtx) {
@@ -14401,6 +14731,11 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                     };
                     r->Left_expr(emitBound(lsyn, dims[i].left));
                     r->Right_expr(emitBound(rsyn, dims[i].right));
+                    // § boundReadsParamConst863 — the packed-range site.
+                    boundReadsParamConst863(lsyn, declSymbol.getParentScope(),
+                                            r->Left_expr());
+                    boundReadsParamConst863(rsyn, declSymbol.getParentScope(),
+                                            r->Right_expr());
                     // § unitParamBoundElab527 (v11u527, R11V527_UBSYNTAX_OFF):
                     // the post-pass keys on the bound's SYNTAX, recorded here:
                     // an elaborated bound constant written as a bare name that
@@ -45274,6 +45609,8 @@ UHDM::VectorOfrange* UhdmExporter::buildUnpackedRanges(
                             setLoc(c, es->as<syntax::BinaryExpressionSyntax>().left->sourceRange());
                         else
                             setLoc(c, es->getFirstToken().range());
+                        // § boundReadsParamConst863 — the unpacked-range site.
+                        boundReadsParamConst863(es, sym.getParentScope(), c);
                         return c;
                     }
                 }
