@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5583. Cases in the gate: 75264, tied to one law 69471, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4860;
+Laws with a commit on this branch: 4867;
 laws with cases in the gate: 4448.
 
 ## 1. Laws
@@ -21443,7 +21443,7 @@ laws with cases in the gate: 4448.
 - cases in the evidence (tools/probe/): v11u485repro/cases/VN/vn01/dut.sv v11u485repro/cases/VN/vn12/dut.sv
 
 ### `ifaceWildcardConnRefSpan862`
-- commits: none on this branch
+- commits: 2599560bf
 - pass: r11u862repro (verified by v11u862repro)
 - switches: R11U862_IFWILDSPAN_OFF R11U862_OFF R11U862_VARSIGN_OFF R11V862_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -26000,7 +26000,7 @@ laws with cases in the gate: 4448.
 - cases in the evidence (tools/probe/): v11u836repro/cases/M/m17_default_omitted/dut.sv? v11u836repro/cases/M/m18_default_given/dut.sv? v11u836repro/cases/M/m19_child_in_macro_too/dut.sv? v11u836repro/cases/M/m21_gen_for_arg/dut.sv? v11u836repro/cases/M/m27_default_expr_arg/dut.sv? v11u836repro/cases/M/m30_default_given_nomacro/dut.sv? v11u836repro/cases/M/m31_default_omitted_nomacro/dut.sv? v11u836repro/cases/M/m38_param_override_arg_expr/dut.sv? v11u836repro/cases/Q/q12_explicit_port_expr/dut.sv? v11u836repro/cases/Q/q12b_explicit_same_name/dut.sv? v11u836repro/cases/Q/q12c_explicit_implicit/dut.sv? v11u836repro/cases/Q/q12d_explicit_noattr/dut.sv? v11u836repro/cases/Q/q19_concat_port/dut.sv? v11u836repro/cases/Q/q27_ansi_iface_port_attr/dut.sv? v11u836repro/cases/S/s11_stmt/dut.sv? v11u836repro/cases/S/s25_iface_attr_val/dut.sv? v11u836repro/cases/T/t08_program_attr/dut.sv? v11u836repro/cases/T/t09_package_attr/dut.sv? v11u836repro/cases/T/t15_default_clocking_attr/dut.sv? v11u836repro/cases/T/t20_udp_two_insts/dut.sv?
 
 ### `mergedAnsiNetHeadTypeName862v`
-- commits: none on this branch
+- commits: 2599560bf
 - pass: - (verified by v11u862repro)
 - switches: R11U862_OFF R11V862_ARRVAR_OFF R11V862_DEFPENDTS_OFF R11V862_NETTYPENAME_OFF R11V862_OFF R11V862_SPLITVAR_OFF
 - source: src/EmitHelpers.h(2)
@@ -26008,7 +26008,7 @@ laws with cases in the gate: 4448.
 - cases in the evidence (tools/probe/): v11u862repro/cases/A/a25/dut.sv v11u862repro/cases/A/a27/dut.sv? v11u862repro/cases/A/a38/dut.sv? v11u862repro/cases/A/a39/dut.sv? v11u862repro/cases/C/c08/dut.sv? v11u862repro/cases/C/c23/dut.sv? v11u862repro/cases/V/u03/dut.sv? v11u862repro/cases/V/u04/dut.sv? v11u862repro/cases/V/u12/dut.sv? v11u862repro/cases/W/x02/dut.sv? v11u862repro/cases/W/x03/dut.sv? v11u862repro/landing/z01/dut.sv? v11u862repro/landing/z02/dut.sv? v11u862repro/landing/z03/dut.sv? v11u862repro/landing/z04/dut.sv?
 
 ### `mergedAnsiPortDefPendingTs862v`
-- commits: none on this branch
+- commits: 2599560bf
 - pass: - (verified by v11u862repro)
 - switches: R11U862_OFF R11V862_ARRVAR_OFF R11V862_DEFPENDTS_OFF R11V862_NETTYPENAME_OFF R11V862_OFF R11V862_SPLITVAR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -26016,7 +26016,7 @@ laws with cases in the gate: 4448.
 - cases in the evidence (tools/probe/): v11u862repro/cases/A/a27/dut.sv? v11u862repro/cases/A/a38/dut.sv? v11u862repro/cases/A/a39/dut.sv? v11u862repro/cases/C/c08/dut.sv? v11u862repro/cases/C/c23/dut.sv? v11u862repro/cases/V/u03/dut.sv? v11u862repro/cases/V/u04/dut.sv? v11u862repro/cases/V/u12/dut.sv? v11u862repro/cases/W/x02/dut.sv? v11u862repro/cases/W/x03/dut.sv? v11u862repro/landing/z01/dut.sv? v11u862repro/landing/z02/dut.sv? v11u862repro/landing/z03/dut.sv? v11u862repro/landing/z04/dut.sv?
 
 ### `mergedAnsiPortOwnNet862`
-- commits: none on this branch
+- commits: 2599560bf
 - pass: r11u862repro (verified by v11u862repro)
 - switches: R11U862_ANSIOWN_OFF R11U862_OFF R11V862_OFF
 - source: src/EmitHelpers.h(4) src/ModuleEmit.cpp(10) src/TypeEmit.cpp(2)
@@ -47120,7 +47120,7 @@ laws with cases in the gate: 4448.
 - also mentioned by: r11u592repro v11u592repro
 
 ### `varKeywordVarUnsigned862`
-- commits: none on this branch
+- commits: 2599560bf
 - pass: r11u862repro (verified by v11u862repro)
 - switches: R11U862_IFWILDSPAN_OFF R11U862_OFF R11U862_VARSIGN_OFF R11V862_OFF
 - source: src/ModuleEmit.cpp(2) src/TypeEmit.cpp(5)
@@ -47128,7 +47128,7 @@ laws with cases in the gate: 4448.
 - cases in the evidence (tools/probe/): r11u862repro/cases/G/g02/dut.sv? r11u862repro/cases/G/g03/dut.sv? r11u862repro/cases/G/g04/dut.sv? r11u862repro/cases/G/g05/dut.sv? r11u862repro/cases/G/g06/dut.sv? r11u862repro/cases/G/g07/dut.sv? r11u862repro/cases/G/g08/dut.sv? r11u862repro/cases/G/g09/dut.sv? r11u862repro/cases/G/g10/dut.sv? r11u862repro/cases/G/g11/dut.sv? r11u862repro/cases/G/g12/dut.sv? r11u862repro/cases/G/g15/dut.sv? r11u862repro/cases/G/g17/dut.sv? r11u862repro/cases/G/g18/dut.sv? r11u862repro/cases/G/g21/dut.sv? r11u862repro/cases/G/g22/dut.sv? r11u862repro/cases/V/v02/dut.sv? r11u862repro/cases/V/v03/dut.sv? r11u862repro/cases/V/v04/dut.sv? r11u862repro/cases/V/v05/dut.sv? r11u862repro/cases/V/v06/dut.sv? r11u862repro/cases/V/v07/dut.sv? r11u862repro/cases/V/v09/dut.sv? r11u862repro/cases/V/v13/dut.sv? r11u862repro/cases/V/v14/dut.sv? r11u862repro/cases/V/v15/dut.sv? r11u862repro/cases/V/v16/dut.sv? r11u862repro/cases/V/v17/dut.sv? r11u862repro/cases/V/v19/dut.sv? r11u862repro/cases/V/v20/dut.sv? r11u862repro/cases/V/v21/dut.sv? r11u862repro/cases/V/v22/dut.sv? r11u862repro/cases/W/w02/dut.sv? r11u862repro/cases/W/w07/dut.sv? r11u862repro/cases/W/w08/dut.sv? r11u862repro/cases/W/w10/dut.sv? v11u862repro/cases/A/a27/dut.sv? v11u862repro/cases/A/a38/dut.sv? v11u862repro/cases/A/a39/dut.sv? v11u862repro/cases/C/c08/dut.sv? v11u862repro/cases/C/c23/dut.sv? v11u862repro/cases/V/u03/dut.sv? v11u862repro/cases/V/u04/dut.sv? v11u862repro/cases/V/u12/dut.sv? v11u862repro/cases/W/x02/dut.sv? v11u862repro/cases/W/x03/dut.sv? v11u862repro/landing/z01/dut.sv? v11u862repro/landing/z02/dut.sv? v11u862repro/landing/z03/dut.sv? v11u862repro/landing/z04/dut.sv?
 
 ### `varKwArrayVarUnsigned862v`
-- commits: none on this branch
+- commits: 2599560bf
 - pass: - (verified by v11u862repro)
 - switches: R11U862_OFF R11V862_ARRVAR_OFF R11V862_DEFPENDTS_OFF R11V862_NETTYPENAME_OFF R11V862_OFF R11V862_SPLITVAR_OFF
 - source: src/TypeEmit.cpp(3)
@@ -47136,7 +47136,7 @@ laws with cases in the gate: 4448.
 - cases in the evidence (tools/probe/): v11u862repro/cases/A/a27/dut.sv? v11u862repro/cases/A/a38/dut.sv? v11u862repro/cases/A/a39/dut.sv? v11u862repro/cases/C/c08/dut.sv? v11u862repro/cases/C/c23/dut.sv? v11u862repro/cases/V/u03/dut.sv? v11u862repro/cases/V/u04/dut.sv? v11u862repro/cases/V/u12/dut.sv? v11u862repro/cases/W/x02/dut.sv? v11u862repro/cases/W/x03/dut.sv? v11u862repro/landing/z01/dut.sv? v11u862repro/landing/z02/dut.sv? v11u862repro/landing/z03/dut.sv? v11u862repro/landing/z04/dut.sv?
 
 ### `varKwSplitPortUnsigned862v`
-- commits: none on this branch
+- commits: 2599560bf
 - pass: - (verified by v11u862repro)
 - switches: R11U862_OFF R11V862_ARRVAR_OFF R11V862_DEFPENDTS_OFF R11V862_NETTYPENAME_OFF R11V862_OFF R11V862_SPLITVAR_OFF
 - source: src/TypeEmit.cpp(1)
