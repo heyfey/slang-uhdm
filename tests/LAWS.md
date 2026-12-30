@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5597. Cases in the gate: 75321, tied to one law 69528, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4867;
+Laws with a commit on this branch: 4880;
 laws with cases in the gate: 4459.
 
 ## 1. Laws
@@ -40027,7 +40027,7 @@ laws with cases in the gate: 4459.
 - also mentioned by: r11u514repro
 
 ### `stubFoldIntVarInit858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11U858_OFF R11V858_BINDABSTAIN_OFF R11V858_FOLDINTVAR_OFF R11V858_FOLDUNARY_OFF R11V858_LITPORTNAME_OFF R11V858_NONAME_OFF R11V858_OFF R11V858_UDPFIRSTCONN_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -40035,7 +40035,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): v11u858repro/cases/B/bind_unknown/dut.sv? v11u858repro/cases/E/extern_mod/dut.sv? v11u858repro/cases/I/known_concat/dut.sv? v11u858repro/cases/I/unk_concat_two_stub/dut.sv? v11u858repro/cases/L/n_neg/dut.sv? v11u858repro/cases/U/noname/dut.sv? v11u858repro/cases/V/n_int_init/dut.sv? v11u858repro/landing/z01/dut.sv? v11u858repro/landing/z02/dut.sv? v11u858repro/landing/z03/dut.sv? v11u858repro/landing/z04/dut.sv?
 
 ### `stubFoldUnaryLit858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11U858_OFF R11V858_BINDABSTAIN_OFF R11V858_FOLDINTVAR_OFF R11V858_FOLDUNARY_OFF R11V858_LITPORTNAME_OFF R11V858_NONAME_OFF R11V858_OFF R11V858_UDPFIRSTCONN_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -40043,7 +40043,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): v11u858repro/cases/B/bind_unknown/dut.sv? v11u858repro/cases/E/extern_mod/dut.sv? v11u858repro/cases/I/known_concat/dut.sv? v11u858repro/cases/I/unk_concat_two_stub/dut.sv? v11u858repro/cases/L/n_neg/dut.sv? v11u858repro/cases/U/noname/dut.sv? v11u858repro/cases/V/n_int_init/dut.sv? v11u858repro/landing/z01/dut.sv? v11u858repro/landing/z02/dut.sv? v11u858repro/landing/z03/dut.sv? v11u858repro/landing/z04/dut.sv?
 
 ### `stubLiteralActualParent858`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: r11u858repro (verified by v11u858repro)
 - switches: R11U858_ORDPORTNAME_OFF R11U858_STUBLITPARENT_OFF R11U858_UNKIMPNET_OFF R11U858_UNKUDP_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -40051,7 +40051,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r11u858repro/cases/R/q01_param_actual/dut.sv? r11u858repro/cases/R/q03_recursive_defined/dut.sv? r11u858repro/cases/R/q04_literal_concat_actual/dut.sv? r11u858repro/cases/R/q05_initialized_real_actual/dut.sv? r11u858repro/cases/R/q06_variable_index_actual/dut.sv? r11u858repro/cases/R/q09_param_index_actual/dut.sv? r11u858repro/cases/R/r04_positional_undeclared_assigned/dut.sv? r11u858repro/cases/U/c05_wildcard/dut.sv? r11u858repro/cases/U/c06_positional_empty_slot/dut.sv? r11u858repro/cases/U/c09_named_concat/dut.sv? r11u858repro/cases/U/c10_named_empty/dut.sv? r11u858repro/cases/U/c11_dotname/dut.sv? r11u858repro/cases/U/c12_named_selects/dut.sv? r11u858repro/cases/U/c19_positional_literal_second/dut.sv? r11u858repro/cases/U/i01_array_desc/dut.sv? r11u858repro/cases/U/i02_array_asc/dut.sv? r11u858repro/cases/U/i03_array_size/dut.sv? r11u858repro/cases/U/i07_unknown_then_known/dut.sv? r11u858repro/cases/U/i08_two_unknown_defs/dut.sv? r11u858repro/cases/U/i10_genfor_unknown_beside_known/dut.sv? r11u858repro/cases/U/l03_nested_gen/dut.sv? r11u858repro/cases/U/l08_genfor_param/dut.sv? r11u858repro/cases/U/l09_genif_positional/dut.sv? r11u858repro/cases/U/m4_hier_ref/dut.sv? r11u858repro/cases/U/p06_type_param/dut.sv? r11u858repro/cases/U/p07_three_positional_params/dut.sv? r11u858repro/cases/U/p09_param_ref/dut.sv? v11u858repro/cases/B/bind_unknown/dut.sv? v11u858repro/cases/E/extern_mod/dut.sv? v11u858repro/cases/I/known_concat/dut.sv? v11u858repro/cases/I/unk_concat_two_stub/dut.sv? v11u858repro/cases/L/n_neg/dut.sv? v11u858repro/cases/U/noname/dut.sv? v11u858repro/cases/V/n_int_init/dut.sv? v11u858repro/landing/z01/dut.sv? v11u858repro/landing/z02/dut.sv? v11u858repro/landing/z03/dut.sv? v11u858repro/landing/z04/dut.sv?
 
 ### `stubOrderedLitPortName858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11U858_OFF R11V858_FOLDINTVAR_OFF R11V858_FOLDUNARY_OFF R11V858_LITPORTNAME_OFF R11V858_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -44159,7 +44159,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r11u412repro/cases/UD/ud01/dut.sv
 
 ### `udpShapeIsTheStatement858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11V858_BINDABSTAIN_OFF R11V858_EXTERN_OFF R11V858_NONAME_OFF R11V858_STMTUDP_OFF R11V858_UDPFIRSTCONN_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -44183,7 +44183,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r10svs11repro/c1_childkind.sv r10svs11repro/c2_udpshape.sv r10svs11repro/c3_ifacearray.sv r10svs11repro/v1_gaps.sv r10svs11repro/v2_gaps2.sv
 
 ### `udpStmtFirstConns858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11V858_BINDABSTAIN_OFF R11V858_EXTERN_OFF R11V858_FOLDINTVAR_OFF R11V858_FOLDUNARY_OFF R11V858_NONAME_OFF R11V858_STMTUDP_OFF R11V858_UDPFIRSTCONN_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -46167,7 +46167,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r11u526repro/cases/EC/ec02/dut.sv? r11u526repro/cases/EC/ec03/dut.sv? r11u526repro/cases/EC/ec04/dut.sv? r11u526repro/cases/EC/ec05/dut.sv? r11u526repro/cases/EC/ec06/dut.sv? r11u526repro/cases/EC/ec07/dut.sv? r11u526repro/cases/EC/ec08/dut.sv? r11u526repro/cases/EC/ec09/dut.sv? r11u526repro/cases/EC/ec10/dut.sv? r11u526repro/cases/IF/if04/dut.sv? r11u526repro/cases/IS/is02/dut.sv? r11u526repro/cases/IS/is03/dut.sv? r11u526repro/cases/WS/ws01/dut.sv? r11u526repro/cases/WS/ws02/dut.sv? r11u526repro/cases/WS/ws04/dut.sv? v11u526repro/cases/EC/ea01/dut.sv? v11u526repro/cases/EC/ea03/dut.sv? v11u526repro/cases/EC/ea04/dut.sv? v11u526repro/cases/EC/ea05/dut.sv? v11u526repro/cases/EC/ea06/dut.sv? v11u526repro/cases/EC/ea07/dut.sv? v11u526repro/cases/EC/ea08/dut.sv? v11u526repro/cases/EC/ea13/dut.sv? v11u526repro/cases/EC/ea14/dut.sv? v11u526repro/cases/EC/ea15/dut.sv? v11u526repro/cases/EC/eb05/dut.sv? v11u526repro/cases/EC/eb09/dut.sv? v11u526repro/cases/IF/fa03/dut.sv? v11u526repro/cases/IF/fa06/dut.sv? v11u526repro/cases/IF/fa07/dut.sv? v11u526repro/cases/IF/fa08/dut.sv? v11u526repro/cases/WC/wa01/dut.sv v11u526repro/cases/WC/wa02/dut.sv? v11u526repro/cases/WC/wa03/dut.sv? v11u526repro/cases/WS/sw01/dut.sv? v11u526repro/cases/WS/sw02/dut.sv? v11u526repro/cases/WS/sw04/dut.sv?
 
 ### `unknownBindAbstain858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11V858_BINDABSTAIN_OFF R11V858_FOLDINTVAR_OFF R11V858_FOLDUNARY_OFF R11V858_NONAME_OFF R11V858_STMTUDP_OFF R11V858_UDPFIRSTCONN_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -46175,7 +46175,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): v11u858repro/cases/B/bind_unknown/dut.sv? v11u858repro/cases/E/extern_mod/dut.sv? v11u858repro/cases/I/known_concat/dut.sv? v11u858repro/cases/I/unk_concat_two_stub/dut.sv? v11u858repro/cases/L/n_neg/dut.sv? v11u858repro/cases/U/noname/dut.sv? v11u858repro/cases/V/n_int_init/dut.sv? v11u858repro/landing/z01/dut.sv? v11u858repro/landing/z02/dut.sv? v11u858repro/landing/z03/dut.sv? v11u858repro/landing/z04/dut.sv?
 
 ### `unknownExternAbstain858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11V858_EXTERN_OFF R11V858_NONAME_OFF R11V858_STMTUDP_OFF R11V858_UDPFIRSTCONN_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -46192,7 +46192,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r11u404repro/cases/UE/ue02/dut.sv r11u404repro/cases/UE/ue03/dut.sv v11u404repro/cases/VE/ve01/dut.sv
 
 ### `unknownModElabInst858`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: r11u858repro (verified by v11u858repro)
 - switches: R11U858_OFF R11U858_UNKELAB_OFF R11V858_EXTERN_OFF
 - source: include/UhdmExporter.h(4) src/ModuleEmit.cpp(9)
@@ -46209,7 +46209,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r11u404repro/cases/UE/ue05/dut.sv v11u404repro/cases/VE/ve02/dut.sv
 
 ### `unknownModImplicitNet858`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: r11u858repro (verified by v11u858repro)
 - switches: R11U858_ORDPORTNAME_OFF R11U858_STUBLITPARENT_OFF R11U858_UNKIMPNET_OFF R11U858_UNKUDP_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -46217,7 +46217,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r11u858repro/cases/R/q01_param_actual/dut.sv? r11u858repro/cases/R/q03_recursive_defined/dut.sv? r11u858repro/cases/R/q04_literal_concat_actual/dut.sv? r11u858repro/cases/R/q05_initialized_real_actual/dut.sv? r11u858repro/cases/R/q06_variable_index_actual/dut.sv? r11u858repro/cases/R/q09_param_index_actual/dut.sv? r11u858repro/cases/R/r04_positional_undeclared_assigned/dut.sv? r11u858repro/cases/U/c05_wildcard/dut.sv? r11u858repro/cases/U/c06_positional_empty_slot/dut.sv? r11u858repro/cases/U/c09_named_concat/dut.sv? r11u858repro/cases/U/c10_named_empty/dut.sv? r11u858repro/cases/U/c11_dotname/dut.sv? r11u858repro/cases/U/c12_named_selects/dut.sv? r11u858repro/cases/U/c19_positional_literal_second/dut.sv? r11u858repro/cases/U/i01_array_desc/dut.sv? r11u858repro/cases/U/i02_array_asc/dut.sv? r11u858repro/cases/U/i03_array_size/dut.sv? r11u858repro/cases/U/i07_unknown_then_known/dut.sv? r11u858repro/cases/U/i08_two_unknown_defs/dut.sv? r11u858repro/cases/U/i10_genfor_unknown_beside_known/dut.sv? r11u858repro/cases/U/l03_nested_gen/dut.sv? r11u858repro/cases/U/l08_genfor_param/dut.sv? r11u858repro/cases/U/l09_genif_positional/dut.sv? r11u858repro/cases/U/m4_hier_ref/dut.sv? r11u858repro/cases/U/p06_type_param/dut.sv? r11u858repro/cases/U/p07_three_positional_params/dut.sv? r11u858repro/cases/U/p09_param_ref/dut.sv? v11u858repro/cases/B/bind_unknown/dut.sv? v11u858repro/cases/E/extern_mod/dut.sv? v11u858repro/cases/I/known_concat/dut.sv? v11u858repro/cases/I/unk_concat_two_stub/dut.sv? v11u858repro/cases/L/n_neg/dut.sv? v11u858repro/cases/U/noname/dut.sv? v11u858repro/cases/V/n_int_init/dut.sv? v11u858repro/landing/z01/dut.sv? v11u858repro/landing/z02/dut.sv? v11u858repro/landing/z03/dut.sv? v11u858repro/landing/z04/dut.sv?
 
 ### `unknownModOrderedPortName858`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: r11u858repro (verified by v11u858repro)
 - switches: R11U858_ORDPORTNAME_OFF R11U858_STUBLITPARENT_OFF R11U858_UNKIMPNET_OFF R11U858_UNKUDP_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -46225,7 +46225,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r11u858repro/cases/R/q01_param_actual/dut.sv? r11u858repro/cases/R/q03_recursive_defined/dut.sv? r11u858repro/cases/R/q04_literal_concat_actual/dut.sv? r11u858repro/cases/R/q05_initialized_real_actual/dut.sv? r11u858repro/cases/R/q06_variable_index_actual/dut.sv? r11u858repro/cases/R/q09_param_index_actual/dut.sv? r11u858repro/cases/R/r04_positional_undeclared_assigned/dut.sv? r11u858repro/cases/U/c05_wildcard/dut.sv? r11u858repro/cases/U/c06_positional_empty_slot/dut.sv? r11u858repro/cases/U/c09_named_concat/dut.sv? r11u858repro/cases/U/c10_named_empty/dut.sv? r11u858repro/cases/U/c11_dotname/dut.sv? r11u858repro/cases/U/c12_named_selects/dut.sv? r11u858repro/cases/U/c19_positional_literal_second/dut.sv? r11u858repro/cases/U/i01_array_desc/dut.sv? r11u858repro/cases/U/i02_array_asc/dut.sv? r11u858repro/cases/U/i03_array_size/dut.sv? r11u858repro/cases/U/i07_unknown_then_known/dut.sv? r11u858repro/cases/U/i08_two_unknown_defs/dut.sv? r11u858repro/cases/U/i10_genfor_unknown_beside_known/dut.sv? r11u858repro/cases/U/l03_nested_gen/dut.sv? r11u858repro/cases/U/l08_genfor_param/dut.sv? r11u858repro/cases/U/l09_genif_positional/dut.sv? r11u858repro/cases/U/m4_hier_ref/dut.sv? r11u858repro/cases/U/p06_type_param/dut.sv? r11u858repro/cases/U/p07_three_positional_params/dut.sv? r11u858repro/cases/U/p09_param_ref/dut.sv? v11u858repro/cases/B/bind_unknown/dut.sv? v11u858repro/cases/E/extern_mod/dut.sv? v11u858repro/cases/I/known_concat/dut.sv? v11u858repro/cases/I/unk_concat_two_stub/dut.sv? v11u858repro/cases/L/n_neg/dut.sv? v11u858repro/cases/U/noname/dut.sv? v11u858repro/cases/V/n_int_init/dut.sv? v11u858repro/landing/z01/dut.sv? v11u858repro/landing/z02/dut.sv? v11u858repro/landing/z03/dut.sv? v11u858repro/landing/z04/dut.sv?
 
 ### `unknownModUdpDefView858`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: r11u858repro (verified by v11u858repro)
 - switches: R11U858_ORDPORTNAME_OFF R11U858_STUBLITPARENT_OFF R11U858_UNKIMPNET_OFF R11U858_UNKUDP_OFF
 - source: src/ModuleEmit.cpp(9)
@@ -46249,7 +46249,7 @@ laws with cases in the gate: 4459.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `unknownNamelessAbstain858v`
-- commits: none on this branch
+- commits: 12eb411e6
 - pass: - (verified by v11u858repro)
 - switches: R11V858_BINDABSTAIN_OFF R11V858_EXTERN_OFF R11V858_FOLDINTVAR_OFF R11V858_FOLDUNARY_OFF R11V858_NONAME_OFF R11V858_STMTUDP_OFF R11V858_UDPFIRSTCONN_OFF
 - source: src/ModuleEmit.cpp(3)
