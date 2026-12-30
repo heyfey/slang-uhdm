@@ -1,0 +1,33 @@
+genNdaAsModuleNda859 | B | a generate scope's net declaration asks the ModuleNda arm (an if block): golden the same constant as at the module body's net, the base's GenNda arm another | tests/probe/r11u859repro/cases/N/n02_g_300 | tests/probe/r11u859repro/cases/N/n01_m_300
+genNdaAsModuleNda859 | B | every iteration of a generate for asks the ModuleNda arm | tests/probe/r11u859repro/cases/N/n03_f_300 | tests/probe/r11u859repro/cases/N/n02_g_300
+genNdaAsModuleNda859 | B | an unsized based literal keeps its encoding at the net width (the ModuleNda 529 clause), not the GenNda UINT fold | tests/probe/r11u859repro/cases/N/n05_g_hA5 | tests/probe/r11u859repro/cases/N/n04_m_hA5
+genNdaAsModuleNda859 | B | an unbased '0 keeps BIN:0 at the net width (the ModuleNda clause), not the GenNda UINT fold | tests/probe/r11u859repro/cases/N/n06_g_zero | tests/probe/r11u859repro/cases/N/n07_m_zero
+genNdaAsModuleNda859 | B | the 533 mask cell in every iteration | tests/probe/r11u859repro/cases/N/n08_f_b1z | tests/probe/r11u859repro/cases/N/n03_f_300
+genNdaAsModuleNda859 | B | the generate block of a module instantiated twice | tests/probe/r11u859repro/cases/N/n14_inst_g_300 | tests/probe/r11u859repro/cases/N/n02_g_300
+genNdaAsModuleNda859 | A | abstains: a signed literal whose sign bit is set narrower than the net (golden's widening quirk and HEX at the net size contradict IEEE 1800-2017 11.8.2) | tools/probe/r11u859repro/cases/N/n10_g_sb11110000_wide | tools/probe/r11u859repro/cases/N/n15_g_shA
+genNdaAsModuleNda859 | B | the same signed literal at the net's own width takes the arm (golden INT:240; the cell keeps a residue in the literal's int_typespec) | tools/probe/r11u859repro/cases/N/n09_g_sb11110000_eq | tools/probe/r11u859repro/cases/N/n10_g_sb11110000_wide
+varInitAsNda859 | B | (1) an unsized based literal the arms leave unsized takes the target width (529) | tests/probe/r11u859repro/cases/V/v01_logic_b101 | tests/probe/r11u859repro/cases/V/v05_logic_d5
+varInitAsNda859 | B | (1) at an int target its 32 bits | tests/probe/r11u859repro/cases/V/v02_int_b101 | tests/probe/r11u859repro/cases/V/v01_logic_b101
+varInitAsNda859 | B | (1) an unsigned unsized binary whose [01] prefix is worth 1 before an x/z digit is the 533 fresh all-ones cell | tests/probe/r11u859repro/cases/V/v04_logic_b1z | tests/probe/r11u859repro/cases/V/v01_logic_b101
+varInitAsNda859 | A | (1) abstains: a real target (the 529 clause is integral only; golden size 64) | tools/probe/r11u859repro/cases/V/v06_real_b101
+varInitAsNda859 | B | (2) a signed sized hex literal takes the target size (843), as an unsigned one does by the 835 arm | tests/probe/r11u859repro/cases/V/v07_logic_sh5 | tests/probe/r11u859repro/cases/V/v08_logic_h5
+varInitAsNda859 | B | (2) at an int target its 32 bits | tests/probe/r11u859repro/cases/V/v09_int_sh5 | tests/probe/r11u859repro/cases/V/v07_logic_sh5
+varInitAsNda859 | B | (2) a narrower target keeps the literal's text at the target's size, the sign bit set or not | tests/probe/r11u859repro/cases/V/v24_logic_shABC_narrow | tests/probe/r11u859repro/cases/V/v07_logic_sh5
+varInitAsNda859 | B | (3) a signed sized binary at a target that is not signedLhs reads unsigned (slAdjustBinConst) | tests/probe/r11u859repro/cases/V/v10_logic_sb_eq | tests/probe/r11u859repro/cases/V/v11_slogic_sb_eq
+varInitAsNda859 | B | (3) signedLhs: int is an int_typespec, integer a typespec of its own | tests/probe/r11u859repro/cases/V/v14_int_sb_eq | tests/probe/r11u859repro/cases/V/v15_integer_sb_eq
+varInitAsNda859 | B | (3) signedLhs: byte is a typespec of its own, a signed logic vector a logic_typespec | tests/probe/r11u859repro/cases/V/v12_byte_sb_eq | tests/probe/r11u859repro/cases/V/v11_slogic_sb_eq
+varInitAsNda859 | B | (3) a bit vector is a bit_typespec, unsigned | tests/probe/r11u859repro/cases/V/v13_bit_sb_eq | tests/probe/r11u859repro/cases/V/v11_slogic_sb_eq
+varInitAsNda859 | B | (3) a narrower target: the low bits' value at the target's size, signed or not by signedLhs | tests/probe/r11u859repro/cases/V/v17_logic_sb_narrow | tests/probe/r11u859repro/cases/V/v21_slogic_sb_narrow
+varInitAsNda859 | A | (3) abstains: the sign bit set and a wider target (golden's widening quirk contradicts IEEE 1800-2017 11.8.2) | tools/probe/r11u859repro/cases/V/v16_logic_sb_wide
+varInitAsNda859 | B | (3) the typespec half: a signed binary literal's own int_typespec loses its sign at a target that is not signedLhs, an unsized one too | tests/probe/r11u859repro/cases/V/v03_logic_sb1010 | tests/probe/r11u859repro/cases/V/v22_logic_b1010
+varInitAsNda859 | B | (3) a positive signed sized binary keeps its value and size, its typespec unsigned | tests/probe/r11u859repro/cases/V/v23_logic_sb1010_pos_sized | tests/probe/r11u859repro/cases/V/v10_logic_sb_eq
+varInitAsNda859 | B | the module body's variable of an instantiated module, two instances | tests/probe/r11u859repro/cases/V/v19_inst_logic_b101 | tests/probe/r11u859repro/cases/V/v01_logic_b101
+varInitAsNda859 | B | a variable read by a continuous assignment | tests/probe/r11u859repro/cases/V/v20_logic_sb_eq_read | tests/probe/r11u859repro/cases/V/v01_logic_b101
+varInitAsNda859 | A | a variable of a generate block is another call site (emitGenScopes), not this one: it asks the arm through genVarAsModuleVar859v (v11u859) | tools/probe/r11u859repro/cases/V/v18_g_logic_b101
+xzBinWidensAtTarget859 | B | a sized binary literal with an x/z digit narrower than the net widens (slAdjustBinConst) | tests/probe/r11u859repro/cases/X/x01_m_xz_wide | tests/probe/r11u859repro/cases/X/x03_m_xz_eq
+xzBinWidensAtTarget859 | B | only with an x/z digit | tests/probe/r11u859repro/cases/X/x01_m_xz_wide | tests/probe/r11u859repro/cases/X/x02_m_01_wide
+xzBinWidensAtTarget859 | B | binary only: a hex x/z literal keeps its size | tests/probe/r11u859repro/cases/X/x01_m_xz_wide | tests/probe/r11u859repro/cases/X/x06_m_hxz_wide
+xzBinWidensAtTarget859 | B | a generate block's net and every instance's net | tests/probe/r11u859repro/cases/X/x04_g_xz_wide | tests/probe/r11u859repro/cases/X/x07_inst_xz_wide
+xzBinWidensAtTarget859 | B | a signed literal extends with its sign digit (the cell keeps a residue in the literal's int_typespec) | tools/probe/r11u859repro/cases/X/x05_m_sxz_wide | tests/probe/r11u859repro/cases/X/x01_m_xz_wide
+xzBinWidensAtTarget859 | B | a variable the arms leave narrower: a real target, 64 bits | tests/probe/r11u859repro/cases/X/x09_real_xz | tests/probe/r11u859repro/cases/X/x10_logic_var_xz
+xzBinWidensAtTarget859 | B | a shortreal target, 32 bits | tests/probe/r11u859repro/cases/X/x11_shortreal_xz | tests/probe/r11u859repro/cases/X/x09_real_xz

@@ -33508,6 +33508,9 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 q855.sym = it.sym;
                                 q855.where = fullName;
                                 litAtTarget(q855);
+                                // § varInitAsNda859: the 533 clause may hand
+                                // back a fresh cell; the base's arms never.
+                                e = q855.rhs;
                             }
                             // A pkg-scoped enum-const init on an enum_var
                             // parents at the var.
@@ -47690,6 +47693,25 @@ static bool patValued498(const ParameterSymbol& ps);  // § caConstStructMemberS
 int genLpClassify812(const Expression& e0,
                      const std::function<bool(const Expression&, int32_t&, int32_t&, uint64_t&)>* leaf812,
                      int32_t& ct, int32_t& size, uint64_t& v, int depth);  // ParamEmit.cpp
+// § varInitAsNda859: adjustSize's `signedLhs` (CompileHelper.cpp:
+// 4563-4573): the target typespec is an int_typespec, logic_typespec or
+// bit_typespec with vpiSigned.  Surelog writes an int_typespec for
+// `int`, a logic or bit typespec for a vector or scalar of `logic`,
+// `reg` or `bit`; `integer`, `byte`, `shortint`, `longint` have
+// typespecs of their own (golden V v14 `int` against v15 `integer`,
+// v11 `logic signed [7:0]` against v12 `byte`).  Asked by the VarInit arm
+// of litAtTarget and by § genVarAsModuleVar859v.
+static bool adjustSignedLhs859(const Type& t0) {
+    const Type& t = t0.getCanonicalType();
+    if (!t.isSigned())
+        return false;
+    if (t.kind == SymbolKind::PredefinedIntegerType)
+        return t.as<PredefinedIntegerType>().integerKind == PredefinedIntegerType::Int;
+    const Type* e = &t;
+    while (e->kind == SymbolKind::PackedArrayType)
+        e = &e->as<PackedArrayType>().elementType.getCanonicalType();
+    return e->kind == SymbolKind::ScalarType;
+}
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -50822,7 +50844,11 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     q855.dt = dt;
                     q855.cell = ca;
                     q855.where = fullName + "." + std::string(gm.name);
+                    q855.name = std::string(gm.name);
                     litAtTarget(q855);
+                    // § genNdaAsModuleNda859: the ModuleNda arm may hand
+                    // back a fresh cell (the 533 mask); the base's arms never.
+                    rhs = q855.rhs;
                     ca->Rhs((UHDM::expr*)rhs);
                 }
                 forceConstParent = fcp;
@@ -52330,6 +52356,91 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 }
             };
             resize0(e0);
+            // § genVarAsModuleVar859v (v11u859, R11V859_GENVAR_OFF; cases
+            // tests/probe/v11u859repro/cases/G) — a generate block's variable
+            // is the module body's: Surelog elaborates both initializers
+            // through the same adjustSize at the variable's typespec, and
+            // golden's elaborated listing holds the same constant at a
+            // variable of the module body, of an `if` block and of every
+            // iteration of a generate `for` (held-out grid A, contexts Vmod /
+            // Vgen / Vfor: 648 of 648 rows, 18 literal forms x 18 target
+            // types, both views).  So the elaborated initializer that is a
+            // bare literal asks the variable-initializer arm (litAtTarget,
+            // VarInit) in place of the bare-decimal resize above alone; the
+            // definition listing's object is another one and is not touched.
+            // It abstains (the base's bytes, residues) where the arm's own
+            // answer at the module body is not golden's: a NEGATIVE signed
+            // literal (its sign bit set, no x/z digit) that is an UNSIZED
+            // binary one (golden its digits as BIN at the target's size, the
+            // arm INT:-2147483648 size -1), or a SIZED one at a target WIDER
+            // than the literal, but a binary literal at a signedLhs target
+            // (golden the signed value at the literal's width, the arm's):
+            // golden's "widening quirk" and its HEX text at the wider size
+            // (`logic [7:0] v = 2'sb10` INT:191, `int v = 4'shA` HEX:A
+            // size 32), which IEEE 1800-2017 11.8.2 / 10.7 contradict and no
+            // law copies; the arm writes INT:-2 / INT:-6 there.
+            bool neg859v = false;
+            if (auto& li859 = stripImplicitConv(*in0);
+                li859.kind == ExpressionKind::IntegerLiteral) {
+                auto iv859 = li859.as<IntegerLiteral>().getValue();
+                if (!iv859.hasUnknown() && iv859.isSigned() && iv859.isNegative()) {
+                    const std::string rg859 = rawText(li859.sourceRange);
+                    const size_t qg859 = rg859.find('\'');
+                    size_t kg859 = qg859 == std::string::npos ? std::string::npos : qg859 + 1;
+                    if (kg859 != std::string::npos && kg859 < rg859.size() &&
+                        (rg859[kg859] == 's' || rg859[kg859] == 'S'))
+                        kg859++;
+                    const bool bin859 = kg859 != std::string::npos && kg859 < rg859.size() &&
+                                        std::tolower((unsigned char)rg859[kg859]) == 'b';
+                    const bool sized859 = qg859 != std::string::npos && qg859 > 0;
+                    const Type& tt859 = pv9.sym->getDeclaredType()->getType();
+                    neg859v = (!sized859 && bin859) ||
+                              (sized859 &&
+                               (uint64_t)tt859.getBitWidth() > (uint64_t)iv859.getBitWidth() &&
+                               !(bin859 && adjustSignedLhs859(tt859)));
+                }
+            }
+            // It abstains too at a variable typed by a TYPE PARAMETER: golden
+            // keeps the bare decimal's own 64 bits at the generate variable
+            // (tools/probe/v11u424repro/cases/VT/vt07 `T j = 2` in `if (1)`,
+            // `.T(int)`, default shortint: 64), where the module body's arm
+            // sizes it at the parameter's default (§ tpVarInitSizedByDefault424:
+            // 16, a value golden does not write there).
+            if (!neg859v) {
+                const Type& ta859 = pv9.sym->getDeclaredType()->getType();
+                neg859v = ta859.kind == SymbolKind::TypeAlias &&
+                          typeParamOfAlias(ta859.as<TypeAliasType>());
+            }
+            if (neg859v)
+                lawTrace(859, "§ genVarAsModuleVar859v", "abstains " + pv9.full);
+            if (!neg859v && e0->UhdmType() == UHDM::uhdmconstant && isLiteralExpr(*in0) &&
+                fixOn(859, "R11V859_GENVAR_OFF")) {
+                const Expression& ic859 = stripImplicitConv(*in0);
+                LitAtTarget g859{LitSite::VarInit};
+                g859.rhs = e0;
+                g859.lit = &ic859;
+                g859.dt = pv9.sym->getDeclaredType();
+                g859.sym = pv9.sym;
+                g859.where = pv9.full;
+                // The constant's value is the module body's, its own
+                // int_typespec is not: golden keeps that typespec SIGNED at a
+                // generate variable (tools/probe/v11u859repro/cases/G/g15
+                // `logic [7:0] v = 'sb1010` in `if (1)`) where the module
+                // body's clears it (r11u859 V v03, varInitAsNda859's typespec
+                // half).  So the sign the arm clears is put back.
+                UHDM::int_typespec* its859 = nullptr;
+                if (auto* rt859 = ((UHDM::constant*)e0)->Typespec())
+                    if (rt859->VpiParent() == e0)
+                        if (auto* at859 = rt859->Actual_typespec();
+                            at859 && at859->UhdmType() == UHDM::uhdmint_typespec &&
+                            ((UHDM::int_typespec*)at859)->VpiSigned())
+                            its859 = (UHDM::int_typespec*)at859;
+                if (litAtTarget(g859))
+                    lawTrace(859, "§ genVarAsModuleVar859v", pv9.full);
+                if (its859 && !its859->VpiSigned())
+                    its859->VpiSigned(true);
+                e0 = g859.rhs;
+            }
             if (e0->UhdmType() == UHDM::uhdmconstant)
                 e0->VpiParent(pv9.var);
             pv9.var->Expr((UHDM::expr*)e0);
@@ -68176,6 +68287,160 @@ static bool unszLitHasValue529(std::string_view raw, bool* one = nullptr) {
 bool UhdmExporter::litAtTarget(LitAtTarget& q) {
     UHDM::any*& rhs = q.rhs;
     bool changed = false;
+    // The clauses two sites ask (one text, called): an UNSIZED based literal
+    // at the target's width, § ndaUnsizedBasedLitNetWidth529 and
+    // § unszBinXzPrefixMask533 (the ModuleNda arm's elaborated cell, and the
+    // variable's initializer by § varInitAsNda859).  `site` and `full` name
+    // the traces.  True when a clause sized or replaced the constant.
+    // § ndaUnsizedBasedLitNetWidth529 (r11u529, R11U529_UNSZLHSW_OFF;
+    // grid UL u04, u14) — the net-declaration twin of
+    // § caUnsizedBasedLitLhsWidth529: `wire [39:0] n = 'h80000000;`,
+    // `wire signed [39:0] ww = 'sh80000000;` reach the same reduce leg
+    // and adjustSize (CompileHelper.cpp:4397-4399, :4609), so the
+    // constant keeps its own encoding (HEX, `'sh80000000`) at the net's
+    // width.  Ours kept size -1 and re-encoded a signed one as the
+    // 32-bit negative INT below (the plugin sign-extended it).  Only a
+    // TOP-view cell of a hex or octal literal with no x/z digit; a
+    // binary one keeps its rules.
+    auto unszBasedAtTarget529 = [&](UHDM::any*& rhs, const DeclaredType* dt,
+                                    const char* site, const std::string& full) {
+        bool unsz529 = false;
+        if (rhs->UhdmType() == UHDM::uhdmconstant &&
+            ((UHDM::expr*)rhs)->VpiSize() == -1 &&
+            dt->getType().isIntegral()) {
+            auto& u529 = stripImplicitConv(*dt->getInitializer());
+            if (u529.kind == ExpressionKind::IntegerLiteral) {
+                std::string r529 = rawText(u529.sourceRange);
+                size_t b529 = 1;
+                if (r529.size() > 1 && (r529[1] == 's' || r529[1] == 'S'))
+                    b529 = 2;
+                const char k529 = r529.size() > b529
+                                      ? (char)std::tolower((unsigned char)r529[b529])
+                                      : 0;
+                // verifier fix (R11V529_UNSZVALID_OFF): the value rule of
+                // unszLitHasValue529 in place of slang's x/z test, and an
+                // UNSIGNED binary literal worth other than 1 sized the same
+                // way (golden UA ua13 `wire [39:0] ib = 'b1010` size 40,
+                // ua19); a signed binary or one worth 1 keeps its rules.
+                bool one529 = false;
+                const bool vfix529 = fixOn(529, "R11V529_UNSZVALID_OFF");
+                // § unszBinXzPrefixMask533 (r11u533,
+                // R11U533_UNSZBINXZ_OFF), the net-declaration half: a
+                // SIGNED unsized binary literal reaches the same
+                // adjustSize tail (its own int_typespec governs, the
+                // `msb` test reads bit `orig_size - 1` of a size -1
+                // literal and is not taken for a non-negative value,
+                // CompileHelper.cpp:4520-4530), so it resizes in place
+                // too (golden UA ua19 `wire [39:0] n3 = 'sb1010` size 40);
+                // an unsigned binary whose leading [01] prefix is worth 1
+                // with an x/z digit after it (`'b1z`, `'b01x`) is the
+                // mask arm's fresh UINT cell (golden ua19 n4, UB ub02 n1
+                // n2: UINT:1099511627775 size 40 at the literal).
+                static const bool nda533 = lawOn(533, "R11U533_UNSZBINXZ_OFF");
+                const bool sgnBin533 =
+                    nda533 && vfix529 && k529 == 'b' && b529 == 2 &&
+                    !u529.as<IntegerLiteral>().getValue().isNegative() &&
+                    unszLitHasValue529(r529, &one529) && !one529;
+                bool mask533 = false;
+                if (nda533 && vfix529 && k529 == 'b' && b529 == 1 &&
+                    r529.find_first_of("xXzZ?") != std::string::npos) {
+                    bool o533 = false;
+                    mask533 = unszLitHasValue529(r529, &o533) && o533;
+                }
+                const bool kind529 =
+                    k529 == 'h' || k529 == 'o' || sgnBin533 ||
+                    (vfix529 && k529 == 'b' && b529 == 1 &&
+                     unszLitHasValue529(r529, &one529) && !one529);
+                const int32_t w533 = (int32_t)dt->getType().getBitWidth();
+                if (mask533 && w533 > 0 && !r529.empty() && r529[0] == '\'' &&
+                    lawOn(529, "R11U529_UNSZLHSW_OFF")) {
+                    auto* c533 = s.MakeConstant();
+                    if (w533 <= 64) {
+                        const uint64_t m533 = w533 == 64 ? ~(uint64_t)0
+                                                         : (((uint64_t)1 << w533) - 1);
+                        c533->VpiValue("UINT:" + std::to_string(m533));
+                        c533->VpiDecompile(std::to_string(m533));
+                        c533->VpiConstType(vpiUIntConst);
+                    } else {
+                        const std::string o533((size_t)w533, '1');
+                        c533->VpiValue("BIN:" + o533);
+                        c533->VpiDecompile(o533);
+                        c533->VpiConstType(vpiBinaryConst);
+                    }
+                    c533->VpiSize(w533);
+                    c533->VpiParent(((UHDM::expr*)rhs)->VpiParent());
+                    setLoc(c533, u529.sourceRange);
+                    rhs = c533;
+                    unsz529 = true;
+                    lawTrace(533, "§ unszBinXzPrefixMask533",
+                             std::string(site) + " " + full + " " + r529);
+                }
+                const bool has529 =
+                    vfix529 ? unszLitHasValue529(r529)
+                            : !u529.as<IntegerLiteral>().getValue().hasUnknown();
+                if (!unsz529 && !r529.empty() && r529[0] == '\'' && kind529 && has529 &&
+                    lawOn(529, "R11U529_UNSZLHSW_OFF")) {
+                    auto* c529 = (UHDM::constant*)rhs;
+                    c529->VpiSize((int32_t)dt->getType().getBitWidth());
+                    unsz529 = true;
+                    lawTrace(529, "ndaUnsizedBasedLitNetWidth529", full + " " + r529);
+                }
+            }
+        }
+        return unsz529;
+    };
+    // § xzBinWidensAtTarget859 (r11u859, R11U859_XZWIDEN_OFF) — a SIZED
+    // binary literal with an x / z / ? digit at a WIDER target: adjustSize's
+    // x/z arm (CompileHelper.cpp:4575-4610, before any value is read: the
+    // literal's own width, then zeros, or its sign digit for a `'s` literal,
+    // to the target; `BIN:<v>`, decompile `<w>'b<v>`).  The instance view of
+    // a module `assign` asks `slAdjustBinConst` for it (§ xzLitWidens503);
+    // golden writes the same widened constant at the elaborated cell of a net
+    // declaration (module body, generate block, every instance) and at a
+    // variable's initializer whose target the arms above leave narrower (a
+    // `real` variable: 64 bits), so those sites ask the same function
+    // (cases tools/probe/r11u859repro/cases/X: x01 against x03 equal width
+    // and x02 no x/z digit; x05 a signed literal; x06 a HEX literal keeps
+    // its own, the arm is binary only).  `cs` the literal's own sign.
+    // Returns whether it rewrote `c`.  (The function is below, after the
+    // two helpers the arms ask beside it.)
+    // § litAdjustAtTarget843's literal half for a SIGNED SIZED HEX or OCT
+    // literal (`4'shA`, `8'so17`): adjustSize's value-less arm keeps its text
+    // at the target's size; the ModuleNda arm and § varInitAsNda859 ask it.
+    auto sgnHexOct843 = [&](const Expression& lic) {
+        std::string lraw = lic.kind == ExpressionKind::IntegerLiteral
+                               ? rawText(lic.sourceRange)
+                               : std::string();
+        auto tk7 = lraw.find('\'');
+        return tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
+               (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
+               (tolower(lraw[tk7 + 2]) == 'h' || tolower(lraw[tk7 + 2]) == 'o') &&
+               tk7 > 0 && sizedLitRhs843(lic) && lawOn(843, "R11U843_LITADJ_OFF");
+    };
+    // (`adjustSignedLhs859`, adjustSize's `signedLhs` of a variable's
+    // typespec, is the file-level function above emitGenScopes: the
+    // generate variable's call site asks it too, § genVarAsModuleVar859v.)
+    auto xzBinWidens859 = [&](UHDM::constant* c, int32_t target, bool cs,
+                              const std::string& where) {
+        if (!c || c->VpiConstType() != vpiBinaryConst || c->VpiSize() <= 0 ||
+            target <= c->VpiSize())
+            return false;
+        std::string_view v = c->VpiValue();
+        if (v.rfind("BIN:", 0) != 0)
+            return false;
+        v.remove_prefix(4);
+        if (v.find_first_of("xXzZ?") == std::string_view::npos)
+            return false;
+        SLAdjustedConst a859;
+        if (!slAdjustBinConst(v, c->VpiSize(), cs, target, false, a859) || a859.deco.empty())
+            return false;
+        c->VpiValue(a859.prefix + a859.digits);
+        c->VpiDecompile(a859.deco);
+        c->VpiSize(a859.size);
+        c->VpiConstType(a859.constType);
+        lawTrace(859, "§ xzBinWidensAtTarget859", where);
+        return true;
+    };
     switch (q.site) {
     case LitSite::GenCaString: {
         // A gen-scope CA RHS that is a bare STRING LITERAL is sized to the
@@ -68206,6 +68471,104 @@ bool UhdmExporter::litAtTarget(LitAtTarget& q) {
         break;
     }
     case LitSite::GenNda: {
+        // § genNdaAsModuleNda859 (r11u859, R11U859_GENNDA_OFF) — a generate
+        // scope's net declaration assignment is the module body's: Surelog
+        // writes both cells in one `UhdmWriter::writeCont_assign`
+        // (UhdmWriter.cpp, the net declaration's tps is the net's own
+        // typespec in both scopes) and `CompileHelper::adjustSize`
+        // (CompileHelper.cpp:4539) resizes the literal there, so golden writes
+        // the same constant at a net declaration of the module body, of an
+        // `if` generate block and of every iteration of a generate `for`
+        // (pass 855's verifier grid tools/probe/v11u855repro, sites Mnda /
+        // Gnda / Fnda: the same constant on 100 of 100 rows where ours
+        // differed; no boundary).  The site asks the ModuleNda arm (its
+        // elaborated view: a generate scope is written only there) in place
+        // of its own arms below, which stay the switch's bytes.
+        // Abstains (the base's arms, residue cases N n10, n15): a SIGNED
+        // literal whose sign bit is set, narrower than the net.  There the
+        // ModuleNda arm writes golden's "widening quirk" (`wire [39:0] w =
+        // 8'sb11110000` INT:1035087118335, `2'sb10` at 8 bits INT:191) or the
+        // signed value at the literal's own size (`4'shA` INT:-6 size 4,
+        // § signExtValueKept843v, where golden writes HEX:A at the net's
+        // size); IEEE 1800-2017 11.8.2 / 10.7 sign-extends the signed operand
+        // (-16, -2, -6 at the net's width), so no new site takes either.
+        bool wideNeg859 = false;
+        if (q.dt && q.dt->getInitializer()) {
+            auto& li859 = stripImplicitConv(*q.dt->getInitializer());
+            if (li859.kind == ExpressionKind::IntegerLiteral) {
+                auto iv859 = li859.as<IntegerLiteral>().getValue();
+                const bool neg859 = !iv859.hasUnknown() && iv859.isSigned() && iv859.isNegative();
+                wideNeg859 = neg859 && (uint64_t)iv859.getBitWidth() <
+                                           (uint64_t)q.dt->getType().getBitWidth();
+                // § genNdaAbstainsAsNdaDoes859v (v11u859, R11V859_GENABST_OFF;
+                // cases tools/probe/v11u859repro/cases) — the abstention is
+                // where the ModuleNda arm does not write golden's constant,
+                // not where a literal is negative:
+                //  (a) an UNSIZED signed HEX or OCT literal (`'sh80000000`,
+                //      32 bits, its bit 31 set) at a wider net: the ModuleNda
+                //      arm's 529 clause writes golden's `HEX:80000000` at the
+                //      net's size (golden A ash80 n3 n4, the same at the
+                //      module body's and the generate block's net), so the
+                //      generate net asks it (an unsized BINARY one keeps the
+                //      abstention: the 529 clause does not size a negative
+                //      one, the arm re-encodes it);
+                //  (b) a signed BINARY literal whose sign bit is set asks the
+                //      ModuleNda arm only SIZED and at an UNSIGNED net of its
+                //      own width (golden N n09 INT:240, the arm's value).  At
+                //      a SIGNED net or a net NARROWER than the literal golden
+                //      writes the literal's digits read unsigned at the
+                //      smaller size (`wire signed [7:0] w = 8'sb11110000`
+                //      INT:240 size 8, `wire [3:0] w = 8'sb11110000` INT:240
+                //      size 4, `wire w = 2'sb10` INT:2 size 1), and for an
+                //      UNSIZED one its digits as BIN at the net's size
+                //      (`wire [31:0] w = 'sb1` and 31 zeros); the ModuleNda
+                //      arm writes its own signed or masked re-encode there
+                //      (INT:-16, INT:0, INT:2147483648: a value neither golden
+                //      nor the base's GenNda arm writes), so the base's arm
+                //      stays (a residue of both arms).
+                if (neg859 && fixOn(859, "R11V859_GENABST_OFF")) {
+                    const std::string ra859 = rawText(li859.sourceRange);
+                    const size_t qa859 = ra859.find('\'');
+                    size_t ka859 = qa859 == std::string::npos ? std::string::npos : qa859 + 1;
+                    if (ka859 != std::string::npos && ka859 < ra859.size() &&
+                        (ra859[ka859] == 's' || ra859[ka859] == 'S'))
+                        ka859++;
+                    const char ba859 = ka859 != std::string::npos && ka859 < ra859.size()
+                                           ? (char)std::tolower((unsigned char)ra859[ka859])
+                                           : 0;
+                    if (qa859 == 0 && (ba859 == 'h' || ba859 == 'o')) {
+                        wideNeg859 = false;
+                        lawTrace(859, "§ genNdaAbstainsAsNdaDoes859v", "unsized " + q.where);
+                    }
+                    else if (ba859 == 'b' &&
+                             !(qa859 != std::string::npos && qa859 > 0 &&
+                               (uint64_t)iv859.getBitWidth() ==
+                                   (uint64_t)q.dt->getType().getBitWidth() &&
+                               !q.dt->getType().isSigned())) {
+                        wideNeg859 = true;
+                        lawTrace(859, "§ genNdaAbstainsAsNdaDoes859v", "signed bin " + q.where);
+                    }
+                }
+            }
+        }
+        if (wideNeg859)
+            lawTrace(859, "§ genNdaAsModuleNda859", "abstains, signed wider " + q.where);
+        if (!wideNeg859 && lawOn(859, "R11U859_GENNDA_OFF")) {
+            LitAtTarget m859{LitSite::ModuleNda};
+            m859.topView = true;
+            m859.rhs = rhs;
+            m859.dt = q.dt;
+            m859.cell = q.cell;
+            m859.name = q.name;
+            m859.where = q.where.size() > q.name.size()
+                             ? q.where.substr(0, q.where.size() - q.name.size() - 1)
+                             : q.where;
+            changed = litAtTarget(m859);
+            rhs = m859.rhs;
+            if (changed)
+                lawTrace(859, "§ genNdaAsModuleNda859", q.where);
+            break;
+        }
         // A generate scope's net declaration assignment: the arms in the
         // order the cell is written (tools/probe/r11u855repro/README.md,
         // rows S5).
@@ -68354,90 +68717,10 @@ bool UhdmExporter::litAtTarget(LitAtTarget& q) {
             // 32-bit negative INT below (the plugin sign-extended it).  Only a
             // TOP-view cell of a hex or octal literal with no x/z digit; a
             // binary one keeps its rules.
-            bool unsz529 = false;
-            if (topView && rhs->UhdmType() == UHDM::uhdmconstant &&
-                ((UHDM::expr*)rhs)->VpiSize() == -1 &&
-                dt->getType().isIntegral()) {
-                auto& u529 = stripImplicitConv(*dt->getInitializer());
-                if (u529.kind == ExpressionKind::IntegerLiteral) {
-                    std::string r529 = rawText(u529.sourceRange);
-                    size_t b529 = 1;
-                    if (r529.size() > 1 && (r529[1] == 's' || r529[1] == 'S'))
-                        b529 = 2;
-                    const char k529 = r529.size() > b529
-                                          ? (char)std::tolower((unsigned char)r529[b529])
-                                          : 0;
-                    // verifier fix (R11V529_UNSZVALID_OFF): the value rule of
-                    // unszLitHasValue529 in place of slang's x/z test, and an
-                    // UNSIGNED binary literal worth other than 1 sized the same
-                    // way (golden UA ua13 `wire [39:0] ib = 'b1010` size 40,
-                    // ua19); a signed binary or one worth 1 keeps its rules.
-                    bool one529 = false;
-                    const bool vfix529 = fixOn(529, "R11V529_UNSZVALID_OFF");
-                    // § unszBinXzPrefixMask533 (r11u533,
-                    // R11U533_UNSZBINXZ_OFF), the net-declaration half: a
-                    // SIGNED unsized binary literal reaches the same
-                    // adjustSize tail (its own int_typespec governs, the
-                    // `msb` test reads bit `orig_size - 1` of a size -1
-                    // literal and is not taken for a non-negative value,
-                    // CompileHelper.cpp:4520-4530), so it resizes in place
-                    // too (golden UA ua19 `wire [39:0] n3 = 'sb1010` size 40);
-                    // an unsigned binary whose leading [01] prefix is worth 1
-                    // with an x/z digit after it (`'b1z`, `'b01x`) is the
-                    // mask arm's fresh UINT cell (golden ua19 n4, UB ub02 n1
-                    // n2: UINT:1099511627775 size 40 at the literal).
-                    static const bool nda533 = lawOn(533, "R11U533_UNSZBINXZ_OFF");
-                    const bool sgnBin533 =
-                        nda533 && vfix529 && k529 == 'b' && b529 == 2 &&
-                        !u529.as<IntegerLiteral>().getValue().isNegative() &&
-                        unszLitHasValue529(r529, &one529) && !one529;
-                    bool mask533 = false;
-                    if (nda533 && vfix529 && k529 == 'b' && b529 == 1 &&
-                        r529.find_first_of("xXzZ?") != std::string::npos) {
-                        bool o533 = false;
-                        mask533 = unszLitHasValue529(r529, &o533) && o533;
-                    }
-                    const bool kind529 =
-                        k529 == 'h' || k529 == 'o' || sgnBin533 ||
-                        (vfix529 && k529 == 'b' && b529 == 1 &&
-                         unszLitHasValue529(r529, &one529) && !one529);
-                    const int32_t w533 = (int32_t)dt->getType().getBitWidth();
-                    if (mask533 && w533 > 0 && !r529.empty() && r529[0] == '\'' &&
-                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
-                        auto* c533 = s.MakeConstant();
-                        if (w533 <= 64) {
-                            const uint64_t m533 = w533 == 64 ? ~(uint64_t)0
-                                                             : (((uint64_t)1 << w533) - 1);
-                            c533->VpiValue("UINT:" + std::to_string(m533));
-                            c533->VpiDecompile(std::to_string(m533));
-                            c533->VpiConstType(vpiUIntConst);
-                        } else {
-                            const std::string o533((size_t)w533, '1');
-                            c533->VpiValue("BIN:" + o533);
-                            c533->VpiDecompile(o533);
-                            c533->VpiConstType(vpiBinaryConst);
-                        }
-                        c533->VpiSize(w533);
-                        c533->VpiParent(((UHDM::expr*)rhs)->VpiParent());
-                        setLoc(c533, u529.sourceRange);
-                        rhs = c533;
-                        unsz529 = true;
-                        lawTrace(533, "§ unszBinXzPrefixMask533",
-                                 "nda " + prefix + "." + q.name + " " + r529);
-                    }
-                    const bool has529 =
-                        vfix529 ? unszLitHasValue529(r529)
-                                : !u529.as<IntegerLiteral>().getValue().hasUnknown();
-                    if (!unsz529 && !r529.empty() && r529[0] == '\'' && kind529 && has529 &&
-                        lawOn(529, "R11U529_UNSZLHSW_OFF")) {
-                        auto* c529 = (UHDM::constant*)rhs;
-                        c529->VpiSize((int32_t)dt->getType().getBitWidth());
-                        unsz529 = true;
-                        lawTrace(529, "ndaUnsizedBasedLitNetWidth529",
-                                 prefix + "." + q.name + " " + r529);
-                    }
-                }
-            }
+            // (The clause text is the function's `unszBasedAtTarget529`, which
+            // the variable's initializer asks too: § varInitAsNda859.)
+            const bool unsz529 =
+                topView && unszBasedAtTarget529(rhs, dt, "nda", prefix + "." + q.name);
             // A SIGNED based-literal RHS ('sb..) re-encodes as its signed
             // value (INT:<v>, decompile <v>, vpiIntConst).
             //
@@ -68464,11 +68747,7 @@ bool UhdmExporter::litAtTarget(LitAtTarget& q) {
                 // at the net's size (golden N n11 `wire [7:0] w = 4'shA`:
                 // HEX:A `4'shA` size 8; the binary form keeps the re-encode,
                 // n19 `2'sb10`).
-                bool hexOct843 =
-                    tk7 != std::string::npos && tk7 + 2 < lraw.size() &&
-                    (lraw[tk7 + 1] == 's' || lraw[tk7 + 1] == 'S') &&
-                    (tolower(lraw[tk7 + 2]) == 'h' || tolower(lraw[tk7 + 2]) == 'o') &&
-                    tk7 > 0 && sizedLitRhs843(lic) && lawOn(843, "R11U843_LITADJ_OFF");
+                bool hexOct843 = sgnHexOct843(lic);
                 // § signExtValueKept843v (v11u843, R11V843_SIGNEXT_OFF) — a
                 // negative signed literal narrower than the net keeps the
                 // base's signed re-encode (its standard value; golden's HEX
@@ -68546,6 +68825,22 @@ bool UhdmExporter::litAtTarget(LitAtTarget& q) {
                                          logicTargetType843(dt->getType())))
                     lawTrace(843, "§ litAdjustAtTarget843",
                              "nda " + prefix + "." + q.name);
+            }
+            // § xzBinWidensAtTarget859 — the net declaration's elaborated
+            // cell (golden X x01 `wire [7:0] w = 4'b1x0z` `8'b00001x0z`, x04 in
+            // a generate block, x07 two instances, x08 a packed struct net).
+            if (topView && rhs->UhdmType() == UHDM::uhdmconstant &&
+                dt->getType().isIntegral() && dt->getInitializer() &&
+                lawOn(859, "R11U859_XZWIDEN_OFF")) {
+                auto& lx859 = stripImplicitConv(*dt->getInitializer());
+                if (lx859.kind == ExpressionKind::IntegerLiteral) {
+                    const std::string rx859 = rawText(lx859.sourceRange);
+                    const size_t qx859 = rx859.find('\'');
+                    const bool cs859 = qx859 != std::string::npos && qx859 + 1 < rx859.size() &&
+                                       (rx859[qx859 + 1] == 's' || rx859[qx859 + 1] == 'S');
+                    xzBinWidens859((UHDM::constant*)rhs, (int32_t)dt->getType().getBitWidth(),
+                                   cs859, "nda " + prefix + "." + q.name);
+                }
             }
         }
         changed = rhs != in855 || snap855(rhs) != sv855;
@@ -68717,6 +69012,129 @@ bool UhdmExporter::litAtTarget(LitAtTarget& q) {
                 lawTrace(835, "§ constAdjustAtTarget835",
                          fullName + " var init");
         }
+        // § varInitAsNda859 (r11u859, R11U859_VARINIT_OFF) — a variable's
+        // initializer reaches the same `CompileHelper::adjustSize` as a net
+        // declaration's cell (ElaborationStep.cpp:2553, the variable's own
+        // typespec, against UhdmWriter.cpp:2172/2290 for the net), and golden
+        // writes the same constant at both on pass 855's verifier grid
+        // (tools/probe/v11u855repro, sites Mvar / Mnda) but where the
+        // target's typespec is signed.  The variable takes the net
+        // declaration's clauses (cases tools/probe/r11u859repro/cases/V):
+        //  (1) an UNSIZED based literal the arms above leave unsized takes
+        //      the target's width, the 529 / 533 clauses the ModuleNda arm
+        //      asks (`unszBasedAtTarget529`: v01 `logic [7:0] v = 'b101`
+        //      size 8, v02 `int` 32, v03 `'sb1010`, v04 `'b1z` the fresh
+        //      UINT all-ones cell, against v05 `'d5`, a DEC constant, kept);
+        //  (2) a SIGNED SIZED HEX or OCT literal takes the target's size,
+        //      the 843 clause the ModuleNda arm asks (`sgnHexOct843` +
+        //      `litAdjustAtTarget843`: v07 `4'sh5` size 8, v09 `int` 32,
+        //      against v08 `4'h5`, which the 835 arm above sizes already);
+        //  (3) a SIGNED SIZED BINARY literal: adjustSize's binary arm, the
+        //      function the instance view of an `assign` asks
+        //      (`slAdjustBinConst`), with adjustSize's `signedLhs` (an
+        //      int_typespec, logic_typespec or bit_typespec that is signed:
+        //      `int`, a signed logic or bit vector; not `integer`, `byte`,
+        //      `shortint`, `longint`, which have typespecs of their own):
+        //      v10 `logic [7:0] v = 8'sb11110000` INT:240, v13 `bit [7:0]`
+        //      240, v12 `byte` 240, v15 `integer` 2147483651, against v11
+        //      `logic signed [7:0]` and v14 `int`, which keep the signed value
+        //      (the base's arm below); a narrower target the low bits' value
+        //      at the target's size (v17 INT:240 size 4); and the literal's
+        //      own int_typespec loses its sign at a target that is not
+        //      signedLhs (adjustSize, CompileHelper.cpp:4637-4640).  It
+        //      abstains (the base's arm, a residue) where the literal's sign
+        //      bit is set and the target is WIDER: golden writes the
+        //      "widening quirk" (v16 `logic [7:0] v = 2'sb10` INT:191), a
+        //      value IEEE 1800-2017 11.8.2 / 10.7 contradicts (the signed
+        //      operand is sign-extended: 254).
+        // Abstentions: a `real` target of an unsized literal (the 529 clause
+        // is integral only; golden v06 size 64).
+        const bool on859v = lawOn(859, "R11U859_VARINIT_OFF");
+        bool done859v = false;
+        if (on859v && e->UhdmType() == UHDM::uhdmconstant &&
+            ic.kind == ExpressionKind::IntegerLiteral) {
+            auto* c859 = (UHDM::constant*)e;
+            const std::string r859 = rawText(ic.sourceRange);
+            const size_t q859 = r859.find('\'');
+            const bool sg859 = q859 != std::string::npos && q859 + 1 < r859.size() &&
+                               (r859[q859 + 1] == 's' || r859[q859 + 1] == 'S');
+            const int32_t tw859 = (int32_t)dt->getType().getBitWidth();
+            // (1)
+            if (c859->VpiSize() == -1) {
+                done859v = unszBasedAtTarget529(rhs, dt, "var", fullName);
+                if (done859v)
+                    lawTrace(859, "§ varInitAsNda859", "unsized " + fullName);
+            }
+            // (2)
+            else if (sg859 && sgnHexOct843(ic) && tw859 > 0 &&
+                     litAdjustAtTarget843(c859, tw859, logicTargetType843(dt->getType()))) {
+                // The 843 cell is final: the base's signed re-encode below
+                // would rewrite its value at the new size (`logic [7:0] v =
+                // 12'shABC`, tools/probe/v11u843repro/cases/T/v01_logic).
+                done859v = true;
+                lawTrace(859, "§ varInitAsNda859", "signed hex " + fullName);
+            }
+            // § sgnHexOctOwnWidthKept859v (v11u859, R11V859_HEXOWNW_OFF; cases
+            // tests/probe/v11u859repro/cases/H) — clause (2) at a target of
+            // the literal's OWN width: adjustSize keeps the constant as it is
+            // (golden H `logic signed [3:0] v = 4'shA`, `logic [3:0] v =
+            // 4'shF`, `logic signed [5:0] v = 6'so47`: HEX:A / HEX:F / OCT:47
+            // at the literal's size and text, as at a narrower target), where
+            // the 843 function has nothing to size and the base's signed
+            // re-encode below wrote INT:-6 at the variable; the literal stands.
+            else if (sg859 && sgnHexOct843(ic) && tw859 > 0 && tw859 == c859->VpiSize() &&
+                     (c859->VpiConstType() == vpiHexConst ||
+                      c859->VpiConstType() == vpiOctConst) &&
+                     fixOn(859, "R11V859_HEXOWNW_OFF")) {
+                done859v = true;
+                lawTrace(859, "§ sgnHexOctOwnWidthKept859v", fullName);
+            }
+            // (3)
+            else if (sg859 && q859 > 0 && q859 + 2 < r859.size() &&
+                     std::tolower((unsigned char)r859[q859 + 2]) == 'b' &&
+                     dt->getType().isIntegral() && tw859 > 0 &&
+                     c859->VpiConstType() == vpiBinaryConst && c859->VpiSize() > 0) {
+                auto iv859 = ic.as<IntegerLiteral>().getValue();
+                std::string_view d859 = c859->VpiValue();
+                const bool wideNeg859 = iv859.isNegative() &&
+                                        (int32_t)iv859.getBitWidth() < tw859;
+                if (!iv859.hasUnknown() && d859.rfind("BIN:", 0) == 0 && !wideNeg859) {
+                    d859.remove_prefix(4);
+                    const bool sl859 = adjustSignedLhs859(dt->getType());
+                    SLAdjustedConst a859;
+                    if (slAdjustBinConst(d859, c859->VpiSize(), true, tw859, sl859, a859)) {
+                        c859->VpiValue(a859.prefix + a859.digits);
+                        c859->VpiDecompile(a859.deco.empty() ? a859.digits : a859.deco);
+                        c859->VpiSize(a859.size);
+                        c859->VpiConstType(a859.constType);
+                        done859v = true;
+                        lawTrace(859, "§ varInitAsNda859", "signed bin " + fullName);
+                    }
+                }
+            }
+            // (3), the typespec half: a SIGNED BINARY literal with a value,
+            // sized or not (v03 `'sb1010`, v10, v17), loses the sign of its
+            // own int_typespec at a target that is not signedLhs; the same
+            // abstention (v16).
+            if (sg859 && q859 + 2 < r859.size() &&
+                std::tolower((unsigned char)r859[q859 + 2]) == 'b' &&
+                dt->getType().isIntegral() && tw859 > 0 &&
+                !adjustSignedLhs859(dt->getType())) {
+                auto iv859 = ic.as<IntegerLiteral>().getValue();
+                const bool wideNeg859 = q859 > 0 && iv859.isNegative() &&
+                                        (int32_t)iv859.getBitWidth() < tw859;
+                if (!iv859.hasUnknown() && !wideNeg859)
+                    if (auto* rt859 = ((UHDM::constant*)rhs)->Typespec())
+                        if (rt859->VpiParent() == rhs)
+                            if (auto* at859 = rt859->Actual_typespec();
+                                at859 && at859->UhdmType() == UHDM::uhdmint_typespec &&
+                                ((UHDM::int_typespec*)at859)->VpiSigned()) {
+                                ((UHDM::int_typespec*)at859)->VpiSigned(false);
+                                done859v = true;
+                                lawTrace(859, "§ varInitAsNda859", "signed bin ts " + fullName);
+                            }
+            }
+        }
         // A SIGNED based literal var init re-encodes as its
         // signed decimal value (INT:<v>, vpiIntConst) and
         // — unlike the net/param forms — keeps the
@@ -68724,7 +69142,7 @@ bool UhdmExporter::litAtTarget(LitAtTarget& q) {
         // vpiExpr self-determined, with no target
         // conversion (SignedBinConst top2: `int p3 =
         // 2'sb10` -> INT:-2 size 2, not size 32).
-        if (e->UhdmType() == UHDM::uhdmconstant &&
+        if (!done859v && e->UhdmType() == UHDM::uhdmconstant &&
             ic.kind == ExpressionKind::IntegerLiteral &&
             rawText(ic.sourceRange).find("'s") !=
                 std::string::npos) {
@@ -68739,7 +69157,22 @@ bool UhdmExporter::litAtTarget(LitAtTarget& q) {
                 rc9->VpiConstType(vpiIntConst);
             }
         }
-        changed = snap855(e) != sv855;
+        // § xzBinWidensAtTarget859 — the variable's initializer where the
+        // arms above leave a sized x/z binary narrower than the target (golden
+        // X x09 `real v = 4'b1x0z` 64 bits; a logic or int target is widened
+        // by § xzLitWidens503 in the 835 arm already, x10).
+        if (e->UhdmType() == UHDM::uhdmconstant &&
+            ic.kind == ExpressionKind::IntegerLiteral &&
+            (dt->getType().isIntegral() || dt->getType().isFloating()) &&
+            lawOn(859, "R11U859_XZWIDEN_OFF")) {
+            const std::string rx859 = rawText(ic.sourceRange);
+            const size_t qx859 = rx859.find('\'');
+            const bool cs859 = qx859 != std::string::npos && qx859 + 1 < rx859.size() &&
+                               (rx859[qx859 + 1] == 's' || rx859[qx859 + 1] == 'S');
+            xzBinWidens859((UHDM::constant*)e, (int32_t)dt->getType().getBitWidth(), cs859,
+                           "var " + fullName);
+        }
+        changed = rhs != e || snap855(e) != sv855;
         break;
     }
     case LitSite::ModuleCaParamFold:
