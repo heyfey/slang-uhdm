@@ -3395,8 +3395,8 @@ Icarus/ivltests/define1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/define1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/defparam.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/defparam.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/defparam3.5.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/defparam3.5.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/defparam3.5.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/defparam3.5.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/delay.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/delay.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/delay_assign_nb.v,default,CMP_EQUAL,,,equal
@@ -3447,8 +3447,8 @@ Icarus/ivltests/else2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/else2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/else3.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/else3.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/escape1.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/escape1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/escape1.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/escape1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/escape2a.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/escape2a.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/escape2b.v,default,CMP_EQUAL,,,equal
@@ -3739,8 +3739,8 @@ Icarus/ivltests/param_times.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_times.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_vec.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/param_vec.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/param_vec2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/param_vec2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/param_vec2.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/param_vec2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pca1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pca1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/port-test2.v,default,CMP_NOTEQUAL,decompile:,,
@@ -4119,8 +4119,8 @@ Icarus/ivltests/select.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/select.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/select2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/select2.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/select3.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/select3.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/select3.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/select3.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/shellho1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/shellho1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/shift1.v,default,CMP_EQUAL,,,equal
@@ -7631,9 +7631,9 @@ Verilator/t_gen_assign.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_assign.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gen_cond_bitrange.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_gen_cond_bitrange.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_gen_cond_bitrange_bad.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_gen_cond_bitrange_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_cond_bitrange_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_gen_cond_const.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_gen_cond_const.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_cond_const.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gen_defparam.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_gen_defparam.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -11257,16 +11257,16 @@ YosysTests/regression/issue_00810/src/Master_AXI_Address_Channel.v,default,SLANG
 YosysTests/regression/issue_00810/src/Master_AXI_Address_Channel.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00810/src/Master_AXI_Address_Channel.v:69:32: error: replication constant ,,
 YosysTests/regression/issue_00810/src/Master_AXI_Read_Data_Channel.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00810/src/Master_AXI_Read_Data_Channel.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00810/src/Master_AXI_Read_Sequencer.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00810/src/Master_AXI_Read_Sequencer.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00810/src/Master_AXI_Read_Sequencer.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00810/src/Master_AXI_Read_Sequencer.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00810/src/Master_AXI_Transactor.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00810/src/Master_AXI_Transactor.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00810/src/Master_AXI_Write_Data_Channel.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00810/src/Master_AXI_Write_Data_Channel.v:72:26: error: replication consta,,
 YosysTests/regression/issue_00810/src/Master_AXI_Write_Data_Channel.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00810/src/Master_AXI_Write_Data_Channel.v:72:26: error: replication consta,,
 YosysTests/regression/issue_00810/src/Master_AXI_Write_Response_Channel.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00810/src/Master_AXI_Write_Response_Channel.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00810/src/Master_AXI_Write_Sequencer.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00810/src/Master_AXI_Write_Sequencer.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00810/src/Master_AXI_Write_Sequencer.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00810/src/Master_AXI_Write_Sequencer.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00810/src/posedge_pulse_generator.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00810/src/posedge_pulse_generator.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00810/src/pulse_to_level.v,default,CMP_EQUAL,,,equal
@@ -11275,8 +11275,8 @@ YosysTests/regression/issue_00810/src/skid_buffer.v,default,CMP_NOTEQUAL,decompi
 YosysTests/regression/issue_00810/src/skid_buffer.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00810/src/skid_buffer_datapath.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00810/src/skid_buffer_datapath.v:34:29: error: replication constant can on,,
 YosysTests/regression/issue_00810/src/skid_buffer_datapath.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00810/src/skid_buffer_datapath.v:34:29: error: replication constant can on,,
-YosysTests/regression/issue_00810/src/skid_buffer_fsm.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00810/src/skid_buffer_fsm.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00810/src/skid_buffer_fsm.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00810/src/skid_buffer_fsm.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00814/testbench.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00814/testbench.v:29:18: error: cannot assign to a net within a procedural,,
 YosysTests/regression/issue_00814/testbench.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00814/testbench.v:29:18: error: cannot assign to a net within a procedural,,
 YosysTests/regression/issue_00814/top.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00814/top.v:10:18: error: use of undeclared identifier 'UNDEFINED'; did yo,,

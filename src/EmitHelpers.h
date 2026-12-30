@@ -5547,6 +5547,32 @@ inline bool isOverriddenParam(const Symbol& sym) {
     // between identical runs of the same binary.  Mapping each endpoint back
     // to its macro USE site makes the comparison stable AND correct: the use
     // sites are in the two real files, which the parse orders deterministically.
+    // § ovDefaultMacroUseSite865 (r11u865, R11U865_OVMACROUSE_OFF; cases
+    // tests/probe/r11u865repro/cases/OM, clauses tools/probe/r11u865repro/
+    // CLAUSES) -- a default whose first (or last) token comes out of a macro
+    // (`MASK = \`MAX_SIZE'b0`, Verilator t_gen_cond_const) has its ORIGINAL
+    // location in the macro's `define body, so the default's original span
+    // ran from the `define line to the declaration and held an override
+    // written anywhere between them (the instance's `#(.MASK(4'b1111))`):
+    // the override read as the default and the DEFINITION view wrote it,
+    // where IEEE 1800-2017 23.2.3 leaves the definition's default (golden
+    // `4'b0`, OM m1_macro_ov against m2_plain_ov).  Such a span is compared
+    // at its macro USE sites (the expansion locations, in the real file the
+    // parse orders), which is the default's place in the source.
+    static const bool useSite865 = lawOn(865, "R11U865_OVMACROUSE_OFF");
+    if (useSite865 && helperSM &&
+        (helperSM->isMacroLoc(dr.start()) || helperSM->isMacroLoc(dr.end()))) {
+        auto exp865 = [](SourceLocation l) {
+            return helperSM->isMacroLoc(l) ? helperSM->getFullyExpandedLoc(l) : l;
+        };
+        SourceLocation bs8 = exp865(br.start()), be8 = exp865(br.end());
+        SourceLocation ds8 = exp865(dr.start()), de8 = exp865(dr.end());
+        if (bs8.buffer() == ds8.buffer() && be8.buffer() == de8.buffer() &&
+            bs8.buffer() == be8.buffer()) {
+            lawTrace(865, "§ ovDefaultMacroUseSite865", std::string(ps.name));
+            return !(bs8 >= ds8 && be8 <= de8);
+        }
+    }
     SourceLocation bs = origLoc(br.start()), be = origLoc(br.end());
     SourceLocation ds = origLoc(dr.start()), de = origLoc(dr.end());
     // Different buffers cannot nest, and asking `>=` across them would just

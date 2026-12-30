@@ -4447,7 +4447,22 @@ bool UhdmExporter::boundReadsParamConst863(const syntax::ExpressionSyntax* bsyn,
                 if (dec863v && sized863v && typed863v && !over863v &&
                     lit863v.type->getBitWidth() != ps863.getType().getBitWidth())
                     litSize863v = (int)lit863v.type->getBitWidth();
-                if (dec863v && ((!sized863v && (typed863v || sgn)) ||
+                // § boundUnszDecRanged865v (v11u865, R11V865_BOUNDUNSZ_OFF;
+                // grid BG of tools/probe/v11u865repro) -- a RANGED untyped
+                // parameter set by an unsigned unsized decimal (`[3:0] P =
+                // 'd2`): § rangedUnszBasedRerender865 makes its param_assign
+                // golden's INT:2, and golden's bound is that INT at size -1
+                // (BG pr_d2_var, ln_d2_var, pr_d16_var; the typed `logic [3:0]
+                // P = 'd2`, BG pl_d2_var, stays held): the guard lets it
+                // through, the drain writes size -1 and abstains where the
+                // param_assign is not an INT
+                if (dec863v && !sized863v && !sgn && typed863v && isRangedUntypedParam(ps863) &&
+                    lawOn(865, "R11U865_RANGEDUNSZ_OFF") &&
+                    fixOn(863, "R11V863_LITSIZE_OFF") && fixOn(865, "R11V865_BOUNDUNSZ_OFF")) {
+                    lawTrace(865, "§ boundUnszDecRanged865v", std::string(ps863.name));
+                    litSize863v = -1;
+                }
+                else if (dec863v && ((!sized863v && (typed863v || sgn)) ||
                                 (sized863v && typed863v && over863v))) {
                     lawTrace(863, "§ boundParamConstTrusted863v",
                              "abstain: typed 'd " + std::string(ps863.name));
@@ -4578,6 +4593,13 @@ void UhdmExporter::drainBoundReadsParamConst863() {
                              std::string(pc->VpiValue()));
                 continue;
             }
+        }
+        // § boundUnszDecRanged865v — only where the param_assign is the INT
+        if (auto ls8 = boundLitSize863v().find((const void*)c);
+            ls8 != boundLitSize863v().end() && ls8->second == -1 &&
+            pc->VpiConstType() != vpiIntConst) {
+            lawTrace(865, "§ boundUnszDecRanged865v", "abstain: " + std::string(pc->VpiValue()));
+            continue;
         }
         lawTrace(863, "§ boundReadsParamConst863",
                  std::string(c->VpiValue()) + "@" + std::to_string(c->VpiSize()) + " -> " +

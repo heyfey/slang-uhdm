@@ -17954,9 +17954,18 @@ std::string srlgTwosComp(const std::string& b) {
 
 // The PRODUCER stage for a written integer literal.
 bool srlgLitEnc(const std::string& raw0, SrlgOvEnc& out) {
+    // § litSpellingDropsBlanks865 (r11u865, R11U865_LITBLANKS_OFF; cases
+    // tests/probe/r11u865repro/cases/LS, clauses tools/probe/r11u865repro/
+    // CLAUSES) -- IEEE 1800-2017 5.7.1 lets white space stand between a
+    // literal's size, its base and its digits (`2'b 00`, Icarus param_vec2);
+    // Surelog reads the literal's tokens, so golden writes `2'b 00` as it
+    // writes `2'b00` (LS s1_sp_lit, s4_multisp against LR v01_b2_lit,
+    // LS s3_multi).  The source text this producer is handed keeps the
+    // blank, which made it decline the literal.
+    static const bool blanks865 = lawOn(865, "R11U865_LITBLANKS_OFF");
     std::string raw;
     for (char ch : raw0)
-        if (ch != '_')
+        if (ch != '_' && !(blanks865 && isspace((unsigned char)ch)))
             raw += ch;
     if (raw.empty())
         return false;
@@ -32565,6 +32574,92 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             cc9->VpiValue(srlgOvValue(re9));
                             cc9->VpiSize(re9.size);
                             cc9->VpiDecompile(re9.dec);
+                        }
+                    }
+                    // § rangedUnszBasedRerender865 (r11u865,
+                    // R11U865_RANGEDUNSZ_OFF; cases tests/probe/r11u865repro/
+                    // cases/LU, clauses tools/probe/r11u865repro/CLAUSES) --
+                    // the same Value round trip for an UNSIZED based literal
+                    // at a ranged untyped parameter, which srlgLitEnc declines
+                    // (the block above leaves it as written): golden's
+                    // elaborated constant is the literal's Value at the
+                    // range's width.  `'dN` lands as vpiIntConst with bare
+                    // digits (INT:N, decompile N; LU d0_r, d5_l, D5_r:
+                    // 00810's `localparam [STATE_BITS-1:0] X = 'd0`); `'oN`
+                    // as UINT of the value masked to the width (o7_r, o17_l);
+                    // a ONE-digit `'b0` / `'b1` is `1'bD` at size 1 (b1_r,
+                    // where ours rendered `3'b1`); a binary of two or more
+                    // digits is already golden's at the range's width
+                    // (`'b11` at [7:0] is `8'b11`: v11u804 W/w__7_0___b11,
+                    // LX w8_b11, b101_r, b11111_l), except a value 1 written
+                    // with leading zeros (`'b01`: golden 255, a Surelog bug,
+                    // not reproduced).  `'h` is already golden's (h3_r, h1f_l).
+                    // Abstains: a signed `'sd3` (its typespec differs first,
+                    // LU sd3_r), a `'d` value the range does not hold (LU
+                    // d9_r: golden INT:9 at 3 bits, IEEE 1800-2017 6.20.2
+                    // says 1), an x/z digit, an overridden parameter (the
+                    // value is the actual's: LU i3_ov_d0, equal on the base);
+                    // a typed parameter is another arm (LU d0_t, o7_t equal
+                    // on the base).
+                    // § rangedUnszPkgKeeps865v (v11u865, R11V865_RANGEDPKG_OFF):
+                    // a PACKAGE's parameter keeps the literal as written
+                    // (golden DEC:5 `'d5`, LP pkg against LU w3_l_d5)
+                    if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+                        isRangedUntypedParam(ps) && !signedBinFoldParams.count(&ps) &&
+                        !overridden && lawOn(865, "R11U865_RANGEDUNSZ_OFF") &&
+                        !(ps.getParentScope() &&
+                          ps.getParentScope()->asSymbol().kind == SymbolKind::Package &&
+                          fixOn(865, "R11V865_RANGEDPKG_OFF"))) {
+                        std::string raw865;
+                        for (char ch : rawTextLit(*init))
+                            if (ch != '_' && !isspace((unsigned char)ch))
+                                raw865 += ch;
+                        int32_t w865 = srlgRangedElabWidth(ps);
+                        if (raw865.size() > 2 && raw865[0] == '\'' && w865 > 0 && w865 <= 64) {
+                            const char b865 = (char)tolower((unsigned char)raw865[1]);
+                            std::string dg865 = raw865.substr(2);
+                            auto* cu865 = (UHDM::constant*)rhs;
+                            std::string nv865, nd865;
+                            int32_t ct865 = 0, sz865 = w865;
+                            uint64_t lim865 = w865 >= 64 ? ~0ull : ((1ull << w865) - 1);
+                            if (b865 == 'd' && dg865.size() <= 18 &&
+                                dg865.find_first_not_of("0123456789") == std::string::npos) {
+                                uint64_t v865 = std::stoull(dg865);
+                                // § rangedUnszDecUnmasked865v (v11u865,
+                                // R11V865_UNSZDECWIDE_OFF): a value the range
+                                // does not hold is golden's INT of the written
+                                // value at the range's size (`[2:0] A = 'd9`:
+                                // INT:9 size 3, SF d9_r3 against LU w3_p_d5;
+                                // the typed `logic [2:0] A = 'd9` already
+                                // reads INT:9 on the base, SF d9_l3)
+                                if (v865 <= lim865 ||
+                                    fixOn(865, "R11V865_UNSZDECWIDE_OFF")) {
+                                    nv865 = "INT:" + std::to_string(v865);
+                                    nd865 = std::to_string(v865);
+                                    ct865 = vpiIntConst;
+                                }
+                            } else if (b865 == 'o' && dg865.size() <= 21 &&
+                                       dg865.find_first_not_of("01234567") == std::string::npos) {
+                                uint64_t v865 = std::stoull(dg865, nullptr, 8) & lim865;
+                                nv865 = "UINT:" + std::to_string(v865);
+                                nd865 = std::to_string(v865);
+                                ct865 = vpiUIntConst;
+                            } else if (b865 == 'b' && dg865.size() == 1 &&
+                                       dg865.find_first_not_of("01") == std::string::npos &&
+                                       w865 > 1) {
+                                sz865 = (int32_t)dg865.size();
+                                nv865 = "BIN:" + dg865;
+                                nd865 = std::to_string(sz865) + "'b" + dg865;
+                                ct865 = vpiBinaryConst;
+                            }
+                            if (ct865) {
+                                lawTrace(865, "§ rangedUnszBasedRerender865",
+                                         std::string(ps.name) + " " + raw865 + " -> " + nv865);
+                                cu865->VpiConstType(ct865);
+                                cu865->VpiValue(nv865);
+                                cu865->VpiSize(sz865);
+                                cu865->VpiDecompile(nd865);
+                            }
                         }
                     }
                 }
@@ -51087,6 +51182,360 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 cU->VpiConstType(vpiUIntConst);
                 lawTrace(489, "dpConstUintForm489", "type " + prefix + " " + std::string(psU->name));
             }
+        }
+    }
+    // § dpBasedValueUint865 (r11u865, R11U865_DPBASEDVAL_OFF; cases
+    // tests/probe/r11u865repro/cases/OV, clauses tools/probe/r11u865repro/
+    // CLAUSES) -- the elaborated param_assign constant of a parameter a
+    // DEFPARAM sets, when the defparam's value is a BASED integer literal
+    // (`5'h6`, `5'b110`, `5'o7`, `5'd6`, `'h6`): Surelog applies the
+    // defparam table's value (DesignElaboration's defparam Value, written
+    // back by the param_assign's Value round trip) as an integer constant,
+    // whatever form the default had: decompile the decimal value, UINT ct 9
+    // for a sized literal, INT ct 7 for an unsized based one (grid OV: every
+    // default form hex / bin / dec / sized dec x declared [5:0] / untyped /
+    // integer; ours kept the default literal's ct, or the whole default
+    // constant when the value equals the default, or an instance actual's
+    // value under a defparam, OX x12).  Its size is the declared type's
+    // width (a binary default kept its own size, OV bin_rg_*); an untyped
+    // parameter keeps the size ours has.  An x/z value: BIN of the bits at
+    // the declared width (OX x02).  dpConstUintForm489 and
+    // ovDefparamWinsValue485 keep the unsized decimal value; this law
+    // writes only the size there.  Abstains: an untyped parameter whose
+    // default is an unsized based literal (its typespec differs first, OV
+    // uhex_ut_*), a value that is not a literal (OX x18 `5'h2 + 5'h4`), a
+    // value wider than 64 bits.
+    if (topView && !inPackage && !funcScope && m &&
+        (m->UhdmType() == UHDM::uhdmmodule_inst ||
+         m->UhdmType() == UHDM::uhdminterface_inst) &&
+        body.asSymbol().kind == SymbolKind::InstanceBody &&
+        body.asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode &&
+        lawOn(865, "R11U865_DPBASEDVAL_OFF")) {
+        const auto* hon865 = body.asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode;
+        for (auto* pa865 : *passigns) {
+            if (!pa865 || !pa865->Lhs() || pa865->Lhs()->UhdmType() != UHDM::uhdmparameter ||
+                !pa865->Rhs() || pa865->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            const ParameterSymbol* ps865 = nullptr;
+            int n865 = 0;
+            for (auto* p : paramSyms)
+                if (p && p->name == pa865->Lhs()->VpiName() && p->getParentScope() == &body) {
+                    ps865 = p;
+                    n865++;
+                }
+            if (n865 != 1 || !ps865->getSyntax())
+                continue;
+            auto it865 = hon865->paramOverrides.find(ps865->getSyntax());
+            if (it865 == hon865->paramOverrides.end() || !it865->second.defparam ||
+                it865->second.defparam->kind != syntax::SyntaxKind::DefParamAssignment)
+                continue;
+            const syntax::ExpressionSyntax* dv865 =
+                it865->second.defparam->as<syntax::DefParamAssignmentSyntax>().setter->expr;
+            while (dv865 && dv865->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                dv865 = dv865->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+            bool typed865 = true;
+            if (auto d = ps865->getDeclaredType())
+                if (auto t = d->getTypeSyntax())
+                    typed865 = !(t->kind == syntax::SyntaxKind::ImplicitType &&
+                                 t->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                                 !t->as<syntax::ImplicitTypeSyntax>().signing);
+            const syntax::ExpressionSyntax* df865 = paramDefaultSyn(*ps865);
+            while (df865 && df865->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                df865 = df865->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+            if (!typed865 && df865 && df865->kind == syntax::SyntaxKind::IntegerVectorExpression &&
+                df865->as<syntax::IntegerVectorExpressionSyntax>().size.rawText().empty()) {
+                lawTrace(865, "§ dpBasedValueUint865", "abstain untyped unsized default " + prefix +
+                                                           " " + std::string(ps865->name));
+                continue;
+            }
+            // an untyped parameter with a SIZED DECIMAL default (`4'd15`):
+            // golden keeps the defparam value unmasked at the value's own
+            // size (v11u815 R/sz_add1_w UINT:200 size 8, X/aBig7 size 64,
+            // OU u7_sd), where a sized hex or binary default masks it to the
+            // default's width (OU u2_wide UINT:8 size 5, u5_binwide), as
+            // slang's parameter value is: the value and size are read off
+            // the defparam literal itself
+            bool litOwn865 = false;
+            if (!typed865 && df865 && df865->kind == syntax::SyntaxKind::IntegerVectorExpression &&
+                !df865->as<syntax::IntegerVectorExpressionSyntax>().size.rawText().empty()) {
+                std::string_view bd865 = df865->as<syntax::IntegerVectorExpressionSyntax>().base.rawText();
+                litOwn865 = bd865.find_first_of("dD") != std::string_view::npos;
+            }
+            // § dpUntypedDefaultForm865v (v11u865, R11V865_DPLITOWN_OFF; grid
+            // DN of tools/probe/v11u865repro) -- the literal's own value and
+            // size are golden's for EVERY default of an untyped parameter that
+            // is not a sized hex / binary / octal literal (which masks to its
+            // width) and not a plain decimal (which sizes it 32): a name, an
+            // operation, a cast, a concatenation or a conditional take the
+            // defparam literal's own value and size as a sized decimal does
+            // (DN ref_nar UINT:6 size 3 against dh_nar size 5; ours kept
+            // slang's width of the default, 5 or 64, and the law masked to it)
+            if (!typed865 && !litOwn865 && df865 &&
+                df865->kind != syntax::SyntaxKind::IntegerVectorExpression &&
+                df865->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
+                fixOn(865, "R11V865_DPLITOWN_OFF")) {
+                litOwn865 = true;
+                lawTrace(865, "§ dpUntypedDefaultForm865v", prefix + " " + std::string(ps865->name));
+            }
+            auto& ty865 = ps865->getType();
+            auto& cv865 = ps865->getValue();
+            if (!ty865.isIntegral() || !cv865.isInteger() || ty865.getBitWidth() > 64 ||
+                ty865.getBitWidth() < 1)
+                continue;
+            int w865 = (int)ty865.getBitWidth();
+            auto* c865 = (UHDM::constant*)pa865->Rhs();
+            bool based865 = dv865 && dv865->kind == syntax::SyntaxKind::IntegerVectorExpression;
+            bool decLit865 = dv865 && dv865->kind == syntax::SyntaxKind::IntegerLiteralExpression;
+            if (!based865) {
+                // the unsized decimal value: 485 / 489 write its value and
+                // type; only a declared type's width is this law's
+                if (decLit865 && typed865 && c865->VpiSize() != w865 &&
+                    c865->VpiSize() > 0 && c865->VpiSize() <= 64) {
+                    c865->VpiSize(w865);
+                    lawTrace(865, "§ dpBasedValueUint865", "size " + prefix + " " +
+                                                               std::string(ps865->name));
+                }
+                if (!decLit865)
+                    lawTrace(865, "§ dpBasedValueUint865", "abstain expression " + prefix + " " +
+                                                               std::string(ps865->name));
+                continue;
+            }
+            auto& iv865 = dv865->as<syntax::IntegerVectorExpressionSyntax>();
+            bool unsized865 = iv865.size.rawText().empty();
+            SVInt sv865 = cv865.integer();
+            std::string nv865, nd865;
+            int ct865;
+            int sz865 = typed865 ? w865 : c865->VpiSize();
+            bool scalTok865 = false;
+            std::optional<uint64_t> xzPfx865;
+            std::string xzPfxDg865;
+            // § dpLitOwnBits865v (v11u865, R11V865_DPLITVAL_OFF; grids DP, DU,
+            // DD of tools/probe/v11u865repro) -- golden reads the value off the
+            // defparam LITERAL, not off the parameter's converted value:
+            //   an UNSIZED literal is INT of its whole value, not masked to the
+            //     declared width (`'hFF` at [5:0]: INT:255 size 6, DU rg_hFF,
+            //     where the sized `8'hFF` is UINT:63, DP rg_wide); at an
+            //     untyped parameter whose default is neither a based literal
+            //     nor a plain decimal its size is 0 (DN dd_h6u against
+            //     dh_h6u: size 5);
+            //   an x / z literal is BIN of the LITERAL's bits zero-extended to
+            //     the width, also where the parameter's type is two-state
+            //     (`int P` set by `5'b1x0z1`: BIN 32 bits, DP int_xz, where
+            //     slang's value has no x; against DP int_b110s) and at an
+            //     untyped parameter (the default's width: DD ut_dh_xz; the
+            //     literal's own at a sized-decimal default: DD ut_dd_xz);
+            //   a literal wider than 64 bits is golden's own constant (HEX of
+            //     65 bits, DU rg_w65s against rg_w64s): the law abstains, as
+            //     on an unsized x / z literal whose first digit is x or z (DU
+            //     rg_xu2 `'hx` keeps the default, rg_zu `'bz1` is 0000z1), a
+            //     signed x / z literal, an unsized decimal x / z and an
+            //     unsized x / z at such a default (its size is the digits').
+            if (fixOn(865, "R11V865_DPLITVAL_OFF")) {
+                std::string base8v(iv865.base.rawText()), dg8v, sz8v;
+                for (char ch : iv865.size.rawText())
+                    if (ch != '_' && !isspace((unsigned char)ch))
+                        sz8v += ch;
+                for (char ch : iv865.value.rawText())
+                    if (ch != '_' && !isspace((unsigned char)ch))
+                        dg8v += ch;
+                const bool sgn8v = base8v.find_first_of("sS") != std::string::npos;
+                const bool dec8v = base8v.find_first_of("dD") != std::string::npos;
+                std::optional<SVInt> l8v;
+                if (!dg8v.empty() && dg8v.size() <= 40 && (unsized865 || sz8v.size() <= 5)) {
+                    try {
+                        l8v = SVInt::fromString((unsized865 ? std::string("128") : sz8v) + base8v + dg8v);
+                    } catch (...) {
+                        l8v.reset();
+                    }
+                }
+                const bool unk8v = l8v && l8v->hasUnknown();
+                const bool lead8v = !dg8v.empty() && strchr("xXzZ?", dg8v[0]) != nullptr;
+                const bool wide8v =
+                    !l8v || (unsized865 ? (!unk8v && l8v->getActiveBits() > 64)
+                                        : l8v->getBitWidth() > 64);
+                if (wide8v || (unk8v && (sgn8v || (unsized865 && (lead8v || dec8v || litOwn865))))) {
+                    lawTrace(865, "§ dpLitOwnBits865v", "abstain literal " + prefix + " " +
+                                                            std::string(ps865->name));
+                    continue;
+                }
+                // § dpXzHexKeeps865v (v11u865, R11V865_XZHEX_OFF; grid SR of
+                // tools/probe/v11u865repro) -- a hex or octal literal with
+                // an x / z digit leaves the default's constant in golden
+                // (SR r_4qb0_4qhx BIN:0 `4'b0`, also `4'hz1`, whose value
+                // has no x left), as the single-bit `1'bx` does (SQ
+                // c_1qb0_1qbx, against `1'bz` BIN:z and `4'bx` BIN:x): the
+                // base's bytes.
+                const bool bin8v = base8v.find_first_of("bB") != std::string::npos;
+                const bool hexo8v = base8v.find_first_of("hHoO") != std::string::npos;
+                const size_t xz8v = dg8v.find_first_of("xXzZ?");
+                if (fixOn(865, "R11V865_XZHEX_OFF") && xz8v != std::string::npos) {
+                    // a digit before the first x / z: golden reads the
+                    // digits up to it as the literal's value (SR / ST
+                    // r_4qb0_12qh12z UINT:2 at [3:0], i_4qb0_12qh12z
+                    // UINT:18, u_4qd3_9qo12x UINT:10 size 9, against
+                    // i_4qb0_8qhQ1 and r_4qb0_4qhx: the default)
+                    if (hexo8v && xz8v > 0 && !unsized865 && !sgn8v && xz8v <= 15) {
+                        xzPfx865 = std::stoull(dg8v.substr(0, xz8v), nullptr,
+                                               base8v.find_first_of("hH") != std::string::npos ? 16 : 8);
+                        xzPfxDg865 = dg8v.substr(0, xz8v);
+                        lawTrace(865, "§ dpXzHexKeeps865v", "prefix " + prefix + " " +
+                                                                std::string(ps865->name));
+                    } else if (!bin8v || (sz8v == "1" && (dg8v == "x" || dg8v == "X"))) {
+                        lawTrace(865, "§ dpXzHexKeeps865v", prefix + " " + std::string(ps865->name));
+                        continue;
+                    }
+                }
+                // § dpScalarTok865v (v11u865, R11V865_SCALTOK_OFF; grids SQ,
+                // SR) -- the scalar tokens `1'b0` `1'b1` `'b0` `'b1` (either
+                // case of b) are SCAL:<digit> ct vpiScalar in golden at every
+                // declared type, the size as the law writes it (SR
+                // r_4qb0_1qB1, i_5_1qB1, SQ c_1qb0_qb1 against `1'h1`,
+                // `2'b1`, `'b01` and `1'sb1`, which are UINT / INT).
+                std::string rw8v;
+                for (char ch : rawText(dv865->sourceRange()))
+                    rw8v += ch;
+                const bool scal8v = (rw8v == "1'b0" || rw8v == "1'b1" || rw8v == "1'B0" ||
+                                     rw8v == "1'B1" || rw8v == "'b0" || rw8v == "'b1" ||
+                                     rw8v == "'B0" || rw8v == "'B1") &&
+                                    fixOn(865, "R11V865_SCALTOK_OFF");
+                auto put8v = [&](const std::string& v, const std::string& d, int ct, int sz) {
+                    if (std::string_view(c865->VpiValue()) == v &&
+                        std::string_view(c865->VpiDecompile()) == d && c865->VpiConstType() == ct &&
+                        c865->VpiSize() == sz)
+                        return;
+                    c865->VpiValue(v);
+                    c865->VpiDecompile(d);
+                    c865->VpiConstType(ct);
+                    c865->VpiSize(sz);
+                    lawTrace(865, "§ dpLitOwnBits865v", prefix + " " + std::string(ps865->name) + " " + v);
+                };
+                if (unk8v && !xzPfx865) {
+                    int tw8v = litOwn865 ? (int)l8v->getBitWidth() : sz865;
+                    if (tw8v < 1 || tw8v > 64 || (unsized865 && dg8v.size() * 4 > 64))
+                        continue;
+                    // § dpXzBinAsWritten865v (v11u865, R11V865_XZBINWR_OFF;
+                    // grid SR) -- a sized binary x / z literal no narrower
+                    // than the width is golden's literal as written: BIN of
+                    // its digits, its size (SR r_4qb0_4qbx BIN:x `4'bx`,
+                    // l_4qb0_4qbx01z size 4 at `logic`, u_1qb0_4qb1x0z),
+                    // where a narrower one is zero-extended (SR
+                    // r_4qb0_2qbx1, i_4qb0_4qbx 32 bits); x and z keep the
+                    // case they are written in (SS i_4qb0_4qbX XXXX).  At a
+                    // declared type narrower than the literal whose first
+                    // digit is 0 or 1 golden writes neither (SR
+                    // l_4qb0_4qb1x0z BIN:z with the decompile `z`, l_4qb0_4qb0x
+                    // `0x` at size 1): the law abstains there, the base's
+                    // bytes
+                    if (!unsized865 && typed865 && (int)l8v->getBitWidth() > tw8v && !lead8v &&
+                        fixOn(865, "R11V865_XZBINWR_OFF")) {
+                        lawTrace(865, "§ dpXzBinAsWritten865v", "abstain narrower " + prefix + " " +
+                                                                    std::string(ps865->name));
+                        continue;
+                    }
+                    if (!unsized865 && (int)l8v->getBitWidth() >= tw8v &&
+                        (!typed865 || (int)l8v->getBitWidth() == tw8v || lead8v) &&
+                        fixOn(865, "R11V865_XZBINWR_OFF")) {
+                        // the size: the literal's, but the width at an
+                        // untyped parameter where the first digit is known
+                        // (SR u_1qb0_4qb1x0z size 1, against u_1qb0_4qbx01z
+                        // size 4)
+                        put8v("BIN:" + dg8v, sz8v + "'b" + dg8v, vpiBinaryConst,
+                              lead8v ? (int)l8v->getBitWidth() : tw8v);
+                        continue;
+                    }
+                    std::string bits8v;
+                    for (int i = tw8v - 1; i >= 0; i--)
+                        bits8v += (i < (int)l8v->getBitWidth() ? (*l8v)[i] : logic_t(0)).toChar();
+                    if (fixOn(865, "R11V865_XZBINWR_OFF"))
+                        for (char& ch : bits8v)
+                            if ((ch == 'x' && dg8v.find('X') != std::string::npos) ||
+                                (ch == 'z' && dg8v.find('Z') != std::string::npos))
+                                ch = (char)toupper((unsigned char)ch);
+                    put8v("BIN:" + bits8v, std::to_string(tw8v) + "'b" + bits8v, vpiBinaryConst, tw8v);
+                    continue;
+                }
+                if (unsized865) {
+                    SVInt u8v = *l8v;
+                    u8v.setSigned(false);
+                    auto x8v = u8v.as<uint64_t>();
+                    if (!x8v)
+                        continue;
+                    put8v((scal8v ? "SCAL:" : "INT:") + std::to_string(*x8v), std::to_string(*x8v),
+                          scal8v ? vpiScalar : vpiIntConst, litOwn865 ? 0 : sz865);
+                    continue;
+                }
+                scalTok865 = scal8v;
+                if (xzPfx865)
+                    sv865 = SVInt((bitwidth_t)64, *xzPfx865, false);
+            }
+            if (litOwn865) {
+                // the defparam literal's own value at its own size
+                std::string szs865(iv865.size.rawText()), dg865;
+                for (char ch : iv865.value.rawText())
+                    if (ch != '_' && !isspace((unsigned char)ch))
+                        dg865 += ch;
+                if (xzPfx865)
+                    dg865 = xzPfxDg865;
+                std::string_view bs865 = iv865.base.rawText();
+                char b865 = 0;
+                for (char ch : bs865)
+                    if (ch != '\'' && ch != 's' && ch != 'S')
+                        b865 = (char)tolower((unsigned char)ch);
+                int rad865 = b865 == 'h' ? 16 : b865 == 'o' ? 8 : b865 == 'b' ? 2 : b865 == 'd' ? 10 : 0;
+                if (unsized865 || !rad865 || dg865.empty() || szs865.size() > 2 ||
+                    dg865.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
+                    lawTrace(865, "§ dpBasedValueUint865", "abstain untyped sized-decimal default " +
+                                                               prefix + " " + std::string(ps865->name));
+                    continue;
+                }
+                int lw865 = std::stoi(szs865);
+                errno = 0;
+                char* end865 = nullptr;
+                unsigned long long lv865 = strtoull(dg865.c_str(), &end865, rad865);
+                if (lw865 < 1 || lw865 > 64 || errno || !end865 || *end865) {
+                    lawTrace(865, "§ dpBasedValueUint865", "abstain untyped sized-decimal default " +
+                                                               prefix + " " + std::string(ps865->name));
+                    continue;
+                }
+                if (lw865 < 64)
+                    lv865 &= (1ULL << lw865) - 1;
+                sv865 = SVInt((bitwidth_t)64, (uint64_t)lv865, false);
+                w865 = 64;
+                sz865 = lw865;
+            }
+            if (sv865.hasUnknown()) {
+                if (!typed865)
+                    continue;
+                std::string bits865;
+                for (int i = w865 - 1; i >= 0; i--) {
+                    logic_t b865 = (i < (int)sv865.getBitWidth()) ? sv865[i] : logic_t(0);
+                    bits865 += b865.toChar();
+                }
+                nv865 = "BIN:" + bits865;
+                nd865 = std::to_string(w865) + "'b" + bits865;
+                ct865 = vpiBinaryConst;
+            } else {
+                SVInt u865 = sv865;
+                u865.setSigned(false);
+                auto x865 = u865.as<uint64_t>();
+                if (!x865)
+                    continue;
+                uint64_t v865 = *x865;
+                if (w865 < 64)
+                    v865 &= (1ULL << w865) - 1;
+                nv865 = (scalTok865 ? "SCAL:" : unsized865 ? "INT:" : "UINT:") + std::to_string(v865);
+                nd865 = std::to_string(v865);
+                ct865 = scalTok865 ? vpiScalar : unsized865 ? vpiIntConst : vpiUIntConst;
+            }
+            if (std::string_view(c865->VpiValue()) == nv865 &&
+                std::string_view(c865->VpiDecompile()) == nd865 && c865->VpiConstType() == ct865 &&
+                c865->VpiSize() == sz865)
+                continue;
+            c865->VpiValue(nv865);
+            c865->VpiDecompile(nd865);
+            c865->VpiConstType(ct865);
+            c865->VpiSize(sz865);
+            lawTrace(865, "§ dpBasedValueUint865", prefix + " " + std::string(ps865->name) + " " + nv865);
         }
     }
     // § ovSizedActualSize489 (r11u489, R11U489_OVSIZED_OFF; cases
