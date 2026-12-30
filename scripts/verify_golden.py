@@ -286,11 +286,13 @@ def _portable(s):
 
 def _reaches_outside(sl_args):
     """True when any argument names a path outside the test's own directory
-    (`..` or absolute). Surelog then spells `__FILE__` as an ABSOLUTE path,
+    (`..` or absolute; in any element of a `+`-separated list, as in
+    `+incdir+.+../lib`). Surelog then spells `__FILE__` as an ABSOLUTE path,
     which lands in judged string constants (text and size), so the golden of
     such a test is specific to where the corpus is checked out."""
-    return any(os.path.isabs(a) or '..' in a.split('/') or
-               a.startswith(('-I..', '+incdir+..', '-y..', '-v..'))
+    return any(os.path.isabs(a) or
+               any('..' in p.split('/') for p in a.split('+')) or
+               a.startswith(('-I..', '-y..', '-v..'))
                for a in sl_args)
 
 
