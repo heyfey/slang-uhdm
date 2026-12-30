@@ -4887,6 +4887,16 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // a_scal/b_vec/g_str/h_cls/i_enum/j_str2/k_m1/k_m2).
                     if (auto80)
                         v->VpiAutomatic(true);
+                    // § constVarRegElabVar869 (v11u869 fix,
+                    // R11V869_CONSTLOCAL_OFF) — a procedural block's `const`
+                    // local carries vpiConstantVariable like every other
+                    // const variable (Surelog's `VpiConstantVariable(
+                    // sig->isConst())`; golden tools/probe/v11u869repro
+                    // cases/VC b29 `const logic` against b42 `logic`, and
+                    // the implementer's c08 `const reg`).
+                    if (constVarDecl869(bm) && lawOn(869, "R11U869_REGVAR_OFF") &&
+                        fixOn(869, "R11V869_CONSTLOCAL_OFF"))
+                        v->VpiConstantVariable(true);
                     if (!vlogHiddenTy)
                         blockMap[&bm] = v;
                     vars->push_back(v);
@@ -10131,7 +10141,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 cs.conditions.size() >= 1 && cs.conditions[0].pattern &&
                 (cs.conditions.size() == 1 ||
                  (cs.conditions.size() == 2 && !cs.conditions[1].pattern) || compAnd511) &&
-                patternShape403(*cs.conditions[0].pattern, -1) &&
+                patternShape403(*cs.conditions[0].pattern, kWholePattern869) &&
                 lawOn(403, "R11U403_MATCHOP_OFF");
             if (!match403 && !(compAnd511 && !cs.conditions[0].pattern) &&
                 (cs.conditions.size() != 1 || cs.conditions[0].pattern)) {
@@ -11028,7 +11038,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // (CompileStmt.cpp:1576; grid pc08).
             for (auto& g511 : pcs.items)
                 if (g511.pattern->kind != PatternKind::Constant &&
-                    !patternShape403(*g511.pattern, -1))
+                    !patternShape403(*g511.pattern, kWholePattern869))
                     items511 = false;
             if (!items511) {
                 uc403->Case_items(s.MakeCase_itemVec());
@@ -11093,9 +11103,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 setLoc(it, isy ? isy->sourceRange() : g.stmt->sourceRange);
                 auto* exprs = s.MakeAnyVec();
                 const bool const511 = g.pattern->kind == PatternKind::Constant;
+                // § wholePatternConstExpr869 (v11u869, R11V869_ONEPAT_OFF) — a
+                // bare constant item is the WHOLE pattern of the item: it goes
+                // through the one arm of matchPattern403 that writes a whole
+                // constant pattern as its expression (the item's
+                // setParentNoOverride below parents it at the item, as
+                // before; tests/probe/v11u511repro and r11u511repro cases,
+                // byte for byte).
+                const bool one869v = lawFixOn(869, "R11V869_ONEPAT_OFF");
                 UHDM::any* pat = matchPattern403(s, *g.pattern, (UHDM::any*)it,
-                                                 const511 ? 0 : -1, emitE511, setLoc511,
-                                                 lineOf511);
+                                                 (const511 && !one869v) ? 0 : kWholePattern869,
+                                                 emitE511, setLoc511, lineOf511);
                 if (pat && !((UHDM::BaseClass*)pat)->VpiParent())
                     ((UHDM::BaseClass*)pat)->VpiParent(it);
                 if (g.filter) {

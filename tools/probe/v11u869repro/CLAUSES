@@ -1,0 +1,11 @@
+constVarRegElabVar869 | B | the `var` keyword of an ANSI output port header makes a `reg` port a variable of the elaborated instance, a plain `output reg` stays the net | tests/probe/v11u869repro/cases/VC/b14 | tests/probe/v11u869repro/cases/VC/b37
+constVarRegElabVar869 | B | the same for an ANSI input port | tests/probe/v11u869repro/cases/VC/b15 | tests/probe/v11u869repro/cases/VC/b16
+constVarRegElabVar869 | B | a procedural block's `const` local carries vpiConstantVariable | tests/probe/v11u869repro/cases/VC/b29 | tests/probe/v11u869repro/cases/VC/b42
+constVarRegElabVar869 | B | the same for a procedural block's `const reg` local | tests/probe/r11u869repro/cases/C/c08 | tests/probe/v11u869repro/cases/VC/b46
+constVarRegElabVar869 | B | a subroutine's `const` local carries vpiConstantVariable | tests/probe/v11u869repro/cases/VC/b30 | tests/probe/v11u869repro/cases/VC/b45
+constVarRegElabVar869 | A | a `var reg` unpacked array (golden an array_var) keeps the base's array_net, as the `const reg` one does | tools/probe/v11u869repro/cases/VC/b06 | tools/probe/v11u869repro/cases/VC/b34
+constVarRegElabVar869 | A | a `var` declaration typed by a `reg` typedef takes the variable kind and keeps the base's typespec of a `var` typedef declaration (no vpiTypedefAlias copy, the same as `var` over a `logic` typedef) | tools/probe/v11u869repro/cases/VC/b40 | tools/probe/v11u869repro/cases/VC/b43
+wholePatternConstExpr869 | A | a package-scoped constant as the whole pattern keeps the base's pattern constant, in the match as in the case item | tools/probe/v11u869repro/cases/VM/a05 | tools/probe/v11u869repro/cases/VM/a24
+wholePatternConstExpr869 | A | a `matches` in a generate if: the definition view's uninstantiated block keeps the base's bytes | tools/probe/v11u869repro/cases/VM/a16
+toleranceRangeBounds869 | A | a tolerance range in a generate if or in a generate loop with a generate-local Lhs: the uninstantiated block and the base's gen-local copies keep the base's bytes | tools/probe/v11u869repro/cases/VT/d16 | tools/probe/v11u869repro/cases/VT/d23
+toleranceRangeBounds869 | A | a call operand of a bound keeps the base's call-argument typespec in each copy, as in a plain range | tools/probe/v11u869repro/cases/VT/d05 | tools/probe/v11u869repro/cases/VT/d25

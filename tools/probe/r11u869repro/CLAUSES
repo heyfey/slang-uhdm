@@ -1,0 +1,15 @@
+wholePatternConstExpr869 | B | a conditional whose whole `matches` pattern is a constant expression is the vpiMatchOp over the expression and the constant compiled as any expression, parented at the match | tests/probe/r11u869repro/cases/M/m01 | tests/probe/r11u869repro/cases/M/m13
+wholePatternConstExpr869 | B | the same in `if (e matches c)` | tests/probe/r11u869repro/cases/M/m04 | tests/probe/r11u869repro/cases/M/m14
+wholePatternConstExpr869 | B | a parenthesized constant pattern ends the match at its closing parenthesis, the expression inside keeping its own span | tests/probe/r11u869repro/cases/M/m07 | tests/probe/r11u869repro/cases/M/m01
+wholePatternConstExpr869 | A | a `matches` in a generate block: the definition view's uninstantiated block keeps the base's bytes (the pattern is dropped there for every pattern form on the base, m16) | tools/probe/r11u869repro/cases/M/m09 | tools/probe/r11u869repro/cases/M/m16
+constVarRegElabVar869 | B | a `reg` declared `const` is a variable of the elaborated instance, a plain `reg` stays the vpiReg net | tests/probe/r11u869repro/cases/C/c01 | tests/probe/r11u869repro/cases/C/c02
+constVarRegElabVar869 | B | a `reg` declared with the `var` keyword is a variable too | tests/probe/r11u869repro/cases/C/c15 | tests/probe/r11u869repro/cases/C/c02
+constVarRegElabVar869 | B | the `reg` keyword reached through a typedef follows the same rule | tests/probe/r11u869repro/cases/C/c16 | tests/probe/r11u869repro/cases/C/c19
+constVarRegElabVar869 | B | a generate block's `var reg` is a variable, its plain `reg` the net | tests/probe/r11u869repro/cases/C/c24 | tests/probe/r11u869repro/cases/C/c23
+constVarRegElabVar869 | B | a generate block's `const reg` is a variable with vpiConstantVariable in both views | tests/probe/r11u869repro/cases/C/c07 | tests/probe/r11u869repro/cases/C/c23
+constVarRegElabVar869 | B | a generate block's variable of a `const` declaration carries vpiConstantVariable in both views | tests/probe/r11u869repro/cases/C/c21 | tests/probe/r11u869repro/cases/C/c22
+constVarRegElabVar869 | A | an unpacked array of `const reg` (golden an array_var) keeps the base's array_net | tools/probe/r11u869repro/cases/C/c11
+toleranceRangeBounds869 | B | an absolute tolerance range is the list of the two bounds vpiSubOp and vpiAddOp over the center and the tolerance, a plain range the list of its two bounds | tests/probe/r11u869repro/cases/T/t04 | tests/probe/r11u869repro/cases/T/t05
+toleranceRangeBounds869 | B | a relative tolerance's delta is the division of the product by the REAL constant 100.0 spanning the tolerance | tests/probe/r11u869repro/cases/T/t14 | tests/probe/r11u869repro/cases/T/t01
+toleranceRangeBounds869 | B | a literal operand of a bound is unparented outside the elaborated copy of a continuous assignment | tests/probe/r11u869repro/cases/T/t07 | tests/probe/r11u869repro/cases/T/t01
+toleranceRangeBounds869 | A | a tolerance range in a generate block: the definition view's uninstantiated block keeps the base's bytes (the range list is dropped there for a plain range too on the base, t15) | tools/probe/r11u869repro/cases/T/t11 | tools/probe/r11u869repro/cases/T/t15

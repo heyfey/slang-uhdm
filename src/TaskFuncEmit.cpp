@@ -12759,6 +12759,14 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 // it, its two initializer-less siblings at 437/447 do not).
                 else if (wlife139 == WrittenLife139::Automatic)
                     v->VpiAutomatic(true);
+                // § constVarRegElabVar869 (v11u869 fix,
+                // R11V869_CONSTLOCAL_OFF) — a subroutine's `const` local
+                // carries vpiConstantVariable (golden tools/probe/
+                // v11u869repro cases/VC b30 `const int` against b45 `int`,
+                // b12 `const reg`).
+                if (constVarDecl869(fmv) && lawOn(869, "R11U869_REGVAR_OFF") &&
+                    fixOn(869, "R11V869_CONSTLOCAL_OFF"))
+                    v->VpiConstantVariable(true);
                 if (blockLocal)
                     fnBlockLocalPav.push_back(v);
                 funcMap[&fmv] = v;

@@ -1865,8 +1865,8 @@ lrm_implication_equiv,default,CMP_EQUAL,,,equal
 lrm_implication_equiv,testflags,CMP_EQUAL,,,equal
 lrm_inside_nonconst_item,default,CMP_EQUAL,,,equal
 lrm_inside_nonconst_item,testflags,CMP_EQUAL,,,equal
-lrm_inside_tolerance,default,CMP_NOTEQUAL,decompile:,,
-lrm_inside_tolerance,testflags,CMP_NOTEQUAL,decompile:,,
+lrm_inside_tolerance,default,CMP_EQUAL,,,equal
+lrm_inside_tolerance,testflags,CMP_EQUAL,,,equal
 lrm_nested_module,default,CMP_EQUAL,,,equal
 lrm_nested_module,testflags,CMP_EQUAL,,,equal
 lrm_operators_4state,default,CMP_EQUAL,,,equal
@@ -2811,8 +2811,8 @@ PutC,default,CMP_EQUAL,,,equal
 PutC,testflags,CMP_EQUAL,,,equal
 r5p_gpr_cosim,default,CMP_EQUAL,,,equal
 r5p_gpr_cosim,testflags,CMP_EQUAL,,,equal
-rand_const,default,CMP_NOTEQUAL,decompile:,,
-rand_const,testflags,CMP_NOTEQUAL,decompile:,,
+rand_const,default,CMP_EQUAL,,,equal
+rand_const,testflags,CMP_EQUAL,,,equal
 read_remux,default,CMP_EQUAL,,,equal
 read_remux,testflags,CMP_EQUAL,,,equal
 read_sv_defines_yosys,default,CMP_EQUAL,,,equal

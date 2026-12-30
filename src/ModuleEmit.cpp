@@ -13064,8 +13064,7 @@ UHDM::any* UhdmExporter::makeHoistHolder77(const Symbol& sym77, int kind77,
                 }
                 // `obj->VpiConstantVariable(sig->isConst())` (:2401).
                 // MEASURED on `z1_arrgrid` z_klog (`const logic [7:0] [0:1]`).
-                if (sym77.kind == SymbolKind::Variable &&
-                    sym77.as<VariableSymbol>().flags.has(VariableFlags::Const))
+                if (sym77.kind == SymbolKind::Variable && constVarDecl869(sym77))
                     av77->VpiConstantVariable(true);
             }
             if (auto* rt77 = refTs77(av77, s.MakeArray_typespec(), full77))
@@ -33771,8 +33770,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // field) — variables::Compare reads it, so ApbSlave's
             // `const logic [1:0] SETUP = 0;` was a first-fail on its own.
             // Same rule emitPackageVar already applies at package scope.
-            if (it.sym->kind == SymbolKind::Variable &&
-                it.sym->as<VariableSymbol>().flags.has(VariableFlags::Const))
+            if (it.sym->kind == SymbolKind::Variable && constVarDecl869(*it.sym))
                 v->VpiConstantVariable(true);
             if (it.port && !it.bodyDecl)
                 setLocNamed(v, *it.port);
@@ -51009,9 +51007,12 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             // drivers all give logic_net NetType 48; `logic`/`integer`/`bit`
             // always stay vars). rotate's `reg [31:0] out` is written only
             // from a nested gen block.
+            // § constVarRegElabVar869 — a `const` or `var` reg is a variable
+            // here too (golden cases/C c07 against c23).
             if (auto dt0 = gm.getDeclaredType())
                 if (auto tsn0 = dt0->getTypeSyntax())
-                    return tsn0->kind == syntax::SyntaxKind::RegType;
+                    return tsn0->kind == syntax::SyntaxKind::RegType &&
+                           !regDeclIsVar869(gm);
             return false;
         };
         // ------------------------------------------------ gen-block typedefs
@@ -52225,6 +52226,14 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             iv->VpiFullName(vfull);
             iv->VpiParent(gs);
             iv->VpiVisibility(1);
+            // § constVarRegElabVar869 — the generate block's elaborated
+            // variable of a `const` declaration carries vpiConstantVariable
+            // as the module's does (elab_signal_'s
+            // `var->VpiConstantVariable(sig->isConst())`,
+            // NetlistElaboration.cpp:2596; golden cases/C c21 `const logic`
+            // and c07 `const reg` against c22 / c23).
+            if (constVarDecl869(gm) && lawOn(869, "R11U869_REGVAR_OFF"))
+                iv->VpiConstantVariable(true);
             // INITIALIZED gen locals span decl..init in the ELAB view and
             // carry the init constant as vpiExpr (32-bit, parent = the var).
             if (gm.getDeclaredType() && gm.getDeclaredType()->getInitializer() &&
@@ -94025,8 +94034,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
         // A `const` interface member carries vpiConstantVariable in the
         // ELABORATED view, exactly as a module-scope one does (the def view
         // keeps it a net, which has no such field).
-        if (it.sym->kind == SymbolKind::Variable &&
-            it.sym->as<VariableSymbol>().flags.has(VariableFlags::Const))
+        if (it.sym->kind == SymbolKind::Variable && constVarDecl869(*it.sym))
             v->VpiConstantVariable(true);
         netMap[it.sym] = v;
         vars->push_back(v);
@@ -99508,9 +99516,8 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                             }
                             // `const T w = v;` marks the variable
                             // constant (golden F u_const).
-                            for (auto tk590 : dd.modifiers)
-                                if (tk590.kind == parsing::TokenKind::ConstKeyword)
-                                    v590->VpiConstantVariable(true);
+                            if (constDataDecl869(dd))
+                                v590->VpiConstantVariable(true);
                             v590->VpiName(vname);
                             v590->VpiFullName(branchPrefix + "." + vname);
                             v590->VpiParent(as590);
@@ -100229,6 +100236,12 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     iv->VpiName(vname);
                     iv->VpiFullName(branchPrefix + "." + vname);
                     iv->VpiParent(as2);
+                    // § constVarRegElabVar869 — the definition view's
+                    // statement of a generate block's `const` declaration
+                    // marks its variable constant, as the typed form above
+                    // does (golden cases/C c21, c07 against c22, c23).
+                    if (constDataDecl869(dd) && lawOn(869, "R11U869_REGVAR_OFF"))
+                        iv->VpiConstantVariable(true);
                     setLoc(iv, nameSpan(dcl->name.location(), vname));
                     setLoc(it2,
                            genVarBuiltinTsSpan200(

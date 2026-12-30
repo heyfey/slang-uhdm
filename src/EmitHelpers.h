@@ -2607,6 +2607,47 @@ inline bool hasVarKeywordDecl(const Symbol& sym) {
     return false;
 }
 
+// § constVarRegElabVar869 (r11u869, R11U869_REGVAR_OFF) — the one reader of
+// "this `reg` declaration is a variable of the elaborated instance": a
+// variable declared `const` or with the `var` keyword.  Surelog's
+// elab_signal_ sets isNet false for `sig->isConst() || sig->isVar()` before
+// it reads the type keyword (NetlistElaboration.cpp:2291-2292), so only a
+// plain `reg` stays the vpiReg net.  Asked by makeVar (the module, interface
+// and child-instance signals) and by emitGenScopes' reg-local test (the
+// generate block's signals).  Golden grid tools/probe/r11u869repro cases/C.
+inline bool ansiVarKeywordPort(const Symbol& internal);
+inline bool regDeclIsVar869(const Symbol& sym) {
+    if (sym.kind != SymbolKind::Variable)
+        return false;
+    // § constVarRegElabVar869 (v11u869 fix, R11V869_VARPORT_OFF) — the `var`
+    // keyword of an ANSI port header (`output var reg q`, `input var reg d`)
+    // is the same keyword: golden tools/probe/v11u869repro cases/VC b14
+    // (logic_var q) against b37 `output reg q` (the net), b15 against b16.
+    // ansiVarKeywordPort is the reader makeVar already asks for a port.
+    const bool port869v = ansiVarKeywordPort(sym) && fixOn(869, "R11V869_VARPORT_OFF");
+    if (!sym.as<VariableSymbol>().flags.has(VariableFlags::Const) && !hasVarKeywordDecl(sym) &&
+        !port869v)
+        return false;
+    return lawOn(869, "R11U869_REGVAR_OFF");
+}
+
+// The one reader of "this variable was declared `const`" (vpiConstantVariable,
+// Surelog's `VpiConstantVariable(sig->isConst())`): a module, interface,
+// package or generate-block variable, a class property, a procedural local
+// (v11u869: every site that marks a const variable asks it).
+inline bool constVarDecl869(const Symbol& sym) {
+    return (sym.kind == SymbolKind::Variable || sym.kind == SymbolKind::ClassProperty) &&
+           sym.as<VariableSymbol>().flags.has(VariableFlags::Const);
+}
+// Its definition-view twin, read from the declaration's modifiers where the
+// generate block's statement has no symbol.
+inline bool constDataDecl869(const syntax::DataDeclarationSyntax& dd) {
+    for (auto tk : dd.modifiers)
+        if (tk.kind == parsing::TokenKind::ConstKeyword)
+            return true;
+    return false;
+}
+
 // § arrElemPackedAggWrap523 verifier fences (v11u523; cases
 // tests/probe/v11u523repro/cases).  Surelog's makeVar_ wrap
 // (ElaborationStep.cpp:2206-2217) runs only on the bare body declaration whose
@@ -21190,6 +21231,12 @@ bool r215StoredFullName(const UHDM::BaseClass* o, std::string& out);
 // Named structure members, nested lists, a bare constant or a bare list as
 // the whole pattern are outside the grid: patternShape403 refuses them and the
 // caller keeps the exporter's rejection.
+// The position arguments: kWholePattern869 (-1) is the WHOLE pattern of a
+// `matches` or of a pattern case item, kTaggedValue869 (-2) a tagged member's
+// value or a structure pattern below one, 0, 1, ... a structure pattern's
+// element (v11u869 named them; every caller passes one of these).
+constexpr int kWholePattern869 = -1;
+constexpr int kTaggedValue869 = -2;
 inline bool patternShape403(const slang::ast::Pattern& p, int pos) {
     using namespace slang::ast;
     switch (p.kind) {
@@ -21217,12 +21264,12 @@ inline bool patternShape403(const slang::ast::Pattern& p, int pos) {
             // (q)` parented at `tagged_pattern (a)`).
             if (v && v->kind == PatternKind::Tagged && lawOn(511, "R11U511_TAGCONST_OFF") &&
                 fixOn(511, "R11V511_NESTTAG_OFF"))
-                return patternShape403(*v, -2);
+                return patternShape403(*v, kTaggedValue869);
             return !v || (v->kind != PatternKind::Tagged && v->kind != PatternKind::Constant &&
-                          patternShape403(*v, -2));
+                          patternShape403(*v, kTaggedValue869));
         }
         case PatternKind::Structure: {
-            if (pos != -2 || !p.syntax ||
+            if (pos != kTaggedValue869 || !p.syntax ||
                 p.syntax->kind != slang::syntax::SyntaxKind::StructurePattern)
                 return false;
             auto& sy = p.syntax->as<slang::syntax::StructurePatternSyntax>();
@@ -21243,7 +21290,20 @@ inline bool patternShape403(const slang::ast::Pattern& p, int pos) {
         case PatternKind::Wildcard:
             return true;
         case PatternKind::Constant:
-            return pos >= 0;
+            // § wholePatternConstExpr869 (r11u869, R11U869_PATCONST_OFF) — a
+            // `matches` whose WHOLE pattern is a constant expression (`x
+            // matches 5`, `8'd5`, `4'b1?0?`, a parameter, `(2 + 3)`) is the
+            // vpiMatchOp [e, the expression compiled as any expression],
+            // the expression parented at the match: the same rule the case
+            // item's bare constant pattern follows (law patternCaseItems511;
+            // the case item goes through this arm too, v11u869).
+            // Every site goes through here: the conditional `? :` (cont
+            // assign, procedural, function return, generate), `if (e matches
+            // c)`, and either with a `&&&` guard (grid tools/probe/
+            // r11u869repro cases/M m01-m12, both views).  A constant inside a
+            // tagged pattern or a list stays law taggedConstValue511's
+            // unparented constant.
+            return pos >= 0 || (pos == kWholePattern869 && lawOn(869, "R11U869_PATCONST_OFF"));
         default:
             return false;
     }
@@ -21270,7 +21330,7 @@ UHDM::any* matchPattern403(UHDM::Serializer& s, const slang::ast::Pattern& p,
             t->VpiParent(parent);
             setLoc(t, sy.tagged.range());
             if (tp.valuePattern)
-                t->Pattern(matchPattern403(s, *tp.valuePattern, t, -2, emitConst, setLoc,
+                t->Pattern(matchPattern403(s, *tp.valuePattern, t, kTaggedValue869, emitConst, setLoc,
                                            lineOf));
             return t;
         }
@@ -21342,6 +21402,11 @@ UHDM::any* matchPattern403(UHDM::Serializer& s, const slang::ast::Pattern& p,
             return unsup(p.sourceRange);
         case PatternKind::Constant: {
             UHDM::any* c = emitConst(stripImplicitConv(p.as<ConstantPattern>().expr), parent);
+            // § wholePatternConstExpr869 — the whole pattern keeps its parent.
+            if (pos == kWholePattern869 && lawOn(869, "R11U869_PATCONST_OFF")) {
+                lawTrace(869, "wholePatternConstExpr869");
+                return c;
+            }
             if (c && c->UhdmType() == UHDM::uhdmconstant)
                 ((UHDM::constant*)c)->VpiParent(nullptr);
             return c;
@@ -21360,12 +21425,25 @@ UHDM::operation* buildMatchOp403(UHDM::Serializer& s, const slang::ast::Expressi
     auto* op = s.MakeOperation();
     op->VpiOpType(vpiMatchOp);
     op->VpiParent(parent);
-    setLoc(op, slang::SourceRange(e.sourceRange.start(), p.sourceRange.end()));
+    // § wholePatternConstExpr869 — a whole constant pattern written in
+    // parentheses (`x matches (2 + 3)`) ends the match at its `)` (golden
+    // cases/M m07 2:14-2:31), the constant expression inside them keeping
+    // its own span.
+    slang::SourceLocation pe869 = p.sourceRange.end();
+    // slang binds a ParenthesizedPattern away (Patterns.cpp:54), so the
+    // written parentheses are the constant's enclosing syntax nodes.
+    if (p.kind == slang::ast::PatternKind::Constant && p.syntax &&
+        lawOn(869, "R11U869_PATCONST_OFF"))
+        for (const slang::syntax::SyntaxNode* n869 = p.syntax->parent;
+             n869 && n869->kind == slang::syntax::SyntaxKind::ParenthesizedPattern;
+             n869 = n869->parent)
+            pe869 = n869->sourceRange().end();
+    setLoc(op, slang::SourceRange(e.sourceRange.start(), pe869));
     auto* ops = s.MakeAnyVec();
     op->Operands(ops);
     if (auto* l = emitE(e, op))
         ops->push_back(l);
-    if (auto* r = matchPattern403(s, p, op, -1, emitE, setLoc, lineOf))
+    if (auto* r = matchPattern403(s, p, op, kWholePattern869, emitE, setLoc, lineOf))
         ops->push_back(r);
     return op;
 }
@@ -21460,7 +21538,7 @@ bool condPredShape511(const Conds& conds) {
     if (conds.empty())
         return false;
     for (size_t i = 0; i < conds.size(); ++i)
-        if (conds[i].pattern && (i > 0 || !patternShape403(*conds[i].pattern, -1)))
+        if (conds[i].pattern && (i > 0 || !patternShape403(*conds[i].pattern, kWholePattern869)))
             return false;
     return true;
 }

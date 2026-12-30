@@ -11895,7 +11895,7 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
             setLoc(av249, nameSpan(cp.location, cp.name));
             if (cp.lifetime != VariableLifetime::Static)
                 av249->VpiAutomatic(true);
-            if (cp.flags.has(VariableFlags::Const))
+            if (constVarDecl869(cp))
                 av249->VpiConstantVariable(true);
             if (randTy) {
                 av249->VpiIsRandomized(true);
@@ -12191,7 +12191,7 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
             av410->VpiParent(cd);
             setLoc(av410, nameSpan(cp.location, cp.name));
             av410->VpiSize(size410);
-            if (cp.flags.has(VariableFlags::Const))
+            if (constVarDecl869(cp))
                 av410->VpiConstantVariable(true);
             if (cp.lifetime != VariableLifetime::Static)
                 av410->VpiAutomatic(true);
@@ -12408,7 +12408,7 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
             // array_var (arm b4 cell c06_const, read at own child depth).  The
             // scalar arm below already had this; the array arm did not, and no
             // dynamic-array cell had exercised it.
-            if (cp.flags.has(VariableFlags::Const))
+            if (constVarDecl869(cp))
                 av->VpiConstantVariable(true);
             // ...and the same static rule as the scalar arm below.
             if (cp.lifetime != VariableLifetime::Static)
@@ -13303,7 +13303,7 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
         // Scoreboard package-listing localizer's failing elements, because
         // variables::Compare reads the field and every method whose body
         // mentions the class drags it in.
-        if (cp.flags.has(VariableFlags::Const))
+        if (constVarDecl869(cp))
             v->VpiConstantVariable(true);
         if (randTy) {
             v->VpiIsRandomized(true);

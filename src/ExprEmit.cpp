@@ -9183,6 +9183,17 @@ static bool insideOpenRange30(const slang::ast::InsideExpression& ie30) {
 // `{n30+1, [2:3]}` parent the `1` to the `+` operation
 // (tools/probe/r11u30repro arms a1 k1/k8, b2 md).  `vpiParent` is read by no
 // generated `Compare`, so this half is dump-fidelity, not judge-visible.
+// The one predicate of "this expression is written by the clone of an
+// elaborated continuous assignment" (UhdmWriter::writeCont_assign's
+// clone_tree, law contAssignPatConstParent511): the elaborated copy of a
+// module cont_assign, or a generate scope's cont_assign whose Lhs is bound
+// (caBoundLhsOpRhs17).  The clone parents a constant the definition leaves
+// unparented.  Asked by contAssignPatConstParent511 and by
+// § toleranceRangeBounds869 (v11u869 merged the two copies of the test).
+static bool caElabClone511(int contAssignView, bool inGenScopeCaRhs, bool caBoundLhsOpRhs17) {
+    return contAssignView == 2 ||
+           (inGenScopeCaRhs && caBoundLhsOpRhs17 && fixOn(511, "R11V511_GENCA_OFF"));
+}
 static bool insideMemberIsLiteral30(const slang::ast::Expression& e30) {
     // slang wraps the `$` of `[1:$]` (and a width-adjusted literal) in an
     // implicit Conversion our emitters see through; the LITERAL underneath is
@@ -37333,7 +37344,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // Rhs is the match 34:17-34:52, nothing of `? 1 : 2`).  Grid
             // cases/PM pm05.
             if (cond.conditions.size() == 1 && cond.conditions[0].pattern &&
-                patternShape403(*cond.conditions[0].pattern, -1) &&
+                patternShape403(*cond.conditions[0].pattern, kWholePattern869) &&
                 !lawOn(511, "R11U511_MATCHCOND_OFF") &&
                 lawOn(403, "R11U403_MATCHOP_OFF")) {
                 lawTrace(403, "matchesOpPattern403", "conditional");
@@ -37410,9 +37421,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // caBoundLhsOpRhs17); a gen-local Lhs is not cloned and stays
                 // unparented (tools/probe/v11u511repro cases/CP cp06, cp20,
                 // cp21).
-                if ((contAssignView == 2 ||
-                     (inGenScopeCaRhs && caBoundLhsOpRhs17 &&
-                      fixOn(511, "R11V511_GENCA_OFF"))) &&
+                if (caElabClone511(contAssignView, inGenScopeCaRhs, caBoundLhsOpRhs17) &&
                     c9 && lawOn(511, "R11U511_CAPATCONST_OFF")) {
                     std::function<void(UHDM::any*)> par511 = [&](UHDM::any* n) {
                         if (!n)
@@ -79122,6 +79131,98 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 forceConstParent = fcp2;
                 return r30;
             };
+            // § toleranceRangeBounds869 (r11u869, R11U869_TOLRANGE_OFF) — a
+            // tolerance range (IEEE 1800-2023 11.4.13) is the list of the two
+            // bounds of its equivalent range: `[A +/- B]` the vpiListOp
+            // [vpiSubOp(A, B), vpiAddOp(A, B)], `[A +%- B]` the vpiListOp
+            // [vpiSubOp(A, vpiDivOp(vpiMultOp(A, B), 100.0)), vpiAddOp(A,
+            // ...)]: every bound, multiplication and division spans A through
+            // B, the REAL constant 100.0 (64 bits, decompile `100.0`) spans B
+            // and is parented at the division, A and B are compiled afresh
+            // for each place under the ordinary operand policy (Surelog
+            // CompileExpression.cpp:2141-2196, the paValue_range arm).  Grid
+            // tools/probe/r11u869repro cases/T, both views: an absolute and a
+            // relative tolerance, sized and unsized literals, signals, a
+            // parameter, mixed with a plain range or a plain member, a
+            // procedural `if`, a generate block; t05 (two plain ranges) the
+            // pair of t04.
+            if (vr.rangeKind != ValueRangeKind::Simple &&
+                lawOn(869, "R11U869_TOLRANGE_OFF")) {
+                const bool rel869 = vr.rangeKind == ValueRangeKind::RelativeTolerance;
+                lawTrace(869, "toleranceRangeBounds869", rel869 ? "relative" : "absolute");
+                SourceRange lr869 = vr.left().sourceRange, tr869 = vr.right().sourceRange;
+                if (expr.syntax &&
+                    expr.syntax->kind == syntax::SyntaxKind::ValueRangeExpression) {
+                    auto& vs869 = expr.syntax->as<syntax::ValueRangeExpressionSyntax>();
+                    lr869 = vs869.left->sourceRange();
+                    tr869 = vs869.right->sourceRange();
+                }
+                const SourceRange span869(lr869.start(), tr869.end());
+                // A and B are pushed by makeBound without a parent of their
+                // own: a LITERAL operand stays unparented (golden T t01 def
+                // view, t07 procedural), except in the elaborated copy of a
+                // continuous assignment, whose clone parents it (t01 elab
+                // view, the contAssignPatConstParent511 clone, caElabClone511).
+                const bool clone869 =
+                    caElabClone511(contAssignView, inGenScopeCaRhs, caBoundLhsOpRhs17);
+                auto opnd869 = [&](const slang::ast::Expression& x, UHDM::any* par) {
+                    bool scp869 = suppressConstParent;
+                    if (!clone869 && insideMemberIsLiteral30(x))
+                        suppressConstParent = true;
+                    UHDM::any* r = emitExpr(x, par, prefix, netMap);
+                    suppressConstParent = scp869;
+                    return r;
+                };
+                auto bound869 = [&](int opType) {
+                    auto* b = s.MakeOperation();
+                    b->VpiOpType(opType);
+                    b->VpiParent(ol);
+                    setLoc(b, span869);
+                    auto* bops = s.MakeAnyVec();
+                    b->Operands(bops);
+                    UHDM::any* center = opnd869(vr.left(), b);
+                    UHDM::any* delta = nullptr;
+                    if (rel869) {
+                        auto* mul = s.MakeOperation();
+                        mul->VpiOpType(vpiMultOp);
+                        setLoc(mul, span869);
+                        auto* mops = s.MakeAnyVec();
+                        mul->Operands(mops);
+                        if (auto* a = opnd869(vr.left(), mul))
+                            mops->push_back(a);
+                        if (auto* t = opnd869(vr.right(), mul))
+                            mops->push_back(t);
+                        auto* div = s.MakeOperation();
+                        div->VpiOpType(vpiDivOp);
+                        div->VpiParent(b);
+                        setLoc(div, span869);
+                        auto* dops = s.MakeAnyVec();
+                        div->Operands(dops);
+                        mul->VpiParent(div);
+                        dops->push_back(mul);
+                        auto* hundred = s.MakeConstant();
+                        setLoc(hundred, tr869);
+                        hundred->VpiValue("REAL:100.0");
+                        hundred->VpiDecompile("100.0");
+                        hundred->VpiConstType(vpiRealConst);
+                        hundred->VpiSize(64);
+                        hundred->VpiParent(div);
+                        dops->push_back(hundred);
+                        delta = div;
+                    }
+                    else
+                        delta = opnd869(vr.right(), b);
+                    if (center)
+                        bops->push_back(center);
+                    if (delta)
+                        bops->push_back(delta);
+                    return b;
+                };
+                bounds->push_back(bound869(vpiSubOp));
+                bounds->push_back(bound869(vpiAddOp));
+                ol->Operands(bounds);
+                return ol;
+            }
             if (auto* l = bound30(vr.left()))
                 bounds->push_back(l);
             if (auto* r = bound30(vr.right()))

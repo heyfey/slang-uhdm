@@ -14942,6 +14942,20 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
         regDecl = tsyn->kind == syntax::SyntaxKind::RegType ||
                   aliasVectorKeyword(declared->getType()) ==
                       syntax::SyntaxKind::RegType;
+    // § constVarRegElabVar869 (r11u869, R11U869_REGVAR_OFF) — a `reg`
+    // declared `const` or with the `var` keyword is a VARIABLE of the
+    // elaborated instance like a `logic` one: elab_signal_ sets isNet false
+    // for `sig->isConst() || sig->isVar()` before it looks at the type
+    // keyword (NetlistElaboration.cpp:2291-2292); only the plain `reg` keeps
+    // the net.  Golden grid tools/probe/r11u869repro cases/C: c01 (`const
+    // reg`) against c02 (`reg`), c15 (`var reg`), c04 (packed), c05 / c14
+    // (an initializer), c16 (a `reg` typedef), c20 (signed), c10
+    // (interface), c13 (a child instance); the reader is regDeclIsVar869
+    // (EmitHelpers.h), which emitGenScopes asks for a generate block (c07).
+    if (regDecl && regDeclIsVar869(internal)) {
+        lawTrace(869, "constVarRegElabVar869", std::string(internal.name));
+        regDecl = false;
+    }
     // A `parameter type T`-typed port elaborates as a variable of its resolved
     // type (Surelog), even though the def view keeps it a net.
     bool typeParamPort = portTypeParam(internal) != nullptr;

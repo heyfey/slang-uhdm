@@ -77168,8 +77168,7 @@ void UhdmExporter::emitPackageVar(const Symbol& vs, UHDM::instance* up,
         else
             setLoc(v, nameSpan(vs.location, vs.name));
     }
-    if (vs.kind == SymbolKind::Variable &&
-        vs.as<VariableSymbol>().flags.has(VariableFlags::Const))
+    if (vs.kind == SymbolKind::Variable && constVarDecl869(vs))
         v->VpiConstantVariable(true);
     if (auto* ts = makeTypespec(vs)) {
         // A class-method body local is UNNAMED where it sits inside the

@@ -5721,8 +5721,8 @@ SuperRandomizeNoBuiltin,default,CMP_EQUAL,,,equal
 SuperRandomizeNoBuiltin,testflags,CMP_EQUAL,,,equal
 SurelogMacro,default,CMP_EQUAL,,,equal
 SurelogMacro,testflags,CMP_EQUAL,,,equal
-Sv2023SoftUnionTolerance,default,CMP_NOTEQUAL,decompile:,,
-Sv2023SoftUnionTolerance,testflags,CMP_NOTEQUAL,decompile:,,
+Sv2023SoftUnionTolerance,default,CMP_EQUAL,,,equal
+Sv2023SoftUnionTolerance,testflags,CMP_EQUAL,,,equal
 SVSwitch,default,CMP_EQUAL,,,equal
 SVSwitch,testflags,CMP_EQUAL,,,equal
 SynthFilterDollarError,default,SLANG_REJECT,third_party/Surelog/tests/SynthFilterDollarError/dut.sv:4:10: error: unknown package 'pack',,
@@ -7293,7 +7293,7 @@ Verilator/t_cover_line.v,default,CMP_EQUAL,,,equal
 Verilator/t_cover_line.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_cover_sva_notflat.v,default,CMP_EQUAL,,,equal
 Verilator/t_cover_sva_notflat.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_cover_toggle.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_cover_toggle.v,default,CMP_EQUAL,,,equal
 Verilator/t_cover_toggle.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_crazy_sel.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_crazy_sel.v:26:24: error: reference to 'THE_LP' by hierarchical name is not allowed in a c,,
 Verilator/t_crazy_sel.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
