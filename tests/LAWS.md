@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5615. Cases in the gate: 75599, tied to one law 69806, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4892;
+Laws with a commit on this branch: 4898;
 laws with cases in the gate: 4474.
 
 ## 1. Laws
@@ -849,7 +849,7 @@ laws with cases in the gate: 4474.
 - cases in the evidence (tools/probe/): r10svs12repro/d1_ifacearrayport.sv r10svs12repro/d2_modarrayport.sv r10svs12repro/d3_hcshape.sv r10svs12repro/d4_escaped.sv r10svs12repro/v1_wildpass.sv r10svs12repro/v2_posedges.sv
 
 ### `arrayConnWrittenForm864`
-- commits: none on this branch
+- commits: 2e2a75a73
 - pass: r11u864repro (verified by v11u864repro)
 - switches: R11U864_ARRCONNFORM_OFF R11U864_OFF R11U864_WILDSPANONE_OFF
 - source: src/EmitHelpers.h(2) src/ModuleEmit.cpp(12)
@@ -1570,7 +1570,7 @@ laws with cases in the gate: 4474.
 - cases in the evidence (tools/probe/): r11u548repro/cases/BF/f02/dut.sv? r11u548repro/cases/BF/f03/dut.sv? r11u548repro/cases/BF/f04/dut.sv? r11u548repro/cases/BF/f06/dut.sv? r11u548repro/cases/BF/f07/dut.sv? r11u548repro/cases/BF/f08/dut.sv? r11u548repro/cases/BK/b05/dut.sv? r11u548repro/cases/BK/b10/dut.sv? r11u548repro/cases/BK/b11/dut.sv? r11u548repro/cases/BK/b12/dut.sv? r11u548repro/cases/SD/s05/dut.sv? v11u548repro/cases/DB/d02/dut.sv? v11u548repro/cases/DB/d04/dut.sv? v11u548repro/cases/DB/d10/dut.sv? v11u548repro/cases/DB/d11/dut.sv? v11u548repro/cases/DB/d12/dut.sv? v11u548repro/cases/DB/d13/dut.sv? v11u548repro/cases/DB/d14/dut.sv? v11u548repro/cases/DB/d15/dut.sv? v11u548repro/cases/DB/d17/dut.sv? v11u548repro/cases/KV/k01/dut.sv? v11u548repro/cases/KV/k04/dut.sv? v11u548repro/cases/KV/k05/dut.sv? v11u548repro/cases/KV/k06/dut.sv? v11u548repro/cases/KV/k08/dut.sv? v11u548repro/cases/KV/k09/dut.sv? v11u548repro/cases/KV/k15/dut.sv? v11u548repro/cases/KV/k16/dut.sv? v11u548repro/cases/KV/k17/dut.sv? v11u548repro/cases/KV/k21/dut.sv? v11u548repro/cases/KV/k23/dut.sv? v11u548repro/cases/KV/k24/dut.sv? v11u548repro/cases/PP/p03/dut.sv? v11u548repro/cases/PP/p06/dut.sv? v11u548repro/cases/PP/p13/dut.sv? v11u548repro/cases/PP/p20/dut.sv? v11u548repro/cases/SD/s03/dut.sv? v11u548repro/cases/UF/u01/dut.sv? v11u548repro/cases/UF/u05/dut.sv? v11u548repro/cases/UF/u14/dut.sv?
 
 ### `bareUndoOneReader864v`
-- commits: none on this branch
+- commits: 2e2a75a73
 - pass: - (verified by v11u864repro)
 - switches: R11U130_WILDSPAN_OFF R11U526_ARRUDPWHOLE_OFF R11U862_IFWILDSPAN_OFF R11U864_WILDSPANONE_OFF R11V864_BAREUNDO_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -11435,7 +11435,7 @@ laws with cases in the gate: 4474.
 - cases in the evidence (tools/probe/): v11u540repro/cases/B/q02_netdecl/dut.sv? v11u540repro/cases/B/q03_genblk/dut.sv? v11u540repro/cases/B/q08_struct_override/dut.sv? v11u540repro/cases/B/q11_concat_lhs/dut.sv? v11u540repro/cases/F/r01_union_elem/dut.sv? v11u540repro/cases/F/r06_iface_member/dut.sv? v11u540repro/cases/F/r08_unpacked_2d/dut.sv? v11u540repro/cases/F/r14_dyn_member/dut.sv? v11u540repro/cases/F/r16_queue_member/dut.sv? v11u540repro/cases/F/r17_pkg_var_base/dut.sv? v11u540repro/cases/F/r20_unpacked_member_in_task/dut.sv? v11u540repro/cases/F/r21_unpacked_of_packed_arr/dut.sv? v11u540repro/cases/F/r23_class_member/dut.sv? v11u540repro/cases/F/r27_iface_port_struct/dut.sv? v11u540repro/cases/P/p08_nested/dut.sv? v11u540repro/cases/P/p11_param_init/dut.sv?
 
 ### `dotStarPortOne864v`
-- commits: none on this branch
+- commits: 2e2a75a73
 - pass: - (verified by v11u864repro)
 - switches: R11U130_WILDSPAN_OFF R11U862_IFWILDSPAN_OFF R11U864_ARRCONNFORM_OFF R11U864_PRIMTOP_OFF R11U864_WILDSPANONE_OFF R11V864_BAREUNDO_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -35670,7 +35670,7 @@ laws with cases in the gate: 4474.
 - cases in the evidence (tools/probe/): r11u605repro/cases/BB/bb_enm_next_name/dut.sv? r11u605repro/cases/BB/bb_pkgv_size/dut.sv? r11u605repro/cases/BB/bb_q2_sel_size/dut.sv? r11u605repro/cases/BB/bb_str_upper_len/dut.sv? r11u605repro/cases/C/c1_unit_import_ctorlocal/dut.sv? r11u605repro/cases/C/c2_unit_import_pkgvar/dut.sv? v11u605repro/cases/i_que_pn/dut.sv? v11u605repro/cases/landing/w17_builtin_as_index_and_arg/dut.sv? v11u605repro/cases/x_bits_top_wh/dut.sv? v11u605repro/cases/y_ev_top/dut.sv?
 
 ### `primFormInstNotTop864`
-- commits: none on this branch
+- commits: 2e2a75a73
 - pass: r11u864repro (verified by v11u864repro)
 - switches: R11U864_PRIMTOP_OFF R11U864_WILDSPANONE_OFF
 - source: src/ModuleEmit.cpp(1) uhdm_main.cpp(3)
@@ -35678,7 +35678,7 @@ laws with cases in the gate: 4474.
 - cases in the evidence (tools/probe/): r11u864repro/cases/E/e03/dut.sv? r11u864repro/cases/E/e04/dut.sv? r11u864repro/cases/E/e05/dut.sv? r11u864repro/cases/T/t06/dut.sv r11u864repro/cases/T/t07/dut.sv r11u864repro/cases/T/t08/dut.sv v11u864repro/cases/A/a08_hier/dut.sv? v11u864repro/cases/A/a10_expr/dut.sv? v11u864repro/cases/A/a11_literal/dut.sv? v11u864repro/cases/A/a17_ifport_nomp/dut.sv? v11u864repro/cases/A/a18_unknown/dut.sv? v11u864repro/cases/A/a24_ifselord/dut.sv? v11u864repro/cases/B/b03_unknown/dut.sv? v11u864repro/cases/B/b09_unit/dut.sv? v11u864repro/cases/B/b12_param/dut.sv? v11u864repro/cases/B/b14_twoinst/dut.sv? v11u864repro/cases/B/b21_pkg/dut.sv? v11u864repro/cases/B/b26_grca_noparam/dut.sv? v11u864repro/cases/B/b27_grca_prim/dut.sv? v11u864repro/landing/z01/dut.sv? v11u864repro/landing/z02/dut.sv? v11u864repro/landing/z03/dut.sv? v11u864repro/landing/z04/dut.sv?
 
 ### `primTopNotOperatorTop864v`
-- commits: none on this branch
+- commits: 2e2a75a73
 - pass: - (verified by v11u864repro)
 - switches: R11U526_ARRUDPWHOLE_OFF R11V864_PRIMTOPNOTOP_OFF
 - source: src/ModuleEmit.cpp(1) uhdm_main.cpp(1)
@@ -47862,7 +47862,7 @@ laws with cases in the gate: 4474.
 - also mentioned by: r11u141verify r11u862repro r11u864repro v11u862repro
 
 ### `wildcardConnRefSpanOne864`
-- commits: none on this branch
+- commits: 2e2a75a73
 - pass: r11u864repro (verified by v11u864repro)
 - switches: R11U864_PRIMTOP_OFF R11U864_WILDSPANONE_OFF
 - source: src/EmitHelpers.h(1) src/ModuleEmit.cpp(2)
