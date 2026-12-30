@@ -26,6 +26,7 @@
 #include "slang/syntax/SyntaxTree.h"
 #include "slang/ast/expressions/Operator.h"
 #include "slang/ast/symbols/CoverSymbols.h"
+#include "slang/ast/SystemSubroutine.h"
 #include "law/LawSwitch.h"
 #include <uhdm/ExprEval.h>
 #include "law/LawState.h"
@@ -33704,6 +33705,235 @@ static bool pkgEnumQualFormal724v(const Type* t) {
     return false;
 }
 
+// § unknownSysCallIsSysCall861 — the helpers of the arm in emitExpr's
+// `case ExpressionKind::Invalid` (the law's text stands there).
+namespace {
+// The written system name of a call slang left unbound: the bare name (`$t;`,
+// `x = $f;`) or the left side of the invocation (`$t(a)`).
+const slang::syntax::SystemNameSyntax* unkSysName861(const slang::syntax::SyntaxNode* sx) {
+    namespace sy = slang::syntax;
+    if (!sx)
+        return nullptr;
+    if (sx->kind == sy::SyntaxKind::SystemName)
+        return &sx->as<sy::SystemNameSyntax>();
+    if (sx->kind == sy::SyntaxKind::InvocationExpression) {
+        auto& iv = sx->as<sy::InvocationExpressionSyntax>();
+        if (iv.left && iv.left->kind == sy::SyntaxKind::SystemName)
+            return &iv.left->as<sy::SystemNameSyntax>();
+    }
+    return nullptr;
+}
+// The walk that records, for every childless Invalid node of such a call, the
+// innermost scope it stands in: a scope symbol (instance body, generate
+// block, subroutine, class, package, unit) or a statement block's symbol.
+struct UnkSysScan861
+    : slang::ast::ASTVisitor<UnkSysScan861, slang::ast::VisitFlags::Symbols |
+                                                slang::ast::VisitFlags::Statements |
+                                                slang::ast::VisitFlags::Expressions |
+                                                slang::ast::VisitFlags::Bad> {
+    std::vector<const slang::ast::Scope*> st;
+    template<typename T>
+    void handle(const T& t) {
+        if constexpr (std::is_base_of_v<slang::ast::Scope, T>) {
+            st.push_back(static_cast<const slang::ast::Scope*>(&t));
+            this->visitDefault(t);
+            st.pop_back();
+        }
+        else if constexpr (std::is_same_v<slang::ast::BlockStatement, T>) {
+            if (t.blockSymbol)
+                st.push_back(t.blockSymbol);
+            this->visitDefault(t);
+            if (t.blockSymbol)
+                st.pop_back();
+        }
+        else if constexpr (std::is_same_v<slang::ast::InvalidExpression, T>) {
+            // slang's bad nodes do not visit what they wrap: the walk does.
+            // A bad block statement keeps no link to its block symbol
+            // (Statement::bindBlock returns the bad statement before it sets
+            // one): the statement blocks of the scope whose written range
+            // holds the call's are descended by range.
+            if (!t.child && !st.empty() && unkSysName861(t.syntax)) {
+                const slang::ast::Scope* in = st.back();
+                const auto r = t.syntax->sourceRange();
+                for (bool down = true; down;) {
+                    down = false;
+                    for (auto& mb : in->members()) {
+                        if (mb.kind != slang::ast::SymbolKind::StatementBlock)
+                            continue;
+                        auto* bsx = mb.getSyntax();
+                        if (!bsx)
+                            continue;
+                        auto br = bsx->sourceRange();
+                        if (br.start().buffer() == r.start().buffer() &&
+                            br.start() <= r.start() && r.end() <= br.end()) {
+                            in = &mb.as<slang::ast::StatementBlockSymbol>();
+                            down = true;
+                            break;
+                        }
+                    }
+                }
+                unkSysScope861()[&t] = in;
+            }
+            if (t.child)
+                t.child->visit(*this);
+        }
+        else if constexpr (std::is_same_v<slang::ast::InvalidStatement, T> ||
+                           std::is_same_v<slang::ast::InvalidTimingControl, T>) {
+            if (t.child)
+                t.child->visit(*this);
+        }
+        else
+            this->visitDefault(t);
+    }
+};
+// The scope of one such node: the design's root is walked once; a body the
+// root does not hold (a definition the exporter instantiates by default) is
+// walked from the current scope's instance body.  Null: the law abstains.
+const slang::ast::Scope* unkSysScopeOf861(const slang::ast::Expression& e,
+                                          slang::ast::Compilation& comp,
+                                          const slang::ast::Scope* cur) {
+    auto& m = unkSysScope861();
+    auto walk = [&](const slang::ast::Symbol& root) {
+        if (!unkSysRoots861().insert(&root).second)
+            return;
+        UnkSysScan861 v;
+        root.visit(v);
+    };
+    if (!m.count(&e))
+        walk(comp.getRoot());
+    if (!m.count(&e))
+        for (const slang::ast::Scope* b = cur; b; b = b->asSymbol().getParentScope())
+            if (b->asSymbol().kind == slang::ast::SymbolKind::InstanceBody) {
+                walk(b->asSymbol());
+                break;
+            }
+    auto it = m.find(&e);
+    return it != m.end() ? static_cast<const slang::ast::Scope*>(it->second) : nullptr;
+}
+// The placeholder system subroutine of a written name: it only carries the
+// name and kind to the Call arm (nothing evaluates it: eval gives no value).
+struct UnkSysSub861 final : slang::ast::SystemSubroutine {
+    UnkSysSub861(std::string n, slang::ast::SubroutineKind k) :
+        slang::ast::SystemSubroutine(std::move(n), k) {}
+    const slang::ast::Type& checkArguments(const slang::ast::ASTContext& c, const Args&,
+                                           slang::SourceRange,
+                                           const slang::ast::Expression*) const final {
+        return c.getCompilation().getErrorType();
+    }
+    slang::ConstantValue eval(slang::ast::EvalContext&, const Args&, slang::SourceRange,
+                              const slang::ast::CallExpression::SystemCallInfo&) const final {
+        return {};
+    }
+};
+const slang::ast::SystemSubroutine& unkSysSub861(std::string_view name,
+                                                 slang::ast::SubroutineKind k) {
+    auto key = std::make_pair(std::string(name), (int)k);
+    auto& m = unkSysSubs861();
+    auto it = m.find(key);
+    if (it == m.end())
+        it = m.emplace(key, std::make_shared<UnkSysSub861>(std::string(name), k)).first;
+    return *static_cast<const UnkSysSub861*>(it->second.get());
+}
+// The call as slang writes a known system call: the written arguments bound
+// in the node's scope (an ordered simple expression, or an empty slot), the
+// call's range the written call's.  Null (abstain) for any other argument
+// form: a named argument, a clocking event, a property or sequence.
+const slang::ast::Expression* unkSysCall861(const slang::ast::InvalidExpression& iv,
+                                            const slang::ast::Scope& sc, bool stmt) {
+    namespace sy = slang::syntax;
+    namespace as = slang::ast;
+    auto* nm = unkSysName861(iv.syntax);
+    if (!nm)
+        return nullptr;
+    auto& comp = sc.getCompilation();
+    as::ASTContext ctx(sc, as::LookupLocation::max);
+    slang::SmallVector<const as::Expression*> args;
+    if (iv.syntax->kind == sy::SyntaxKind::InvocationExpression) {
+        auto& inv = iv.syntax->as<sy::InvocationExpressionSyntax>();
+        if (inv.arguments)
+            for (auto* a : inv.arguments->parameters) {
+                if (a->kind == sy::SyntaxKind::OrderedArgument) {
+                    auto& oa = a->as<sy::OrderedArgumentSyntax>();
+                    if (oa.expr->kind == sy::SyntaxKind::ClockingPropertyExpr)
+                        return nullptr;
+                    auto* ex = ctx.requireSimpleExpr(*oa.expr);
+                    if (!ex)
+                        return nullptr;
+                    // A name of an instance (`u`, `top.F2`) is bound as the
+                    // scope arguments of `$dumpvars` are (DumpVarsTask's
+                    // binder, SystemTasks.cpp), which this emitter writes as
+                    // golden writes them for every system call (US/us09,
+                    // FSMBsp13 `$vtDumpvars(1, top.F2)`); every other
+                    // argument as the arguments of `$display`.
+                    const as::Expression* bp = nullptr;
+                    if (sy::NameSyntax::isKind(ex->kind)) {
+                        as::LookupResult lr;
+                        as::Lookup::name(ex->as<sy::NameSyntax>(), ctx,
+                                         as::LookupFlags::ForceHierarchical |
+                                             as::LookupFlags::NoSelectors,
+                                         lr);
+                        if (lr.found && lr.found->kind == as::SymbolKind::Instance)
+                            bp = &as::ArbitrarySymbolExpression::fromSyntax(
+                                comp, ex->as<sy::NameSyntax>(), ctx);
+                    }
+                    auto& be = bp ? *bp : as::Expression::bind(*ex, ctx);
+                    // An unknown call written as this call's argument is bound
+                    // here, in the same scope: record it for its own visit.
+                    UnkSysScan861 v;
+                    v.st.push_back(&sc);
+                    be.visit(v);
+                    args.push_back(&be);
+                }
+                else if (a->kind == sy::SyntaxKind::EmptyArgument)
+                    args.push_back(comp.emplace<as::EmptyArgumentExpression>(
+                        comp.getVoidType(), a->sourceRange()));
+                else
+                    return nullptr;
+            }
+    }
+    as::CallExpression::SystemCallInfo ci{
+        &unkSysSub861(nm->systemIdentifier.valueText(),
+                      stmt ? as::SubroutineKind::Task : as::SubroutineKind::Function),
+        &sc,
+        {}};
+    auto* ce = comp.emplace<as::CallExpression>(ci, stmt ? comp.getVoidType() : *iv.type,
+                                                nullptr, args.copy(comp),
+                                                as::LookupLocation::max,
+                                                iv.syntax->sourceRange());
+    ce->syntax = iv.syntax;
+    return ce;
+}
+// § callArgLitParent861v (v11u861, R11V861_LITARGPARENT_OFF; grid
+// tools/probe/v11u861repro/cases/XR and XU) — a real or time literal written
+// as a direct argument of a call has the call as its parent in golden, as an
+// integer or string literal argument has (the call arms force that parent for
+// the literal kinds `isLiteralExpr` names, and the real and time literal arms
+// honoured only operation and bit-select parents).  Golden, both views:
+// `$display(9.6)` (XU/xu36), `$display(1.5e-3, 2.0)` (XR/xr05), `$pow(2.0, 3)`
+// (xr06), `$display(5ns)` (xr01), a user function `f(2.5)` (xr03) and the
+// unknown `$my_t(1, "s", 9.6, 4'hA)` (r11u861 US/us03); the base wrote the
+// constant with no parent at all.  Read by the two literal arms of emitExpr.
+bool callArgLitParent861v(const UHDM::BaseClass* parent) {
+    if (!parent)
+        return false;
+    switch (parent->UhdmType()) {
+        case UHDM::uhdmsys_func_call:
+        case UHDM::uhdmsys_task_call:
+        case UHDM::uhdmfunc_call:
+        case UHDM::uhdmtask_call:
+        case UHDM::uhdmmethod_func_call:
+        case UHDM::uhdmmethod_task_call:
+            break;
+        default:
+            return false;
+    }
+    if (!fixOn(861, "R11V861_LITARGPARENT_OFF"))
+        return false;
+    lawTrace(861, "§ callArgLitParent861v", "");
+    return true;
+}
+} // namespace
+
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
@@ -50439,7 +50669,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             if (forceConstParent ||
                 (!suppressConstParent && parent &&
                  (parent->UhdmType() == UHDM::uhdmoperation ||
-                  parent->UhdmType() == UHDM::uhdmbit_select)))
+                  parent->UhdmType() == UHDM::uhdmbit_select)) ||
+                callArgLitParent861v(parent))
                 c->VpiParent(parent);
             return c;
         }
@@ -50469,7 +50700,8 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             if (forceConstParent ||
                 (!suppressConstParent && parent &&
                  (parent->UhdmType() == UHDM::uhdmoperation ||
-                  parent->UhdmType() == UHDM::uhdmbit_select)))
+                  parent->UhdmType() == UHDM::uhdmbit_select)) ||
+                callArgLitParent861v(parent))
                 c->VpiParent(parent);
             return c;
         }
@@ -81063,6 +81295,48 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 letFormalSel846() = saved846;
                 callStmtContext = false;
                 return r103;
+            }
+            // § unknownSysCallIsSysCall861 (r11u861, R11U861_UNKSYSCALL_OFF;
+            // grid tools/probe/r11u861repro/cases/US, cases
+            // tests/probe/r11u861repro/cases/US) — a call of a system name
+            // slang does not know (`$my_hello;`, `if ($sizeof(x) != 10)`,
+            // `x = $c32("1")`: Lookup.cpp's SystemName arm finds no
+            // subroutine, `unknown-sys-name` is a warning under the accept
+            // options, and the call is a childless Invalid node whose
+            // arguments were never bound) is the sys_func_call every system
+            // call is.  Surelog keeps no list of system names: every
+            // `$name(...)` is compiled by compileTfCall
+            // (CompileExpression.cpp) into a sys_func_call named by the
+            // written name, its arguments compiled by
+            // compileTfCallArguments like those of `$display`.  Golden on the
+            // grid, both views: statement and expression, with and without
+            // parentheses, literal / net / select / operation / hierarchical
+            // / instance-name / module-name / undeclared-name / event / call
+            // arguments, in a function, a task, a class method, a generate
+            // loop, a continuous assignment, two parameterized instances.  So
+            // the written arguments are bound in the scope the node was bound
+            // in and the call goes to the Call arm as a call of a placeholder
+            // subroutine carrying the written name: the object, its span and
+            // its arguments are those of every system call.  Abstains (the
+            // base's report) where no scope is found or an argument is not an
+            // ordered simple expression or an empty slot.
+            if (unkSysName861(expr.syntax) && lawOn(861, "R11U861_UNKSYSCALL_OFF")) {
+                const Scope* sc861 = unkSysScopeOf861(expr, comp, currentScope);
+                const Expression* ce861 =
+                    sc861 ? unkSysCall861(iv2, *sc861, stmtCtx14) : nullptr;
+                lawTrace(861, "§ unknownSysCallIsSysCall861",
+                         std::string(ce861 ? "fire " : "abstain ") +
+                             std::string(unkSysName861(expr.syntax)
+                                             ->systemIdentifier.valueText()) +
+                             (sc861 ? " in " + std::string(toString(sc861->asSymbol().kind)) +
+                                          " " + std::string(sc861->asSymbol().name)
+                                    : std::string()));
+                if (ce861) {
+                    callStmtContext = stmtCtx14;
+                    auto* r861 = emitExpr(*ce861, parent, prefix, netMap);
+                    callStmtContext = false;
+                    return r861;
+                }
             }
             // NOTE § invalidNewCallFromSyntax55 (emit half).  GATE:
             // `sourceIsNewClassExpr55` — an Invalid node with NO child whose

@@ -589,8 +589,8 @@ ForLoopBind,default,SLANG_REJECT,third_party/Surelog/tests/ForLoopBind/dut.sv:26
 ForLoopBind,testflags,SLANG_REJECT,third_party/Surelog/tests/ForLoopBind/dut.sv:26:30: error: too many arguments for 'new'; expected 0 but 1 were provided,,
 FSM2Always,default,CMP_EQUAL,,,equal
 FSM2Always,testflags,CMP_EQUAL,,,equal
-FSMBsp13,default,CMP_NOTEQUAL,decompile:,,
-FSMBsp13,testflags,CMP_NOTEQUAL,decompile:,,
+FSMBsp13,default,CMP_EQUAL,,,equal
+FSMBsp13,testflags,CMP_EQUAL,,,equal
 FSMFunction,default,CMP_EQUAL,,,equal
 FSMFunction,testflags,CMP_EQUAL,,,equal
 FSMSingleAlways,default,CMP_EQUAL,,,equal
@@ -1083,9 +1083,9 @@ GoogleSet1Of6/generic/member/class_member_test_43.sv,default,SLANG_REJECT,third_
 GoogleSet1Of6/generic/member/class_member_test_43.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/generic/member/class_member_test_44.sv,default,CMP_NOTEQUAL,decompile:,,
 GoogleSet1Of6/generic/member/class_member_test_44.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet1Of6/generic/member/class_member_test_49.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet1Of6/generic/member/class_member_test_49.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_49.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet1Of6/generic/member/class_member_test_50.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet1Of6/generic/member/class_member_test_50.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_50.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/generic/member/class_member_test_53.sv,default,CMP_NOTEQUAL,decompile:,,
 GoogleSet1Of6/generic/member/class_member_test_53.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1845,7 +1845,7 @@ GoogleSet3Of6/generic/member/class_member_test_4.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/member/class_member_test_4.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/generic/member/class_member_test_42.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/member/class_member_test_42.sv:8:8: error: no member named 'name' in 'constructible',,
 GoogleSet3Of6/generic/member/class_member_test_42.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/generic/member/class_member_test_48.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet3Of6/generic/member/class_member_test_48.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/member/class_member_test_48.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/generic/member/class_member_test_56.sv,default,CMP_NOTEQUAL,decompile:,,
 GoogleSet3Of6/generic/member/class_member_test_56.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -3343,10 +3343,10 @@ Icarus/ivltests/comment1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/comment1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/con_tri.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/con_tri.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/concat1.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/concat1.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/concat2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/concat2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/concat1.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/concat1.v,testflags,CMP_EQUAL,,,equal
+Icarus/ivltests/concat2.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/concat2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/cond_band.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/cond_band.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/cond_wide.v,default,CMP_EQUAL,,,equal
@@ -3835,8 +3835,8 @@ Icarus/ivltests/pr532b.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr532b.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr533.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr533.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/pr534.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr534.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/pr534.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/pr534.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr538.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr538.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr540.v,default,CMP_EQUAL,,,equal
@@ -3885,8 +3885,8 @@ Icarus/ivltests/pr622.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr622.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr632.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr632.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/pr639.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr639.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/pr639.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/pr639.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr673.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr673.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr675.v,default,CMP_EQUAL,,,equal
@@ -4271,8 +4271,8 @@ Icarus/ivltests/time4.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/time4.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/time5.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/time5.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/time6.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/time6.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/time6.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/time6.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/time6b.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/time6b.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/time6c.v,default,CMP_EQUAL,,,equal
@@ -4419,60 +4419,60 @@ Icarus/ivltests/z1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/z1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/z2.v,default,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/z2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/by_name.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/by_name.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/vpi/by_name.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/by_name.v,testflags,CMP_EQUAL,,,equal
 Icarus/vpi/callback1.v,default,CMP_EQUAL,,,equal
 Icarus/vpi/callback1.v,testflags,CMP_EQUAL,,,equal
-Icarus/vpi/event1.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/event1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/vpi/event1.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/event1.v,testflags,CMP_EQUAL,,,equal
 Icarus/vpi/event2.v,default,CMP_EQUAL,,,equal
 Icarus/vpi/event2.v,testflags,CMP_EQUAL,,,equal
-Icarus/vpi/getp.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/getp.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/hello_poke.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/hello_poke.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/hello_tf.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/hello_tf.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/hello_vpi.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/hello_vpi.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/vpi/getp.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/getp.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/hello_poke.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/hello_poke.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/hello_tf.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/hello_tf.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/hello_vpi.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/hello_vpi.v,testflags,CMP_EQUAL,,,equal
 Icarus/vpi/memwide.v,default,CMP_EQUAL,,,equal
 Icarus/vpi/memwide.v,testflags,CMP_EQUAL,,,equal
-Icarus/vpi/mipname.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/mipname.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/nulls1.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/nulls1.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/pokereg.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/pokereg.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/vpi/mipname.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/mipname.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/nulls1.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/nulls1.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/pokereg.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/pokereg.v,testflags,CMP_EQUAL,,,equal
 Icarus/vpi/pokevent.v,default,CMP_EQUAL,,,equal
 Icarus/vpi/pokevent.v,testflags,CMP_EQUAL,,,equal
-Icarus/vpi/pr521.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/pr521.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/pr686.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/pr686.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/pr723.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/pr723.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/putp.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/putp.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/putp2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/putp2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/vpi/pr521.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/pr521.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/pr686.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/pr686.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/pr723.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/pr723.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/putp.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/putp.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/putp2.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/putp2.v,testflags,CMP_EQUAL,,,equal
 Icarus/vpi/putvalue.v,default,CMP_EQUAL,,,equal
 Icarus/vpi/putvalue.v,testflags,CMP_EQUAL,,,equal
-Icarus/vpi/realcb.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/realcb.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/realtime.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/realtime.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/realtime2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/realtime2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scanmem.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scanmem.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scanmem2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scanmem2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scanmem3.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scanmem3.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scopes.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/scopes.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/timescale.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/vpi/timescale.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/vpi/realcb.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/realcb.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/realtime.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/realtime.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/realtime2.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/realtime2.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/scanmem.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/scanmem.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/scanmem2.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/scanmem2.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/scanmem3.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/scanmem3.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/scopes.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/scopes.v,testflags,CMP_EQUAL,,,equal
+Icarus/vpi/timescale.v,default,CMP_EQUAL,,,equal
+Icarus/vpi/timescale.v,testflags,CMP_EQUAL,,,equal
 IeeeVhdlPackages,default,VHDL,65 of 65 commands name VHDL sources (slang reads no VHDL),,
 IeeeVhdlPackages,testflags,VHDL,65 of 65 commands name VHDL sources (slang reads no VHDL),,
 IfaceArrayPortParamSize,default,CMP_EQUAL,,,equal
@@ -4771,8 +4771,8 @@ NetSysFuncDimension,default,SLANG_REJECT,third_party/Surelog/tests/NetSysFuncDim
 NetSysFuncDimension,testflags,SLANG_REJECT,third_party/Surelog/tests/NetSysFuncDimension/dut.sv:10:8: error: 'logic$[$:3]' is not a valid type for a net; only 4-state integral types a,,
 NetType,default,SLANG_REJECT,third_party/Surelog/tests/NetType/dut.sv:18:9: error: use of undeclared identifier 'some_other_type',,
 NetType,testflags,SLANG_REJECT,third_party/Surelog/tests/NetType/dut.sv:18:9: error: use of undeclared identifier 'some_other_type',,
-NoBuiltinClassSysCall,default,CMP_NOTEQUAL,decompile:,,
-NoBuiltinClassSysCall,testflags,CMP_NOTEQUAL,decompile:,,
+NoBuiltinClassSysCall,default,CMP_EQUAL,,,equal
+NoBuiltinClassSysCall,testflags,CMP_EQUAL,,,equal
 NonAnsiPort,default,CMP_EQUAL,,,equal
 NonAnsiPort,testflags,CMP_EQUAL,,,equal
 NonAnsiPortRedecl,default,CMP_NOTEQUAL,decompile:,,
@@ -7423,9 +7423,9 @@ Verilator/t_extend_class.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_extend_class.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_final.v,default,CMP_EQUAL,,,equal
 Verilator/t_final.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_flag_bboxsys.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_flag_bboxsys.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_bboxsys.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_flag_csplit.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_flag_csplit.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_csplit.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_flag_debug_noleak.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_debug_noleak.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7439,7 +7439,7 @@ Verilator/t_flag_f.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/
 Verilator/t_flag_f.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_flag_f__3.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_f__3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_flag_fi.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_flag_fi.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_fi.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_flag_future.v,default,CMP_EQUAL,,,equal
 Verilator/t_flag_future.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7869,7 +7869,7 @@ Verilator/t_langext_order.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_langext_order.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_langext_order_sub.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_langext_order_sub.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_leak.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_leak.v,default,CMP_EQUAL,,,equal
 Verilator/t_leak.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_lint_always_comb_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_lint_always_comb_bad.v:28:9: error: cannot assign to a net within a procedural context,,
 Verilator/t_lint_always_comb_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7887,7 +7887,7 @@ Verilator/t_lint_colonplus_bad.v,default,SLANG_REJECT,third_party/Surelog/third_
 Verilator/t_lint_colonplus_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_lint_comb_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_lint_comb_bad.v:13:16: error: statements that pass time are not allowed in this context,,
 Verilator/t_lint_comb_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_lint_comb_use.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_lint_comb_use.v,default,CMP_EQUAL,,,equal
 Verilator/t_lint_comb_use.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_lint_declfilename.v,default,CMP_EQUAL,,,equal
 Verilator/t_lint_declfilename.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8635,7 +8635,7 @@ Verilator/t_unoptflat_simple_3.v,default,SLANG_REJECT,third_party/Surelog/third_
 Verilator/t_unoptflat_simple_3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_unpacked_array_order.v,default,CMP_EQUAL,,,equal
 Verilator/t_unpacked_array_order.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_unroll_complexcond.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_unroll_complexcond.v,default,CMP_EQUAL,,,equal
 Verilator/t_unroll_complexcond.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_unroll_forfor.v,default,CMP_EQUAL,,,equal
 Verilator/t_unroll_forfor.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -11047,8 +11047,8 @@ YosysTests/regression/issue_00372/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00372/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00391/testbench.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/regression/issue_00391/testbench.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00391/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00391/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00391/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00391/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00391/top_clean.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00391/top_clean.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00432/testbench.v,default,CMP_NOTEQUAL,decompile:,,

@@ -3094,6 +3094,115 @@ bool varImplicitTs666(const ValueSymbol& v, SourceRange& span, bool& sgn) {
     return true;
 }
 
+// § badBlockKeepsItsSymbol861 — the statement block symbol of a written block
+// (the law's text stands at the Block arm of emitStmt): every statement block
+// of the design is listed by its syntax, once per instance body.  The block of
+// the body being written (`cur`) is taken; when no walked body is it (a body
+// the definition view built for itself), a block that declares nothing is
+// taken from any body, since then only its name and place are read.
+namespace {
+const slang::ast::Symbol* instBody861(const slang::ast::Scope* s) {
+    for (; s; s = s->asSymbol().getParentScope())
+        if (s->asSymbol().kind == slang::ast::SymbolKind::InstanceBody)
+            return &s->asSymbol();
+    return nullptr;
+}
+struct BlockBySyntax861
+    : slang::ast::ASTVisitor<BlockBySyntax861, slang::ast::VisitFlags::Symbols> {
+    // Keyed by each written item of the block: a bad block statement keeps
+    // neither its symbol nor its syntax, its statements keep theirs.
+    void handle(const slang::ast::StatementBlockSymbol& b) {
+        if (auto* sx = b.getSyntax();
+            sx && slang::syntax::BlockStatementSyntax::isKind(sx->kind))
+            for (auto* it : sx->as<slang::syntax::BlockStatementSyntax>().items)
+                blockBySyntax861().emplace(it, &b);
+        visitDefault(b);
+    }
+};
+const slang::ast::StatementBlockSymbol* badBlockSym861(slang::ast::Compilation& comp,
+                                                       const slang::syntax::SyntaxNode* sx,
+                                                       const slang::ast::Scope* cur) {
+    if (!sx)
+        return nullptr;
+    if (!blockBySyntaxWalked861()) {
+        blockBySyntaxWalked861() = true;
+        BlockBySyntax861 v;
+        comp.getRoot().visit(v);
+    }
+    const slang::ast::Symbol* body = instBody861(cur);
+    const slang::ast::StatementBlockSymbol* any = nullptr;
+    size_t n = 0;
+    // § badBlockInScopeOrBody861v (v11u861, R11V861_BLOCKSCOPE_OFF) — the
+    // symbol is first the one that stands under the scope being written (a
+    // specialization of a package class, each with its own block symbols:
+    // XB/xb31 against xb32, golden names the block in both; one iteration of
+    // a generate loop, xb02), and a body the design's root does not hold (the
+    // definition bodies of a design with no top, XB/xb30, xb28) is walked once
+    // before the law gives up, as the scope of § unknownSysCallIsSysCall861 is
+    // found.  The base of the law took the first block of the instance body
+    // and abstained for a block with members when no body held it.
+    const bool fix861v = fixOn(861, "R11V861_BLOCKSCOPE_OFF");
+    auto scan861 = [&]() -> const slang::ast::StatementBlockSymbol* {
+        any = nullptr;
+        n = 0;
+        const slang::ast::StatementBlockSymbol* inBody = nullptr;
+        auto [b, e] = blockBySyntax861().equal_range(sx);
+        for (auto it = b; it != e; ++it, ++n) {
+            auto* sb = static_cast<const slang::ast::StatementBlockSymbol*>(it->second);
+            if (fix861v && cur)
+                for (const slang::ast::Scope* p = sb->getParentScope(); p;
+                     p = p->asSymbol().getParentScope())
+                    if (p == cur)
+                        return sb;
+            if (body && instBody861(sb->getParentScope()) == body) {
+                if (!fix861v)
+                    return sb;
+                if (!inBody)
+                    inBody = sb;
+            }
+            if (!any)
+                any = sb;
+        }
+        return inBody;
+    };
+    if (auto* sb = scan861())
+        return sb;
+    // The container walked: the instance body, or outside every instance the
+    // outermost class the scope being written stands in (a specialization of
+    // a parameterized class is in no scope the root walk reaches).
+    const slang::ast::Symbol* top861v = body;
+    if (!top861v)
+        for (const slang::ast::Scope* p = cur; p; p = p->asSymbol().getParentScope())
+            if (p->asSymbol().kind == slang::ast::SymbolKind::ClassType)
+                top861v = &p->asSymbol();
+    if (fix861v && top861v && blockBodiesWalked861v().insert(top861v).second) {
+        BlockBySyntax861 v;
+        top861v->visit(v);
+        if (auto* sb = scan861()) {
+            lawTrace(861, "§ badBlockInScopeOrBody861v", "body walk");
+            return sb;
+        }
+    }
+    // Outside every instance (a package class's method) the block has one
+    // symbol: it is the block being written.
+    // (v11u861, under R11V861_BLOCKSCOPE_OFF: with the scope and the body
+    // walked, a block found nowhere closer is the written block of a
+    // definition written once, such as the generic code of a parameterized
+    // class every specialization of which holds a symbol, XB/xb31, xb34: its
+    // first symbol is taken, members or not.  The base of the law abstained
+    // for a block with members there.)
+    if (any && (fix861v || (!body && n == 1) ||
+                any->members().begin() == any->members().end()))
+        return any;
+    // (verifier v11u861: the trace of the two abstentions, to find a cell
+    // that reaches them; instrumentation only.)
+    lawTrace(861, "§ badBlockKeepsItsSymbol861",
+             std::string(any ? "abstain-members" : "abstain-none") + " n=" + std::to_string(n) +
+                 (body ? " body" : " nobody"));
+    return nullptr;
+}
+} // namespace
+
 UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent,
                                   const std::string& prefix,
                                   NetMap& netMap) {
@@ -3497,6 +3606,41 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 return nullptr;
             }
             const StatementBlockSymbol* blkSym158 = recoverBadBlockScope158(bs);
+            // § badBlockKeepsItsSymbol861 (r11u861, R11U861_BADBLOCKSYM_OFF;
+            // grid tools/probe/r11u861repro/cases/BB, Surelog row
+            // Icarus/vpi/by_name.v) — the same loss as badBlockKeepsItsScope158
+            // for a block that declares nothing: a NAMED block holding one bad
+            // statement (`initial begin : init $test; end`, the call of a
+            // system name slang does not know) lost its symbol and was written
+            // as an unnamed `begin`; golden writes the `named_begin` (init,
+            // `work@top1.init`) as for a block whose statements bind (BB/bb01
+            // against bb02).  The block's first statement keeps its written
+            // syntax, which is an item of the block symbol slang made for the
+            // block: found among the design's statement blocks by it, the one
+            // of the instance body being written (a nested named block
+            // inside, BB/bb04; two parameterized instances, BB/bb03), or the
+            // one symbol of a block outside every instance (a package class's
+            // task, BB/bb07, bb08).  When no walked body is the one being
+            // written, a block that declares nothing is taken from any body
+            // (only its name and place are read) and a block with members
+            // abstains (the base's begin).
+            // The block's written syntax, for the arm's reads of it (the
+            // named fork's span, its join and end label, BB/bb06).
+            const syntax::SyntaxNode* blkSyn861 = nullptr;
+            if (!blkSym158 && lawOn(861, "R11U861_BADBLOCKSYM_OFF")) {
+                const Statement* f861 = &bs.body;
+                if (f861->kind == StatementKind::List)
+                    f861 = f861->as<StatementList>().list.empty()
+                               ? nullptr
+                               : f861->as<StatementList>().list[0];
+                auto* b861 =
+                    f861 ? badBlockSym861(comp, f861->syntax, currentScope) : nullptr;
+                if (b861) {
+                    blkSym158 = b861;
+                    blkSyn861 = b861->getSyntax();
+                    lawTrace(861, "§ badBlockKeepsItsSymbol861", std::string(b861->name));
+                }
+            }
             bool isFork = bs.blockKind != StatementBlockKind::Sequential;
             // slang wraps for-loops with inline declarations, and every
             // foreach (its loop variables are block-scoped), in an implicit
@@ -3759,10 +3903,10 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             // vpiEndLabel, while `fork : fullFork z=4; join_none : fullFork`
             // carries 1 and `fullFork`; the empty `begin : emptyBeg end :
             // emptyBeg` control keeps its label.
+            const syntax::SyntaxNode* syn131 = stmt.syntax ? stmt.syntax : blkSyn861;
             const syntax::BlockStatementSyntax* bss131 =
-                (stmt.syntax &&
-                 syntax::BlockStatementSyntax::isKind(stmt.syntax->kind))
-                    ? &stmt.syntax->as<syntax::BlockStatementSyntax>()
+                (syn131 && syntax::BlockStatementSyntax::isKind(syn131->kind))
+                    ? &syn131->as<syntax::BlockStatementSyntax>()
                     : nullptr;
             // "Surelog reached the join keyword" == the par_block child list
             // holds at least one item before it.  ONLY a syntax-visible EMPTY
@@ -10645,36 +10789,71 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                            !(l0->syntax &&
                              l0->syntax->kind == syntax::SyntaxKind::ScopedName);
                 };
+                // § forInitBadShellIsAssign861 (r11u861 wrote it under
+                // R11U861_UNKSYSCALL_OFF; the verifier v11u861 gave it its own
+                // law name and switch, R11U861_FORINITSHELL_OFF, since it is no
+                // part of the unknown call's rule) — an initializer one of whose
+                // operands does not bind (`for (i = $c32("1"); ...)`, a call of
+                // a system name slang does not know; `for (i = u.x; ...)`, a
+                // name into an instance of a module no file defines) is a bad
+                // shell over the assignment; golden writes the for-init
+                // assignment of every initializer (r11u861 US/us18 against
+                // FI/fi02 `i = 0`; XU/xu29 the unknown-module name, whose right
+                // side stays pass 858's): the shell is read as the assignment it
+                // wraps.  The base wrote the shell's child as an ordinary
+                // blocking assignment (vpiOpType, an Lhs bound to the net).
+                std::vector<const Expression*> ini861(fl.initializers.begin(),
+                                                      fl.initializers.end());
+                for (auto& ie861 : ini861)
+                    if (ie861->kind == ExpressionKind::Invalid &&
+                        ie861->as<InvalidExpression>().child &&
+                        ie861->as<InvalidExpression>().child->kind ==
+                            ExpressionKind::Assignment &&
+                        lawOn(861, "R11U861_FORINITSHELL_OFF")) {
+                        lawTrace(861, "§ forInitBadShellIsAssign861", "for-init shell");
+                        ie861 = ie861->as<InvalidExpression>().child;
+                    }
                 if (multi258)
-                    for (auto ie : fl.initializers)
+                    for (auto ie : ini861)
                         if (!lhsOk258(ie)) {
                             lawTrace(258, "forMultiInitAssign258", "abstain");
                             multi258 = false;
                             break;
                         }
-                if (fl.initializers.size() == 1 &&
-                    fl.initializers[0]->kind == ExpressionKind::Assignment) {
-                    auto* asn = mkInit258(fl.initializers[0]);
+                if (ini861.size() == 1 && ini861[0]->kind == ExpressionKind::Assignment) {
+                    auto* asn = mkInit258(ini861[0]);
                     auto* inits = s.MakeAnyVec();
                     inits->push_back(asn);
                     fs->VpiForInitStmts(inits);
                 }
                 else if (multi258) {
                     lawTrace(258, "forMultiInitAssign258",
-                          std::to_string(fl.initializers.size()));
+                          std::to_string(ini861.size()));
                     auto* inits = s.MakeAnyVec();
-                    for (auto ie : fl.initializers)
+                    for (auto ie : ini861)
                         inits->push_back(mkInit258(ie));
                     fs->VpiForInitStmts(inits);
                 }
                 else {
                     auto* inits = s.MakeAnyVec();
-                    for (auto ie : fl.initializers) {
+                    for (auto ie : ini861) {
                         if (auto* u = emitExpr(*ie, fs, prefix, netMap))
                             inits->push_back(u);
                     }
                     fs->VpiForInitStmts(inits);
                 }
+            }
+            // § forNoInitWritesNothing861 (r11u861, R11U861_FORNOINIT_OFF;
+            // grid tools/probe/r11u861repro/cases/FI) — a for loop with no
+            // initializer and no loop variable (`for (; i < n; i++)`,
+            // `for (;;)`) holds no vpiForInitStmt in golden, as in ours: the
+            // database was right and only the report (exit 4) was wrong.
+            // Golden FI/fi01 against fi02 (`i = 0`), fi03 `for (;;)`, fi04 in
+            // a function, fi05 in a generate loop, fi06 no step either; the
+            // Surelog rows EvalFunc, ForLoop, t_for_comma_bad, t_for_loop.
+            else if (fl.initializers.empty() && fl.loopVars.empty() &&
+                     lawOn(861, "R11U861_FORNOINIT_OFF")) {
+                lawTrace(861, "§ forNoInitWritesNothing861", prefix);
             }
             else {
                 noteUnsupported("for init form");

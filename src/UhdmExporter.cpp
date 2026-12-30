@@ -13210,6 +13210,49 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
             v = s.MakeLogic_var();
             vifProp6 = true;
         }
+        // § unknownVifPropIsBareLogicVar861 (r11u861,
+        // R11U861_UNKVIFPROP_OFF; grid tools/probe/r11u861repro/cases/VI,
+        // GoogleSet class_member_test_48/49/50) — a virtual interface
+        // property whose interface no file defines (`virtual foo_if bar_if;`)
+        // is an ErrorType to slang (exit 4, the property dropped), and to
+        // Surelog the same bare `logic_var` virtualIfacePropIsBareLogicVar6
+        // writes for a defined one (makeVar_'s fallback arm never looks the
+        // interface up): golden VI/vi01 against vi02 (defined), every
+        // spelling and qualifier of vi03 (`virtual interface`, a modport,
+        // `static`, `protected`, `= null`), a typedef (vi04), a package class
+        // (vi05) and a module class (vi06).  The written type decides: the
+        // declared type syntax, through typedefs, is a virtual interface.
+        bool vifProp861 = false;
+        // § unknownVifArrayAbstains861v (v11u861, R11V861_VIFARRAY_OFF) — an
+        // unpacked array of such interfaces (`virtual undef_if v[2];`) is an
+        // array_var over a bare logic_var element in golden, not the bare
+        // logic_var (XV/xv05 against r11u861 VI/vi01): the law abstains when
+        // the declarator has unpacked dimensions (the base's report stands).
+        const bool vifDims861v = [&] {
+            auto* dsx = cp.getSyntax();
+            return dsx && dsx->kind == syntax::SyntaxKind::Declarator &&
+                   !dsx->as<syntax::DeclaratorSyntax>().dimensions.empty() &&
+                   fixOn(861, "R11V861_VIFARRAY_OFF");
+        }();
+        if (!v && ct.kind == SymbolKind::ErrorType && !vifDims861v &&
+            lawOn(861, "R11U861_UNKVIFPROP_OFF")) {
+            const syntax::DataTypeSyntax* ts861 = cp.getDeclaredType()->getTypeSyntax();
+            const Type* t861 = &cp.getType();
+            for (int d861 = 0; d861 < 16 && ts861; ++d861) {
+                if (ts861->kind == syntax::SyntaxKind::VirtualInterfaceType) {
+                    v = s.MakeLogic_var();
+                    vifProp6 = true;
+                    vifProp861 = true;
+                    lawTrace(861,"§ unknownVifPropIsBareLogicVar861", std::string(cp.name));
+                    break;
+                }
+                if (!t861 || t861->kind != SymbolKind::TypeAlias)
+                    break;
+                auto& ta861 = t861->as<TypeAliasType>();
+                ts861 = ta861.targetType.getTypeSyntax();
+                t861 = &ta861.targetType.getType();
+            }
+        }
         // § classCovergroupPropSilent402 (R11U402_CLSCGPROP_OFF; cases
         // tests/probe/r11u402repro/cases/CG) — the implicit property slang
         // declares for an EMBEDDED covergroup (`covergroup cov1 ...` inside a
@@ -13276,7 +13319,15 @@ UHDM::class_defn* UhdmExporter::emitClassDefn(const ClassType& cls,
         //   `= <integer literal>` -> a UINT constant sized at the PROPERTY's
         //      width (not the literal's), spanned at the literal.
         if (auto* pinit = cp.getInitializer()) {
-            auto& ic0 = stripImplicitConv(*pinit);
+            const Expression* ic0p = &stripImplicitConv(*pinit);
+            // § unknownVifPropIsBareLogicVar861: the initializer of such a
+            // property is a bad node over what was written (`= null` cannot
+            // convert to an ErrorType); golden writes the written value as for
+            // a defined interface (VI/vi03 `pr_if = null`).
+            if (vifProp861 && ic0p->kind == ExpressionKind::Invalid &&
+                ic0p->as<InvalidExpression>().child)
+                ic0p = &stripImplicitConv(*ic0p->as<InvalidExpression>().child);
+            auto& ic0 = *ic0p;
             std::string pfn0 = fullName + "::" + std::string(cp.name);
             // ...and the same UNFOLDED ref_obj for a PARAMETER/localparam or
             // another property: Surelog compiles a class body with Reduce::No,

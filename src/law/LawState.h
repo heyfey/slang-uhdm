@@ -4535,4 +4535,43 @@ inline std::set<const void*>& letSelfActual846v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 861
+// § unknownSysCallIsSysCall861 (r11u861, R11U861_UNKSYSCALL_OFF): for each
+// call of a system name slang does not know (a childless
+// slang::ast::InvalidExpression*), the innermost scope it was bound in (a
+// slang::ast::Scope*), recorded by a walk of the design; the roots walked
+// (slang::ast::Symbol*); and the placeholder system subroutine written for
+// each name and kind (a slang::ast::SystemSubroutine*, owned here).
+inline std::unordered_map<const void*, const void*>& unkSysScope861() {
+    static std::unordered_map<const void*, const void*> v;
+    return v;
+}
+inline std::set<const void*>& unkSysRoots861() {
+    static std::set<const void*> v;
+    return v;
+}
+inline std::map<std::pair<std::string, int>, std::shared_ptr<void>>& unkSysSubs861() {
+    static std::map<std::pair<std::string, int>, std::shared_ptr<void>> v;
+    return v;
+}
+// § badBlockKeepsItsSymbol861 (r11u861, R11U861_BADBLOCKSYM_OFF): every
+// statement block symbol of the design (slang::ast::StatementBlockSymbol*) by
+// each written item of its block (a slang::syntax::SyntaxNode*; one entry per
+// instance body), and whether the walk ran.
+inline std::unordered_multimap<const void*, const void*>& blockBySyntax861() {
+    static std::unordered_multimap<const void*, const void*> v;
+    return v;
+}
+inline bool& blockBySyntaxWalked861() {
+    static bool v = false;
+    return v;
+}
+// § badBlockInScopeOrBody861v (v11u861, R11V861_BLOCKSCOPE_OFF): the instance
+// bodies (slang::ast::Symbol*) the root does not hold whose statement blocks
+// were added to blockBySyntax861 by a walk of their own.
+inline std::set<const void*>& blockBodiesWalked861v() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
