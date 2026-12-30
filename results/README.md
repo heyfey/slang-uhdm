@@ -28,7 +28,7 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-469 tests that both tools compile are not EQUAL in the default mode: 418
+402 tests that both tools compile are not EQUAL in the default mode: 351
 of the Surelog suite (S), 38 of uhdm2rtlil (U), 13 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
 test's flags they are not equal either, except 144 commands of the batch
@@ -36,11 +36,11 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary` and one command of
 `ParamLine`, which slang rejects there.
 
-437 of them are open rows, targets for the exporter:
+370 of them are open rows, targets for the exporter:
 
-- 181 tests that slang compiles only with the options under which it
+- 114 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
-  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 169 (148 commands
+  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 102 (81 commands
   of the batch tests and 21 single tests), U 7 (1 of them a nested test),
   V 5. The gate passes those options since this measurement, and 78
   more such tests were equal at once. In most of the commands the first
@@ -59,14 +59,14 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 - S: 237 commands of the batch tests of the Surelog suite (Verilator
   106, Unisim 31, Icarus 27, YosysTests 32, YosysTestSuite 6, Yosys 6,
   Zachjs 12, the six GoogleSet tests 17). The gate read a batch test as
-  one row without a source before: of the 5404 commands 4423 are equal,
+  one row without a source before: of the 5404 commands 4490 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
-  differences are a constant's decompiled text (20 tests), a constant
-  where the exporter keeps an operation (14), a constant's size (13)
-  and, with 12 each, the typespec of a string parameter and a block
-  the exporter does not write.
+  differences are a constant where the exporter keeps an operation (14
+  tests), a constant's size (13) and, with 12 each, a constant's
+  decompiled text, the typespec of a string parameter and a block the
+  exporter does not write.
 - S: `Keywords1364` and `YosysOpenSparc`, and U: `port_sign_extend` and
   `various_port_sign_extend`. Their Verilog files use a SystemVerilog
   keyword as a name (`bit`, `do`, `ref`). slang-uhdm reads such a file
@@ -89,7 +89,7 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 469:
+the 402:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).

@@ -4345,6 +4345,37 @@ bool UhdmExporter::boundReadsParamConst863(const syntax::ExpressionSyntax* bsyn,
     if (ib863.hierarchyOverrideNode && ps863.getSyntax() &&
         ib863.hierarchyOverrideNode->paramOverrides.count(ps863.getSyntax()))
         return false;
+    int litSize863v = 0;
+    if (!paramConstTrusted863v(ps863, scope, litSize863v))
+        return false;
+    auto it863 = elabParamPa.find(sy863);
+    if (it863 == elabParamPa.end() || !it863->second)
+        return false;
+    if (!lawOn(863, "R11U863_BOUNDPARAMCONST_OFF"))
+        return false;
+    boundParamReads863().emplace_back((void*)bound, (const void*)it863->second);
+    // § boundLitSize863v (v11u863, R11V863_LITSIZE_OFF) — a typed or ranged
+    // parameter set by a SIZED decimal literal of another width than its type
+    // (`int R = 8'd3`, `[7:0] R = 4'd3`): golden's bound is the param_assign's
+    // INT:<v> at the LITERAL's width (8, 4), not the type's (J j02, j03, j11;
+    // the same width fires plain, E e07 `[3:0] P = 4'd2`, J j05 `int R =
+    // 32'd3`; a based literal of another radix is the param_assign's, J j01
+    // `int R = 8'h3`).
+    if (litSize863v && fixOn(863, "R11V863_LITSIZE_OFF"))
+        boundLitSize863v()[(const void*)bound] = litSize863v;
+    return true;
+}
+
+// The trust test of § boundReadsParamConst863 (above): false where a read
+// of `ps863`'s elaborated param_assign constant is measured not to be
+// golden's (a user function's result; § boundParamConstTrusted863v's
+// shapes).  `litSize863v` is § boundLitSize863v's literal width (0: none).
+// One test for every reader of that constant: the range bound (above) and
+// the stub's port actual and named override of § stubParamConstTrusted866v
+// (ModuleEmit.cpp).
+bool UhdmExporter::paramConstTrusted863v(const ParameterSymbol& ps863, const Scope* scope,
+                                         int& litSize863v) {
+    litSize863v = 0;
     // NOT A USER FUNCTION'S RESULT: the value of `localparam Q = f(2)` (or
     // of a parameter that reads one) is the function evaluator's constant,
     // whose size is not the param_assign's (golden: an `int` function's
@@ -4399,7 +4430,6 @@ bool UhdmExporter::boundReadsParamConst863(const syntax::ExpressionSyntax* bsyn,
     //     ours at 4, golden at 1; E e16, H h18);
     //   an initializer that is a CONDITIONAL with a based-literal arm (`1'b1
     //     ? 3'd4 : 3'd2`: ours DEC `3'd4`, golden INT:4; H h08).
-    int litSize863v = 0;
     if (fixOn(863, "R11V863_PACONSTGUARD_OFF")) {
         for (const Scope* sc = scope; sc; sc = sc->asSymbol().getParentScope()) {
             if (sc->asSymbol().kind == SymbolKind::ClassType) {
@@ -4507,21 +4537,6 @@ bool UhdmExporter::boundReadsParamConst863(const syntax::ExpressionSyntax* bsyn,
             }
         }
     }
-    auto it863 = elabParamPa.find(sy863);
-    if (it863 == elabParamPa.end() || !it863->second)
-        return false;
-    if (!lawOn(863, "R11U863_BOUNDPARAMCONST_OFF"))
-        return false;
-    boundParamReads863().emplace_back((void*)bound, (const void*)it863->second);
-    // § boundLitSize863v (v11u863, R11V863_LITSIZE_OFF) — a typed or ranged
-    // parameter set by a SIZED decimal literal of another width than its type
-    // (`int R = 8'd3`, `[7:0] R = 4'd3`): golden's bound is the param_assign's
-    // INT:<v> at the LITERAL's width (8, 4), not the type's (J j02, j03, j11;
-    // the same width fires plain, E e07 `[3:0] P = 4'd2`, J j05 `int R =
-    // 32'd3`; a based literal of another radix is the param_assign's, J j01
-    // `int R = 8'h3`).
-    if (litSize863v && fixOn(863, "R11V863_LITSIZE_OFF"))
-        boundLitSize863v()[(const void*)bound] = litSize863v;
     return true;
 }
 

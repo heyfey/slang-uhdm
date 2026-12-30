@@ -17640,7 +17640,7 @@ bool UhdmExporter::foldBareParamBoundIn(const InstanceBodySymbol* body,
 // (d13, one clone per element).  The clone is made design-final
 // (hcBoundCloneDrain809), once the param_assign's constant is typed.
 static void hcBoundRecord809(UHDM::part_select* ps, bool left, const UHDM::any* ref,
-                             const UHDM::any* placed, const InstanceSymbol& inst,
+                             const UHDM::any* placed, const Symbol& inst,
                              const UHDM::instance* parentM) {
     if (!ps || !ref || !placed || !parentM || ref->UhdmType() != UHDM::uhdmref_obj)
         return;
@@ -17718,6 +17718,124 @@ void hcBoundCloneDrain809(UHDM::Serializer& s) {
     hcBound809().clear();
 }
 
+// § hcConcatReducesWhole814's fold (law text at emitInstance's connection
+// arm), for a known instance's port and a stub's (§ stubActualConnWindow866):
+// `inst` is the instantiation, `who` the trace's port name.
+void UhdmExporter::hcConcatFolds866(UHDM::any*& h, UHDM::BaseClass* p, const Expression& expr,
+                                    const Symbol& inst, const std::string& who) {
+                        if (h && h->UhdmType() == UHDM::uhdmoperation &&
+                            ((UHDM::operation*)h)->VpiOpType() == vpiConcatOp &&
+                            stripImplicitConv(expr).kind ==
+                                ExpressionKind::Concatenation &&
+                            lawOn(814, "R11U814_HCCATFOLD_OFF")) {
+                            const InstanceBodySymbol* enc814 = enclosingInstBody(inst);
+                            std::optional<ASTContext> cx814;
+                            if (enc814)
+                                cx814.emplace(*enc814, LookupLocation::max);
+                            const bool vXz814v = lawFixOn(814, "R11V814_XZLEFT_OFF");
+                            auto cnst814 = [&](const Expression& x, uint64_t& out) {
+                                if (!cx814)
+                                    return false;
+                                ConstantValue cv = tryEval557(*cx814, x);
+                                if (!cv || !cv.isInteger() || cv.integer().hasUnknown() ||
+                                    (cv.integer().isSigned() && cv.integer().isNegative()))
+                                    return false;
+                                auto o = cv.integer().as<uint64_t>();
+                                if (!o)
+                                    return false;
+                                out = *o;
+                                return true;
+                            };
+                            auto sizedLit814 = [](const Expression& x0) {
+                                auto& x = stripImplicitConv(x0);
+                                return x.kind == ExpressionKind::IntegerLiteral &&
+                                       !x.as<IntegerLiteral>().isDeclaredUnsized;
+                            };
+                            std::function<bool(const Expression&, int)> ok814 =
+                                [&](const Expression& x0, int d) -> bool {
+                                auto& x = stripImplicitConv(x0);
+                                if (d > 16)
+                                    return false;
+                                switch (x.kind) {
+                                    case ExpressionKind::IntegerLiteral:
+                                        return sizedLit814(x);
+                                    case ExpressionKind::BinaryOp: {
+                                        auto& be = x.as<BinaryExpression>();
+                                        if (be.op != BinaryOperator::LogicalShiftLeft &&
+                                            be.op != BinaryOperator::ArithmeticShiftLeft)
+                                            return false;
+                                        if (!sizedLit814(be.left()) || !be.left().type ||
+                                            be.left().type->getBitWidth() >= 64)
+                                            return false;
+                                        // § catShiftKnownLeft814v: an x / z
+                                        // left operand abstains (golden keeps
+                                        // `{2'b1x, 1'bz << 1, 5'b0}`, B/b03,
+                                        // and `{1'bx << 1, 7'b0}`, B/b48; folds
+                                        // `4'b1x01 << 1` as `1 << 1`, B/b04)
+                                        if (vXz814v) {
+                                            ConstantValue lx = tryEval557(*cx814, be.left());
+                                            if (lx && lx.isInteger() &&
+                                                lx.integer().hasUnknown()) {
+                                                lawTrace(814, "§ catShiftKnownLeft814v",
+                                                         std::string(inst.name));
+                                                return false;
+                                            }
+                                        }
+                                        uint64_t a = 0;
+                                        return cnst814(be.right(), a) && a < 64;
+                                    }
+                                    case ExpressionKind::Replication: {
+                                        auto& rp = x.as<ReplicationExpression>();
+                                        uint64_t n = 0;
+                                        return cnst814(rp.count(), n) && n > 0 &&
+                                               ok814(rp.concat(), d + 1);
+                                    }
+                                    case ExpressionKind::Concatenation: {
+                                        auto& cc = x.as<ConcatenationExpression>();
+                                        if (cc.operands().empty())
+                                            return false;
+                                        for (auto* o : cc.operands())
+                                            if (!o || !ok814(*o, d + 1))
+                                                return false;
+                                        return true;
+                                    }
+                                    default:
+                                        return false;
+                                }
+                            };
+                            auto& cat814 = stripImplicitConv(expr);
+                            ConstantValue v814;
+                            if (cx814 && ok814(cat814, 0))
+                                v814 = tryEval557(*cx814, cat814);
+                            if (v814 && v814.isInteger() && cat814.type &&
+                                v814.integer().getBitWidth() == cat814.type->getBitWidth()) {
+                                auto& iv = v814.integer();
+                                std::string bits;
+                                for (int32_t bi = (int32_t)iv.getBitWidth() - 1; bi >= 0; bi--) {
+                                    auto lb = iv[bi];
+                                    bits += lb.value == slang::logic_t::X_VALUE   ? 'x'
+                                            : lb.value == slang::logic_t::Z_VALUE ? 'z'
+                                            : lb.value                            ? '1'
+                                                                                  : '0';
+                                }
+                                auto* op814 = (UHDM::operation*)h;
+                                auto* c = s.MakeConstant();
+                                c->VpiSize((int32_t)iv.getBitWidth());
+                                c->VpiValue("BIN:" + bits);
+                                c->VpiConstType(vpiBinaryConst);
+                                c->VpiLineNo(op814->VpiLineNo());
+                                c->VpiColumnNo(op814->VpiColumnNo());
+                                c->VpiEndLineNo(op814->VpiEndLineNo());
+                                c->VpiEndColumnNo(op814->VpiEndColumnNo());
+                                cpFile125(c, op814);
+                                c->VpiParent(p);
+                                lawTrace(814, "§ hcConcatReducesWhole814",
+                                         who + " " + bits);
+                                h = c;
+                            }
+                        }
+}
+
 // § hcReducibleOpFolds841 — the fold shared by the Reduce::Yes sites that
 // compile a tree and fold it after (the elaborated port actual of
 // hcConstFolds809, the elaborated gate array's range): law text at
@@ -17762,7 +17880,7 @@ static bool untypedParam841(const ParameterSymbol& ps) {
 // operator (golden folds `P + 1` and `4'd8 >> P` at vpiSize 64 too: b01, b06,
 // residues of this pass).
 void UhdmExporter::hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
-                                   const Expression& actual, const InstanceSymbol& inst,
+                                   const Expression& actual, const Symbol& inst,
                                    const UHDM::instance* parentM) {
     if (!h)
         return;
@@ -26980,7 +27098,7 @@ void UhdmExporter::bindConnExprNets(UHDM::any* h, const Expression& conn) {
 // § elabPortConnUnitEnumNet mints its implicit wire on — a reference that hits
 // it has no value to fold.
 bool UhdmExporter::unitEnumUnresolvedHere(const Symbol& sym,
-                                          const InstanceSymbol& child) {
+                                          const Symbol& child) {
     if (sym.kind != SymbolKind::EnumValue)
         return false;
     bool unitHome = false;
@@ -29029,8 +29147,11 @@ void UhdmExporter::stubConnPorts307(const syntax::HierarchicalInstanceSyntax& hi
                         }
                 }
                 if (be307 && !be307->bad())
-                    if (auto* h307 = emitExpr(*be307, p307, parentPrefix,
-                                              *parentNets)) {
+                    // § stubActualConnWindow866: the known instance's writer
+                    if (auto* h307 = stubActualExpr866(*be307, p307, site,
+                                                       prefix + "." + std::string(fn307),
+                                                       parentPrefix, *parentNets,
+                                                       !udpStmt858v)) {
                         bindConnExprNets(h307, *be307);
                         // § unknownModImplicitNet858 — an implicit net the
                         // elaborated module does not keep (a name inside a
@@ -29282,6 +29403,24 @@ void UhdmExporter::stubConnPorts307(const syntax::HierarchicalInstanceSyntax& hi
                         if (h307->UhdmType() == UHDM::uhdmconstant && !h307->VpiParent() &&
                             lawOn(858, "R11U858_STUBLITPARENT_OFF"))
                             h307->VpiParent(p307);
+                        // § stubActualConnWindow866 — the known instance's
+                        // reduce of the written actual after its compile
+                        // (hcConcatFolds866, hcConstFolds809), as at a known
+                        // port; the instance whose param_assigns it reads is
+                        // the stub's nearest enclosing instance
+                        if (!udpStmt858v && lawOn(866, "R11U866_STUBWINDOW_OFF")) {
+                            const UHDM::instance* pm866 = nullptr;
+                            for (const UHDM::BaseClass* up866 = m->VpiParent(); up866;
+                                 up866 = up866->VpiParent())
+                                if (up866->UhdmType() == UHDM::uhdmmodule_inst ||
+                                    up866->UhdmType() == UHDM::uhdminterface_inst) {
+                                    pm866 = (const UHDM::instance*)up866;
+                                    break;
+                                }
+                            hcConcatFolds866(h307, p307, *be307, site,
+                                             prefix + "." + std::string(fn307));
+                            hcConstFolds809(h307, p307, *be307, site, pm866);
+                        }
                         p307->High_conn((UHDM::expr*)h307);
                     }
             }
@@ -29289,6 +29428,357 @@ void UhdmExporter::stubConnPorts307(const syntax::HierarchicalInstanceSyntax& hi
         }
         if (!ports307->empty())
             instSetPorts(m, ports307);
+}
+
+// The constant a bare parameter name reads at an elaborated connection: the
+// parameter's own elaborated param_assign Rhs (§ connActualParamFold, below;
+// a `$unit` parameter's under § elabUnitMisevalNoFold's guard, a generate
+// block's through § genLpPortConnValue11's map), or nullptr.
+const UHDM::constant* UhdmExporter::paramReadConst866(const Symbol& psym9,
+                                                      const Symbol& site) {
+    const UHDM::constant* src9 = nullptr;
+    if (auto uit9 = unitParamMap.find(&psym9);
+        uit9 != unitParamMap.end()) {
+        const InstanceBodySymbol* encU9 =
+            enclosingInstBody(site);
+        std::string encF9 =
+            encU9 ? rootFilePath(
+                        encU9->asSymbol().location)
+                  : std::string();
+        if (!unitParamNoValue.count(&psym9) &&
+            !encF9.empty() &&
+            rootFilePath(psym9.location) == encF9)
+            if (auto rit9 = unitParamRhs.find(&psym9);
+                rit9 != unitParamRhs.end())
+                src9 = any_cast<const UHDM::constant*>(
+                    rit9->second);
+    }
+    else if (auto eit9 = elabParamPa.find(&psym9);
+             eit9 != elabParamPa.end() && eit9->second)
+        src9 = any_cast<const UHDM::constant*>(
+            eit9->second->Rhs());
+    // § genLpPortConnValue11 — THE SAME LAW ONE
+    // SCOPE DOWN.  A parameter declared in a GENERATE
+    // BLOCK never reaches `elabParamPa` (gen scopes
+    // build their param_assigns in emitGenScopes, not
+    // in emitParameters), so a bare-name port actual
+    // fell through to `emitExpr`'s `genvarConnFold`
+    // arm and folded 64-bit UINT.  Golden treats the
+    // two homes IDENTICALLY: the actual is a copy of
+    // the parameter's own elaborated param_assign Rhs
+    // — encoding, width and decompiled spelling —
+    // relocated at the read site
+    // (`clone_tree(param_ass->Rhs())` +
+    // `populateCoreMembers(child, child, result)`,
+    // Surelog CompileExpression.cpp:2866-2915).
+    // Measured on GRID A (192 cells: 2 homes x 8
+    // declared types x 12 initializers): golden's
+    // port actual EQUALS its own ELAB param_assign
+    // Rhs in 180 of 192 cells, and the 12 exceptions
+    // are HOME-BLIND (the same 6 type/init cells in
+    // both homes), so the home is provably not the
+    // axis.  Keyed on the whole actual being the bare
+    // name, which is why concats / casts / selects /
+    // call arguments (a separate whole-expression
+    // fold family, GRID B) are untouched.
+    else if (auto git11 = genLpPaBySym11.find(&psym9);
+             git11 != genLpPaBySym11.end() &&
+             git11->second)
+        src9 = any_cast<const UHDM::constant*>(
+            git11->second->Rhs());
+    return src9;
+}
+
+// § stubParamConstTrusted866v (v11u866, R11V866_PACONST_OFF; cases
+// tests/probe/v11u866repro/cases, residues tools/probe/v11u866repro/cases/G;
+// clauses tools/probe/v11u866repro/CLAUSES) — THE STUB READS A BARE
+// PARAMETER'S CONSTANT ONLY WHERE OUR CONSTANT IS GOLDEN'S.  The stub's port
+// actual (§ stubActualConnWindow866 through connNamedConstFold866) and its
+// named override (§ stubOverrideParamRead866) copy the parameter's elaborated
+// param_assign constant as it stands when the stub is written.  Golden's
+// value at both places is the parameter's stored Value (verifier grid G2,
+// both views: the unknown instance's port and override carry the same four
+// fields, and a known instance's port carries them too).  Where our
+// constant is not that Value the stub wrote a value golden does not write:
+//   * pass 863's trust test (paramConstTrusted863v, the one test of that
+//     constant's readers): a user function's result (G2 cu_func, ou_func:
+//     golden UINT:3 at 64, ours at 32), a typed unsized decimal (cu_int_ud,
+//     cu_r4_ud: golden size -1), a signed unsized decimal (cu_sdec), a
+//     conditional with a based-literal arm (cu_tern: golden INT:4, ours DEC),
+//     a fill chain (cu_fillchain), a narrower chain (cu_narrow), a sized
+//     decimal wider than 64 bits under a type (cu_wide97);
+//   * a sized decimal literal of another width than its type (`int P =
+//     8'd3`, the § boundLitSize863v shape: golden at 8, ours at 32; cu_int_8d);
+//   * an UNSIZED BASED literal at the end of the chain of bare reads (`P =
+//     'hA`, `'b101`: golden size -1, which ours takes design-final after the
+//     stub is written; cu_ubased, cu_ubin);
+//   * a parameter the parent's instantiation (or a defparam) overrides
+//     (H parent_ovr `mid #(.Q(3))` with `.x(Q)`, parent_ovr_ovparam with
+//     `#(.W(Q))`: golden the override's own UINT:3 at 64, ours 32).
+// There the stub abstains (the base's bytes: the stub, or the override, is
+// not written), where the parameter is the whole actual, a bit-select's
+// index or a replication's count (the reads the window copies: G3 ub_sel
+// `v[P]`, ub_repl `{P{a}}` with `P = 'h2`; an operation over it is folded
+// from the value and stays written, G3 ub_op `P + 1`, func_op `f(1) + 1`).  Fires as before on the shapes golden and ours agree on
+// (cu_shift `1 << 5`, cu_clog `$clog2(16)`, cu_sized_s `4'sd3`, and the
+// pass's own W/w01, P/p01..p08).  A known instance's port reads the same
+// constant through the same fold and is wrong on the same shapes (G2 ck_*):
+// that writer is not changed here.
+bool UhdmExporter::stubParamTrusted866v(const Symbol& psym, const Scope* scope) {
+    if (psym.kind != SymbolKind::Parameter || !fixOn(866, "R11V866_PACONST_OFF"))
+        return true;
+    auto& ps = psym.as<ParameterSymbol>();
+    if (ps.isFromGenvar())
+        return true;
+    // an OVERRIDDEN parameter (by the parent's instantiation or a defparam):
+    // golden's read is the override actual's own constant (H parent_ovr
+    // `mid #(.Q(3))`, `.x(Q)`: UINT:3 at 64, our param_assign at 32), as
+    // § boundReadsParamConst863 measured for a bound
+    bool ov866v = isOverriddenParam(ps) || ps.isOverridden();
+    if (auto* ps0 = ps.getParentScope(); !ov866v && ps0 &&
+                                         ps0->asSymbol().kind == SymbolKind::InstanceBody) {
+        auto& ib = ps0->asSymbol().as<InstanceBodySymbol>();
+        ov866v = ib.hierarchyOverrideNode && ps.getSyntax() &&
+                 ib.hierarchyOverrideNode->paramOverrides.count(ps.getSyntax());
+    }
+    int lit866v = 0;
+    if (ov866v || !paramConstTrusted863v(ps, scope, lit866v) || lit866v) {
+        lawTrace(866, "§ stubParamConstTrusted866v", "abstain: " + std::string(ps.name));
+        return false;
+    }
+    const ParameterSymbol* q = &ps;
+    for (int d = 0; d < 8 && q; d++) {
+        const Expression* in = q->getInitializer();
+        if (!in)
+            break;
+        auto& x = stripImplicitConv(*in);
+        if (x.kind == ExpressionKind::IntegerLiteral && x.syntax &&
+            x.syntax->kind == syntax::SyntaxKind::IntegerVectorExpression &&
+            x.as<IntegerLiteral>().isDeclaredUnsized) {
+            lawTrace(866, "§ stubParamConstTrusted866v",
+                     "abstain: unsized based " + std::string(ps.name));
+            return false;
+        }
+        if (x.kind != ExpressionKind::NamedValue ||
+            x.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter)
+            break;
+        q = &x.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+    }
+    return true;
+}
+
+// The elaborated connection's fold of a bare name, for a known instance's
+// port (emitInstance's connection arm) and for a stub's port
+// (§ stubActualConnWindow866): `site` is the instantiation.
+UHDM::any* UhdmExporter::connNamedConstFold866(const Expression& e, UHDM::BaseClass* p,
+                                               const Symbol& site) {
+    UHDM::any* h = nullptr;
+    // An ENUM-CONSTANT port actual (`.op_i(CIPH_INV)`) FOLDS
+    // in the ELABORATED view to a constant carrying the
+    // enum_const's OWN value and size (the DEF view keeps the
+    // ref_obj and links its vpiActual instead).  The decompile
+    // is REFORMATTED from the value, not copied: a `4'd7`
+    // enum_const stores INT:7 and folds to a bare `7`, while
+    // `4'h5`/`1'b1` (HEX/BIN payloads) reprint with their
+    // size'base prefix.  Measured on a 3-enum probe (untyped
+    // `{X,Y,Z}` -> INT/size 64, `4'h5` -> HEX/size 4, `4'd7`
+    // -> INT/size 4) plus ConstPort's 1-bit BIN case.
+    // ...EXCEPT when the enum constant is one Surelog could
+    // not resolve at all: a `$unit`-scope member whose
+    // declaration was expanded in ANOTHER root file (the
+    // `ifndef`-guarded header wins in the FIRST file that
+    // includes it, so every later file sees nothing).  There
+    // the elaborated connection keeps a ref_obj bound to the
+    // implicit wire § elabPortConnUnitEnumNet already mints —
+    // there is no value to fold.  Scr1SvTests measures both
+    // halves in one design: `scr1_memif.svh` first expands in
+    // scr1_pipe_exu.sv (file 5), so scr1_top_axi.sv (file 28)
+    // `.core_width (SCR1_MEM_WIDTH_WORD)` gets the wire, while
+    // purpose-built golden r10scr13repro/t3.sv -- enum and
+    // instantiation in ONE file -- folds to BIN:10 / 2'b10.
+    {
+        auto& hcE9 = stripImplicitConv(e);
+        if (hcE9.kind == ExpressionKind::NamedValue &&
+            hcE9.as<NamedValueExpression>().symbol.kind ==
+                SymbolKind::EnumValue &&
+            !unitEnumUnresolvedHere(
+                hcE9.as<NamedValueExpression>().symbol, site))
+            if (auto eit9 = enumConstMap.find(
+                    &hcE9.as<NamedValueExpression>().symbol);
+                eit9 != enumConstMap.end())
+                if (auto* ec9 =
+                        any_cast<UHDM::enum_const*>(eit9->second)) {
+                    std::string val9(ec9->VpiValue());
+                    auto col9 = val9.find(':');
+                    std::string base9 =
+                        col9 == std::string::npos
+                            ? std::string()
+                            : val9.substr(0, col9);
+                    std::string dig9 =
+                        col9 == std::string::npos
+                            ? val9
+                            : val9.substr(col9 + 1);
+                    int32_t ct9 = 0;
+                    std::string dec9 = dig9;
+                    int32_t sz9 = ec9->VpiSize();
+                    if (base9 == "INT")
+                        ct9 = vpiIntConst;
+                    else if (base9 == "UINT")
+                        ct9 = vpiUIntConst;
+                    else if (base9 == "HEX") {
+                        ct9 = vpiHexConst;
+                        dec9 = std::to_string(sz9) + "'h" + dig9;
+                    }
+                    else if (base9 == "BIN") {
+                        ct9 = vpiBinaryConst;
+                        dec9 = std::to_string(sz9) + "'b" + dig9;
+                    }
+                    else if (base9 == "OCT") {
+                        ct9 = vpiOctConst;
+                        dec9 = std::to_string(sz9) + "'o" + dig9;
+                    }
+                    if (ct9) {
+                        auto* c9 = s.MakeConstant();
+                        c9->VpiParent(p);
+                        c9->VpiValue(val9);
+                        c9->VpiSize(sz9);
+                        c9->VpiDecompile(dec9);
+                        c9->VpiConstType(ct9);
+                        setLoc(c9, hcE9.sourceRange);
+                        h = c9;
+                    }
+                }
+    }
+    // § connActualParamFold — a bare PARAMETER actual folds in
+    // the ELABORATED view exactly the way an enum-constant one
+    // does just above: to a COPY of that parameter's own
+    // param_assign Rhs constant, encoding and size and all, at
+    // the USE-SITE span.  The DEF view keeps the ref_obj and
+    // links vpiActual to the parameter (measured, and already
+    // matching).  Purpose-built golden r10scr13repro/t3.sv is
+    // the matrix: a $unit localparam `bit [31:0] UP = 32'h...`
+    // -> HEX:21051400 / 32'h21051400 / size 32, a $unit `int`
+    // localparam -> UINT:7 / size 32, a $unit `parameter bit
+    // [3:0] = 4'ha` -> HEX:a / 4'ha / size 4, and a MODULE
+    // localparam `bit [3:0] = 4'h5` -> HEX:5 / 4'h5 / size 4 —
+    // four homes, one rule.  Scr1SvTests scr1_tapc.sv:423
+    // `.din_parallel (SCR1_TAP_BLD_ID_VALUE)` is the corpus
+    // instance.
+    // The $unit half carries § elabUnitMisevalNoFold's guard:
+    // a parameter Surelog never valued, or one whose header
+    // expanded in another root file, has no constant to copy
+    // (its own param_assign Rhs is the unfolded tree).
+    if (!h) {
+        auto& hcP9 = stripImplicitConv(e);
+        if (hcP9.kind == ExpressionKind::NamedValue &&
+            hcP9.as<NamedValueExpression>().symbol.kind ==
+                SymbolKind::Parameter) {
+            auto& psym9 =
+                hcP9.as<NamedValueExpression>().symbol;
+            if (const UHDM::constant* src9 = paramReadConst866(psym9, site)) {
+                auto* c9 = s.MakeConstant();
+                c9->VpiParent(p);
+                c9->VpiValue(std::string(src9->VpiValue()));
+                c9->VpiSize(src9->VpiSize());
+                c9->VpiDecompile(
+                    std::string(src9->VpiDecompile()));
+                c9->VpiConstType(src9->VpiConstType());
+                setLoc(c9, hcP9.sourceRange);
+                // § unitParamConnClone527 (ExprEmit.cpp), the
+                // whole-name actual: the v1.88 clone of a
+                // $unit parameter's Rhs keeps its ref_typespec
+                // onto the parameter's typespec (golden UP p04
+                // `.b(K)`: ref_typespec (work@top.u.b) -> the
+                // int_typespec of `localparam K = 6`).
+                if (unitParamMap.count(&psym9) &&
+                    lawOn(527, "R11U527_UNITCONN_OFF")) {
+                    auto* rt527 = s.MakeRef_typespec();
+                    rt527->VpiParent(c9);
+                    c9->Typespec(rt527);
+                    pendingUnitSubstTs.push_back({rt527, &psym9});
+                    lawTrace(527, "unitParamConnClone527",
+                             "whole " + std::string(psym9.name));
+                }
+                h = c9;
+            }
+        }
+    }
+    return h;
+}
+
+// § stubActualConnWindow866 (r11u866, R11U866_STUBWINDOW_OFF; cases
+// tests/probe/r11u866repro/cases/W, clauses tools/probe/r11u866repro/CLAUSES)
+// — THE HIGH CONNECTION OF A STUB'S PORT IS WRITTEN BY THE KNOWN INSTANCE'S
+// WRITER.  NetlistElaboration::high_conn_ compiles a port actual with
+// Reduce::Yes (NetlistElaboration.cpp:1632) whether or not the instance has
+// a definition, so the stub of an instance of a module no file defines
+// (§ unknownModElabInst858) and the deep nested stub (§ nestedDeepInstStub307)
+// take the actual golden writes at a known instance's port.  Ours has one
+// writer of that: emitInstance's connection arm, emitExpr inside the
+// ELABORATED CONNECTION WINDOW (§ elabConnSelFoldNoTs21's elabConnEmit21,
+// § connSelConstParentAbstains668v's root, § elabConnHpPsBoundParamOperand692's
+// home scope, § connBindInstKeepsRef84v's bind flag, § hpReadElemRangeVarSel752's
+// port full name) after the bare-name folds (connNamedConstFold866); the stub
+// called emitExpr outside the window.  Now the stub asks the same, and
+// after the compile the same reduce of the written actual (hcConcatFolds866,
+// hcConstFolds809, at the port in stubConnPorts307): golden cases (both
+// views) `.x(P)` a constant (W/w01, against the net w02), `.x(v[P])` the
+// select with its index reduced (w14, against v[1] w15), `.x({1'b0, 1'b1})`
+// one binary constant (w10, against `{a, c}` w11), `.x(1 + 2)` (w05,
+// against `a & c` w06).  Not on a udp-shaped statement (`reduce` false):
+// the udp_instantiation road compiles its terminals without the window
+// (w19 `foo u1(P + 1, b)`: golden keeps the operation's operands as the
+// base writes them).  The window only writes: whether the stub is written
+// at all is § stubReducedActualWritten866's.
+// ConnWindow866v (v11u866; no law and no switch: a refactor, every database
+// byte for byte the implementer's) — THE ELABORATED CONNECTION WINDOW IS ONE
+// GUARD.  The known instance's connection arm (emitInstance) and the stub's
+// port (stubActualExpr866) open the same window: § elabConnSelFoldNoTs21's
+// flag, § connSelConstParentAbstains668v's root, § elabConnHpPsBoundParamOperand692's
+// home scope, § connBindInstKeepsRef84v's bind flag and
+// § hpReadElemRangeVarSel752's port full name, each restored when the
+// window closes.  The implementer's stub copied the five saves and
+// restores; both writers now construct this one guard.
+struct ConnWindow866v {
+    bool& ece;
+    bool& bind;
+    bool sEce, sBind;
+    const Expression* sRoot;
+    const void* sHome;
+    std::string sFull;
+    ConnWindow866v(bool& ece0, bool& bind0, const Expression* root, const void* home,
+                   bool fromBind, std::string full)
+        : ece(ece0), bind(bind0), sEce(ece0), sBind(bind0), sRoot(connRoot668v()),
+          sHome(connHome692()), sFull(hpConnPortFull752()) {
+        ece = true;
+        connRoot668v() = root;
+        connHome692() = home;
+        bind = fromBind;
+        hpConnPortFull752() = std::move(full);
+    }
+    ~ConnWindow866v() {
+        ece = sEce;
+        connRoot668v() = sRoot;
+        connHome692() = sHome;
+        bind = sBind;
+        hpConnPortFull752() = sFull;
+    }
+};
+
+UHDM::any* UhdmExporter::stubActualExpr866(const Expression& e, UHDM::port* p,
+                                           const Symbol& site, const std::string& portFull,
+                                           const std::string& parentPrefix, NetMap& nets,
+                                           bool reduce) {
+    if (!reduce || !lawOn(866, "R11U866_STUBWINDOW_OFF"))
+        return emitExpr(e, p, parentPrefix, nets);
+    lawTrace(866, "§ stubActualConnWindow866", portFull);
+    // the one window (ConnWindow866v): the stub is no bind instance
+    ConnWindow866v win866(elabConnEmit21, connFromBind84, &e,
+                          (const void*)site.getParentScope(), false, portFull);
+    UHDM::any* h = connNamedConstFold866(e, p, site);
+    if (!h)
+        h = emitExpr(e, p, parentPrefix, nets);
+    return h;
 }
 
 // § unknownModElabInst858 (r11u858, R11U858_UNKELAB_OFF; grid
@@ -29441,6 +29931,230 @@ static bool stubActualFolds858(const Expression& e, bool top) {
     }
 }
 
+// § stubReducedActualWritten866 (r11u866, R11U866_STUBREDUCE_OFF; clauses
+// tools/probe/r11u866repro/CLAUSES) — AN ACTUAL SURELOG REDUCES NO LONGER
+// KEEPS THE STUB FROM BEING WRITTEN WHERE THE KNOWN INSTANCE'S WRITER
+// (§ stubActualConnWindow866) GIVES GOLDEN'S OBJECT.  high_conn_ compiles a
+// stub's actual as it compiles a known instance's (NetlistElaboration.cpp:1632,
+// Reduce::Yes), so the forms the window reduces as golden does are written
+// (cases tests/probe/r11u866repro/cases/W, both views): a parameter, an
+// enum constant or a real parameter as the whole actual (w01, w03, w04,
+// against the net w02 the base wrote), an operation over literals and
+// parameters (w05, w07, w08, against `a & c` w06), a conditional (w09), a
+// concatenation of literals (w10, against `{a, c}` w11), a replication of a
+// net by a literal or a parameter count (w12, w13), a select with a
+// parameter index (w14, against v[1] w15) or with bounds that are literal
+// operations (w16, w17), `$signed` over a net (w18), one ordered actual
+// (w21), each iteration of a generate loop (w22).  On a udp-shaped statement
+// (§ udpShapeIsTheStatement858v) the actual is the udp_instantiation road's,
+// compiled without the reduce: an operation over a parameter is written
+// (w19).  Abstains (the stub is not written, the base's bytes), each a form
+// where the window's object is not golden's (residue cases
+// tools/probe/r11u866repro/cases/A; "known writer alike" where a known
+// instance's port is not golden's either):
+//   * a variable that § unknownModElabInst858 reduces (a01 `int k1 = 3`,
+//     a02 `real r1 = 1.0`: golden's high conn is the declaration's own
+//     initializer object; known writer alike);
+//   * a package parameter (a03; known writer alike), a select or a member of
+//     a parameter (a04 `PV[1]`, `SP.f`; known writer alike);
+//   * a select index that is an operation (a05 `v[4-1]`: golden folds the
+//     index; known writer alike), a part-select bound that is a parameter
+//     (a06 `v[P:0]`: golden's bound is the param_assign's clone);
+//   * a parameter operand of a concatenation (a07 `{P, a}`: golden's
+//     constant has no parent), a replication of literals only (a08
+//     `{4{1'b0}}`: golden folds the whole with a typespec of its own);
+//   * a call but `$signed` / `$unsigned` (a09 `$clog2(4)`, `f(2)`, `f(v)`);
+//   * on the udp road: a parameter below the top (a10 `foo u1(v[P], b)`:
+//     golden folds it there), a member or a hierarchical path (`sv.f`,
+//     `top.a`: golden names its path elements otherwise).
+static bool stubActualWrites866(const Expression& e0, bool udp, bool top) {
+    if (!lawOn(866, "R11U866_STUBWINDOW_OFF") || !lawOn(866, "R11U866_STUBREDUCE_OFF"))
+        return false;
+    auto& e = e0;
+    auto isLit = [](const Expression& x0) {
+        auto& x = stripImplicitConv(x0);
+        if (x.kind == ExpressionKind::NamedValue) {
+            auto& s = x.as<NamedValueExpression>().symbol;
+            return s.kind == SymbolKind::Parameter && s.as<ParameterSymbol>().isFromGenvar();
+        }
+        return x.kind == ExpressionKind::IntegerLiteral ||
+               x.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+               x.kind == ExpressionKind::RealLiteral ||
+               x.kind == ExpressionKind::StringLiteral;
+    };
+    auto isParam = [](const Expression& x0) {
+        auto& x = stripImplicitConv(x0);
+        if (x.kind != ExpressionKind::NamedValue)
+            return false;
+        auto& s = x.as<NamedValueExpression>().symbol;
+        return (s.kind == SymbolKind::Parameter && !s.as<ParameterSymbol>().isFromGenvar()) ||
+               s.kind == SymbolKind::EnumValue;
+    };
+    auto isSignal = [](const Expression& x0) {
+        auto& x = stripImplicitConv(x0);
+        if (x.kind != ExpressionKind::NamedValue)
+            return false;
+        auto k = x.as<NamedValueExpression>().symbol.kind;
+        return k == SymbolKind::Net || k == SymbolKind::Variable;
+    };
+    // § stubConstOperandAbstains866v (v11u866, R11V866_CONSTOPND_OFF; residues
+    // tools/probe/v11u866repro/cases/C; clauses tools/probe/v11u866repro/CLAUSES)
+    // — no net or variable is read (a constant operand): golden reduces
+    //   * a CONDITIONAL whose condition is such to its TAKEN ARM (C/c01 `P ? a
+    //     : c`, c02 `1 ? a : c`: golden `ref_obj a`; a known instance's port
+    //     alike through § connTernConstArm710, which the stub's writer does
+    //     not run), against a condition that reads a net (w09 `a ? c : 1'b0`,
+    //     written);
+    //   * an explicit CAST or `$signed` / `$unsigned` of such an operand to
+    //     one constant (c03 `$signed(P)`, c04 `$unsigned(PV)`, c05 `4'(P)`:
+    //     golden's constant with a typespec; a known instance's port is not
+    //     golden's either), against an operand that reads a net (w18
+    //     `$signed(v)`, written);
+    // where the window writes the unreduced operation: the stub abstains
+    // there (the base's bytes).
+    std::function<bool(const Expression&)> readsSig866v = [&](const Expression& x) {
+        bool hit = false;
+        x.visit(makeVisitor(
+            [&](auto& v, const NamedValueExpression& nv) {
+                auto k = nv.symbol.kind;
+                if (k == SymbolKind::Net || k == SymbolKind::Variable)
+                    hit = true;
+                v.visitDefault(nv);
+            },
+            [&](auto& v, const HierarchicalValueExpression& hv) {
+                hit = true;
+                v.visitDefault(hv);
+            }));
+        return hit;
+    };
+    const bool cOpnd866v = fixOn(866, "R11V866_CONSTOPND_OFF");
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral:
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+        case ExpressionKind::RealLiteral:
+        case ExpressionKind::StringLiteral:
+            return true;
+        case ExpressionKind::NamedValue: {
+            auto& sym = e.as<NamedValueExpression>().symbol;
+            if (sym.kind == SymbolKind::Net)
+                return true;
+            if (sym.kind == SymbolKind::Variable)
+                return !stubActualFolds858(e, top);
+            if (sym.kind == SymbolKind::Parameter) {
+                if (sym.as<ParameterSymbol>().isFromGenvar())
+                    return true;
+                auto* ps = sym.getParentScope();
+                if (ps && ps->asSymbol().kind == SymbolKind::Package)
+                    return false;
+                return top || !udp;
+            }
+            if (sym.kind == SymbolKind::EnumValue)
+                return top || !udp;
+            return false;
+        }
+        case ExpressionKind::Conversion:
+            if (cOpnd866v && !e.as<ConversionExpression>().isImplicit() &&
+                !readsSig866v(e.as<ConversionExpression>().operand())) {
+                lawTrace(866, "§ stubConstOperandAbstains866v", "cast");
+                return false;
+            }
+            return stubActualWrites866(e.as<ConversionExpression>().operand(), udp, top);
+        case ExpressionKind::UnaryOp:
+            return stubActualWrites866(e.as<UnaryExpression>().operand(), udp, false);
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            // over literals and parameters (or the leaves alone), read as
+            // one operation
+            if ((isLit(b.left()) || isParam(b.left())) && (isLit(b.right()) || isParam(b.right())))
+                return stubActualWrites866(b.left(), udp, true) &&
+                       stubActualWrites866(b.right(), udp, true);
+            return stubActualWrites866(b.left(), udp, false) &&
+                   stubActualWrites866(b.right(), udp, false);
+        }
+        case ExpressionKind::ConditionalOp: {
+            auto& c = e.as<ConditionalExpression>();
+            for (auto& cd : c.conditions)
+                if (cd.pattern || !stubActualWrites866(*cd.expr, udp, false))
+                    return false;
+            if (cOpnd866v) {
+                bool sig = false;
+                for (auto& cd : c.conditions)
+                    sig = sig || readsSig866v(*cd.expr);
+                if (!sig) {
+                    lawTrace(866, "§ stubConstOperandAbstains866v", "condition");
+                    return false;
+                }
+            }
+            return stubActualWrites866(c.left(), udp, false) &&
+                   stubActualWrites866(c.right(), udp, false);
+        }
+        case ExpressionKind::Concatenation:
+            for (auto* o : e.as<ConcatenationExpression>().operands())
+                if (!o || isParam(*o) || !stubActualWrites866(*o, udp, false))
+                    return false;
+            return true;
+        case ExpressionKind::Replication: {
+            auto& r = e.as<ReplicationExpression>();
+            if (!(isLit(r.count()) || (isParam(r.count()) &&
+                                       stubActualWrites866(r.count(), udp, true))) ||
+                r.concat().kind != ExpressionKind::Concatenation)
+                return false;
+            bool anySig = false;
+            for (auto* o : r.concat().as<ConcatenationExpression>().operands())
+                if (o && !isLit(*o))
+                    anySig = true;
+            return anySig && stubActualWrites866(r.concat(), udp, false);
+        }
+        case ExpressionKind::ElementSelect: {
+            auto& s = e.as<ElementSelectExpression>();
+            if (!isSignal(s.value()) || !stubActualWrites866(s.value(), udp, false))
+                return false;
+            return isLit(s.selector()) || (!udp && isParam(s.selector()) &&
+                                           stubActualWrites866(s.selector(), udp, true));
+        }
+        case ExpressionKind::RangeSelect: {
+            auto& s = e.as<RangeSelectExpression>();
+            if (!isSignal(s.value()) || !stubActualWrites866(s.value(), udp, false))
+                return false;
+            auto bound = [&](const Expression& x0) {
+                auto& x = stripImplicitConv(x0);
+                if (isLit(x))
+                    return true;
+                if (x.kind != ExpressionKind::BinaryOp)
+                    return false;
+                auto& b = x.as<BinaryExpression>();
+                return isLit(b.left()) && isLit(b.right());
+            };
+            return bound(s.left()) && bound(s.right());
+        }
+        case ExpressionKind::MemberAccess:
+            return !udp && isSignal(e.as<MemberAccessExpression>().value());
+        case ExpressionKind::HierarchicalValue:
+            return !udp;
+        case ExpressionKind::Call: {
+            auto& c = e.as<CallExpression>();
+            if (!c.isSystemCall() || (c.getSubroutineName() != "$signed" &&
+                                      c.getSubroutineName() != "$unsigned"))
+                return false;
+            if (cOpnd866v) {
+                bool sig = false;
+                for (auto* a : c.arguments())
+                    sig = sig || (a && readsSig866v(*a));
+                if (!sig) {
+                    lawTrace(866, "§ stubConstOperandAbstains866v", "call");
+                    return false;
+                }
+            }
+            for (auto* a : c.arguments())
+                if (!a || !stubActualWrites866(*a, udp, false))
+                    return false;
+            return true;
+        }
+        default:
+            return false;
+    }
+}
+
 void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
                                        const std::string& scopePath,
                                        UHDM::instance* parentM,
@@ -29490,11 +30204,29 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
     }
     {
         ASTContext actx858(*psc858, LookupLocation::max);
+        // the udp_instantiation road of the statement (§ udpShapeIsTheStatement858v,
+        // as stubConnPorts307 reads it), for § stubReducedActualWritten866
+        bool udp866 = udpShapedInstanceSyntax(&hi858);
+        if (udp866 && fixOn(858, "R11V858_STMTUDP_OFF"))
+            for (auto* in866 : stmt858->as<syntax::HierarchyInstantiationSyntax>().instances)
+                if (!udpShapedInstanceSyntax(in866))
+                    udp866 = false;
         // the connections the stub may write: its own and, for a later
         // instance of a statement (§ udpStmtFirstConns858v), the first's
         std::vector<const syntax::PortConnectionSyntax*> chk858;
-        for (auto* c858 : hi858.connections)
+        // each connection's position in its own instance's list (for
+        // § stubUdpTailOpAbstains866v)
+        std::map<const syntax::PortConnectionSyntax*, size_t> pos866v;
+        for (auto* c858 : hi858.connections) {
+            pos866v[c858] = chk858.size();
             chk858.push_back(c858);
+        }
+        if (auto& st866v = stmt858->as<syntax::HierarchyInstantiationSyntax>();
+            st866v.instances.size() > 1 && st866v.instances[0] != &hi858) {
+            size_t i866v = 0;
+            for (auto* c858 : st866v.instances[0]->connections)
+                pos866v.emplace(c858, i866v++);
+        }
         if (auto& st858v = stmt858->as<syntax::HierarchyInstantiationSyntax>();
             st858v.instances.size() > 1 && st858v.instances[0] != &hi858 &&
             fixOn(858, "R11V858_UDPFIRSTCONN_OFF") &&
@@ -29519,7 +30251,73 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
                               is858->kind == SymbolKind::InterfacePort))
                     continue;
             auto& be858 = Expression::bind(*const_cast<syntax::ExpressionSyntax*>(a858), actx858);
-            if (be858.bad() || stubActualFolds858(be858, true)) {
+            // § stubUdpTailOpAbstains866v (v11u866, R11V866_UDPTAILOP_OFF;
+            // residues tools/probe/v11u866repro/cases/U; clauses
+            // tools/probe/v11u866repro/CLAUSES) — on the udp_instantiation
+            // road a terminal AFTER THE FIRST that is an operation (binary,
+            // unary, conditional, concatenation) is not the operation golden
+            // writes: golden keeps its FIRST OPERAND alone (U/u02 `foo u1(b,
+            // P + 1)`: `ref_obj P` in the definition view, the folded 3 at
+            // P's span in the elaborated one; u03 `1 + 2`, u04 `-1`, u05 `a ?
+            // c : 1'b0`, u06 `{1'b0, 1'b1}`, u07 a third terminal), where the
+            // window writes the whole operation; the first terminal is
+            // written whole (w19 `foo u1(P + 1, b)`, U/u01 `1 + 2`: equal).
+            // The stub abstains there (the base's bytes; the base writes the
+            // whole operation of a terminal over nets, `foo u1(b, a & c)`,
+            // which the stub does not reduce: unchanged).
+            bool tail866v = false;
+            if (udp866 && fixOn(866, "R11V866_UDPTAILOP_OFF"))
+                if (auto pit = pos866v.find(c858); pit != pos866v.end() && pit->second > 0) {
+                    auto k = stripImplicitConv(be858).kind;
+                    tail866v = k == ExpressionKind::BinaryOp || k == ExpressionKind::UnaryOp ||
+                               k == ExpressionKind::ConditionalOp ||
+                               k == ExpressionKind::Concatenation;
+                }
+            // § stubParamConstTrusted866v: a bare parameter actual whose
+            // constant is not golden's
+            // (the whole actual, a bit-select's index, a replication's count:
+            // where the window copies the constant; G3 ub_sel `v[P]`, ub_repl
+            // `{P{a}}` with `P = 'h2`)
+            bool untrusted866v = false;
+            auto bareUntrusted866v = [&](const Expression& x0) {
+                auto& x = stripImplicitConv(x0);
+                return x.kind == ExpressionKind::NamedValue &&
+                       !stubParamTrusted866v(x.as<NamedValueExpression>().symbol, psc858);
+            };
+            // a GENERATE block's parameter as an index or a count is read at
+            // 64 bits where golden's is its param_assign constant (GS
+            // u_genif_sel `v[GL]`, u_genfor_sel, u_genif_repl `{GL{a}}`:
+            // golden UINT:2 at 32, ours 64; a known instance's port alike,
+            // GS k_genif_sel; the whole actual `.x(GL)` is § genLpPortConnValue11's
+            // and right, S gen_lp)
+            auto idxUntrusted866v = [&](const Expression& x0) {
+                if (bareUntrusted866v(x0))
+                    return true;
+                auto& x = stripImplicitConv(x0);
+                if (x.kind != ExpressionKind::NamedValue ||
+                    x.as<NamedValueExpression>().symbol.kind != SymbolKind::Parameter ||
+                    !fixOn(866, "R11V866_PACONST_OFF"))
+                    return false;
+                auto& ps = x.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                auto* sc = ps.getParentScope();
+                return !ps.isFromGenvar() && sc &&
+                       sc->asSymbol().kind == SymbolKind::GenerateBlock;
+            };
+            untrusted866v = bareUntrusted866v(be858);
+            be858.visit(makeVisitor(
+                [&](auto& v, const ElementSelectExpression& es) {
+                    if (idxUntrusted866v(es.selector()))
+                        untrusted866v = true;
+                    v.visitDefault(es);
+                },
+                [&](auto& v, const ReplicationExpression& re) {
+                    if (idxUntrusted866v(re.count()))
+                        untrusted866v = true;
+                    v.visitDefault(re);
+                }));
+            if (be858.bad() || (stubActualFolds858(be858, true) &&
+                                (tail866v || untrusted866v ||
+                                 !stubActualWrites866(be858, udp866, true)))) {
                 lawTrace(858, "UNKELAB_ABSTAIN_REDUCED",
                          scopePath + "." + std::string(ud.name) + " " +
                              std::string(a858->toString()));
@@ -29586,8 +30384,12 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
         };
         auto value858 = [&](const Expression& e, Par858& p) -> bool {
             auto k = e.kind;
-            if (k == ExpressionKind::IntegerLiteral || k == ExpressionKind::RealLiteral ||
-                k == ExpressionKind::StringLiteral) {
+            // a literal wider than 64 bits is § stubOverrideBinValue866's (below)
+            const bool wide866 = k == ExpressionKind::IntegerLiteral && e.type &&
+                                 e.type->getBitWidth() > 64 &&
+                                 lawOn(866, "R11U866_OVBIN_OFF");
+            if ((k == ExpressionKind::IntegerLiteral || k == ExpressionKind::RealLiteral ||
+                 k == ExpressionKind::StringLiteral) && !wide866) {
                 if (!parentNets)
                     return false;
                 auto* c0 = emitExpr(e, nullptr, scopePath, *parentNets);
@@ -29612,6 +30414,133 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
                     return true;
                 }
                 return unitReadValueRoundTrip835(c, nullptr, p.val, p.ct, p.size, p.dec);
+            }
+            // § stubOverrideParamRead866 (r11u866, R11U866_OVPARAM_OFF; cases
+            // tests/probe/r11u866repro/cases/P, clauses
+            // tools/probe/r11u866repro/CLAUSES) — a named override
+            // whose value is a BARE PARAMETER of the instantiating scope is
+            // the Value DesignElaboration stored for that parameter
+            // (elab_parameters_' `!mod` arm, NetlistElaboration.cpp:177:
+            // uhdmValue / decompiledValue / getSize / vpiValType), which is
+            // the parameter's own elaborated param_assign Rhs (golden Unisim
+            // PLLE2_BASE `.CLKFBOUT_MULT(CLKFBOUT_MULT)`, `parameter integer
+            // CLKFBOUT_MULT = 5`: UINT:5 size 32, the parent's Rhs; `real
+            // CLKFBOUT_PHASE = 0.000` UINT:0 size 64 as the parent's;
+            // `BANDWIDTH = "OPTIMIZED"` STRING size 72): the constant a bare
+            // name reads at a connection (paramReadConst866), at the
+            // override's line, column 0 (cases P/p01 untyped, p03 integer,
+            // p04 real, p05 real 0.000, p06 string, p07 ranged, p08
+            // localparam, p09 a generate loop, p10 two overrides, against the
+            // literal p02 the base wrote).  The law left the override out.
+            // Abstains: a package's parameter (residue A/a11 `pkg::PP`, PP =
+            // 7: golden's size 64, the package's own Rhs, against the read's
+            // 32).
+            if (k == ExpressionKind::NamedValue &&
+                e.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                lawOn(866, "R11U866_OVPARAM_OFF")) {
+                if (auto* ps866 = e.as<NamedValueExpression>().symbol.getParentScope();
+                    ps866 && ps866->asSymbol().kind == SymbolKind::Package)
+                    return false;
+                // § stubParamConstTrusted866v (G2 ou_*: the same shapes)
+                if (!stubParamTrusted866v(e.as<NamedValueExpression>().symbol, psc858))
+                    return false;
+                if (auto* src866 =
+                        paramReadConst866(e.as<NamedValueExpression>().symbol, ud)) {
+                    p.val = std::string(src866->VpiValue());
+                    p.dec = std::string(src866->VpiDecompile());
+                    p.ct = src866->VpiConstType();
+                    p.size = src866->VpiSize();
+                    lawTrace(866, "§ stubOverrideParamRead866",
+                             scopePath + "." + std::string(ud.name) + " " + p.name + " " +
+                                 p.val);
+                    return !p.val.empty();
+                }
+                return false;
+            }
+            // § stubOverrideBinValue866 (r11u866, R11U866_OVBIN_OFF; cases
+            // tests/probe/r11u866repro/cases/B, clauses
+            // tools/probe/r11u866repro/CLAUSES) — a named override whose
+            // value is a BINARY literal WIDER THAN 64 BITS, or a
+            // concatenation of sized literals and parameters, is the stored
+            // Value's binary form, vpiSize the width, vpiBinaryConst,
+            // decompile `<width>'b<bits>`.  The wide literal keeps its
+            // written digits (B/b01 `65'b10...0`, b03 `70'b1zz...z`, YosysTests
+            // equiv_simple_fsm `196'b1zz...`), against a literal of 64 bits
+            // (b02: the base's integer form); the concatenation is its
+            // evaluated bits with an x bit as `X` (b04 `{2'b01, 2'b10}`
+            // BIN:0110, b05 `{1'b0, KEEP, KEEP, 1'b0}` BIN:0111000111100010
+            // as YosysTests issue_00628, b06 `{1'bx, 2'b01}` BIN:X01, b07 one
+            // operand, against the same literal bare, b08).  Abstains: a wide
+            // literal of another base (A/a12 hex: golden HEX of the digits;
+            // a14 decimal: golden INT) or with fewer digits than bits, a
+            // concatenation with a z bit (unmeasured), a replication (a13:
+            // golden BIN of the bits, not modelled), any other operand.
+            if (lawOn(866, "R11U866_OVBIN_OFF")) {
+                std::function<bool(const Expression&)> catOk866 = [&](const Expression& x0) {
+                    auto& x = stripImplicitConv(x0);
+                    if (x.kind == ExpressionKind::IntegerLiteral)
+                        return !x.as<IntegerLiteral>().isDeclaredUnsized;
+                    if (x.kind == ExpressionKind::NamedValue) {
+                        auto& s = x.as<NamedValueExpression>().symbol;
+                        return s.kind == SymbolKind::Parameter &&
+                               !s.as<ParameterSymbol>().isFromGenvar();
+                    }
+                    return false;
+                };
+                bool bin866 = false;
+                if (k == ExpressionKind::IntegerLiteral && e.type && e.syntax &&
+                    !e.as<IntegerLiteral>().isDeclaredUnsized && e.type->getBitWidth() > 64) {
+                    // the written digits, which the stored Value keeps: only
+                    // a binary literal with one digit per bit is modelled
+                    std::string t866;
+                    for (char ch : e.syntax->toString())
+                        if (!isspace((unsigned char)ch) && ch != '_')
+                            t866 += ch;
+                    auto q866 = t866.find('\'');
+                    if (q866 == std::string::npos || q866 + 1 >= t866.size() ||
+                        (t866[q866 + 1] != 'b' && t866[q866 + 1] != 'B'))
+                        return false;
+                    std::string d866 = t866.substr(q866 + 2);
+                    if (d866.size() != e.type->getBitWidth())
+                        return false;
+                    p.val = "BIN:" + d866;
+                    p.ct = vpiBinaryConst;
+                    p.size = (int32_t)e.type->getBitWidth();
+                    p.dec = std::to_string(e.type->getBitWidth()) + "'b" + d866;
+                    lawTrace(866, "§ stubOverrideBinValue866",
+                             scopePath + "." + std::string(ud.name) + " " + p.name + " wide");
+                    return true;
+                }
+                if (k == ExpressionKind::Concatenation) {
+                    bin866 = !e.as<ConcatenationExpression>().operands().empty();
+                    for (auto* o : e.as<ConcatenationExpression>().operands())
+                        if (!o || !catOk866(*o))
+                            bin866 = false;
+                }
+                if (bin866) {
+                    ASTContext bctx866(*psc858, LookupLocation::max);
+                    auto cv866 = bctx866.tryEval(e);
+                    if (!cv866.isInteger())
+                        return false;
+                    auto& iv = cv866.integer();
+                    std::string bits;
+                    for (int32_t bi = (int32_t)iv.getBitWidth() - 1; bi >= 0; bi--) {
+                        auto lb = iv[bi];
+                        if (lb.value == slang::logic_t::Z_VALUE)
+                            return false;
+                        bits += lb.value == slang::logic_t::X_VALUE ? 'X'
+                                : lb.value                          ? '1'
+                                                                    : '0';
+                    }
+                    p.val = "BIN:" + bits;
+                    p.ct = vpiBinaryConst;
+                    p.size = (int32_t)iv.getBitWidth();
+                    p.dec = std::to_string(iv.getBitWidth()) + "'b" + bits;
+                    lawTrace(866, "§ stubOverrideBinValue866",
+                             scopePath + "." + std::string(ud.name) + " " + p.name + " " +
+                                 p.val);
+                    return true;
+                }
             }
             if (k == ExpressionKind::NamedValue || !unsizedInt858(e, unsizedInt858))
                 return false;
@@ -37006,52 +37935,36 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // has to live HERE, not as a `!moduleDefEmit` test at the
                     // fold, because the DEF listing's High_conn is minted
                     // after emitModuleDef pops its DefEmitGuard.
-                    struct ElabConnGuard21 {
-                        bool& f;
-                        bool saved;
-                        explicit ElabConnGuard21(bool& fl) : f(fl), saved(fl) {
-                            f = true;
-                        }
-                        ~ElabConnGuard21() { f = saved; }
-                    } elabConnGuard21(elabConnEmit21);
+                    // Bound instances: TOP-scoped high-conn names, parent
+                    // binding.
+                    // § bindDisplayTargetParent188 — the bind's display
+                    // parent (the target's parent) scopes the high conns.
+                    std::string hcBind188 = currentTopPrefix;
+                    if (!bindPath.empty() && lawOn(188, "R11U188_BINDPARENT_OFF"))
+                        if (auto dp188 = bindPath.rfind('.'); dp188 != std::string::npos)
+                            hcBind188 = bindPath.substr(0, dp188);
+                    const std::string& hcPrefix =
+                        (!bindPath.empty() && !currentTopPrefix.empty()) ? hcBind188
+                                                                         : parentPrefix;
+                    // The window is one guard (ConnWindow866v), shared
+                    // with the stub's port:
                     // § connSelConstParentAbstains668v — the same window's
                     // whole actual, for the select fold's parent test.
-                    struct ConnRootGuard668v {
-                        const Expression* saved;
-                        explicit ConnRootGuard668v(const Expression* e)
-                            : saved(connRoot668v()) {
-                            connRoot668v() = e;
-                        }
-                        ~ConnRootGuard668v() { connRoot668v() = saved; }
-                    } connRootGuard668v(expr);
                     // § elabConnHpPsBoundParamOperand692 — the scope
                     // holding the instantiation whose actual this is.
-                    struct ConnHomeGuard692 {
-                        const void* saved;
-                        explicit ConnHomeGuard692(const void* h)
-                            : saved(connHome692()) {
-                            connHome692() = h;
-                        }
-                        ~ConnHomeGuard692() { connHome692() = saved; }
-                    } connHomeGuard692((const void*)connInst.getParentScope());
                     // § connBindInstKeepsRef84v — the SAME guard's
                     // bind half.  `InstanceFlags::FromBind` is set on the
                     // instance created by a `bind` directive and on no other;
                     // `ParentFromBind` (a child of a bind instance) is
                     // deliberately NOT tested, because golden folds there —
                     // see the law at the field declaration in UhdmExporter.h.
-                    struct ConnFromBindGuard84 {
-                        bool& f;
-                        bool saved;
-                        ConnFromBindGuard84(bool& fl, bool v)
-                            : f(fl), saved(fl) {
-                            f = v;
-                        }
-                        ~ConnFromBindGuard84() { f = saved; }
-                    } connFromBindGuard84(
-                        connFromBind84,
-                        inst.body.flags.has(
-                            slang::ast::InstanceFlags::FromBind));
+                    // § hpReadElemRangeVarSel752 — the port's full name for
+                    // the window of this actual (LawState.h).
+                    ConnWindow866v connWindow866v(
+                        elabConnEmit21, connFromBind84, expr,
+                        (const void*)connInst.getParentScope(),
+                        inst.body.flags.has(slang::ast::InstanceFlags::FromBind),
+                        hcPrefix + "." + std::string(inst.name) + "." + std::string(ps.name));
                     // § connOperandOwnScopeBind61 — record the GENERATE BLOCK
                     // that immediately encloses THIS instantiation (skipping
                     // the instance-array wrapper of `k i_arr[2:0](...)`), or
@@ -37078,28 +37991,6 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         }
                         ~GcfConnGuard21() { f = saved; }
                     } gcfConnGuard21(genvarConnFold, genConnFoldOuter21);
-                    // Bound instances: TOP-scoped high-conn names, parent
-                    // binding.
-                    // § bindDisplayTargetParent188 — the bind's display
-                    // parent (the target's parent) scopes the high conns.
-                    std::string hcBind188 = currentTopPrefix;
-                    if (!bindPath.empty() && lawOn(188, "R11U188_BINDPARENT_OFF"))
-                        if (auto dp188 = bindPath.rfind('.'); dp188 != std::string::npos)
-                            hcBind188 = bindPath.substr(0, dp188);
-                    const std::string& hcPrefix =
-                        (!bindPath.empty() && !currentTopPrefix.empty()) ? hcBind188
-                                                                         : parentPrefix;
-                    // § hpReadElemRangeVarSel752 — the port's full name for
-                    // the window of this actual (LawState.h).
-                    struct ConnPortFullGuard752 {
-                        std::string saved;
-                        explicit ConnPortFullGuard752(std::string v)
-                            : saved(hpConnPortFull752()) {
-                            hpConnPortFull752() = std::move(v);
-                        }
-                        ~ConnPortFullGuard752() { hpConnPortFull752() = saved; }
-                    } connPortFullGuard752(hcPrefix + "." + std::string(inst.name) +
-                                           "." + std::string(ps.name));
                     // An elab pattern HighConn folds to a based-decimal
                     // constant at the port width.
                     UHDM::any* h = nullptr;
@@ -38179,163 +39070,12 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // `.core_width (SCR1_MEM_WIDTH_WORD)` gets the wire, while
                     // purpose-built golden r10scr13repro/t3.sv -- enum and
                     // instantiation in ONE file -- folds to BIN:10 / 2'b10.
-                    if (!h) {
-                        auto& hcE9 = stripImplicitConv(*expr);
-                        if (hcE9.kind == ExpressionKind::NamedValue &&
-                            hcE9.as<NamedValueExpression>().symbol.kind ==
-                                SymbolKind::EnumValue &&
-                            !unitEnumUnresolvedHere(
-                                hcE9.as<NamedValueExpression>().symbol, inst))
-                            if (auto eit9 = enumConstMap.find(
-                                    &hcE9.as<NamedValueExpression>().symbol);
-                                eit9 != enumConstMap.end())
-                                if (auto* ec9 =
-                                        any_cast<UHDM::enum_const*>(eit9->second)) {
-                                    std::string val9(ec9->VpiValue());
-                                    auto col9 = val9.find(':');
-                                    std::string base9 =
-                                        col9 == std::string::npos
-                                            ? std::string()
-                                            : val9.substr(0, col9);
-                                    std::string dig9 =
-                                        col9 == std::string::npos
-                                            ? val9
-                                            : val9.substr(col9 + 1);
-                                    int32_t ct9 = 0;
-                                    std::string dec9 = dig9;
-                                    int32_t sz9 = ec9->VpiSize();
-                                    if (base9 == "INT")
-                                        ct9 = vpiIntConst;
-                                    else if (base9 == "UINT")
-                                        ct9 = vpiUIntConst;
-                                    else if (base9 == "HEX") {
-                                        ct9 = vpiHexConst;
-                                        dec9 = std::to_string(sz9) + "'h" + dig9;
-                                    }
-                                    else if (base9 == "BIN") {
-                                        ct9 = vpiBinaryConst;
-                                        dec9 = std::to_string(sz9) + "'b" + dig9;
-                                    }
-                                    else if (base9 == "OCT") {
-                                        ct9 = vpiOctConst;
-                                        dec9 = std::to_string(sz9) + "'o" + dig9;
-                                    }
-                                    if (ct9) {
-                                        auto* c9 = s.MakeConstant();
-                                        c9->VpiParent(p);
-                                        c9->VpiValue(val9);
-                                        c9->VpiSize(sz9);
-                                        c9->VpiDecompile(dec9);
-                                        c9->VpiConstType(ct9);
-                                        setLoc(c9, hcE9.sourceRange);
-                                        h = c9;
-                                    }
-                                }
-                    }
-                    // § connActualParamFold — a bare PARAMETER actual folds in
-                    // the ELABORATED view exactly the way an enum-constant one
-                    // does just above: to a COPY of that parameter's own
-                    // param_assign Rhs constant, encoding and size and all, at
-                    // the USE-SITE span.  The DEF view keeps the ref_obj and
-                    // links vpiActual to the parameter (measured, and already
-                    // matching).  Purpose-built golden r10scr13repro/t3.sv is
-                    // the matrix: a $unit localparam `bit [31:0] UP = 32'h...`
-                    // -> HEX:21051400 / 32'h21051400 / size 32, a $unit `int`
-                    // localparam -> UINT:7 / size 32, a $unit `parameter bit
-                    // [3:0] = 4'ha` -> HEX:a / 4'ha / size 4, and a MODULE
-                    // localparam `bit [3:0] = 4'h5` -> HEX:5 / 4'h5 / size 4 —
-                    // four homes, one rule.  Scr1SvTests scr1_tapc.sv:423
-                    // `.din_parallel (SCR1_TAP_BLD_ID_VALUE)` is the corpus
-                    // instance.
-                    // The $unit half carries § elabUnitMisevalNoFold's guard:
-                    // a parameter Surelog never valued, or one whose header
-                    // expanded in another root file, has no constant to copy
-                    // (its own param_assign Rhs is the unfolded tree).
-                    if (!h) {
-                        auto& hcP9 = stripImplicitConv(*expr);
-                        if (hcP9.kind == ExpressionKind::NamedValue &&
-                            hcP9.as<NamedValueExpression>().symbol.kind ==
-                                SymbolKind::Parameter) {
-                            auto& psym9 =
-                                hcP9.as<NamedValueExpression>().symbol;
-                            const UHDM::constant* src9 = nullptr;
-                            if (auto uit9 = unitParamMap.find(&psym9);
-                                uit9 != unitParamMap.end()) {
-                                const InstanceBodySymbol* encU9 =
-                                    enclosingInstBody(inst);
-                                std::string encF9 =
-                                    encU9 ? rootFilePath(
-                                                encU9->asSymbol().location)
-                                          : std::string();
-                                if (!unitParamNoValue.count(&psym9) &&
-                                    !encF9.empty() &&
-                                    rootFilePath(psym9.location) == encF9)
-                                    if (auto rit9 = unitParamRhs.find(&psym9);
-                                        rit9 != unitParamRhs.end())
-                                        src9 = any_cast<const UHDM::constant*>(
-                                            rit9->second);
-                            }
-                            else if (auto eit9 = elabParamPa.find(&psym9);
-                                     eit9 != elabParamPa.end() && eit9->second)
-                                src9 = any_cast<const UHDM::constant*>(
-                                    eit9->second->Rhs());
-                            // § genLpPortConnValue11 — THE SAME LAW ONE
-                            // SCOPE DOWN.  A parameter declared in a GENERATE
-                            // BLOCK never reaches `elabParamPa` (gen scopes
-                            // build their param_assigns in emitGenScopes, not
-                            // in emitParameters), so a bare-name port actual
-                            // fell through to `emitExpr`'s `genvarConnFold`
-                            // arm and folded 64-bit UINT.  Golden treats the
-                            // two homes IDENTICALLY: the actual is a copy of
-                            // the parameter's own elaborated param_assign Rhs
-                            // — encoding, width and decompiled spelling —
-                            // relocated at the read site
-                            // (`clone_tree(param_ass->Rhs())` +
-                            // `populateCoreMembers(child, child, result)`,
-                            // Surelog CompileExpression.cpp:2866-2915).
-                            // Measured on GRID A (192 cells: 2 homes x 8
-                            // declared types x 12 initializers): golden's
-                            // port actual EQUALS its own ELAB param_assign
-                            // Rhs in 180 of 192 cells, and the 12 exceptions
-                            // are HOME-BLIND (the same 6 type/init cells in
-                            // both homes), so the home is provably not the
-                            // axis.  Keyed on the whole actual being the bare
-                            // name, which is why concats / casts / selects /
-                            // call arguments (a separate whole-expression
-                            // fold family, GRID B) are untouched.
-                            else if (auto git11 = genLpPaBySym11.find(&psym9);
-                                     git11 != genLpPaBySym11.end() &&
-                                     git11->second)
-                                src9 = any_cast<const UHDM::constant*>(
-                                    git11->second->Rhs());
-                            if (src9) {
-                                auto* c9 = s.MakeConstant();
-                                c9->VpiParent(p);
-                                c9->VpiValue(std::string(src9->VpiValue()));
-                                c9->VpiSize(src9->VpiSize());
-                                c9->VpiDecompile(
-                                    std::string(src9->VpiDecompile()));
-                                c9->VpiConstType(src9->VpiConstType());
-                                setLoc(c9, hcP9.sourceRange);
-                                // § unitParamConnClone527 (ExprEmit.cpp), the
-                                // whole-name actual: the v1.88 clone of a
-                                // $unit parameter's Rhs keeps its ref_typespec
-                                // onto the parameter's typespec (golden UP p04
-                                // `.b(K)`: ref_typespec (work@top.u.b) -> the
-                                // int_typespec of `localparam K = 6`).
-                                if (unitParamMap.count(&psym9) &&
-                                    lawOn(527, "R11U527_UNITCONN_OFF")) {
-                                    auto* rt527 = s.MakeRef_typespec();
-                                    rt527->VpiParent(c9);
-                                    c9->Typespec(rt527);
-                                    pendingUnitSubstTs.push_back({rt527, &psym9});
-                                    lawTrace(527, "unitParamConnClone527",
-                                             "whole " + std::string(psym9.name));
-                                }
-                                h = c9;
-                            }
-                        }
-                    }
+                    // The enum-constant and § connActualParamFold folds of a
+                    // bare name (their text stands at connNamedConstFold866,
+                    // which the stub's port of § stubActualConnWindow866 asks
+                    // too).
+                    if (!h)
+                        h = connNamedConstFold866(*expr, p, inst);
                     // NOTE (r10scr13, MEASURED — NOT IMPLEMENTED), two
                     // neighbours of the two rules above, both pinned on
                     // purpose-built goldens and both with ZERO Scr1 reach:
@@ -40487,118 +41227,12 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // folds), a cast (p06), a unary operator (p20), an
                         // amount of 64 or more (p28), a concatenation under an
                         // operator (p25: golden folds the operator).
-                        if (expr && h && h->UhdmType() == UHDM::uhdmoperation &&
-                            ((UHDM::operation*)h)->VpiOpType() == vpiConcatOp &&
-                            stripImplicitConv(*expr).kind ==
-                                ExpressionKind::Concatenation &&
-                            lawOn(814, "R11U814_HCCATFOLD_OFF")) {
-                            const InstanceBodySymbol* enc814 = enclosingInstBody(inst);
-                            std::optional<ASTContext> cx814;
-                            if (enc814)
-                                cx814.emplace(*enc814, LookupLocation::max);
-                            const bool vXz814v = lawFixOn(814, "R11V814_XZLEFT_OFF");
-                            auto cnst814 = [&](const Expression& x, uint64_t& out) {
-                                if (!cx814)
-                                    return false;
-                                ConstantValue cv = tryEval557(*cx814, x);
-                                if (!cv || !cv.isInteger() || cv.integer().hasUnknown() ||
-                                    (cv.integer().isSigned() && cv.integer().isNegative()))
-                                    return false;
-                                auto o = cv.integer().as<uint64_t>();
-                                if (!o)
-                                    return false;
-                                out = *o;
-                                return true;
-                            };
-                            auto sizedLit814 = [](const Expression& x0) {
-                                auto& x = stripImplicitConv(x0);
-                                return x.kind == ExpressionKind::IntegerLiteral &&
-                                       !x.as<IntegerLiteral>().isDeclaredUnsized;
-                            };
-                            std::function<bool(const Expression&, int)> ok814 =
-                                [&](const Expression& x0, int d) -> bool {
-                                auto& x = stripImplicitConv(x0);
-                                if (d > 16)
-                                    return false;
-                                switch (x.kind) {
-                                    case ExpressionKind::IntegerLiteral:
-                                        return sizedLit814(x);
-                                    case ExpressionKind::BinaryOp: {
-                                        auto& be = x.as<BinaryExpression>();
-                                        if (be.op != BinaryOperator::LogicalShiftLeft &&
-                                            be.op != BinaryOperator::ArithmeticShiftLeft)
-                                            return false;
-                                        if (!sizedLit814(be.left()) || !be.left().type ||
-                                            be.left().type->getBitWidth() >= 64)
-                                            return false;
-                                        // § catShiftKnownLeft814v: an x / z
-                                        // left operand abstains (golden keeps
-                                        // `{2'b1x, 1'bz << 1, 5'b0}`, B/b03,
-                                        // and `{1'bx << 1, 7'b0}`, B/b48; folds
-                                        // `4'b1x01 << 1` as `1 << 1`, B/b04)
-                                        if (vXz814v) {
-                                            ConstantValue lx = tryEval557(*cx814, be.left());
-                                            if (lx && lx.isInteger() &&
-                                                lx.integer().hasUnknown()) {
-                                                lawTrace(814, "§ catShiftKnownLeft814v",
-                                                         std::string(inst.name));
-                                                return false;
-                                            }
-                                        }
-                                        uint64_t a = 0;
-                                        return cnst814(be.right(), a) && a < 64;
-                                    }
-                                    case ExpressionKind::Replication: {
-                                        auto& rp = x.as<ReplicationExpression>();
-                                        uint64_t n = 0;
-                                        return cnst814(rp.count(), n) && n > 0 &&
-                                               ok814(rp.concat(), d + 1);
-                                    }
-                                    case ExpressionKind::Concatenation: {
-                                        auto& cc = x.as<ConcatenationExpression>();
-                                        if (cc.operands().empty())
-                                            return false;
-                                        for (auto* o : cc.operands())
-                                            if (!o || !ok814(*o, d + 1))
-                                                return false;
-                                        return true;
-                                    }
-                                    default:
-                                        return false;
-                                }
-                            };
-                            auto& cat814 = stripImplicitConv(*expr);
-                            ConstantValue v814;
-                            if (cx814 && ok814(cat814, 0))
-                                v814 = tryEval557(*cx814, cat814);
-                            if (v814 && v814.isInteger() && cat814.type &&
-                                v814.integer().getBitWidth() == cat814.type->getBitWidth()) {
-                                auto& iv = v814.integer();
-                                std::string bits;
-                                for (int32_t bi = (int32_t)iv.getBitWidth() - 1; bi >= 0; bi--) {
-                                    auto lb = iv[bi];
-                                    bits += lb.value == slang::logic_t::X_VALUE   ? 'x'
-                                            : lb.value == slang::logic_t::Z_VALUE ? 'z'
-                                            : lb.value                            ? '1'
-                                                                                  : '0';
-                                }
-                                auto* op814 = (UHDM::operation*)h;
-                                auto* c = s.MakeConstant();
-                                c->VpiSize((int32_t)iv.getBitWidth());
-                                c->VpiValue("BIN:" + bits);
-                                c->VpiConstType(vpiBinaryConst);
-                                c->VpiLineNo(op814->VpiLineNo());
-                                c->VpiColumnNo(op814->VpiColumnNo());
-                                c->VpiEndLineNo(op814->VpiEndLineNo());
-                                c->VpiEndColumnNo(op814->VpiEndColumnNo());
-                                cpFile125(c, op814);
-                                c->VpiParent(p);
-                                lawTrace(814, "§ hcConcatReducesWhole814",
-                                         std::string(inst.name) + "." +
-                                             std::string(ps.name) + " " + bits);
-                                h = c;
-                            }
-                        }
+                        // (the fold is hcConcatFolds866, which the stub's
+                        // port of § stubActualConnWindow866 asks too)
+                        if (expr)
+                            hcConcatFolds866(h, p, *expr, inst,
+                                             std::string(inst.name) + "." +
+                                                 std::string(ps.name));
                         // § hcBareBoundPaClone809, § hcConstShiftFolds809
                         // (law text at the function)
                         if (expr)

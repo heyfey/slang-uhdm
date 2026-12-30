@@ -1,0 +1,13 @@
+package pkg; parameter PP = 7; typedef enum logic [1:0] {Q0, Q1} q_t; endpackage
+module top(input logic a, input logic c, input logic [3:0] v, output logic b);
+  parameter P = 2;
+  localparam LP = 3;
+  parameter [3:0] PV = 4'd5;
+  parameter [7:0] PR8 = 5;
+  parameter [3:0] PF = '1;
+  parameter [3:0] PA = 4'd3;
+  parameter [1:0] PB = PA;
+  parameter [79:0] PW = 80'h1_0000_0000_0000_0003;
+  parameter signed [7:0] PSN = -3;
+  foo #(.W({2{2'b01}})) u1(.x(a));
+endmodule

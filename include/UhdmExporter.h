@@ -971,6 +971,27 @@ private:
                           const slang::ast::Symbol& site, UHDM::instance* m,
                           const std::string& prefix, const std::string& parentPrefix,
                           NetMap* parentNets, bool genConnFoldOuter);
+    // § stubActualConnWindow866 (ModuleEmit.cpp) — the high connection of a
+    // stub's port, written by the known instance's writer: the elaborated
+    // connection window and the named-constant fold, then emitExpr.
+    UHDM::any* stubActualExpr866(const slang::ast::Expression& e, UHDM::port* p,
+                                 const slang::ast::Symbol& site,
+                                 const std::string& portFull,
+                                 const std::string& parentPrefix, NetMap& nets,
+                                 bool reduce);
+    // The elaborated connection's fold of a bare enum-constant or parameter
+    // actual (§ connActualParamFold and its enum twin; ModuleEmit.cpp):
+    // nullptr when the actual is no such name.  `site` is the instantiation.
+    UHDM::any* connNamedConstFold866(const slang::ast::Expression& e, UHDM::BaseClass* p,
+                                     const slang::ast::Symbol& site);
+    // The constant a bare parameter name reads at an elaborated connection
+    // (its own elaborated param_assign Rhs; ModuleEmit.cpp), or nullptr.
+    const UHDM::constant* paramReadConst866(const slang::ast::Symbol& psym,
+                                            const slang::ast::Symbol& site);
+    // § stubParamConstTrusted866v (ModuleEmit.cpp): false where the stub's
+    // read of a bare parameter (port actual, named override) would copy a
+    // param_assign constant that is not golden's.
+    bool stubParamTrusted866v(const slang::ast::Symbol& psym, const slang::ast::Scope* scope);
     // § unknownModElabInst858 — the elaborated module_inst(s) Surelog writes
     // for an instance of a module no file defines (ModuleEmit.cpp).  Appends
     // to `out`; writes nothing where the law abstains.
@@ -2026,8 +2047,13 @@ private:
     // the reduce of an elaborated child's port actual.
     void hcConstFolds809(UHDM::any*& h, UHDM::BaseClass* port,
                          const slang::ast::Expression& actual,
-                         const slang::ast::InstanceSymbol& inst,
+                         const slang::ast::Symbol& inst,
                          const UHDM::instance* parentM);
+    // § hcConcatReducesWhole814's fold of an elaborated port actual
+    // (ModuleEmit.cpp), shared by a known instance's port and a stub's.
+    void hcConcatFolds866(UHDM::any*& h, UHDM::BaseClass* p,
+                          const slang::ast::Expression& expr, const slang::ast::Symbol& inst,
+                          const std::string& who);
     // § elabRangedRerender — the width the ELAB view re-renders a ranged
     // untyped parameter's literal at (see ParamEmit).
     int32_t srlgRangedElabWidth(const slang::ast::ParameterSymbol& ps);
@@ -3916,6 +3942,12 @@ private:
     /// definition in TypeEmit.cpp.
     bool boundReadsParamConst863(const slang::syntax::ExpressionSyntax* bsyn,
                                  const slang::ast::Scope* scope, UHDM::any* bound);
+    /// The trust test of § boundReadsParamConst863 (TypeEmit.cpp): false
+    /// where a read of `ps`'s elaborated param_assign constant is measured
+    /// not to be golden's; `litSize` is § boundLitSize863v's width (0: none).
+    /// Asked by the bound and by § stubParamConstTrusted866v (ModuleEmit.cpp).
+    bool paramConstTrusted863v(const slang::ast::ParameterSymbol& ps,
+                               const slang::ast::Scope* scope, int& litSize);
     void drainBoundReadsParamConst863();
     /// § dimMemberSelBinFold38 — the member slice a size-form unpacked
     /// dimension written `[<struct param>.<member>]` folds to: the member's
@@ -11214,7 +11246,7 @@ private:
     std::map<const slang::ast::Symbol*, UHDM::any*> defSigNet;
     void bindConnExprNets(UHDM::any* h, const slang::ast::Expression& conn);
     bool unitEnumUnresolvedHere(const slang::ast::Symbol& sym,
-                                const slang::ast::InstanceSymbol& child);
+                                const slang::ast::Symbol& child);
     // § ifacePortReadMovesParamValue604 (design-final; law at the definition).
     void ifacePortReadMovesParamValue604(UHDM::design* d);
 };

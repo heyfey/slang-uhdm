@@ -1,0 +1,39 @@
+# Pass 866: clauses of each law (law | B pair or A abstention | clause | cases)
+stubActualConnWindow866 | B | a parameter as the whole actual of a stub's port is the reduced constant the known instance's writer gives, against a net which stays a reference | tests/probe/r11u866repro/cases/W/w01_param | tests/probe/r11u866repro/cases/W/w02_net
+stubActualConnWindow866 | B | an operation over literals is one constant, against an operation over nets which stays an operation | tests/probe/r11u866repro/cases/W/w05_litexpr | tests/probe/r11u866repro/cases/W/w06_netexpr
+stubActualConnWindow866 | B | a concatenation of literals is one binary constant (hcConcatFolds866, the known port's fold), against a concatenation of nets | tests/probe/r11u866repro/cases/W/w10_catlit | tests/probe/r11u866repro/cases/W/w11_catnames
+stubActualConnWindow866 | B | a parameter index of a bit-select is its value, against a literal index | tests/probe/r11u866repro/cases/W/w14_bitpar | tests/probe/r11u866repro/cases/W/w15_bitlit
+stubActualConnWindow866 | B | on a udp-shaped statement the terminal is compiled without the window (the operation over a parameter is kept), against one ordered actual which is reduced | tests/probe/r11u866repro/cases/W/w19_udp_parexpr | tests/probe/r11u866repro/cases/W/w21_ordered_param
+stubReducedActualWritten866 | B | an enum constant or a real parameter as the whole actual is written, against the net the base already wrote | tests/probe/r11u866repro/cases/W/w03_enumconst | tests/probe/r11u866repro/cases/W/w02_net
+stubReducedActualWritten866 | B | a real parameter as the whole actual is written | tests/probe/r11u866repro/cases/W/w04_realpar | tests/probe/r11u866repro/cases/W/w02_net
+stubReducedActualWritten866 | B | an operation over a parameter and a literal is written, against an operation over nets the base wrote | tests/probe/r11u866repro/cases/W/w07_parexpr | tests/probe/r11u866repro/cases/W/w06_netexpr
+stubReducedActualWritten866 | B | a unary operator over a literal is written | tests/probe/r11u866repro/cases/W/w08_neg | tests/probe/r11u866repro/cases/W/w06_netexpr
+stubReducedActualWritten866 | B | a conditional over nets and a literal is written | tests/probe/r11u866repro/cases/W/w09_ternary | tests/probe/r11u866repro/cases/W/w06_netexpr
+stubReducedActualWritten866 | B | a replication of a net by a literal count or by a parameter count is written, against a replication of literals only which abstains | tests/probe/r11u866repro/cases/W/w12_repl | tools/probe/r11u866repro/cases/A/a08_repllit
+stubReducedActualWritten866 | B | a parameter replication count is written | tests/probe/r11u866repro/cases/W/w13_replpar | tests/probe/r11u866repro/cases/W/w12_repl
+stubReducedActualWritten866 | B | a part-select whose bounds are operations over literals is written, against a parameter bound which abstains | tests/probe/r11u866repro/cases/W/w16_partlitexpr | tools/probe/r11u866repro/cases/A/a06_partpar
+stubReducedActualWritten866 | B | a concatenation of a literal and such a select is written, against a parameter operand of a concatenation which abstains | tests/probe/r11u866repro/cases/W/w17_catlitsel | tools/probe/r11u866repro/cases/A/a07_concatpar
+stubReducedActualWritten866 | B | `$signed` over a net is written, against another call which abstains | tests/probe/r11u866repro/cases/W/w18_syssigned | tools/probe/r11u866repro/cases/A/a09_sysclog
+stubReducedActualWritten866 | B | each iteration of a generate loop writes its stub with the reduced actual | tests/probe/r11u866repro/cases/W/w22_genfor_param | tests/probe/r11u866repro/cases/W/w07_parexpr
+stubReducedActualWritten866 | A | an `int` variable with an initializer abstains (golden's high conn is the declaration's initializer object; a known instance's port alike) | tools/probe/r11u866repro/cases/A/a01_intinit
+stubReducedActualWritten866 | A | a real variable with an initializer abstains (Unisim RFADC) | tools/probe/r11u866repro/cases/A/a02_realinit
+stubReducedActualWritten866 | A | a package parameter abstains (a known instance's port is not golden's either) | tools/probe/r11u866repro/cases/A/a03_pkgparam
+stubReducedActualWritten866 | A | a select or a member of a parameter abstains (a known instance's port alike) | tools/probe/r11u866repro/cases/A/a04_bitofpar
+stubReducedActualWritten866 | A | a select index that is an operation abstains (golden folds the index; a known instance's port alike; UtdSV sctag_snpdp) | tools/probe/r11u866repro/cases/A/a05_bitlitexpr
+stubReducedActualWritten866 | A | on the udp road a parameter below the top abstains (golden folds it there) | tools/probe/r11u866repro/cases/A/a10_udp_bitpar
+stubReducedActualWritten866 | A | on the udp road a parameter as a whole terminal is written; the elaborated view is equal, golden's definition-view reference binds the parameter's constant (residue) | tools/probe/r11u866repro/cases/A/a15_udp_param
+stubOverrideParamRead866 | B | a named override that is a bare untyped parameter is the parameter's elaborated value at column 0 of the actual's line, against a literal override the base wrote | tests/probe/r11u866repro/cases/P/p01_param | tests/probe/r11u866repro/cases/P/p02_lit
+stubOverrideParamRead866 | B | an `integer` parameter is its value of 32 bits | tests/probe/r11u866repro/cases/P/p03_integer | tests/probe/r11u866repro/cases/P/p01_param
+stubOverrideParamRead866 | B | a real parameter is its REAL value, a real 0.000 the parent's UINT:0 of 64 bits | tests/probe/r11u866repro/cases/P/p04_real | tests/probe/r11u866repro/cases/P/p05_real_zero
+stubOverrideParamRead866 | B | a string parameter is its STRING value | tests/probe/r11u866repro/cases/P/p06_string | tests/probe/r11u866repro/cases/P/p01_param
+stubOverrideParamRead866 | B | a ranged parameter is its value at its range's width, a localparam alike | tests/probe/r11u866repro/cases/P/p07_vector | tests/probe/r11u866repro/cases/P/p08_localparam
+stubOverrideParamRead866 | B | in each iteration of a generate loop, and two overrides sorted by name | tests/probe/r11u866repro/cases/P/p09_genfor | tests/probe/r11u866repro/cases/P/p10_two
+stubOverrideParamRead866 | A | a package parameter abstains (golden 64 bits, the package's own Rhs) | tools/probe/r11u866repro/cases/A/a11_ov_pkg
+stubOverrideBinValue866 | B | a binary literal wider than 64 bits is BIN of its written digits with its width, against a 64-bit literal which keeps the base's integer form | tests/probe/r11u866repro/cases/B/b01_wide65 | tests/probe/r11u866repro/cases/B/b02_wide64
+stubOverrideBinValue866 | B | z digits of a wide binary literal are kept as written | tests/probe/r11u866repro/cases/B/b03_wide_z | tests/probe/r11u866repro/cases/B/b01_wide65
+stubOverrideBinValue866 | B | a concatenation of sized literals is BIN of its bits, against the same literal outside a concatenation | tests/probe/r11u866repro/cases/B/b07_catone | tests/probe/r11u866repro/cases/B/b08_sized
+stubOverrideBinValue866 | B | a concatenation of literals and parameters is BIN of its evaluated bits | tests/probe/r11u866repro/cases/B/b05_catpar | tests/probe/r11u866repro/cases/B/b04_catlit
+stubOverrideBinValue866 | B | an x bit of a concatenation is `X` | tests/probe/r11u866repro/cases/B/b06_catx | tests/probe/r11u866repro/cases/B/b04_catlit
+stubOverrideBinValue866 | A | a wide hex literal abstains (golden HEX of its digits) | tools/probe/r11u866repro/cases/A/a12_ov_wide_hex
+stubOverrideBinValue866 | A | a replication abstains (golden BIN of the bits, not modelled) | tools/probe/r11u866repro/cases/A/a13_ov_repl
+stubOverrideBinValue866 | A | a wide decimal literal abstains (golden INT of its width) | tools/probe/r11u866repro/cases/A/a14_ov_wide_dec
