@@ -53,6 +53,7 @@ class TypeAliasType;
 class PrimitiveSymbol;
 class LetDeclSymbol;
 class DeclaredType;
+class UninstantiatedDefSymbol; // § unknownModElabInst858
 } // namespace slang::ast
 
 namespace slang {
@@ -82,6 +83,7 @@ struct NamedBlockClauseSyntax;
 // § emptyArgSlotIntZero24 — a written actual slot, which may be EMPTY.
 struct ArgumentSyntax;
 struct ArgumentListSyntax; // § leadEmptyArgKept566
+struct HierarchicalInstanceSyntax; // § unknownModElabInst858
 } // namespace slang::syntax
 
 #include <uhdm/uhdm.h>
@@ -961,6 +963,22 @@ private:
         std::vector<std::pair<const slang::ast::Symbol*, UHDM::any*>>*
             sigOrder);
     UHDM::instance* emitModuleDefPorts(const slang::ast::InstanceSymbol& inst);
+    // § nestedDeepInstStub307's port list of Surelog's unresolved-instance
+    // stub (one port per written connection, HighConn only), shared by the
+    // deep nested stub and § unknownModElabInst858 (ModuleEmit.cpp).  `site`
+    // is the instantiation's symbol (its parent scope binds the actuals).
+    void stubConnPorts307(const slang::syntax::HierarchicalInstanceSyntax& hi,
+                          const slang::ast::Symbol& site, UHDM::instance* m,
+                          const std::string& prefix, const std::string& parentPrefix,
+                          NetMap* parentNets, bool genConnFoldOuter);
+    // § unknownModElabInst858 — the elaborated module_inst(s) Surelog writes
+    // for an instance of a module no file defines (ModuleEmit.cpp).  Appends
+    // to `out`; writes nothing where the law abstains.
+    void emitUnknownInsts858(const slang::ast::UninstantiatedDefSymbol& ud,
+                             const std::string& scopePath, UHDM::instance* parentM,
+                             UHDM::BaseClass* genParent, NetMap* parentNets,
+                             const std::string& defName, bool genConnFold,
+                             std::vector<UHDM::module_inst*>& out);
     UHDM::instance* emitInstance(const slang::ast::InstanceSymbol& inst,
                                  const std::string& path, UHDM::instance* parentM,
                                  NetMap* parentNets,

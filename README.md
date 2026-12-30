@@ -38,21 +38,21 @@ its tag.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 6396 | 5489 | 4429 | 80.7% |
-| uhdm2rtlil | 2886 | 2538 | 2493 | 98.2% |
-| sv-tests | 2346 | 1971 | 1952 | 99.0% |
-| uhdm2rtlil downstream synthesis | 2886 | 2545 | 2535 | 99.6% |
-| probe cases, `uhdm-cmp` | 75264 | 75264 | 74936 | 99.6% |
-| probe cases, strict | 75264 | 75264 | 72922 | 96.9% |
+| Surelog suite | 6396 | 5489 | 5042 | 91.9% |
+| uhdm2rtlil | 2886 | 2538 | 2496 | 98.3% |
+| sv-tests | 2346 | 1971 | 1958 | 99.3% |
+| uhdm2rtlil downstream synthesis | 2886 | 2545 | 2538 | 99.7% |
+| probe cases, `uhdm-cmp` | 75321 | 75321 | 74993 | 99.6% |
+| probe cases, strict | 75321 | 75321 | 72979 | 96.9% |
 
 - A test of the Surelog suite that runs a batch of commands counts once
   per command: 5404 commands of 18 tests, which entered the gate with
   this measurement.
-- 1124 tests of the three suites compile in both tools and are not equal.
-  In 32 the cause lies in slang or in Surelog. 1092 are gaps of the
+- 502 tests of the three suites compile in both tools and are not equal.
+  In 32 the cause lies in slang or in Surelog. 470 are gaps of the
   exporter.
-- 809 of the gaps are tests that slang compiles only with the options the
-  gate gives it, 755 of them commands of the batch tests. They entered the
+- 187 of the gaps are tests that slang compiles only with the options the
+  gate gives it, 150 of them commands of the batch tests. They entered the
   gate when it began to pass those options.
 - The other gaps: 262 commands of the batch tests, 12 small tests of the four
   nested corpora of uhdm2rtlil (`sv_tests`, `yosys_issues`,
@@ -63,10 +63,9 @@ its tag.
 - 3 more tests of uhdm2rtlil compile in slang only with the test's own
   flags, and there they are not equal yet. They are open rows.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
-- Of the 10 downstream tests that are not equivalent, 3 are among the 32
-  with a known cause, 3 are those open rows, 3 are among the tests the
-  gate's options opened and 1 is a nested test whose databases are equal
-  without the downstream flags.
+- Of the 7 downstream tests that are not equivalent, 3 are among the 32
+  with a known cause, 3 are those open rows and 1 is a nested test whose
+  databases are equal without the downstream flags.
 - On 2 more sources slang-uhdm writes no database because pinned slang
   or pinned UHDM ends the run. They are failing tests with a known cause
   and no rows of the suites.

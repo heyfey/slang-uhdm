@@ -9379,6 +9379,8 @@ static bool hasBareImplicitType(const Symbol& sym) {
 }
 
 static bool udpFormInstantiation(const syntax::SyntaxNode* from);
+static bool unkUdpStmt858(const UninstantiatedDefSymbol& ud);  // § unknownModUdpDefView858
+static bool unknownDef858(const UninstantiatedDefSymbol& ud);  // § unknownModElabInst858
 
 // Names an object in the DEF view actually BINDS. Surelog mints an implicit
 // net lazily, from `NetlistElaboration::bind_net_`, i.e. only when something
@@ -14749,6 +14751,20 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
     std::set<std::string> defBoundNames;
     specifyNames422().clear();
     collectDefBoundNames(body.getSyntax(), false, defBoundNames);
+    // § unknownModImplicitNet858 (r11u858, R11U858_UNKIMPNET_OFF) — the
+    // definition view's half: the udp § unknownModUdpDefView858 writes for a
+    // module no file defines binds its terminals' names (its prim_terms'
+    // references look them up), so an implicit net named there is a
+    // definition net (golden cases/U m3 `foo u1(n1, a)`: logic_net n1 in the
+    // definition), where a module instantiation's connections bind nothing
+    // in this view (c07 `.y(n1)`: no definition net).
+    if (lawOn(858, "R11U858_UNKIMPNET_OFF"))
+        for (auto& mb858 : body.members())
+            if (mb858.kind == SymbolKind::UninstantiatedDef &&
+                unkUdpStmt858(mb858.as<UninstantiatedDefSymbol>()))
+                for (auto* c858 :
+                     mb858.getSyntax()->as<syntax::HierarchicalInstanceSyntax>().connections)
+                    collectDefBoundNames(c858, false, defBoundNames);
     // § wildcardImportCopiesPkgVarsToDefNets223 — the MATERIALIZED
     // imported-package data hoist, shared verbatim with the INTERFACE
     // definition writer (emitInterfaceDef).  Surelog runs ONE producer for
@@ -17099,7 +17115,7 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
 // ModuleInstance for every element is still the generate block, and the golden
 // leaves every element's HighConn operands unbound (grid g2 arm B4).
 // See the law at UhdmExporter.h's connGenScope61.
-static const Scope* connGenBlockScope61(const InstanceSymbol& inst) {
+static const Scope* connGenBlockScope61(const Symbol& inst) {
     const Scope* sc = inst.getParentScope();
     while (sc && sc->asSymbol().kind == SymbolKind::InstanceArray)
         sc = sc->asSymbol().getParentScope();
@@ -18303,6 +18319,88 @@ static bool udpNestInst307(const InstanceSymbol& inst, bool elab) {
            !nestShadowTop307v(inst);
 }
 
+// § unknownModUdpDefView858 (r11u858, R11U858_UNKUDP_OFF; pairs in
+// tools/probe/r11u858repro/CLAUSES) — AN INSTANCE OF A MODULE NO FILE DEFINES,
+// WRITTEN AS A udp_instantiation, IS A udp IN THE DEFINITION VIEW.  Surelog's
+// parser takes the udp_instantiation alternative for the statement
+// (§ defGenUdpFormNoStmt307's grammar: every instance two or more ordered
+// actuals, the first a net_lvalue, no `#` or a delay2), and with no module
+// of the name to retype it to a module_instantiation
+// (ResolveSymbols::bindDefinition_) CompileModule.cpp:1471 sends it to
+// CompileHelper::compileUdpInstantiation (CompileHelper.cpp:3070): a `udp`
+// with the bare definition name, `prim_term`s at the actuals (term 0 the
+// output), no ref_module (golden cases/U c04 `foo u1(b, a)` against c13
+// `(a & c, b)`, whose first actual is no net_lvalue and keeps the
+// ref_module); an instance ARRAY a `udp_array` with no name, the module's
+// full name, its range, and one udp without parent or full name whose
+// references are named by the instance alone (`u1.v`, i09).  The written
+// connection list is the same § nestedPosInstUdp307 writes for a nested
+// module Surelog does not find by its name.  An array whose range is not
+// two decimal literals and a multi-dimension array abstain (the ref_module
+// stays).
+// The laws of pass 858 read an UninstantiatedDefSymbol only when NO FILE
+// DEFINES the name: slang also leaves an instance uninstantiated when the
+// definition exists but is not elaborated there (a recursive instantiation:
+// YosysTests write_smt2_error top3 `top utop(...)` inside a module `top`
+// itself instantiates, where golden writes neither udp nor stub).
+static bool unknownDef858(const UninstantiatedDefSymbol& ud) {
+    auto* sc = ud.getParentScope();
+    if (!sc)
+        return false;
+    auto& comp858 = sc->getCompilation();
+    if (comp858.tryGetDefinition(ud.definitionName, *sc).definition)
+        return false;
+    // § unknownExternAbstain858v (v11u858, R11V858_EXTERN_OFF) — an `extern
+    // module` declaration is a definition for Surelog: golden writes a full
+    // instance `work@m (work@top.mm)` with the declared ports (Surelog suite
+    // UnitElabExternNested, v11u858repro E extern_mod), where slang, which
+    // finds no body, leaves it uninstantiated; the laws wrote a stub
+    // `work@top::m` and abstain now, against the same instance with no
+    // extern declaration (cases/U c02: the stub, equal).
+    if (fixOn(858, "R11V858_EXTERN_OFF") && comp858.getExternDefinition(ud.definitionName, *sc)) {
+        lawTrace(858, "§ unknownExternAbstain858v", std::string(ud.definitionName));
+        return false;
+    }
+    return true;
+}
+static bool unkUdpStmt858(const UninstantiatedDefSymbol& ud) {
+    if (!lawOn(858, "R11U858_UNKUDP_OFF") || !unknownDef858(ud))
+        return false;
+    auto* syn = ud.getSyntax();
+    if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance || !syn->parent ||
+        syn->parent->kind != syntax::SyntaxKind::HierarchyInstantiation)
+        return false;
+    // a `#(...)` delay2 is no override: the definition view's udp writes no
+    // delay (golden cases/U c20 `foo #(1) u1(b, a)`, the same udp as c04)
+    if (!udpGrammarStmt307(syn->parent->as<syntax::HierarchyInstantiationSyntax>()))
+        return false;
+    auto& hi = syn->as<syntax::HierarchicalInstanceSyntax>();
+    // § unknownNamelessAbstain858v, § unknownBindAbstain858v (v11u858;
+    // emitUnknownInsts858): a nameless instance (golden's udp has no
+    // prim_term there) and a bind directive's instance abstain here too
+    if (fixOn(858, "R11V858_NONAME_OFF") && (!hi.decl || hi.decl->name.valueText().empty()))
+        return false;
+    if (fixOn(858, "R11V858_BINDABSTAIN_OFF") && syn->parent->parent &&
+        syn->parent->parent->kind == syntax::SyntaxKind::BindDirective)
+        return false;
+    if (hi.decl && !hi.decl->dimensions.empty()) {
+        if (hi.decl->dimensions.size() != 1)
+            return false;
+        auto* dim = hi.decl->dimensions[0];
+        if (!dim->specifier ||
+            dim->specifier->kind != syntax::SyntaxKind::RangeDimensionSpecifier)
+            return false;
+        auto& spec = dim->specifier->as<syntax::RangeDimensionSpecifierSyntax>();
+        if (spec.selector->kind != syntax::SyntaxKind::SimpleRangeSelect)
+            return false;
+        auto& sel = spec.selector->as<syntax::RangeSelectSyntax>();
+        if (sel.left->kind != syntax::SyntaxKind::IntegerLiteralExpression ||
+            sel.right->kind != syntax::SyntaxKind::IntegerLiteralExpression)
+            return false;
+    }
+    return true;
+}
+
 
 UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr,
                                                   UHDM::module_inst* m,
@@ -19288,6 +19386,12 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
         // def — recursive_map).
         if (member.kind == SymbolKind::UninstantiatedDef) {
             auto& ud = member.as<UninstantiatedDefSymbol>();
+            // § unknownModUdpDefView858 — the statement is emitGates' udp
+            if (unkUdpStmt858(ud)) {
+                lawTrace(858, "§ unknownModUdpDefView858", "noref " + prefix + "." +
+                                                               std::string(ud.name));
+                continue;
+            }
             auto* rm = s.MakeRef_module();
             rm->VpiName(ud.name);
             rm->VpiDefName("work@" + std::string(ud.definitionName));
@@ -26882,6 +26986,41 @@ bool UhdmExporter::implicitNetKeptInElab(const Symbol* sym,
             }
         }
     }
+    // § unknownModImplicitNet858 (r11u858, R11U858_UNKIMPNET_OFF) — the
+    // elaborated view's half: the stub § unknownModElabInst858 writes for an
+    // instance of a module no file defines binds its actuals in the
+    // instantiating module like any instance's, so an implicit net named by
+    // a connection whose actual is the bare name is kept (golden cases/U c07
+    // `.y(n1)`, m3 `(n1, a)`, R/r01 and r04 beside an assign: logic_net
+    // work@top.n1), where a name inside a concatenation gives none (R/r02,
+    // r03 `.y({n1, n2})`: the definition's nets only; UtdSV fpu_mul_exp_dp).
+    // A program body writes no stub and abstains.
+    if (lawOn(858, "R11U858_UNKIMPNET_OFF") && lawOn(858, "R11U858_UNKELAB_OFF") &&
+        body.getDefinition().definitionKind == DefinitionKind::Module)
+        for (auto& mb : body.members()) {
+            if (mb.kind != SymbolKind::UninstantiatedDef || !mb.getSyntax() ||
+                mb.getSyntax()->kind != syntax::SyntaxKind::HierarchicalInstance ||
+                !unknownDef858(mb.as<UninstantiatedDefSymbol>()))
+                continue;
+            std::set<std::string> names858;
+            for (auto* c858 :
+                 mb.getSyntax()->as<syntax::HierarchicalInstanceSyntax>().connections) {
+                const syntax::ExpressionSyntax* a858 = nullptr;
+                if (c858->kind == syntax::SyntaxKind::NamedPortConnection)
+                    a858 = connActualSyntax(
+                        c858->as<syntax::NamedPortConnectionSyntax>().expr);
+                else if (c858->kind == syntax::SyntaxKind::OrderedPortConnection)
+                    a858 = connActualSyntax(
+                        c858->as<syntax::OrderedPortConnectionSyntax>().expr);
+                if (a858 && a858->kind == syntax::SyntaxKind::IdentifierName)
+                    names858.insert(std::string(
+                        a858->as<syntax::IdentifierNameSyntax>().identifier.valueText()));
+            }
+            if (names858.count(std::string(sym->name))) {
+                lawTrace(858, "§ unknownModImplicitNet858", std::string(sym->name));
+                return true;
+            }
+        }
     return false;
 }
 
@@ -28602,6 +28741,925 @@ static void bodyElabTasks846(UHDM::Serializer& s, const InstanceBodySymbol& body
     else
         ((UHDM::interface_inst*)m)->Elab_tasks(etv846);
 }
+// § nestedDeepInstStub307's port list (the law's text stands at its site in
+// emitInstance): one port per WRITTEN connection, HighConn only.  Shared with
+// § unknownModElabInst858 below, which is the same writer road of Surelog
+// (an instance DesignElaboration finds no definition for).
+// § unknownModOrderedPortName858 (r11u858, R11U858_ORDPORTNAME_OFF; pairs in
+// tools/probe/r11u858repro/CLAUSES) — an ORDERED connection's port is named
+// after its actual when the actual is a name or a selected name and the
+// statement is no udp_instantiation: NetlistElaboration::high_conn_
+// (NetlistElaboration.cpp:1535-1543) takes `formalName` from the actual's
+// Primary_literal (golden cases/U c03 `(a)` port a, c15 `(v[1])` port v, c18
+// `(v[2:1])` port v and its part select `<inst>.v.v`, c06 `(b, , a)`), while a
+// literal, a concatenation or an operation leaves it unnamed (c16, c17,
+// c19), and every terminal of a udp-shaped statement is unnamed (c04 `(b,
+// a)`, the udp_instantiation road of the same function).
+void UhdmExporter::stubConnPorts307(const syntax::HierarchicalInstanceSyntax& hi307,
+                                    const Symbol& site, UHDM::instance* m,
+                                    const std::string& prefix,
+                                    const std::string& parentPrefix, NetMap* parentNets,
+                                    bool genConnFoldOuter21) {
+        auto* ports307 = s.MakePortVec();
+        auto* psc307 = site.getParentScope();
+        // § udpShapeIsTheStatement858v (v11u858, R11V858_STMTUDP_OFF) — the
+        // udp_instantiation parse is the STATEMENT's: an instance that is
+        // udp-shaped beside one that is not (`foo u1(o1, a), u2(.x(c));`)
+        // is a module_instantiation and its ordered ports are named
+        // (golden v11u858repro U two_named_inst_udp: ports o1, a), against
+        // the statement whose every instance is udp-shaped (U two_inst:
+        // unnamed).  The law read the instance alone.
+        bool udpStmt858v = udpShapedInstanceSyntax(&hi307);
+        if (udpStmt858v && hi307.parent &&
+            hi307.parent->kind == syntax::SyntaxKind::HierarchyInstantiation &&
+            fixOn(858, "R11V858_STMTUDP_OFF"))
+            for (auto* in858v :
+                 hi307.parent->as<syntax::HierarchyInstantiationSyntax>().instances)
+                if (!udpShapedInstanceSyntax(in858v))
+                    udpStmt858v = false;
+        const bool ordName858 = lawOn(858, "R11U858_ORDPORTNAME_OFF") && !udpStmt858v;
+        for (auto conn307 : hi307.connections) {
+            const syntax::ExpressionSyntax* ax307 = nullptr;
+            std::string_view fn307;
+            std::string litName858v;  // § stubOrderedLitPortName858v's text
+            SourceRange pl307 = conn307->sourceRange();
+            bool emptyParen307 = false;
+            SourceRange close307;
+            if (conn307->kind == syntax::SyntaxKind::NamedPortConnection) {
+                auto& np307 = conn307->as<syntax::NamedPortConnectionSyntax>();
+                fn307 = np307.name.valueText();
+                pl307 = np307.name.range();
+                if (np307.openParen) {
+                    ax307 = connActualSyntax(np307.expr);
+                    if (!np307.expr && np307.closeParen) {
+                        emptyParen307 = true;
+                        close307 = np307.closeParen.range();
+                    }
+                }
+            }
+            else if (conn307->kind == syntax::SyntaxKind::OrderedPortConnection) {
+                ax307 = connActualSyntax(
+                    conn307->as<syntax::OrderedPortConnectionSyntax>().expr);
+                if (!ax307)
+                    continue;
+                pl307 = ax307->sourceRange();
+                // § unknownModOrderedPortName858 (above)
+                if (ordName858) {
+                    if (ax307->kind == syntax::SyntaxKind::IdentifierName)
+                        fn307 = ax307->as<syntax::IdentifierNameSyntax>().identifier.valueText();
+                    else if (ax307->kind == syntax::SyntaxKind::IdentifierSelectName)
+                        fn307 = ax307->as<syntax::IdentifierSelectNameSyntax>()
+                                    .identifier.valueText();
+                    // § stubOrderedLitPortName858v (v11u858,
+                    // R11V858_LITPORTNAME_OFF) — the same Primary_literal
+                    // read names the port after a LITERAL's token text:
+                    // Surelog's `number` alternatives Integral_number,
+                    // Real_number and a string_value are tokens with their
+                    // text (golden v11u858repro L `(8'hFF)` port 8'hFF, `(12)`,
+                    // `(1_000)`, `(2.5e3)`, `("a")`), an unbased unsized
+                    // `'x` / `'z` the identifier after the tick (port x),
+                    // while the fixed tokens ONE_TICK_b0 ... ('1'b0', '1'b1',
+                    // '1'bx', ''b0', ''0', ''1' and their capitals) carry no
+                    // name (`(1'b0)` stays unnamed: cases/U c16, L o_one_b0).
+                    // The law left every literal unnamed.  A literal written
+                    // with blanks inside abstains (unnamed, as before).
+                    if (fn307.empty() && fixOn(858, "R11V858_LITPORTNAME_OFF")) {
+                        auto lk858v = ax307->kind;
+                        if (lk858v == syntax::SyntaxKind::IntegerLiteralExpression ||
+                            lk858v == syntax::SyntaxKind::IntegerVectorExpression ||
+                            lk858v == syntax::SyntaxKind::RealLiteralExpression ||
+                            lk858v == syntax::SyntaxKind::StringLiteralExpression ||
+                            lk858v == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression) {
+                            std::string t858v(rawText(ax307->sourceRange()));
+                            static const std::set<std::string_view> fixed858v = {
+                                "1'b0", "1'b1", "1'bx", "1'bX", "1'B0", "1'B1", "1'Bx",
+                                "1'BX", "'b0",  "'b1",  "'B0",  "'B1",  "'0",   "'1"};
+                            bool blank858v =
+                                lk858v != syntax::SyntaxKind::StringLiteralExpression &&
+                                t858v.find_first_of(" \t\r\n") != std::string_view::npos;
+                            if (!t858v.empty() && !blank858v && !fixed858v.count(t858v)) {
+                                litName858v = std::string(
+                                    lk858v == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression
+                                        ? t858v.substr(1)
+                                        : t858v);
+                                fn307 = litName858v;
+                                lawTrace(858, "§ stubOrderedLitPortName858v",
+                                         prefix + " " + std::string(fn307));
+                            }
+                        }
+                    }
+                    if (!fn307.empty())
+                        lawTrace(858, "§ unknownModOrderedPortName858",
+                                 prefix + " " + std::string(fn307));
+                }
+            }
+            else
+                continue;
+            auto* p307 = s.MakePort();
+            if (!fn307.empty())
+                p307->VpiName(fn307);
+            p307->VpiParent(m);
+            setLoc(p307, pl307);
+            if (emptyParen307) {
+                auto* nop307 = s.MakeOperation();
+                nop307->VpiOpType(vpiNullOp);
+                nop307->VpiParent(p307);
+                setLoc(nop307, close307);
+                p307->High_conn(nop307);
+            }
+            else if (psc307 && parentNets) {
+                // the actual binds in the instantiating scope, a generate
+                // scope's genvar folded (§ genConnIdxFoldConnOnly21's re-arm,
+                // § connGenScope61's scope) as for any connection
+                const Scope* savedCgs307 = connGenScope61;
+                connGenScope61 = connGenBlockScope61(site);
+                bool savedGcf307 = genvarConnFold;
+                genvarConnFold = genConnFoldOuter21;
+                struct Restore307 {
+                    const Scope*& a; const Scope* av; bool& b; bool bv;
+                    ~Restore307() { a = av; b = bv; }
+                } restore307{connGenScope61, savedCgs307, genvarConnFold, savedGcf307};
+                ASTContext ctx307(*psc307, LookupLocation::max);
+                const Expression* be307 = nullptr;
+                if (ax307)
+                    be307 = &Expression::bind(
+                        *const_cast<syntax::ExpressionSyntax*>(ax307), ctx307);
+                else if (!fn307.empty()) {
+                    // `.name`: the implicit actual is the name itself, looked
+                    // up in the instantiating scope.
+                    if (auto* sym307 = psc307->lookupName(kwName844(fn307)))
+                        if (sym307->isValue()) {
+                            auto* nv307 = ctx307.getCompilation()
+                                              .emplace<NamedValueExpression>(
+                                                  sym307->as<ValueSymbol>(),
+                                                  pl307);
+                            be307 = nv307;
+                        }
+                }
+                // An actual naming an INTERFACE instance of the
+                // instantiating scope is a reference bound to that
+                // interface_inst (golden r11u307repro ND/d15_iface_actual;
+                // it does not bind as an expression).
+                if (ax307 && ax307->kind == syntax::SyntaxKind::IdentifierName) {
+                    auto in307 = ax307->as<syntax::IdentifierNameSyntax>()
+                                     .identifier.valueText();
+                    if (auto* is307 = psc307->lookupName(kwName844(in307));
+                        is307 && is307->kind == SymbolKind::Instance &&
+                        useInterfacePath(is307->as<InstanceSymbol>())) {
+                        auto* r307 = s.MakeRef_obj();
+                        r307->VpiParent(p307);
+                        r307->VpiName(in307);
+                        r307->VpiFullName(parentPrefix + "." + std::string(in307));
+                        setLoc(r307, ax307->sourceRange());
+                        // bound like any interface connection: the col-0
+                        // tail duplicate when one was minted
+                        if (auto td307 = ifaceTailDup.find(is307);
+                            td307 != ifaceTailDup.end())
+                            r307->Actual_group(td307->second);
+                        else if (auto ii307 = ifaceInstMap.find(is307);
+                                 ii307 != ifaceInstMap.end())
+                            r307->Actual_group(ii307->second);
+                        p307->High_conn(r307);
+                        ports307->push_back(p307);
+                        continue;
+                    }
+                    // § deepStubIfacePortActual307v (v11u307) — an actual
+                    // naming an INTERFACE PORT of the instantiating module
+                    // is a reference named by that port in the
+                    // instantiating scope and bound to the module's port
+                    // view, as for any passthrough connection (golden
+                    // v11u307repro VD/vd02 `.q(p)` and vd22 `(p, o)`:
+                    // ref_obj work@dut.u_a.u_b.p -> the port view
+                    // interface_inst); the law left the port with no
+                    // HighConn (the name binds no expression; vd02 chain
+                    // away 1).  Switch R11V307_STUBIFPORT_OFF.
+                    if (auto* ip307 = psc307->lookupName(kwName844(in307));
+                        ip307 && ip307->kind == SymbolKind::InterfacePort &&
+                        fixOn(307, "R11V307_STUBIFPORT_OFF"))
+                        if (auto pv307 = ifacePortViewMap.find(ip307);
+                            pv307 != ifacePortViewMap.end()) {
+                            auto* r307 = s.MakeRef_obj();
+                            r307->VpiParent(p307);
+                            r307->VpiName(in307);
+                            r307->VpiFullName(parentPrefix + "." + std::string(in307));
+                            setLoc(r307, ax307->sourceRange());
+                            r307->Actual_group(pv307->second);
+                            p307->High_conn(r307);
+                            ports307->push_back(p307);
+                            lawTrace(307, "STUBIFPORT307V", prefix + "." + std::string(in307));
+                            continue;
+                        }
+                }
+                if (be307 && !be307->bad())
+                    if (auto* h307 = emitExpr(*be307, p307, parentPrefix,
+                                              *parentNets)) {
+                        bindConnExprNets(h307, *be307);
+                        // § unknownModImplicitNet858 — an implicit net the
+                        // elaborated module does not keep (a name inside a
+                        // concatenation) is bound at the DEFINITION's net
+                        // (golden tools/probe/r11u858repro/cases/R r02
+                        // `.y({n1, n2})`: ref_obj -> logic_net work@top.n1 of
+                        // the definition); the reference was left unbound.
+                        if (lawOn(858, "R11U858_UNKIMPNET_OFF") &&
+                            psc307->asSymbol().kind == SymbolKind::InstanceBody) {
+                            std::map<std::string, const Symbol*> imp858;
+                            be307->visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+                                if (nv.symbol.kind == SymbolKind::Net &&
+                                    nv.symbol.as<NetSymbol>().isImplicit)
+                                    imp858.emplace(std::string(nv.symbol.name), &nv.symbol);
+                                v.visitDefault(nv);
+                            }));
+                            auto& pd858 = psc307->asSymbol().as<InstanceBodySymbol>().getDefinition();
+                            auto f858 = defMap.find(&pd858);
+                            if (!imp858.empty() && f858 != defMap.end()) {
+                                auto& dn858 = f858->second.nets;
+                                auto defObj858 = [&](const Symbol* sy) -> UHDM::any* {
+                                    if (auto d = dn858.find(sy); d != dn858.end())
+                                        return d->second;
+                                    for (auto& [ds, dobj] : dn858)
+                                        if (ds && ds->name == sy->name &&
+                                            ds->location == sy->location)
+                                            return dobj;
+                                    return nullptr;
+                                };
+                                std::function<void(UHDM::any*)> wb858 = [&](UHDM::any* n) {
+                                    if (!n)
+                                        return;
+                                    if (n->UhdmType() == UHDM::uhdmoperation) {
+                                        if (auto* os = ((UHDM::operation*)n)->Operands())
+                                            for (auto* o : *os)
+                                                wb858(o);
+                                        return;
+                                    }
+                                    if (n->UhdmType() != UHDM::uhdmref_obj)
+                                        return;
+                                    auto* r = (UHDM::ref_obj*)n;
+                                    if (r->Actual_group())
+                                        return;
+                                    if (auto im = imp858.find(std::string(r->VpiName()));
+                                        im != imp858.end())
+                                        if (auto* d = defObj858(im->second)) {
+                                            r->Actual_group(d);
+                                            lawTrace(858, "§ unknownModImplicitNet858",
+                                                     "defbind " + std::string(r->VpiName()));
+                                        }
+                                };
+                                wb858(h307);
+                            }
+                        }
+                        // The selects of the actual are named on the stub
+                        // instance: a bit select written as the whole actual
+                        // `<inst>.<name>` (golden `work@dut.u_a.u_b.u_c.o`
+                        // for `.r(o[0])`), every other select (a part or
+                        // indexed part select, any select under an operation)
+                        // `<inst>.<formal>.<name>` (`...u_c.x.i` for
+                        // `.x(i[2:1] ^ 2'b01)`); references keep the
+                        // instantiating scope's name.
+                        std::function<void(UHDM::any*, bool)> bs307 =
+                            [&](UHDM::any* x307, bool top307) {
+                                if (!x307)
+                                    return;
+                                auto k307 = x307->UhdmType();
+                                if (k307 == UHDM::uhdmbit_select ||
+                                    k307 == UHDM::uhdmpart_select ||
+                                    k307 == UHDM::uhdmindexed_part_select) {
+                                    std::string n307(x307->VpiName());
+                                    std::string f307;
+                                    if (top307 && k307 == UHDM::uhdmbit_select)
+                                        f307 = prefix + "." + n307;
+                                    else if (!fn307.empty())
+                                        f307 = prefix + "." + std::string(fn307) +
+                                               "." + n307;
+                                    if (!f307.empty()) {
+                                        if (k307 == UHDM::uhdmbit_select)
+                                            ((UHDM::bit_select*)x307)->VpiFullName(f307);
+                                        else if (k307 == UHDM::uhdmpart_select)
+                                            ((UHDM::part_select*)x307)->VpiFullName(f307);
+                                        else
+                                            ((UHDM::indexed_part_select*)x307)
+                                                ->VpiFullName(f307);
+                                    }
+                                }
+                                else if (k307 == UHDM::uhdmoperation) {
+                                    if (auto* ops307 = ((UHDM::operation*)x307)->Operands())
+                                        for (auto* o307 : *ops307)
+                                            bs307(o307, false);
+                                }
+                            };
+                        bs307(h307, true);
+                        // § deepStubOperandLeafRule307v (v11u307) — the
+                        // stub's actual is compiled by NetlistElaboration's
+                        // port-connection loop like any other, so an
+                        // OPERATION or system-call actual follows
+                        // § connLeftmostLeafElab139: every reference and
+                        // select inside it is named through the stub
+                        // (`<inst>.<formal>.<name>`, `<inst>.<name>` for an
+                        // ordered actual), and at module scope every
+                        // reference but the leaf reached through left
+                        // operands, ternary conditions and bit-select
+                        // indices binds the instantiating DEFINITION's net
+                        // (golden v11u307repro VD/vd15 `.x(i ^ j)`: i ->
+                        // work@dut.u_a.u_b.i, j -> work@a_m.work@a_m::b_m.j;
+                        // vd14, vd16 to vd19; inside a generate block the
+                        // names only, vd21).  The law named the references
+                        // in the instantiating scope and bound every one to
+                        // the elaborated net (vd14 chain away 2).  Switch
+                        // R11V307_STUBOPND_OFF.
+                        if ((h307->UhdmType() == UHDM::uhdmoperation ||
+                             h307->UhdmType() == UHDM::uhdmsys_func_call) &&
+                            fixOn(307, "R11V307_STUBOPND_OFF")) {
+                            lawTrace(307, "STUBOPND307V", prefix + "." + std::string(fn307));
+                            std::string pfx307v =
+                                prefix + "." +
+                                (fn307.empty() ? std::string()
+                                               : std::string(fn307) + ".");
+                            auto binLike307v = [](int32_t t) {
+                                return (t >= vpiSubOp && t <= vpiConditionOp) ||
+                                       t == vpiArithLShiftOp ||
+                                       t == vpiArithRShiftOp ||
+                                       t == vpiPowerOp || t == vpiWildEqOp ||
+                                       t == vpiWildNeqOp || t == vpiInsideOp;
+                            };
+                            const UHDM::any* leaf307v = nullptr;
+                            {
+                                const UHDM::any* c307v = h307;
+                                while (c307v &&
+                                       (c307v->UhdmType() == UHDM::uhdmoperation ||
+                                        c307v->UhdmType() == UHDM::uhdmbit_select)) {
+                                    if (c307v->UhdmType() == UHDM::uhdmbit_select) {
+                                        c307v = ((const UHDM::bit_select*)c307v)
+                                                    ->VpiIndex();
+                                        continue;
+                                    }
+                                    auto* op307v = (const UHDM::operation*)c307v;
+                                    if (!binLike307v(op307v->VpiOpType()) ||
+                                        !op307v->Operands() ||
+                                        op307v->Operands()->empty())
+                                        break;
+                                    c307v = (*op307v->Operands())[0];
+                                }
+                                if (c307v && c307v->UhdmType() == UHDM::uhdmref_obj)
+                                    leaf307v = c307v;
+                            }
+                            // the instantiating definition's own nets (the
+                            // representative definition for a second body,
+                            // § nestedDefSecondBodyReadsRep307's reading)
+                            std::map<const UHDM::any*, UHDM::any*> e2d307v;
+                            if (!connGenScope61 && !genvarConnFold &&
+                                psc307->asSymbol().kind == SymbolKind::InstanceBody) {
+                                auto& pd307v = psc307->asSymbol()
+                                                   .as<InstanceBodySymbol>()
+                                                   .getDefinition();
+                                const DefInfo* pdi307v = nullptr;
+                                if (auto f307v = defMap.find(&pd307v);
+                                    f307v != defMap.end() && f307v->second.mod)
+                                    pdi307v = &f307v->second;
+                                else if (pd307v.getSyntax())
+                                    // § defMapIdOrder608 (v11u608): the first filled definition of the same syntax is the representative; creation order, not address (LawState.h byId608).
+                                    for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
+                                        auto& [dp307v, di307v] = *e608;
+                                        if (dp307v != &pd307v && di307v.mod &&
+                                            di307v.filled &&
+                                            dp307v->getSyntax() == pd307v.getSyntax()) {
+                                            pdi307v = &di307v;
+                                            break;
+                                        }
+                                    }
+                                if (pdi307v && &pdi307v->nets != parentNets) {
+                                    NetMap dv307v = defView139(*parentNets, pdi307v->nets);
+                                    for (auto& [sy307v, o307v] : *parentNets) {
+                                        if (!sy307v || !o307v ||
+                                            (sy307v->kind != SymbolKind::Net &&
+                                             sy307v->kind != SymbolKind::Variable))
+                                            continue;
+                                        auto dd307v = dv307v.find(sy307v);
+                                        if (dd307v != dv307v.end() && dd307v->second &&
+                                            dd307v->second != o307v)
+                                            e2d307v.emplace(o307v, dd307v->second);
+                                    }
+                                }
+                            }
+                            // inside a generate block a nested reference
+                            // binds only what the block itself declares
+                            // (§ connOperandOwnScopeBind61; golden vd21's
+                            // default view leaves `a ^ b` unbound, UHDM's
+                            // elaborator re-binding the elaborated copy)
+                            std::map<const UHDM::any*, const Symbol*> o2s307v;
+                            if (connGenScope61)
+                                for (auto& [sy307v, o307v] : *parentNets)
+                                    if (sy307v && o307v)
+                                        o2s307v.emplace(o307v, sy307v);
+                            std::function<void(UHDM::any*)> w307v =
+                                [&](UHDM::any* n) {
+                                    if (!n)
+                                        return;
+                                    auto t = n->UhdmType();
+                                    if (t == UHDM::uhdmoperation) {
+                                        if (auto* os = ((UHDM::operation*)n)->Operands())
+                                            for (auto* o : *os)
+                                                w307v(o);
+                                        return;
+                                    }
+                                    if (t == UHDM::uhdmsys_func_call) {
+                                        if (auto* as = ((UHDM::sys_func_call*)n)
+                                                           ->Tf_call_args())
+                                            for (auto* a : *as)
+                                                w307v(a);
+                                        return;
+                                    }
+                                    if (t != UHDM::uhdmref_obj &&
+                                        t != UHDM::uhdmbit_select &&
+                                        t != UHDM::uhdmpart_select &&
+                                        t != UHDM::uhdmindexed_part_select)
+                                        return;
+                                    auto* r = (UHDM::ref_obj*)n;
+                                    r->VpiFullName(pfx307v + std::string(r->VpiName()));
+                                    if (t == UHDM::uhdmbit_select)
+                                        w307v(((UHDM::bit_select*)n)->VpiIndex());
+                                    if (t != UHDM::uhdmref_obj)
+                                        return;
+                                    if (connGenScope61) {
+                                        if (auto* a = r->Actual_group())
+                                            if (auto os = o2s307v.find(a);
+                                                os != o2s307v.end() &&
+                                                os->second->getParentScope() !=
+                                                    connGenScope61)
+                                                r->Actual_group(nullptr);
+                                        return;
+                                    }
+                                    if (n == leaf307v)
+                                        return;
+                                    if (auto* a = r->Actual_group())
+                                        if (auto ed = e2d307v.find(a); ed != e2d307v.end())
+                                            r->Actual_group(ed->second);
+                                };
+                            w307v(h307);
+                        }
+                        // § stubLiteralActualParent858 (r11u858,
+                        // R11U858_STUBLITPARENT_OFF) — a literal actual is
+                        // compiled with the port as its parent like every
+                        // other actual (golden cases/U c14 `.x(1'b0)`, c16
+                        // `(1'b0)`: constant ^port; the base left the
+                        // constant emitExpr folds unparented)
+                        if (h307->UhdmType() == UHDM::uhdmconstant && !h307->VpiParent() &&
+                            lawOn(858, "R11U858_STUBLITPARENT_OFF"))
+                            h307->VpiParent(p307);
+                        p307->High_conn((UHDM::expr*)h307);
+                    }
+            }
+            ports307->push_back(p307);
+        }
+        if (!ports307->empty())
+            instSetPorts(m, ports307);
+}
+
+// § unknownModElabInst858 (r11u858, R11U858_UNKELAB_OFF; grid
+// tools/probe/r11u858repro/cases/U, cases tests/probe/r11u858repro/cases,
+// clauses tools/probe/r11u858repro/CLAUSES) — AN INSTANCE OF A MODULE THAT NO
+// FILE DEFINES IS SURELOG'S UNRESOLVED-INSTANCE STUB IN THE ELABORATED TREE.
+// DesignElaboration::elaborateInstance_ files the instance with no definition
+// (DesignElaboration.cpp:2034, warning EL0500), and NetlistElaboration writes
+// it as it writes any instance without a definition (§ nestedDeepInstStub307's
+// stub, the same road): a module_inst named after the instance, full name
+// `<scope>.<name>`, vpiDefName the name Surelog looked the definition up by
+// (`work@<instantiating definition>::foo` in a module body, `<gen_scope full
+// name>::foo` in a generate block), parented at the instantiating module_inst
+// (with vpiInstance) or at the gen_scope (without), the whole instantiation
+// statement's file and span, no definition file or line, no nets, no content;
+// the ports of § nestedDeepInstStub307 (stubConnPorts307); one module_inst per
+// element of a one-dimension instance array, in ascending index whatever the
+// range's direction (`u1[0]`..`u1[3]` for `[3:0]`, `[0:3]` and `[4]`), with
+// no port; and every NAMED value-parameter override as a `parameter` +
+// `param_assign` (NetlistElaboration::elab_parameters_'s `!mod` arm,
+// NetlistElaboration.cpp:177: vpiOverriden 1, the Rhs the actual's stored
+// Value at column 0 of the actual's line, sorted by name as the instance's
+// value map is), an ORDERED override dropped (it maps no name).  The slang
+// symbol is the UninstantiatedDefSymbol the elaborated walk skipped (ours
+// wrote nothing there: 1,153 row-modes of the gate where this was the only
+// difference).  Abstains (writes nothing): a checker-shaped instance, a
+// multi-dimension array, an instance in an interface or a program body
+// (golden writes nothing there either: cases/U l05, l06), a name some file
+// defines (unknownDef858), an actual Surelog reduces to a value
+// (stubActualFolds858; cases/R q01, q02, q04).  A parameter whose
+// actual is a type, a bare name, or an expression with anything but
+// unsized literals, parameters and + - * / % is left out (residues).
+// § unknownModElabInst858's abstention on a reducible actual: the stub's
+// high conns are compiled with Reduce::Yes, so Surelog writes the VALUE where
+// an actual (or a part of it) reduces: a parameter as its value (Unisim
+// OSERDESE3 `.ODDR_MODE(ODDR_MODE_REG)`: constant STRING:FALSE at the
+// actual), a real variable declared with an initializer as the initializer's
+// constant (HSADC `.VIN0_N(VIN0_N_real)`), a concatenation of literals as one
+// constant (UtdSV scbuf), a constant index as its value (sctag_snpdp
+// `instr0[<macro>-1]`), a parameter inside a select (Verilator
+// t_param_first_a `varwidth[X:0]`).  Those values are not modelled here: an
+// instance with such an actual is not written (the base's bytes).  True when
+// the actual holds anything but nets, variables (a real one without an
+// initializer), literals and the operators, selects with literal indices and
+// concatenations over them.
+static bool stubActualFolds858(const Expression& e, bool top) {
+    // a literal, or a generate loop's genvar (folded at its iteration, as the
+    // base already writes it: golden cases/U l02 `v[i]`)
+    auto lit = [](const Expression& x0) {
+        auto& x = stripImplicitConv(x0);
+        if (x.kind == ExpressionKind::NamedValue) {
+            auto& s = x.as<NamedValueExpression>().symbol;
+            return s.kind == SymbolKind::Parameter && s.as<ParameterSymbol>().isFromGenvar();
+        }
+        return x.kind == ExpressionKind::IntegerLiteral ||
+               x.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+               x.kind == ExpressionKind::RealLiteral ||
+               x.kind == ExpressionKind::StringLiteral;
+    };
+    switch (e.kind) {
+        case ExpressionKind::IntegerLiteral:
+        case ExpressionKind::UnbasedUnsizedIntegerLiteral:
+        case ExpressionKind::RealLiteral:
+        case ExpressionKind::StringLiteral:
+            return false;
+        case ExpressionKind::NamedValue: {
+            auto& sym = e.as<NamedValueExpression>().symbol;
+            // a net or a variable stays a reference, initialized or not
+            // (cases/R q02 `logic w = 1'b1`, q07 `wire w2 = a`, q08
+            // `reg [2:0] d = 0` selected), except a real variable with an
+            // initializer (q05 `real r = 1.0`: its constant)
+            if (sym.kind == SymbolKind::Net)
+                return false;
+            if (sym.kind == SymbolKind::Variable) {
+                auto& vs858 = sym.as<VariableSymbol>();
+                if (!vs858.getInitializer())
+                    return false;
+                if (vs858.getType().isFloating())
+                    return true;
+                // § stubFoldIntVarInit858v (v11u858, R11V858_FOLDINTVAR_OFF)
+                // — a variable declared `int`, `integer`, `shortint` or
+                // `longint` with an initializer is reduced too: golden's high
+                // conn is the variable's own initializer object, re-parented
+                // at the port (v11u858repro V `int k = 3; .x(k)`: the
+                // int_var's vpiExpr constant under the port; `int k = a`:
+                // its ref_obj a), against `byte`, `bit`, `logic`, `reg`, an
+                // enum or a string, which stay a reference (V byte_init,
+                // bit_init, logic_init, enum_init, string_init: equal), and
+                // against the same variable with no initializer (int_noinit).
+                // Not modelled (the shared object): the instance abstains.
+                if (fixOn(858, "R11V858_FOLDINTVAR_OFF")) {
+                    auto& ct858v = vs858.getType().getCanonicalType();
+                    if (ct858v.kind == SymbolKind::PredefinedIntegerType) {
+                        auto ik858v = ct858v.as<PredefinedIntegerType>().integerKind;
+                        if (ik858v == PredefinedIntegerType::Int ||
+                            ik858v == PredefinedIntegerType::Integer ||
+                            ik858v == PredefinedIntegerType::ShortInt ||
+                            ik858v == PredefinedIntegerType::LongInt)
+                            return true;
+                    }
+                }
+                return false;
+            }
+            return true;
+        }
+        case ExpressionKind::Conversion:
+            return stubActualFolds858(e.as<ConversionExpression>().operand(), top);
+        case ExpressionKind::UnaryOp:
+            // § stubFoldUnaryLit858v (v11u858, R11V858_FOLDUNARY_OFF) — a
+            // unary operator over a literal reduces to one constant (golden
+            // v11u858repro L `.x(-1)`: constant INT:-1; `-4'd1`, `~1'b0`,
+            // `-(1)`, and `-1 + a` with the folded operand), against the
+            // operator over a net, which stays an operation (`.x(-a)`, A
+            // unary `~a`: equal).  Not modelled: the instance abstains.
+            if (fixOn(858, "R11V858_FOLDUNARY_OFF") && lit(e.as<UnaryExpression>().operand()))
+                return true;
+            return stubActualFolds858(e.as<UnaryExpression>().operand(), false);
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<BinaryExpression>();
+            if (lit(b.left()) && lit(b.right()))
+                return true;
+            return stubActualFolds858(b.left(), false) ||
+                   stubActualFolds858(b.right(), false);
+        }
+        case ExpressionKind::Concatenation: {
+            bool allLit = true, any = false;
+            for (auto* o : e.as<ConcatenationExpression>().operands()) {
+                any = true;
+                if (!lit(*o))
+                    allLit = false;
+                if (stubActualFolds858(*o, false))
+                    return true;
+            }
+            return any && allLit;
+        }
+        case ExpressionKind::ElementSelect: {
+            // a parameter index is its value (q09 `v[P]`); a variable index
+            // is a reference golden names after the stub (q06 `v[i]`:
+            // `work@top.u1.i`), not modelled: an index that is no literal
+            // abstains
+            auto& s = e.as<ElementSelectExpression>();
+            return !lit(s.selector()) || stubActualFolds858(s.value(), false);
+        }
+        case ExpressionKind::RangeSelect: {
+            auto& s = e.as<RangeSelectExpression>();
+            return !lit(s.left()) || !lit(s.right()) || stubActualFolds858(s.value(), false);
+        }
+        default:
+            return true;
+    }
+}
+
+void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
+                                       const std::string& scopePath,
+                                       UHDM::instance* parentM,
+                                       UHDM::BaseClass* genParent, NetMap* parentNets,
+                                       const std::string& defName, bool genConnFold,
+                                       std::vector<UHDM::module_inst*>& out) {
+    auto* syn858 = ud.getSyntax();
+    if (!syn858 || syn858->kind != syntax::SyntaxKind::HierarchicalInstance ||
+        ud.isChecker()) {
+        lawTrace(858, "UNKELAB_ABSTAIN_SHAPE", scopePath + "." + std::string(ud.name));
+        return;
+    }
+    auto& hi858 = syn858->as<syntax::HierarchicalInstanceSyntax>();
+    const syntax::SyntaxNode* stmt858 = syn858->parent;
+    auto* psc858 = ud.getParentScope();
+    if (!stmt858 || stmt858->kind != syntax::SyntaxKind::HierarchyInstantiation || !psc858) {
+        lawTrace(858, "UNKELAB_ABSTAIN_STMT", scopePath + "." + std::string(ud.name));
+        return;
+    }
+    // a definition some file holds (unknownDef858), or an actual Surelog
+    // reduces to a value (stubActualFolds858): nothing is written
+    if (!unknownDef858(ud)) {
+        lawTrace(858, "UNKELAB_ABSTAIN_DEFINED", scopePath + "." + std::string(ud.name));
+        return;
+    }
+    // § unknownBindAbstain858v (v11u858, R11V858_BINDABSTAIN_OFF) — an
+    // instance a `bind` directive adds writes no stub: golden writes nothing
+    // under the target for `bind top foo ub(.x(a));` (v11u858repro B
+    // bind_unknown, also from inside another module: bind_in_mod), against
+    // the same instance written in the module body (B body_unknown: the
+    // stub).  The law wrote the stub under the bind target.
+    if (stmt858->parent && stmt858->parent->kind == syntax::SyntaxKind::BindDirective &&
+        fixOn(858, "R11V858_BINDABSTAIN_OFF")) {
+        lawTrace(858, "§ unknownBindAbstain858v", scopePath + "." + std::string(ud.name));
+        return;
+    }
+    // § unknownNamelessAbstain858v (v11u858, R11V858_NONAME_OFF) — an
+    // instance written without a name (`foo (b, a);`, legal for a udp)
+    // abstains: golden names it after the module (`work@top.foo`) and writes
+    // a udp with no prim_term (v11u858repro U noname, noname_two), not
+    // modelled; the law wrote a stub named `` with the full name
+    // `work@top.`, against the named instance (cases/U c04: equal).
+    if ((!hi858.decl || hi858.decl->name.valueText().empty()) &&
+        fixOn(858, "R11V858_NONAME_OFF")) {
+        lawTrace(858, "§ unknownNamelessAbstain858v", scopePath);
+        return;
+    }
+    {
+        ASTContext actx858(*psc858, LookupLocation::max);
+        // the connections the stub may write: its own and, for a later
+        // instance of a statement (§ udpStmtFirstConns858v), the first's
+        std::vector<const syntax::PortConnectionSyntax*> chk858;
+        for (auto* c858 : hi858.connections)
+            chk858.push_back(c858);
+        if (auto& st858v = stmt858->as<syntax::HierarchyInstantiationSyntax>();
+            st858v.instances.size() > 1 && st858v.instances[0] != &hi858 &&
+            fixOn(858, "R11V858_UDPFIRSTCONN_OFF") &&
+            std::all_of(st858v.instances.begin(), st858v.instances.end(),
+                        [](auto* in) { return udpShapedInstanceSyntax(in); }))
+            for (auto* c858 : st858v.instances[0]->connections)
+                chk858.push_back(c858);
+        for (auto* c858 : chk858) {
+            const syntax::ExpressionSyntax* a858 = nullptr;
+            if (c858->kind == syntax::SyntaxKind::NamedPortConnection)
+                a858 = connActualSyntax(c858->as<syntax::NamedPortConnectionSyntax>().expr);
+            else if (c858->kind == syntax::SyntaxKind::OrderedPortConnection)
+                a858 = connActualSyntax(c858->as<syntax::OrderedPortConnectionSyntax>().expr);
+            if (!a858)
+                continue;
+            // an actual naming an interface instance or port is the
+            // reference § nestedDeepInstStub307 writes
+            if (a858->kind == syntax::SyntaxKind::IdentifierName)
+                if (auto* is858 = psc858->lookupName(
+                        a858->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                    is858 && (is858->kind == SymbolKind::Instance ||
+                              is858->kind == SymbolKind::InterfacePort))
+                    continue;
+            auto& be858 = Expression::bind(*const_cast<syntax::ExpressionSyntax*>(a858), actx858);
+            if (be858.bad() || stubActualFolds858(be858, true)) {
+                lawTrace(858, "UNKELAB_ABSTAIN_REDUCED",
+                         scopePath + "." + std::string(ud.name) + " " +
+                             std::string(a858->toString()));
+                return;
+            }
+        }
+    }
+    std::vector<std::string> names858;
+    bool arr858 = false;
+    if (hi858.decl && !hi858.decl->dimensions.empty()) {
+        if (hi858.decl->dimensions.size() != 1) {
+            lawTrace(858, "UNKELAB_ABSTAIN_MULTIDIM", scopePath + "." + std::string(ud.name));
+            return;
+        }
+        ASTContext dctx858(*psc858, LookupLocation::max);
+        auto dim858 = dctx858.evalDimension(*hi858.decl->dimensions[0], true, false);
+        if (!dim858.isRange() || dim858.range.width() > 4096) {
+            lawTrace(858, "UNKELAB_ABSTAIN_DIM", scopePath + "." + std::string(ud.name));
+            return;
+        }
+        for (int32_t i = dim858.range.lower(); i <= dim858.range.upper(); i++)
+            names858.push_back(std::string(ud.name) + "[" + std::to_string(i) + "]");
+        arr858 = true;
+    }
+    else
+        names858.push_back(std::string(ud.name));
+    // The named value overrides, sorted by name (Surelog's value map).
+    struct Par858 {
+        std::string name;
+        std::string val, dec;
+        int32_t ct = 0, size = 0;
+        uint32_t line = 0;
+    };
+    std::vector<Par858> pars858;
+    auto& his858 = stmt858->as<syntax::HierarchyInstantiationSyntax>();
+    if (his858.parameters) {
+        // the actual's stored Value: a literal through Surelog's compileConst
+        // and ExprBuilder::fromVpiValue (§ unitReadValueRoundTrip835), a
+        // reduced integral expression an unsized UINT / INT of 64 bits
+        auto unsizedInt858 = [&](const Expression& e, auto& self) -> bool {
+            switch (e.kind) {
+                case ExpressionKind::IntegerLiteral:
+                    return e.as<IntegerLiteral>().isDeclaredUnsized;
+                case ExpressionKind::NamedValue:
+                    return e.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter;
+                case ExpressionKind::Conversion:
+                    return e.as<ConversionExpression>().isImplicit() &&
+                           self(e.as<ConversionExpression>().operand(), self);
+                case ExpressionKind::UnaryOp: {
+                    auto& u = e.as<UnaryExpression>();
+                    return u.op == UnaryOperator::Minus && self(u.operand(), self);
+                }
+                case ExpressionKind::BinaryOp: {
+                    auto& b = e.as<BinaryExpression>();
+                    if (b.op != BinaryOperator::Add && b.op != BinaryOperator::Subtract &&
+                        b.op != BinaryOperator::Multiply && b.op != BinaryOperator::Divide &&
+                        b.op != BinaryOperator::Mod)
+                        return false;
+                    return self(b.left(), self) && self(b.right(), self);
+                }
+                default:
+                    return false;
+            }
+        };
+        auto value858 = [&](const Expression& e, Par858& p) -> bool {
+            auto k = e.kind;
+            if (k == ExpressionKind::IntegerLiteral || k == ExpressionKind::RealLiteral ||
+                k == ExpressionKind::StringLiteral) {
+                if (!parentNets)
+                    return false;
+                auto* c0 = emitExpr(e, nullptr, scopePath, *parentNets);
+                if (!c0 || c0->UhdmType() != UHDM::uhdmconstant)
+                    return false;
+                auto* c = (UHDM::constant*)c0;
+                std::string v(c->VpiValue());
+                if (v.rfind("STRING:", 0) == 0) {
+                    p.val = v;
+                    p.dec = v.substr(7);
+                    p.ct = vpiStringConst;
+                    p.size = c->VpiSize();
+                    return true;
+                }
+                if (v.rfind("REAL:", 0) == 0) {
+                    char b858[64];
+                    snprintf(b858, sizeof b858, "%f", strtod(v.c_str() + 5, nullptr));
+                    p.val = std::string("REAL:") + b858;
+                    p.dec = b858;
+                    p.ct = vpiRealConst;
+                    p.size = 64;
+                    return true;
+                }
+                return unitReadValueRoundTrip835(c, nullptr, p.val, p.ct, p.size, p.dec);
+            }
+            if (k == ExpressionKind::NamedValue || !unsizedInt858(e, unsizedInt858))
+                return false;
+            ASTContext ectx858(*psc858, LookupLocation::max);
+            auto cv858 = ectx858.tryEval(e);
+            if (!cv858.isInteger() || cv858.integer().hasUnknown())
+                return false;
+            auto v858 = cv858.integer().as<int64_t>();
+            if (!v858)
+                return false;
+            p.val = (*v858 >= 0 ? "UINT:" : "INT:") + std::to_string(*v858);
+            p.ct = *v858 >= 0 ? vpiUIntConst : vpiIntConst;
+            p.size = 64;
+            p.dec = std::to_string(*v858);
+            return true;
+        };
+        size_t k858 = 0;
+        for (auto* pa858 : his858.parameters->parameters) {
+            const syntax::ExpressionSyntax* ex858 = nullptr;
+            if (pa858->kind == syntax::SyntaxKind::OrderedParamAssignment) {
+                ex858 = pa858->as<syntax::OrderedParamAssignmentSyntax>().expr;
+                if (ex858)
+                    k858++;
+                continue;
+            }
+            if (pa858->kind != syntax::SyntaxKind::NamedParamAssignment)
+                continue;
+            auto& np858 = pa858->as<syntax::NamedParamAssignmentSyntax>();
+            ex858 = np858.expr;
+            if (!ex858)
+                continue;
+            // slang's own paramExpressions are bound to the error type; the
+            // actual is bound again in the instantiating scope
+            ASTContext pctx858(*psc858, LookupLocation::max);
+            const Expression* be858 = &Expression::bind(
+                *const_cast<syntax::ExpressionSyntax*>(ex858), pctx858,
+                ASTFlags::AllowDataType);
+            k858++;
+            Par858 p;
+            p.name = std::string(np858.name.valueText());
+            p.line = (uint32_t)sm->getLineNumber(ex858->sourceRange().start());
+            if (!be858 || be858->bad() || !value858(*be858, p)) {
+                lawTrace(858, "UNKELAB_PARAM_ABSTAIN",
+                         scopePath + "." + std::string(ud.name) + " " + p.name);
+                continue;
+            }
+            pars858.push_back(p);
+        }
+        std::stable_sort(pars858.begin(), pars858.end(),
+                         [](const Par858& a, const Par858& b) { return a.name < b.name; });
+    }
+    SourceRange span858 = memberRangeAfterAttrs836(*stmt858); // § memberSpanSkipsAttrs836
+    std::string file858 = fullFilePath(stmt858->sourceRange().start());
+    // § udpStmtFirstConns858v (v11u858, R11V858_UDPFIRSTCONN_OFF) — in a
+    // statement Surelog parses as a udp_instantiation (every instance
+    // udp-shaped), every instance's stub takes the FIRST instance's
+    // connections: high_conn_ picks the instance by name only among
+    // Hierarchical_instance nodes (NetlistElaboration.cpp:1252) and lands on
+    // the first Udp_instance for all (golden v11u858repro U two_inst `foo
+    // u1(o1, a), u2(o2, c);`: u2's ports at u1's actuals o1, a; three_inst,
+    // two_inst_delay, two_inst_fewer, two_inst_genfor), against the same
+    // statement with a named override, a module_instantiation, where u2
+    // keeps its own (U two_inst_override; two_inst_noudp).  The law wrote
+    // each instance's own actuals.
+    const syntax::HierarchicalInstanceSyntax* conns858 = &hi858;
+    if (his858.instances.size() > 1 && his858.instances[0] != &hi858 &&
+        fixOn(858, "R11V858_UDPFIRSTCONN_OFF")) {
+        bool allUdp858v = true;
+        for (auto* in858v : his858.instances)
+            if (!udpShapedInstanceSyntax(in858v))
+                allUdp858v = false;
+        if (allUdp858v) {
+            conns858 = his858.instances[0];
+            lawTrace(858, "§ udpStmtFirstConns858v",
+                     scopePath + "." + std::string(ud.name));
+        }
+    }
+    for (auto& nm858 : names858) {
+        auto* m = s.MakeModule_inst();
+        std::string full858 = scopePath + "." + nm858;
+        m->VpiName(nm858);
+        m->VpiFullName(full858);
+        m->VpiDefName(defName);
+        if (genParent)
+            m->VpiParent(genParent);
+        else {
+            m->VpiParent(parentM);
+            m->Instance(parentM);
+            m->Module_inst(asModuleInst(parentM));
+        }
+        setLoc(m, span858);
+        m->VpiFile(file858);
+        lawTrace(858, "§ unknownModElabInst858", full858 + " " + defName);
+        if (!pars858.empty() && !arr858) {
+            auto* pv858 = s.MakeAnyVec();
+            auto* pav858 = s.MakeParam_assignVec();
+            for (auto& p : pars858) {
+                auto* pa = s.MakeParam_assign();
+                pa->VpiParent(m);
+                pa->VpiOverriden(true);
+                auto* prm = s.MakeParameter();
+                prm->VpiName(p.name);
+                prm->VpiFullName(full858 + "." + p.name);
+                prm->VpiParent(pa);
+                auto* c = s.MakeConstant();
+                c->VpiValue(p.val);
+                c->VpiDecompile(p.dec);
+                c->VpiSize(p.size);
+                c->VpiConstType(p.ct);
+                c->VpiFile(file858);
+                c->VpiLineNo(p.line);
+                c->VpiEndLineNo(p.line);
+                pa->Lhs(prm);
+                pa->Rhs(c);
+                pv858->push_back(prm);
+                pav858->push_back(pa);
+            }
+            m->Parameters(pv858);
+            m->Param_assigns(pav858);
+        }
+        if (!arr858)
+            stubConnPorts307(*conns858, ud, m, full858, scopePath, parentNets, genConnFold);
+        out.push_back(m);
+    }
+}
+
 UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std::string& path,
                                            UHDM::instance* parentM, NetMap* parentNets,
                                            std::set<const Symbol*>* parentRefs, bool isTop) {
@@ -28908,330 +29966,9 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         if (!inst.arrayPath.empty() || !isyn307 ||
             isyn307->kind != syntax::SyntaxKind::HierarchicalInstance)
             return m;
-        auto* ports307 = s.MakePortVec();
-        auto& hi307 = isyn307->as<syntax::HierarchicalInstanceSyntax>();
-        auto* psc307 = inst.getParentScope();
-        for (auto conn307 : hi307.connections) {
-            const syntax::ExpressionSyntax* ax307 = nullptr;
-            std::string_view fn307;
-            SourceRange pl307 = conn307->sourceRange();
-            bool emptyParen307 = false;
-            SourceRange close307;
-            if (conn307->kind == syntax::SyntaxKind::NamedPortConnection) {
-                auto& np307 = conn307->as<syntax::NamedPortConnectionSyntax>();
-                fn307 = np307.name.valueText();
-                pl307 = np307.name.range();
-                if (np307.openParen) {
-                    ax307 = connActualSyntax(np307.expr);
-                    if (!np307.expr && np307.closeParen) {
-                        emptyParen307 = true;
-                        close307 = np307.closeParen.range();
-                    }
-                }
-            }
-            else if (conn307->kind == syntax::SyntaxKind::OrderedPortConnection) {
-                ax307 = connActualSyntax(
-                    conn307->as<syntax::OrderedPortConnectionSyntax>().expr);
-                if (!ax307)
-                    continue;
-                pl307 = ax307->sourceRange();
-            }
-            else
-                continue;
-            auto* p307 = s.MakePort();
-            if (!fn307.empty())
-                p307->VpiName(fn307);
-            p307->VpiParent(m);
-            setLoc(p307, pl307);
-            if (emptyParen307) {
-                auto* nop307 = s.MakeOperation();
-                nop307->VpiOpType(vpiNullOp);
-                nop307->VpiParent(p307);
-                setLoc(nop307, close307);
-                p307->High_conn(nop307);
-            }
-            else if (psc307 && parentNets) {
-                // the actual binds in the instantiating scope, a generate
-                // scope's genvar folded (§ genConnIdxFoldConnOnly21's re-arm,
-                // § connGenScope61's scope) as for any connection
-                const Scope* savedCgs307 = connGenScope61;
-                connGenScope61 = connGenBlockScope61(inst);
-                bool savedGcf307 = genvarConnFold;
-                genvarConnFold = genConnFoldOuter21;
-                struct Restore307 {
-                    const Scope*& a; const Scope* av; bool& b; bool bv;
-                    ~Restore307() { a = av; b = bv; }
-                } restore307{connGenScope61, savedCgs307, genvarConnFold, savedGcf307};
-                ASTContext ctx307(*psc307, LookupLocation::max);
-                const Expression* be307 = nullptr;
-                if (ax307)
-                    be307 = &Expression::bind(
-                        *const_cast<syntax::ExpressionSyntax*>(ax307), ctx307);
-                else if (!fn307.empty()) {
-                    // `.name`: the implicit actual is the name itself, looked
-                    // up in the instantiating scope.
-                    if (auto* sym307 = psc307->lookupName(kwName844(fn307)))
-                        if (sym307->isValue()) {
-                            auto* nv307 = ctx307.getCompilation()
-                                              .emplace<NamedValueExpression>(
-                                                  sym307->as<ValueSymbol>(),
-                                                  pl307);
-                            be307 = nv307;
-                        }
-                }
-                // An actual naming an INTERFACE instance of the
-                // instantiating scope is a reference bound to that
-                // interface_inst (golden r11u307repro ND/d15_iface_actual;
-                // it does not bind as an expression).
-                if (ax307 && ax307->kind == syntax::SyntaxKind::IdentifierName) {
-                    auto in307 = ax307->as<syntax::IdentifierNameSyntax>()
-                                     .identifier.valueText();
-                    if (auto* is307 = psc307->lookupName(kwName844(in307));
-                        is307 && is307->kind == SymbolKind::Instance &&
-                        useInterfacePath(is307->as<InstanceSymbol>())) {
-                        auto* r307 = s.MakeRef_obj();
-                        r307->VpiParent(p307);
-                        r307->VpiName(in307);
-                        r307->VpiFullName(parentPrefix + "." + std::string(in307));
-                        setLoc(r307, ax307->sourceRange());
-                        // bound like any interface connection: the col-0
-                        // tail duplicate when one was minted
-                        if (auto td307 = ifaceTailDup.find(is307);
-                            td307 != ifaceTailDup.end())
-                            r307->Actual_group(td307->second);
-                        else if (auto ii307 = ifaceInstMap.find(is307);
-                                 ii307 != ifaceInstMap.end())
-                            r307->Actual_group(ii307->second);
-                        p307->High_conn(r307);
-                        ports307->push_back(p307);
-                        continue;
-                    }
-                    // § deepStubIfacePortActual307v (v11u307) — an actual
-                    // naming an INTERFACE PORT of the instantiating module
-                    // is a reference named by that port in the
-                    // instantiating scope and bound to the module's port
-                    // view, as for any passthrough connection (golden
-                    // v11u307repro VD/vd02 `.q(p)` and vd22 `(p, o)`:
-                    // ref_obj work@dut.u_a.u_b.p -> the port view
-                    // interface_inst); the law left the port with no
-                    // HighConn (the name binds no expression; vd02 chain
-                    // away 1).  Switch R11V307_STUBIFPORT_OFF.
-                    if (auto* ip307 = psc307->lookupName(kwName844(in307));
-                        ip307 && ip307->kind == SymbolKind::InterfacePort &&
-                        fixOn(307, "R11V307_STUBIFPORT_OFF"))
-                        if (auto pv307 = ifacePortViewMap.find(ip307);
-                            pv307 != ifacePortViewMap.end()) {
-                            auto* r307 = s.MakeRef_obj();
-                            r307->VpiParent(p307);
-                            r307->VpiName(in307);
-                            r307->VpiFullName(parentPrefix + "." + std::string(in307));
-                            setLoc(r307, ax307->sourceRange());
-                            r307->Actual_group(pv307->second);
-                            p307->High_conn(r307);
-                            ports307->push_back(p307);
-                            lawTrace(307, "STUBIFPORT307V", prefix + "." + std::string(in307));
-                            continue;
-                        }
-                }
-                if (be307 && !be307->bad())
-                    if (auto* h307 = emitExpr(*be307, p307, parentPrefix,
-                                              *parentNets)) {
-                        bindConnExprNets(h307, *be307);
-                        // The selects of the actual are named on the stub
-                        // instance: a bit select written as the whole actual
-                        // `<inst>.<name>` (golden `work@dut.u_a.u_b.u_c.o`
-                        // for `.r(o[0])`), every other select (a part or
-                        // indexed part select, any select under an operation)
-                        // `<inst>.<formal>.<name>` (`...u_c.x.i` for
-                        // `.x(i[2:1] ^ 2'b01)`); references keep the
-                        // instantiating scope's name.
-                        std::function<void(UHDM::any*, bool)> bs307 =
-                            [&](UHDM::any* x307, bool top307) {
-                                if (!x307)
-                                    return;
-                                auto k307 = x307->UhdmType();
-                                if (k307 == UHDM::uhdmbit_select ||
-                                    k307 == UHDM::uhdmpart_select ||
-                                    k307 == UHDM::uhdmindexed_part_select) {
-                                    std::string n307(x307->VpiName());
-                                    std::string f307;
-                                    if (top307 && k307 == UHDM::uhdmbit_select)
-                                        f307 = prefix + "." + n307;
-                                    else if (!fn307.empty())
-                                        f307 = prefix + "." + std::string(fn307) +
-                                               "." + n307;
-                                    if (!f307.empty()) {
-                                        if (k307 == UHDM::uhdmbit_select)
-                                            ((UHDM::bit_select*)x307)->VpiFullName(f307);
-                                        else if (k307 == UHDM::uhdmpart_select)
-                                            ((UHDM::part_select*)x307)->VpiFullName(f307);
-                                        else
-                                            ((UHDM::indexed_part_select*)x307)
-                                                ->VpiFullName(f307);
-                                    }
-                                }
-                                else if (k307 == UHDM::uhdmoperation) {
-                                    if (auto* ops307 = ((UHDM::operation*)x307)->Operands())
-                                        for (auto* o307 : *ops307)
-                                            bs307(o307, false);
-                                }
-                            };
-                        bs307(h307, true);
-                        // § deepStubOperandLeafRule307v (v11u307) — the
-                        // stub's actual is compiled by NetlistElaboration's
-                        // port-connection loop like any other, so an
-                        // OPERATION or system-call actual follows
-                        // § connLeftmostLeafElab139: every reference and
-                        // select inside it is named through the stub
-                        // (`<inst>.<formal>.<name>`, `<inst>.<name>` for an
-                        // ordered actual), and at module scope every
-                        // reference but the leaf reached through left
-                        // operands, ternary conditions and bit-select
-                        // indices binds the instantiating DEFINITION's net
-                        // (golden v11u307repro VD/vd15 `.x(i ^ j)`: i ->
-                        // work@dut.u_a.u_b.i, j -> work@a_m.work@a_m::b_m.j;
-                        // vd14, vd16 to vd19; inside a generate block the
-                        // names only, vd21).  The law named the references
-                        // in the instantiating scope and bound every one to
-                        // the elaborated net (vd14 chain away 2).  Switch
-                        // R11V307_STUBOPND_OFF.
-                        if ((h307->UhdmType() == UHDM::uhdmoperation ||
-                             h307->UhdmType() == UHDM::uhdmsys_func_call) &&
-                            fixOn(307, "R11V307_STUBOPND_OFF")) {
-                            lawTrace(307, "STUBOPND307V", prefix + "." + std::string(fn307));
-                            std::string pfx307v =
-                                prefix + "." +
-                                (fn307.empty() ? std::string()
-                                               : std::string(fn307) + ".");
-                            auto binLike307v = [](int32_t t) {
-                                return (t >= vpiSubOp && t <= vpiConditionOp) ||
-                                       t == vpiArithLShiftOp ||
-                                       t == vpiArithRShiftOp ||
-                                       t == vpiPowerOp || t == vpiWildEqOp ||
-                                       t == vpiWildNeqOp || t == vpiInsideOp;
-                            };
-                            const UHDM::any* leaf307v = nullptr;
-                            {
-                                const UHDM::any* c307v = h307;
-                                while (c307v &&
-                                       (c307v->UhdmType() == UHDM::uhdmoperation ||
-                                        c307v->UhdmType() == UHDM::uhdmbit_select)) {
-                                    if (c307v->UhdmType() == UHDM::uhdmbit_select) {
-                                        c307v = ((const UHDM::bit_select*)c307v)
-                                                    ->VpiIndex();
-                                        continue;
-                                    }
-                                    auto* op307v = (const UHDM::operation*)c307v;
-                                    if (!binLike307v(op307v->VpiOpType()) ||
-                                        !op307v->Operands() ||
-                                        op307v->Operands()->empty())
-                                        break;
-                                    c307v = (*op307v->Operands())[0];
-                                }
-                                if (c307v && c307v->UhdmType() == UHDM::uhdmref_obj)
-                                    leaf307v = c307v;
-                            }
-                            // the instantiating definition's own nets (the
-                            // representative definition for a second body,
-                            // § nestedDefSecondBodyReadsRep307's reading)
-                            std::map<const UHDM::any*, UHDM::any*> e2d307v;
-                            if (!connGenScope61 && !genvarConnFold &&
-                                psc307->asSymbol().kind == SymbolKind::InstanceBody) {
-                                auto& pd307v = psc307->asSymbol()
-                                                   .as<InstanceBodySymbol>()
-                                                   .getDefinition();
-                                const DefInfo* pdi307v = nullptr;
-                                if (auto f307v = defMap.find(&pd307v);
-                                    f307v != defMap.end() && f307v->second.mod)
-                                    pdi307v = &f307v->second;
-                                else if (pd307v.getSyntax())
-                                    // § defMapIdOrder608 (v11u608): the first filled definition of the same syntax is the representative; creation order, not address (LawState.h byId608).
-                                    for (auto* e608 : byId608(defMap, [](const auto& e) { return e.second.mod; }, "R11U608_DEFMAPORDER_OFF")) {
-                                        auto& [dp307v, di307v] = *e608;
-                                        if (dp307v != &pd307v && di307v.mod &&
-                                            di307v.filled &&
-                                            dp307v->getSyntax() == pd307v.getSyntax()) {
-                                            pdi307v = &di307v;
-                                            break;
-                                        }
-                                    }
-                                if (pdi307v && &pdi307v->nets != parentNets) {
-                                    NetMap dv307v = defView139(*parentNets, pdi307v->nets);
-                                    for (auto& [sy307v, o307v] : *parentNets) {
-                                        if (!sy307v || !o307v ||
-                                            (sy307v->kind != SymbolKind::Net &&
-                                             sy307v->kind != SymbolKind::Variable))
-                                            continue;
-                                        auto dd307v = dv307v.find(sy307v);
-                                        if (dd307v != dv307v.end() && dd307v->second &&
-                                            dd307v->second != o307v)
-                                            e2d307v.emplace(o307v, dd307v->second);
-                                    }
-                                }
-                            }
-                            // inside a generate block a nested reference
-                            // binds only what the block itself declares
-                            // (§ connOperandOwnScopeBind61; golden vd21's
-                            // default view leaves `a ^ b` unbound, UHDM's
-                            // elaborator re-binding the elaborated copy)
-                            std::map<const UHDM::any*, const Symbol*> o2s307v;
-                            if (connGenScope61)
-                                for (auto& [sy307v, o307v] : *parentNets)
-                                    if (sy307v && o307v)
-                                        o2s307v.emplace(o307v, sy307v);
-                            std::function<void(UHDM::any*)> w307v =
-                                [&](UHDM::any* n) {
-                                    if (!n)
-                                        return;
-                                    auto t = n->UhdmType();
-                                    if (t == UHDM::uhdmoperation) {
-                                        if (auto* os = ((UHDM::operation*)n)->Operands())
-                                            for (auto* o : *os)
-                                                w307v(o);
-                                        return;
-                                    }
-                                    if (t == UHDM::uhdmsys_func_call) {
-                                        if (auto* as = ((UHDM::sys_func_call*)n)
-                                                           ->Tf_call_args())
-                                            for (auto* a : *as)
-                                                w307v(a);
-                                        return;
-                                    }
-                                    if (t != UHDM::uhdmref_obj &&
-                                        t != UHDM::uhdmbit_select &&
-                                        t != UHDM::uhdmpart_select &&
-                                        t != UHDM::uhdmindexed_part_select)
-                                        return;
-                                    auto* r = (UHDM::ref_obj*)n;
-                                    r->VpiFullName(pfx307v + std::string(r->VpiName()));
-                                    if (t == UHDM::uhdmbit_select)
-                                        w307v(((UHDM::bit_select*)n)->VpiIndex());
-                                    if (t != UHDM::uhdmref_obj)
-                                        return;
-                                    if (connGenScope61) {
-                                        if (auto* a = r->Actual_group())
-                                            if (auto os = o2s307v.find(a);
-                                                os != o2s307v.end() &&
-                                                os->second->getParentScope() !=
-                                                    connGenScope61)
-                                                r->Actual_group(nullptr);
-                                        return;
-                                    }
-                                    if (n == leaf307v)
-                                        return;
-                                    if (auto* a = r->Actual_group())
-                                        if (auto ed = e2d307v.find(a); ed != e2d307v.end())
-                                            r->Actual_group(ed->second);
-                                };
-                            w307v(h307);
-                        }
-                        p307->High_conn((UHDM::expr*)h307);
-                    }
-            }
-            ports307->push_back(p307);
-        }
-        if (!ports307->empty())
-            instSetPorts(m, ports307);
+        // the port list, shared with § unknownModElabInst858
+        stubConnPorts307(isyn307->as<syntax::HierarchicalInstanceSyntax>(), inst, m,
+                         prefix, parentPrefix, parentNets, genConnFoldOuter21);
         return m;
     }
 
@@ -35301,6 +36038,24 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
     auto* progChildren = s.MakeProgramVec();
     auto* ifaceChildren = s.MakeInterface_instVec();
     for (auto& member : body.members()) {
+        // § unknownModElabInst858 — an instance of a module no file defines,
+        // in the module body: Surelog's unresolved-instance stub, at its place
+        // among the children (emitUnknownInsts858).  A program body writes
+        // none (golden cases/U l06).
+        if (member.kind == SymbolKind::UninstantiatedDef) {
+            if (!progInst && m->UhdmType() == UHDM::uhdmmodule_inst &&
+                lawOn(858, "R11U858_UNKELAB_OFF")) {
+                auto& ud858 = member.as<UninstantiatedDefSymbol>();
+                std::vector<UHDM::module_inst*> u858;
+                emitUnknownInsts858(ud858, std::string(m->VpiFullName()), m, nullptr,
+                                    &topNets,
+                                    defPrefix + "::" + std::string(ud858.definitionName),
+                                    genvarConnFold, u858);
+                for (auto* x858 : u858)
+                    children->push_back(x858);
+            }
+            continue;
+        }
         if (member.kind == SymbolKind::Instance) {
             auto& child = member.as<InstanceSymbol>();
             // § nestedPosInstUdp307 — the elaborated instance is a udp
@@ -51323,6 +52078,31 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 elems307(gm.as<InstanceArraySymbol>(), std::string(gm.name));
                 continue;
             }
+            // § unknownModElabInst858 — the generate block's half: the stub
+            // is a child of the gen_scope, its definition name the scope's
+            // full name (`work@top.g[0]::foo`), its actuals bound in the
+            // enclosing module as any gen-scope child's (golden cases/U l01,
+            // l02, l03).  An interface's generate block writes none.
+            if (gm.kind == SymbolKind::UninstantiatedDef) {
+                if (m->UhdmType() == UHDM::uhdmmodule_inst &&
+                    lawOn(858, "R11U858_UNKELAB_OFF")) {
+                    auto& ud858 = gm.as<UninstantiatedDefSymbol>();
+                    genvarConnFold = true;
+                    genConnPrefix = fullName;
+                    std::vector<UHDM::module_inst*> u858;
+                    {
+                        GenInstBind525v gib858(netMap);  // v11u525 R11V525_GENINSTBIND_OFF
+                        emitUnknownInsts858(ud858, fullName, m, gs, &netMap,
+                                            fullName + "::" + std::string(ud858.definitionName),
+                                            true, u858);
+                    }
+                    genConnPrefix.clear();
+                    genvarConnFold = false;
+                    for (auto* x858 : u858)
+                        gmods->push_back(x858);
+                }
+                continue;
+            }
             if (gm.kind != SymbolKind::Instance)
                 continue;
             auto& ci = gm.as<InstanceSymbol>();
@@ -65160,18 +65940,33 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
         // located at the port's declaration followed by one per written
         // actual, every one carrying the actual of its position, references
         // named in the module scope.
-        else if (member.kind == SymbolKind::Instance &&
-                 udpNestInst307(member.as<InstanceSymbol>(), topView)) {
-            auto& ui = member.as<InstanceSymbol>();
-            auto* isyn = ui.getSyntax();
+        // § unknownModUdpDefView858 — the same udp for a module no file
+        // defines (unkUdpStmt858), definition view only; an instance array
+        // is a udp_array (below).
+        else if ((member.kind == SymbolKind::Instance &&
+                  udpNestInst307(member.as<InstanceSymbol>(), topView)) ||
+                 (!topView && member.kind == SymbolKind::UninstantiatedDef &&
+                  unkUdpStmt858(member.as<UninstantiatedDefSymbol>()))) {
+            const bool unk858 = member.kind == SymbolKind::UninstantiatedDef;
+            auto* isyn = member.getSyntax();
             const syntax::SyntaxNode* stmt = isyn;
             while (stmt && stmt->kind != syntax::SyntaxKind::HierarchyInstantiation)
                 stmt = stmt->parent;
+            const bool arr858 =
+                unk858 && isyn->as<syntax::HierarchicalInstanceSyntax>().decl &&
+                !isyn->as<syntax::HierarchicalInstanceSyntax>().decl->dimensions.empty();
             auto* g = s.MakeUdp();
-            g->VpiParent(m);
-            g->VpiDefName(topView ? "work@" + defScopedName99(ui.getDefinition())
-                                  : std::string(ui.getDefinition().name));
-            g->VpiName(ui.name);
+            if (!arr858)
+                g->VpiParent(m);
+            if (unk858)
+                g->VpiDefName(
+                    std::string(member.as<UninstantiatedDefSymbol>().definitionName));
+            else {
+                auto& ui0 = member.as<InstanceSymbol>();
+                g->VpiDefName(topView ? "work@" + defScopedName99(ui0.getDefinition())
+                                      : std::string(ui0.getDefinition().name));
+            }
+            g->VpiName(member.name);
             // A nested definition's listing names through its outers' chain
             // (`work@a_m.work@a_m::b_m.u_c`), as UHDM's ComputeFullName does
             // for its nets.
@@ -65181,8 +65976,13 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                      pp && pp->UhdmType() == UHDM::uhdmmodule_inst;
                      pp = pp->VpiParent())
                     base307 = std::string(((UHDM::module_inst*)pp)->VpiFullName()) + "." + base307;
-            std::string gfull = base307 + "." + std::string(ui.name);
-            g->VpiFullName(gfull);
+            std::string gfull = base307 + "." + std::string(member.name);
+            // the array's udp has no full name; its references are named by
+            // the instance alone (golden cases/U i09 `u1.v`)
+            if (arr858)
+                gfull = std::string(member.name);
+            else
+                g->VpiFullName(gfull);
             if (stmt) {
                 setLoc(g, stmt->sourceRange());
                 g->VpiFile(fullFilePath(stmt->sourceRange().start()));
@@ -65267,7 +66067,7 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             };
             if (topView) {
                 size_t k = 0;
-                for (auto* pb : ui.body.getPortList()) {
+                for (auto* pb : member.as<InstanceSymbol>().body.getPortList()) {
                     if (k >= acts.size())
                         break;
                     SourceRange pl(pb->location, pb->location + pb->name.size());
@@ -65296,7 +66096,48 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                     g->Delay(dc307);
                 }
             }
-            lawTrace(307, topView ? "POSUDP_ELAB" : "POSUDP_DEF", gfull);
+            if (arr858) {
+                // § unknownModUdpDefView858 — the array: a udp_array with no
+                // name and no span, the module's full name, the range of the
+                // two literals (unkUdpStmt858), the one udp under it
+                auto* ua858 = s.MakeUdp_array();
+                ua858->VpiParent(m);
+                ua858->VpiFullName(prefix);
+                auto* dim858 = isyn->as<syntax::HierarchicalInstanceSyntax>().decl->dimensions[0];
+                auto& sel858 = dim858->specifier->as<syntax::RangeDimensionSpecifierSyntax>()
+                                   .selector->as<syntax::RangeSelectSyntax>();
+                // the range has no parent (golden i09), its bounds have it
+                auto* rng858 = s.MakeRange();
+                setLoc(rng858, dim858->sourceRange());
+                auto bnd858 = [&](const syntax::ExpressionSyntax* bs) {
+                    std::string tx = rawText(bs->sourceRange());
+                    auto* c = s.MakeConstant();
+                    c->VpiDecompile(tx);
+                    c->VpiSize(64);
+                    c->VpiValue("UINT:" + tx);
+                    c->VpiConstType(vpiUIntConst);
+                    c->VpiParent(rng858);
+                    setLoc(c, bs->sourceRange());
+                    return c;
+                };
+                rng858->Left_expr(bnd858(sel858.left));
+                rng858->Right_expr(bnd858(sel858.right));
+                auto* rv858 = s.MakeRangeVec();
+                rv858->push_back(rng858);
+                ua858->Ranges(rv858);
+                auto* pv858 = s.MakePrimitiveVec();
+                pv858->push_back(g);
+                ua858->Primitives(pv858);
+                if (!primArrs)
+                    primArrs = s.MakePrimitive_arrayVec();
+                primArrs->push_back(ua858);
+                lawTrace(858, "§ unknownModUdpDefView858", "array " + prefix + "." +
+                                                               std::string(member.name));
+                continue;
+            }
+            lawTrace(unk858 ? 858 : 307, unk858 ? "§ unknownModUdpDefView858"
+                                                : (topView ? "POSUDP_ELAB" : "POSUDP_DEF"),
+                     gfull);
             if (!prims)
                 prims = s.MakePrimitiveVec();
             prims->push_back(g);

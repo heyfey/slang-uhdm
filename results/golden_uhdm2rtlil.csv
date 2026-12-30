@@ -545,8 +545,8 @@ CppMacroNameAsVariableName,default,CMP_EQUAL,,,equal
 CppMacroNameAsVariableName,testflags,CMP_EQUAL,,,equal
 cs_registers,default,CMP_EQUAL,,,equal
 cs_registers,testflags,CMP_EQUAL,,,equal
-custom_map_incomp,default,CMP_NOTEQUAL,decompile:,,
-custom_map_incomp,testflags,CMP_NOTEQUAL,decompile:,,
+custom_map_incomp,default,CMP_EQUAL,,,equal
+custom_map_incomp,testflags,CMP_EQUAL,,,equal
 cva6_struct_param_field,default,CMP_EQUAL,,,equal
 cva6_struct_param_field,testflags,CMP_EQUAL,,,equal
 dead_loopvar_func_formal_name,default,CMP_EQUAL,,,equal
@@ -4915,10 +4915,10 @@ unbased_unsized_param,default,CMP_EQUAL,,,equal
 unbased_unsized_param,testflags,CMP_EQUAL,,,equal
 unbased_unsized_shift,default,CMP_EQUAL,,,equal
 unbased_unsized_shift,testflags,CMP_EQUAL,,,equal
-undefined_module_refused,default,CMP_NOTEQUAL,decompile:,,
-undefined_module_refused,testflags,CMP_NOTEQUAL,decompile:,,
-undefined_paramod_blackbox,default,CMP_NOTEQUAL,decompile:,,
-undefined_paramod_blackbox,testflags,CMP_NOTEQUAL,decompile:,,
+undefined_module_refused,default,CMP_EQUAL,,,equal
+undefined_module_refused,testflags,CMP_EQUAL,,,equal
+undefined_paramod_blackbox,default,CMP_EQUAL,,,equal
+undefined_paramod_blackbox,testflags,CMP_EQUAL,,,equal
 union4_repro,default,SLANG_REJECT,third_party/uhdm2rtlil/test/union4_repro/dut.sv:3:44: error: all members of a packed union must have the same width; 'raw' has width of 32; ,,
 union4_repro,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/union4_repro/dut.sv:3:44: error: all members of a packed union must have the same width; 'raw' has width of 32; ,,
 union_array_elem_member_write,default,CMP_EQUAL,,,equal

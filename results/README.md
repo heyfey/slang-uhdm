@@ -28,21 +28,21 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-1124 tests that both tools compile are not EQUAL in the default mode: 1060
-of the Surelog suite (S), 45 of uhdm2rtlil (U), 19 of sv-tests (V). They
+502 tests that both tools compile are not EQUAL in the default mode: 447
+of the Surelog suite (S), 42 of uhdm2rtlil (U), 13 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
-test's flags they are not equal either, except 159 commands of the batch
+test's flags they are not equal either, except 147 commands of the batch
 tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary` and one command of
 `ParamLine`, which slang rejects there.
 
-1092 of them are open rows, targets for the exporter:
+470 of them are open rows, targets for the exporter:
 
-- 809 tests that slang compiles only with the options under which it
+- 187 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
-  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 786 (755 commands
-  of the batch tests and 31 single tests), U 12 (2 of them nested tests),
-  V 11. The gate passes those options since this measurement, and 78
+  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 173 (150 commands
+  of the batch tests and 23 single tests), U 9 (2 of them nested tests),
+  V 5. The gate passes those options since this measurement, and 78
   more such tests were equal at once. In most of the commands the first
   difference is an instance of a module that no file of the command
   defines: golden holds the instance in the elaborated design, and the
@@ -59,7 +59,7 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 - S: 262 commands of the batch tests of the Surelog suite (Verilator
   108, Unisim 44, Icarus 33, YosysTests 36, YosysTestSuite 6, Yosys 6,
   Zachjs 12, the six GoogleSet tests 17). The gate read a batch test as
-  one row without a source before: of the 5404 commands 3791 are equal,
+  one row without a source before: of the 5404 commands 4396 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
@@ -90,7 +90,7 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 1124:
+the 502:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).
