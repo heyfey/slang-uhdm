@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5637. Cases in the gate: 75914, tied to one law 70121, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4917;
+Laws with a commit on this branch: 4920;
 laws with cases in the gate: 4496.
 
 ## 1. Laws
@@ -9329,7 +9329,7 @@ laws with cases in the gate: 4496.
 - cases in the evidence (tools/probe/): v11u301repro/cases/VV/vv05_tern_call/dut.sv v11u301repro/cases/VV/vv11_unary_fn/dut.sv v11u301repro/cases/VV/vv12_pkgvar_nested_pkgfn/dut.sv v11u301repro/cases/VV/vv13_modvar_nested_qual_pkgfn/dut.sv v11u301repro/cases/VV/vv15_two_calls/dut.sv v11u301repro/cases/VV/vv17_sys_of_call/dut.sv
 
 ### `constVarRegElabVar869`
-- commits: none on this branch
+- commits: cf88bb42f
 - pass: r11u869repro (verified by v11u869repro)
 - switches: R11U869_REGVAR_OFF R11U869_TOLRANGE_OFF R11V511_GENCA_OFF R11V869_CONSTLOCAL_OFF R11V869_ONEPAT_OFF R11V869_VARPORT_OFF
 - source: src/EmitHelpers.h(2) src/ModuleEmit.cpp(3) src/StmtEmit.cpp(1) src/TaskFuncEmit.cpp(1) src/TypeEmit.cpp(1)
@@ -42356,7 +42356,7 @@ laws with cases in the gate: 4496.
 - cases in the evidence (tools/probe/): v11u775repro/cases/R/b02_second_writer_other_enum/dut.sv? v11u775repro/cases/R/b03_two_classes_one_importer/dut.sv? v11u775repro/cases/R/i05_include_in_two_pkgs/dut.sv? v11u775repro/cases/R/k06_unit_class_writer/dut.sv? v11u775repro/cases/R/k07_home_class_import_copy/dut.sv? v11u775repro/cases/R/o03_program_importer/dut.sv? v11u775repro/cases/R/t03_unpacked_array_typedef/dut.sv? v11u775repro/cases/R/w03_importer_variable_only_between/dut.sv? v11u775repro/cases/R/w04_module_function_writer/dut.sv? v11u775repro/landing/z01/dut.sv? v11u775repro/landing/z02/dut.sv?
 
 ### `toleranceRangeBounds869`
-- commits: none on this branch
+- commits: cf88bb42f
 - pass: r11u869repro (verified by v11u869repro)
 - switches: R11U869_REGVAR_OFF R11U869_TOLRANGE_OFF R11V511_GENCA_OFF R11V869_CONSTLOCAL_OFF R11V869_ONEPAT_OFF R11V869_VARPORT_OFF
 - source: src/ExprEmit.cpp(2)
@@ -47883,7 +47883,7 @@ laws with cases in the gate: 4496.
 - cases in the evidence (tools/probe/): r11u805repro/cases/R/r08_cast_int_def/dut.sv? r11u805repro/cases/S/s12_whole_lit/dut.sv r11u805repro/cases/S/s23_whole_then_read/dut.sv r11u805repro/cases/S/s27_member_formal_sel_actual/dut.sv? r11u805repro/cases/S/s28_whole_net_rhs/dut.sv v11u805repro/cases/A/a10_rhs_unsized/dut.sv? v11u805repro/cases/A/a12_rhs_bare_formal_ix/dut.sv? v11u805repro/cases/A/a17_compound_sel/dut.sv? v11u805repro/cases/A/a20_nested_struct/dut.sv? v11u805repro/cases/A/a25_anon_struct/dut.sv? v11u805repro/cases/A/a30_interface_fn/dut.sv? v11u805repro/cases/B/b09_two_callers_const/dut.sv? v11u805repro/cases/B/b14_member_then_sel_two_fns/dut.sv? v11u805repro/cases/C/c06_local_rhs/dut.sv? v11u805repro/cases/C/c13_nested_begin/dut.sv? v11u805repro/cases/C/c14_named_begin/dut.sv? v11u805repro/cases/C/c15_in_loop/dut.sv? v11u805repro/cases/C/c18_read_select/dut.sv? v11u805repro/cases/C/c19_read_call/dut.sv? v11u805repro/cases/C/c21_read_other_var/dut.sv? v11u805repro/cases/C/c24_formal_lhs_formal_rhs/dut.sv? v11u805repro/cases/C/c25_vec_then_read_via_sel/dut.sv? v11u805repro/cases/D/d09_shortreal/dut.sv? v11u805repro/cases/D/d13_cast_in_cast/dut.sv? v11u805repro/cases/D/d23_floor/dut.sv? v11u805repro/cases/D/d24_itor/dut.sv? v11u805repro/cases/D/d25_sqrt/dut.sv? v11u805repro/cases/D/d26_cond/dut.sv? v11u805repro/cases/D/d29_unary_plus/dut.sv? v11u805repro/cases/D/d32_cmp/dut.sv? v11u805repro/cases/D/d37_real_param_real_cast/dut.sv? v11u805repro/cases/D/d42_pkg_real/dut.sv? v11u805repro/cases/D/d43_macro/dut.sv? v11u805repro/cases/D/d44_macro_whole/dut.sv? v11u805repro/cases/D/d45_user_fn/dut.sv? v11u805repro/cases/D/d46_typedef_cast/dut.sv? v11u805repro/cases/D/d48_enum_param/dut.sv? v11u805repro/cases/D/d50_genblock/dut.sv? v11u805repro/cases/D/d51_genfor/dut.sv? v11u805repro/cases/D/d53_program/dut.sv? v11u805repro/cases/D/d54_class/dut.sv? v11u805repro/cases/D/d61_ov_K_cast/dut.sv? v11u805repro/cases/D/d62_ov_K_cast_neg/dut.sv? v11u805repro/cases/D/d63_defparam/dut.sv? v11u805repro/cases/D/d64_defparam_G/dut.sv? v11u805repro/cases/D/d67_ov_K_cast_real_ov/dut.sv? v11u805repro/cases/T/t01_member_rhs_member/dut.sv? v11u805repro/cases/T/t04_class_member/dut.sv? v11u805repro/cases/T/t05_anon_member/dut.sv? v11u805repro/cases/T/t06_member_unsized/dut.sv? v11u805repro/cases/T/t07_member_rhs_member_sel/dut.sv? v11u805repro/cases/T/t08_sel_rhs_member_of_local/dut.sv? v11u805repro/cases/T/t09_two_fns_rev_member/dut.sv? v11u805repro/cases/T/t11_two_callers_const_member/dut.sv? v11u805repro/cases/T/t12_const_caller_only/dut.sv? v11u805repro/cases/T/t13_const_caller_first/dut.sv? v11u805repro/cases/T/t14_const_caller_only_member/dut.sv? v11u805repro/cases/U/u02_whole_then_member_rhs_local/dut.sv? v11u805repro/cases/U/u03_class_whole/dut.sv? v11u805repro/cases/U/u05_const_caller_whole/dut.sv? v11u805repro/cases/U/u06_anon_whole/dut.sv? v11u805repro/cases/V/v04_1e20/dut.sv? v11u805repro/cases/V/v05_third/dut.sv? v11u805repro/cases/V/v12_neg_small/dut.sv? v11u805repro/cases/W/w03_def_1e20/dut.sv? v11u805repro/cases/W/w04_def_1e19/dut.sv? v11u805repro/cases/W/w06_def_negsmall/dut.sv? v11u805repro/cases/W/w10_ov_1e20/dut.sv? v11u805repro/cases/W/w16_lit_1e20/dut.sv? v11u805repro/cases/W/w18_inter_big/dut.sv? v11u805repro/cases/W/w20_local_derived/dut.sv? v11u805repro/cases/W/x01_chain_round/dut.sv? v11u805repro/cases/Y/y01g_f1_f2/dut.sv? v11u805repro/cases/Y/y01k_f1_sel_f2_plain/dut.sv? v11u805repro/cases/Y/y01l_f1_plain_f2_sel/dut.sv? v11u805repro/cases/Y/y01m_whole_only/dut.sv? v11u805repro/cases/Y/y01n_f2_always/dut.sv? v11u805repro/cases/Y/y01o_local_whole/dut.sv? v11u805repro/cases/Y/y01p_one_inst/dut.sv? v11u805repro/landing/z01/dut.sv? v11u805repro/landing/z02/dut.sv?
 
 ### `wholePatternConstExpr869`
-- commits: none on this branch
+- commits: cf88bb42f
 - pass: r11u869repro (verified by v11u869repro)
 - switches: R11U869_PATCONST_OFF R11V511_GENCA_OFF R11V869_CONSTLOCAL_OFF R11V869_ONEPAT_OFF R11V869_VARPORT_OFF
 - source: src/EmitHelpers.h(3) src/StmtEmit.cpp(1)
