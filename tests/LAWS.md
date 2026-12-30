@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5644. Cases in the gate: 76068, tied to one law 70275, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4920;
+Laws with a commit on this branch: 4927;
 laws with cases in the gate: 4503.
 
 ## 1. Laws
@@ -2051,7 +2051,7 @@ laws with cases in the gate: 4503.
 - cases in the evidence (tools/probe/): v11u643repro/landing/r03_bound_enum_literal_child_has_name/dut.sv? v11u643repro/landing/r12_two_names_two_types_child_has_both/dut.sv? v11u643repro/landing/s02_shadowing_child_in_parent_loop/dut.sv? v11u643repro/landing/t07_bits_in_generate_block_localparam/dut.sv? v11u643repro/residue/BT/c09_def_enum3/dut.sv? v11u643repro/residue/BT/c10_def_enum_nobase/dut.sv? v11u643repro/residue/BT/c11_def_pkgstruct_arr/dut.sv? v11u643repro/residue/BT/c11b_def_pkgstruct_arr3/dut.sv? v11u643repro/residue/BT/c11c_member_arr_of_struct_over_tp/dut.sv? v11u643repro/residue/BT/c13_def_module_struct_bodyparam/dut.sv? v11u643repro/residue/BT/c14b_def_names_other_tp_both_ov/dut.sv? v11u643repro/residue/BT/c15_no_default/dut.sv? v11u643repro/residue/BT/c16_typedef_of_typedef/dut.sv? v11u643repro/residue/BT/c16b_member_alias_vec_of_tp/dut.sv? v11u643repro/residue/BT/c16c_member_alias_of_alias/dut.sv? v11u643repro/residue/BT/c16d_alias_member_ca/dut.sv? v11u643repro/residue/BT/c16e_def_is_module_alias/dut.sv? v11u643repro/residue/BT/c19_tp_vec_member_2d/dut.sv? v11u643repro/residue/BT/s04_always_comb/dut.sv? v11u643repro/residue/BT/s05_function_body/dut.sv? v11u643repro/residue/BT/s06_generate_cond/dut.sv? v11u643repro/residue/BT/s08_initial/dut.sv? v11u643repro/residue/BT/s10_member_bits/dut.sv? v11u643repro/residue/BT/s10b_member_bits_ca/dut.sv? v11u643repro/residue/BT/s15_bits_in_ca_expr/dut.sv? v11u643repro/residue/BT/s17_genblk_typedef/dut.sv? v11u643repro/residue/BT/s18_func_local_typedef/dut.sv? v11u643repro/residue/BT/s21_unpacked_struct_ctl/dut.sv? v11u643repro/residue/PS/q23_parent_enum_literal/dut.sv? v11u643repro/residue/PS/q29_child_body_param_parent_named/dut.sv? v11u643repro/residue/RS/a15_untyped_sized/dut.sv? v11u643repro/residue/RS/a15_untyped_sized_nochild/dut.sv? v11u643repro/residue/RS/a16c_logic_signed8/dut.sv? v11u643repro/residue/RS/a16c_logic_signed8_nochild/dut.sv? v11u643repro/residue/RS/a20_parenW/dut.sv? v11u643repro/residue/RS/a20_parenW_nochild/dut.sv? v11u643repro/residue/RS/a22_pkg_qualified/dut.sv? v11u643repro/residue/RS/a22_pkg_qualified_nochild/dut.sv? v11u643repro/residue/RS/a28_typedef/dut.sv? v11u643repro/residue/RS/a28_typedef_nochild/dut.sv? v11u643repro/residue/RS/a38_func_local_var/dut.sv?
 
 ### `bitsTypeNameScope868v`
-- commits: none on this branch
+- commits: 4c199d7df
 - pass: - (verified by v11u868repro)
 - switches: R11V868_BITSNAME_OFF R11V868_IFACEARR_OFF R11V868_KEPTSIZE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -13620,7 +13620,7 @@ laws with cases in the gate: 4503.
 - also mentioned by: r11u819repro
 
 ### `enumMemberSelFold868`
-- commits: none on this branch
+- commits: 4c199d7df
 - pass: r11u868repro (verified by v11u868repro)
 - switches: R11U868_ENUMSEL_OFF R11U868_KEPTOPARG_OFF R11U868_MODARRBITS_OFF R11U868_OFF R11U868_SELOPENC_OFF R11V868_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -20356,7 +20356,7 @@ laws with cases in the gate: 4503.
 - cases in the evidence (tools/probe/): r11u640repro/cases/AT/a06_if_attr_first/dut.sv r11u640repro/cases/AT/a17_if_used_port/dut.sv r11u640repro/cases/AT/a22_if_mod_attr_val/dut.sv r11u640repro/cases/AT/a23_if_internal_attr/dut.sv r11u640repro/cases/AT/a24_if_nonansi_attr/dut.sv v11u640repro/cases/AT/x07b_explicit_ansi/dut.sv? v11u640repro/cases/AT/x08_program/dut.sv? v11u640repro/cases/AT/x08b_program_top/dut.sv? v11u640repro/cases/AT/x17_iface_def_attr_mod/dut.sv? v11u640repro/cases/AT/x23_explicit_first_own/dut.sv? v11u640repro/cases/IA/y07_param_iface/dut.sv? v11u640repro/cases/IA/y09_generic_port_view/dut.sv? v11u640repro/cases/IE/t11_enum_cond_other_val/dut.sv? v11u640repro/cases/IE/t2_enum_other_name/dut.sv? v11u640repro/cases/PT/c10_minus_zero/dut.sv? v11u640repro/cases/PT/c11_cond_twonames/dut.sv? v11u640repro/cases/PT/c13_defparam_other/dut.sv? v11u640repro/cases/PT/c18_signed_lit/dut.sv? v11u640repro/cases/PT/c19_body_lp_uplus/dut.sv? v11u640repro/cases/PT/c20_body_lp_cond_name/dut.sv? v11u640repro/cases/PT/c21_uplus_lit/dut.sv? v11u640repro/cases/PT/c22_cond_sel_pkg/dut.sv? v11u640repro/cases/PT/c2_cond_sel_parenname/dut.sv? v11u640repro/cases/PT/c3_cond_const_name/dut.sv? v11u640repro/cases/PT/c5_unary_plus/dut.sv? v11u640repro/cases/PT/c6_signed/dut.sv? v11u640repro/cases/PT/c7_unsigned/dut.sv? v11u640repro/cases/PT/c7b_unsigned_name/dut.sv? v11u640repro/cases/PT/c8_nested_cond/dut.sv? v11u640repro/cases/PT/c9_cond_sel_lit_else/dut.sv? v11u640repro/cases/PT/m02_vt_meet_tovr/dut.sv? v11u640repro/cases/PT/p01_h30_bare/dut.sv? v11u640repro/cases/PT/p02_h34_n5/dut.sv? v11u640repro/cases/PT/p04_h31_bare/dut.sv? v11u640repro/cases/PT/w02_concat/dut.sv? v11u640repro/cases/PT/w03_sized/dut.sv? v11u640repro/cases/PT/w05_cast_ref/dut.sv? v11u640repro/cases/PT/w06_cond_ref/dut.sv? v11u640repro/cases/PT/w07_concat_ref/dut.sv? v11u640repro/cases/PT/w15_passthru_noovr/dut.sv? v11u640repro/cases/PT/w19_if_dep_param/dut.sv? v11u640repro/cases/PT/w21_real/dut.sv? v11u640repro/cases/PT/w22_string/dut.sv? v11u640repro/cases/PT/w25_bitsel_ref/dut.sv? v11u640repro/landing/a06_interface_attr_second_port_only/dut.sv?
 
 ### `ifaceArrBoundBitsFolds868v`
-- commits: none on this branch
+- commits: 4c199d7df
 - pass: - (verified by v11u868repro)
 - switches: R11V868_BITSNAME_OFF R11V868_IFACEARR_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -24006,7 +24006,7 @@ laws with cases in the gate: 4503.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `keptCallOpArgReduces868`
-- commits: none on this branch
+- commits: 4c199d7df
 - pass: r11u868repro (verified by v11u868repro)
 - switches: R11U868_ENUMSEL_OFF R11U868_KEPTOPARG_OFF R11U868_MODARRBITS_OFF R11U868_SELOPENC_OFF
 - source: src/ExprEmit.cpp(3)
@@ -24037,7 +24037,7 @@ laws with cases in the gate: 4503.
 - cases in the evidence (tools/probe/): v11u730repro/cases/A/a05/dut.sv? v11u730repro/cases/A/a07/dut.sv? v11u730repro/cases/A/a10/dut.sv? v11u730repro/cases/A/a12/dut.sv? v11u730repro/cases/A/a14/dut.sv? v11u730repro/cases/A/a15/dut.sv? v11u730repro/cases/A3/a19/dut.sv? v11u730repro/cases/A3/a20/dut.sv? v11u730repro/cases/B/b4/dut.sv? v11u730repro/cases/B/b4u/dut.sv? v11u730repro/cases/Q/q1/dut.sv? v11u730repro/cases/Q/q2v/dut.sv? v11u730repro/cases/Q/q3/dut.sv? v11u730repro/cases/Q/q4/dut.sv? v11u730repro/cases/R/pc2/dut.sv? v11u730repro/cases/R/pd1/dut.sv? v11u730repro/cases/R/pd2/dut.sv? v11u730repro/cases/R/pd3/dut.sv? v11u730repro/cases/R/pd4/dut.sv? v11u730repro/cases/R/pi1/dut.sv? v11u730repro/cases/R/pi2/dut.sv? v11u730repro/cases/R/pp1/dut.sv? v11u730repro/cases/R/pp3/dut.sv? v11u730repro/cases/R/pp4/dut.sv? v11u730repro/cases/R/pp5/dut.sv? v11u730repro/cases/R/pp6/dut.sv? v11u730repro/cases/R/pp7/dut.sv? v11u730repro/cases/R/ps1/dut.sv? v11u730repro/cases/X/m02/dut.sv? v11u730repro/cases/X/m03/dut.sv? v11u730repro/cases/X/m04/dut.sv? v11u730repro/landing/m01_pattern_forms_and_dims/dut.sv? v11u730repro/landing/m02_readers_and_instances/dut.sv? v11u730repro/landing/m03_struct_copies_per_reader/dut.sv? v11u730repro/landing/m04_positional_and_default_operands/dut.sv?
 
 ### `keptOpArgOwnSize868v`
-- commits: none on this branch
+- commits: 4c199d7df
 - pass: - (verified by v11u868repro)
 - switches: R11V868_BITSNAME_OFF R11V868_KEPTSIZE_OFF
 - source: src/ExprEmit.cpp(3)
@@ -26543,7 +26543,7 @@ laws with cases in the gate: 4503.
 - cases in the evidence (tools/probe/): v11u484repro/cases/VM/vm01/dut.sv v11u484repro/cases/VM/vm10/dut.sv v11u484repro/cases/VM/vm12/dut.sv
 
 ### `modArrBoundBitsTypeFolds868`
-- commits: none on this branch
+- commits: 4c199d7df
 - pass: r11u868repro (verified by v11u868repro)
 - switches: R11U868_ENUMSEL_OFF R11U868_KEPTOPARG_OFF R11U868_MODARRBITS_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -38542,7 +38542,7 @@ laws with cases in the gate: 4503.
 - also mentioned by: r11u182verify
 
 ### `selLhsLitOpReducerEnc868`
-- commits: none on this branch
+- commits: 4c199d7df
 - pass: r11u868repro (verified by v11u868repro)
 - switches: R11U868_ENUMSEL_OFF R11U868_KEPTOPARG_OFF R11U868_OFF R11U868_SELOPENC_OFF R11V868_KEPTSIZE_OFF R11V868_OFF
 - source: src/ModuleEmit.cpp(6)
