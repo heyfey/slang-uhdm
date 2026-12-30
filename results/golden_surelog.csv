@@ -7161,7 +7161,7 @@ Verilator/t_bind2.v,default,CMP_EQUAL,,,equal
 Verilator/t_bind2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_bitsel_const_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_bitsel_const_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_bitsel_enum.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_bitsel_enum.v,default,CMP_EQUAL,,,equal
 Verilator/t_bitsel_enum.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_bitsel_slice.v,default,CMP_EQUAL,,,equal
 Verilator/t_bitsel_slice.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9225,8 +9225,8 @@ Yosys/simple/subbytes.v,default,CMP_EQUAL,,,equal
 Yosys/simple/subbytes.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/task_func.v,default,CMP_NOTEQUAL,decompile:,,
 Yosys/simple/task_func.v,testflags,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/undef_eqx_nex.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/undef_eqx_nex.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/simple/undef_eqx_nex.v,default,CMP_EQUAL,,,equal
+Yosys/simple/undef_eqx_nex.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/usb_phy_tests.v,default,CMP_EQUAL,,,equal
 Yosys/simple/usb_phy_tests.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/values.v,default,CMP_EQUAL,,,equal
@@ -12447,8 +12447,8 @@ YosysTestSuite/simple/subbytes.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/subbytes.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/task_func.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTestSuite/simple/task_func.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/undef_eqx_nex.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/undef_eqx_nex.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/simple/undef_eqx_nex.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/simple/undef_eqx_nex.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/usb_phy_tests.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/usb_phy_tests.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/values.v,default,CMP_EQUAL,,,equal

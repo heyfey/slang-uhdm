@@ -513,8 +513,8 @@ const_func_shadow,default,CMP_EQUAL,,,equal
 const_func_shadow,testflags,CMP_EQUAL,,,equal
 constfunc_disable_forever,default,SLANG_REJECT,third_party/uhdm2rtlil/test/constfunc_disable_forever/dut.sv:41:26: error: disable statement must specify a task or block name,,
 constfunc_disable_forever,testflags,SLANG_REJECT,third_party/uhdm2rtlil/test/constfunc_disable_forever/dut.sv:41:26: error: disable statement must specify a task or block name,,
-constfunc_local_array_neg_range,default,CMP_NOTEQUAL,decompile:,,
-constfunc_local_array_neg_range,testflags,CMP_NOTEQUAL,decompile:,,
+constfunc_local_array_neg_range,default,CMP_EQUAL,,,equal
+constfunc_local_array_neg_range,testflags,CMP_EQUAL,,,equal
 constmsk_test,default,CMP_EQUAL,,,equal
 constmsk_test,testflags,CMP_EQUAL,,,equal
 ConstSizes,default,CMP_EQUAL,,,equal
@@ -3215,8 +3215,8 @@ slang_issues/issue_1870_rejection_of_accumulated_loop_body_state_v0,default,CMP_
 slang_issues/issue_1870_rejection_of_accumulated_loop_body_state_v0,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1870_rejection_of_accumulated_loop_body_state_v1,default,CMP_EQUAL,,,equal
 slang_issues/issue_1870_rejection_of_accumulated_loop_body_state_v1,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_1883_unexpected_error_when_connecting_packed_struct,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_1883_unexpected_error_when_connecting_packed_struct,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_1883_unexpected_error_when_connecting_packed_struct,default,CMP_EQUAL,,,equal
+slang_issues/issue_1883_unexpected_error_when_connecting_packed_struct,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1889_internal_compiler_error_assertion_location_faile,default,CMP_EQUAL,,,equal
 slang_issues/issue_1889_internal_compiler_error_assertion_location_faile,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_1895_output_port_variable_initializer_is_not_v0,default,CMP_EQUAL,,,equal

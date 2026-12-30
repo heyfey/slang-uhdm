@@ -1,0 +1,4 @@
+package pkg; typedef struct packed { logic [3:0] a; logic [1:0] b; } st_t; endpackage
+module top(input logic [5:0] i, output wire [5:0] o);
+  assign #($bits(pkg::st_t)) o = i;
+endmodule

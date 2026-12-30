@@ -1,0 +1,9 @@
+package pkg;
+  typedef struct packed { logic a, b; } st_t;
+endpackage
+module sub(input wire i, output wire o);
+  assign o = i;
+endmodule
+module top #(parameter type T = pkg::st_t)(input wire [1:0] i, output wire [1:0] o);
+  sub u [$bits(T)-1:0] (.i(i), .o(o));
+endmodule

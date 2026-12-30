@@ -1,0 +1,43 @@
+# Pass 868: clauses of each law (law | B pair or A abstention | clause | cases)
+modArrBoundBitsTypeFolds868 | B | $bits of a package type at a module array's range bound folds to UINT width size 64 spanning the call, where a system call that is not $bits over a type keeps the base's form | tests/probe/r11u868repro/cases/B/b01_pkgtype_minus1 | tests/probe/r11u868repro/cases/B/b08_clog2
+modArrBoundBitsTypeFolds868 | B | a keyword data type folds at the $bits token, a named type spans the whole call | tests/probe/r11u868repro/cases/B/b03_kwtype_minus1 | tests/probe/r11u868repro/cases/B/b01_pkgtype_minus1
+modArrBoundBitsTypeFolds868 | B | the bare call as a bound folds as under an operation | tests/probe/r11u868repro/cases/B/b05_pkgtype_bare | tests/probe/r11u868repro/cases/B/b01_pkgtype_minus1
+modArrBoundBitsTypeFolds868 | B | the size form of the dimension folds as the range form | tests/probe/r11u868repro/cases/B/b14_pkgtype_only | tests/probe/r11u868repro/cases/B/b05_pkgtype_bare
+modArrBoundBitsTypeFolds868 | B | an array of interface instances folds as an array of modules | tests/probe/r11u868repro/cases/B/b12_iface_arr | tests/probe/r11u868repro/cases/B/b01_pkgtype_minus1
+modArrBoundBitsTypeFolds868 | B | an array in a child module and an array in a generate block of the definition fold as at the top | tests/probe/r11u868repro/cases/B/b17_child_modarr | tests/probe/r11u868repro/cases/B/b11_gen_modarr
+modArrBoundBitsTypeFolds868 | B | a built-in type and a package enum type fold at their width | tests/probe/r11u868repro/cases/B/b19_bits_int | tests/probe/r11u868repro/cases/B/b21_pkg_enum_type
+modArrBoundBitsTypeFolds868 | A | a type parameter keeps the call (golden writes implicit nets in the child for its unresolved actuals first) | tools/probe/r11u868repro/cases/B/b06_typeparam
+modArrBoundBitsTypeFolds868 | A | an array declared directly in an interface body: ours writes no interface_array there (the base's gap), nothing to fold (the verifier's ifaceArrBoundBitsFolds868v takes the interface abstention out) | tools/probe/r11u868repro/cases/B/b15_iface_in_iface
+modArrBoundBitsTypeFolds868 | A | an array in a generate loop folds; its next difference is the port actual's full name | tools/probe/r11u868repro/cases/B/b20_gen_for_modarr
+enumMemberSelFold868 | B | a constant bit select of an enum member at an elaborated continuous assignment folds to an unlocated BIN constant decompiled 1'b with end column 1, where a variable of the same name keeps the select | tests/probe/r11u868repro/cases/S/s01_enum_bitsel | tests/probe/r11u868repro/cases/S/s13_var_bitsel
+enumMemberSelFold868 | B | a part select folds to bare digits at the select's width with no place | tests/probe/r11u868repro/cases/S/s06_enum_partsel | tests/probe/r11u868repro/cases/S/s01_enum_bitsel
+enumMemberSelFold868 | B | an indexed part select folds as a part select | tests/probe/r11u868repro/cases/S/s22_enum_idxplus | tests/probe/r11u868repro/cases/S/s06_enum_partsel
+enumMemberSelFold868 | B | a hex member value and a higher bit fold to the selected bits | tests/probe/r11u868repro/cases/S/s19_enum_hex_partsel | tests/probe/r11u868repro/cases/S/s07_enum_bitsel1
+enumMemberSelFold868 | B | an int enum, a typedef enum and an imported package member fold alike | tests/probe/r11u868repro/cases/S/s20_enum_int_bitsel | tests/probe/r11u868repro/cases/S/s10_enum_pkg
+enumMemberSelFold868 | B | the select under an operation keeps the operation, a select Lhs and a module instantiated twice fold | tests/probe/r11u868repro/cases/S/s21_enum_in_op | tests/probe/r11u868repro/cases/S/s16_enum_child2
+enumMemberSelFold868 | B | a typedef enum folds as an anonymous enum, a select Lhs as a whole Lhs | tests/probe/r11u868repro/cases/S/s09_enum_typedef | tests/probe/r11u868repro/cases/S/s15_enum_sellhs
+enumMemberSelFold868 | A | a package-qualified member: golden's constant carries a place, the law abstains | tools/probe/r11u868repro/cases/S/s17_enum_pkgq
+enumMemberSelFold868 | A | an assignment in a generate block is another emitter: the law abstains | tools/probe/r11u868repro/cases/S/s18_enum_gen
+enumMemberSelFold868 | A | a net declaration assignment: golden folds and re-parents the net, the law abstains | tools/probe/r11u868repro/cases/S/s08_enum_netdecl
+enumMemberSelFold868 | A | an assignment in an interface body: the law abstains | tools/probe/r11u868repro/cases/S/s23_enum_bitsel_iface
+keptCallOpArgReduces868 | B | an operation over literals as the actual of a call golden keeps in a parameter's value reduces to a constant at its first token typed by the formal, where a literal actual is already the base's constant | tests/probe/r11u868repro/cases/U/u01_keptcall_arg | tests/probe/r11u868repro/cases/U/u02_keptcall_arg_pos
+keptCallOpArgReduces868 | B | a sum is UINT size 64 and a negated sized signed literal INT at the literal's size, as a negated unsized literal is INT size 64 | tests/probe/r11u868repro/cases/U/u03_keptcall_arg_op | tests/probe/r11u868repro/cases/U/u15_keptcall_arg_neg_based
+keptCallOpArgReduces868 | B | a module instantiated twice reduces in each instance | tests/probe/r11u868repro/cases/U/u18_keptcall_two_inst | tests/probe/r11u868repro/cases/U/u01_keptcall_arg
+keptCallOpArgReduces868 | A | an operation that reads a parameter: the law abstains | tools/probe/r11u868repro/cases/U/u16_keptcall_arg_negparam
+keptCallOpArgReduces868 | A | a parenthesised actual: the law abstains | tools/probe/r11u868repro/cases/U/u17_keptcall_arg_paren
+selLhsLitOpReducerEnc868 | B | a division of literals at a bit select Lhs folds to the reducer's INT size 64 in a fresh elaborated cell, as the whole Lhs already does | tests/probe/r11u868repro/cases/D/d01_div | tests/probe/r11u868repro/cases/D/d01_div_w
+selLhsLitOpReducerEnc868 | B | a division by zero keeps the shared cell where a division with a value folds | tests/probe/r11u868repro/cases/D/d02_div0 | tests/probe/r11u868repro/cases/D/d03_div62
+selLhsLitOpReducerEnc868 | B | a case equality is not reduced and keeps the cell where an equality is the base's | tests/probe/r11u868repro/cases/D/d08_caseeq_x | tests/probe/r11u868repro/cases/D/d17_eq
+selLhsLitOpReducerEnc868 | B | a sum and a shift are UINT size 64, a negation INT size 64 | tests/probe/r11u868repro/cases/D/d10_add_unsz | tests/probe/r11u868repro/cases/D/d11_neg
+selLhsLitOpReducerEnc868 | B | a left shift and a binary and are UINT size 64 | tests/probe/r11u868repro/cases/D/d12_shl | tests/probe/r11u868repro/cases/D/d13_and
+selLhsLitOpReducerEnc868 | B | an exclusive or is UINT size 64 and a logical not UINT size 1 | tests/probe/r11u868repro/cases/D/d15_xor | tests/probe/r11u868repro/cases/D/d16_lognot
+selLhsLitOpReducerEnc868 | B | a part select and an indexed part select Lhs fold as a bit select | tests/probe/r11u868repro/cases/D/d23_partsel_mul | tests/probe/r11u868repro/cases/D/d28_idxpart_add
+selLhsLitOpReducerEnc868 | B | a binary and of a negative unsized literal folds to its UINT value | tests/probe/r11u868repro/cases/D/d31_bitand_unsz_neg | tests/probe/r11u868repro/cases/D/d13_and
+selLhsLitOpReducerEnc868 | B | a module instantiated twice folds in each instance, a generate block is the base's | tests/probe/r11u868repro/cases/D/d21_child2_div | tests/probe/r11u868repro/cases/D/d24_gen_div
+selLhsLitOpReducerEnc868 | B | a parameter with a literal value folds as a literal, a signal keeps the cell | tests/probe/r11u868repro/cases/D/d22_param_div | tests/probe/r11u868repro/cases/D/d25_sig_div
+selLhsLitOpReducerEnc868 | B | an overridden parameter folds to each instance's value, a typed int parameter in a sum is UINT size 64 | tests/probe/r11u868repro/cases/D/d34_param_override | tests/probe/r11u868repro/cases/D/d35_paramint_add
+selLhsLitOpReducerEnc868 | B | a negated parameter is INT size 64 as a negated literal | tests/probe/r11u868repro/cases/D/d39_param_neg | tests/probe/r11u868repro/cases/D/d11_neg
+selLhsLitOpReducerEnc868 | B | a product of two sized unsigned literals that fits folds, a sum of two that overflows their width keeps the operation (the ground of sizedFoldOverflowKeeps807) | tests/probe/r11u868repro/cases/D/d18_sized_mul | tests/probe/r11u807repro/cases/O/o30_sel_lhs
+selLhsLitOpReducerEnc868 | A | a parameter whose own value is an operation: the law abstains | tools/probe/r11u868repro/cases/D/d37_param_expr_init
+selLhsLitOpReducerEnc868 | A | a struct member select Lhs: the law abstains | tools/probe/r11u868repro/cases/D/d29_struct_member
+selLhsLitOpReducerEnc868 | A | a concatenation Lhs folds; its next difference is the binding of the Lhs references | tools/probe/r11u868repro/cases/D/d30_concat_lhs

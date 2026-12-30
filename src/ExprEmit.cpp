@@ -61696,6 +61696,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     // in-tree constant): func_upto's kept F(A_CONST, B_CONST)
                     // carries two UINT constants, not A_CONST/B_CONST refs.
                     bool elabParamArgFold = false;
+                    // § keptOpArgOwnSize868v — set on § keptCallOpArgReduces868's
+                    // constant whose formal is an integer type (the law below)
+                    bool keptOpIntFormal868v = false;
                     // § callArgParamCopyOwnTs246 — the source constant the
                     // copy below was taken from (null off that arm).
                     UHDM::constant* copySrc246 = nullptr;
@@ -61831,6 +61834,108 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 setLoc(c9, arg->sourceRange);
                                 a = c9;
                                 elabParamArgFold = true;
+                            }
+                        }
+                    }
+                    // § keptCallOpArgReduces868 (r11u868,
+                    // R11U868_KEPTOPARG_OFF) — the actual of a call Surelog
+                    // KEEPS in an elaborated parameter's value (its evaluator
+                    // could not run the body) is reduced all the same when it
+                    // is an operation over literals: compileTfCallArguments
+                    // compiles each actual with the instance's Reduce::Yes
+                    // (Surelog src/DesignCompile/CompileHelper.cpp, the
+                    // argument loop), so `-2`, `1+1`, `-32'sd2` come back as a
+                    // constant located at the expression's FIRST token
+                    // (populateCoreMembers(child, child, ..)), typed as
+                    // reduceExpr types the operator (the encoding of
+                    // caFoldEnc27: `-2` INT size 64, `1+1` UINT size 64,
+                    // `-32'sd2` INT size 32), and evalFunc's "set args" loop
+                    // stamps the formal's typespec on it (as on the parameter
+                    // actual above).  The definition listing keeps the
+                    // operation.  Golden grid tests/probe/r11u868repro/cases/U:
+                    // u01 `f(-2)`, u03 `f(1+1)`, u15 `f(-32'sd2)` reduce (both
+                    // views); u04 `f(-1)` is a call golden runs (the whole call
+                    // folds, this arm is not reached); u02 `f(2)` a literal
+                    // actual (the base's stamp).  Abstains: an operation that
+                    // reads a name or a call (u16 `f(-P)`, not measured as a
+                    // clause), a parenthesised actual (u17).  uhdm2rtlil
+                    // constfunc_local_array_neg_range.
+                    if (inParamInit && !paramInitDef && !paramInitPkg && isFunc &&
+                        !currentTf && callArgDepth == 1 && a && !clone728 &&
+                        !elabParamArgFold && a->UhdmType() == UHDM::uhdmoperation &&
+                        arg->syntax && lawOn(868, "R11U868_KEPTOPARG_OFF")) {
+                        auto& ox868 = stripImplicitConv(*arg);
+                        bool litOnly868 = ox868.kind == ExpressionKind::UnaryOp ||
+                                          ox868.kind == ExpressionKind::BinaryOp;
+                        ox868.visit(makeVisitor(
+                            [&](auto& v868, const NamedValueExpression& nv868) {
+                                litOnly868 = false;
+                                v868.visitDefault(nv868);
+                            },
+                            [&](auto& v868, const CallExpression& cx868) {
+                                litOnly868 = false;
+                                v868.visitDefault(cx868);
+                            },
+                            [&](auto& v868, const UnaryExpression& ux868) {
+                                // a 64-bit UINT `~` slang evaluates at 32 bits
+                                if (ux868.op == UnaryOperator::BitwiseNot)
+                                    litOnly868 = false;
+                                v868.visitDefault(ux868);
+                            }));
+                        const auto ft868 = arg->syntax->getFirstToken();
+                        if (ft868.kind == parsing::TokenKind::OpenParenthesis)
+                            litOnly868 = false;
+                        int32_t ct868 = 0, sz868 = 0;
+                        if (litOnly868 && caFoldEnc27(ox868, 0, ct868, sz868) &&
+                            (ct868 == vpiIntConst || ct868 == vpiUIntConst) && sz868 > 0 &&
+                            sz868 <= 64) {
+                            ASTContext x868(comp.getRoot(), LookupLocation::max);
+                            ConstantValue cv868 = tryEval557(x868, ox868);
+                            if (cv868 && cv868.isInteger() && !cv868.integer().hasUnknown() &&
+                                !(ct868 == vpiUIntConst && cv868.integer().isSigned() &&
+                                  cv868.integer().isNegative())) {
+                                SVInt iv868 = cv868.integer();
+                                iv868.setSigned(ct868 == vpiIntConst);
+                                std::string dg868 = iv868.toString(LiteralBase::Decimal, false);
+                                auto* c868 = s.MakeConstant();
+                                c868->VpiDecompile(dg868);
+                                c868->VpiSize(sz868);
+                                c868->VpiValue((ct868 == vpiIntConst ? "INT:" : "UINT:") + dg868);
+                                c868->VpiConstType(ct868);
+                                c868->VpiParent(fc);
+                                setLoc(c868, ft868.range());
+                                a = c868;
+                                elabParamArgFold = true;
+                                lawTrace(868, "§ keptCallOpArgReduces868",
+                                         prefix + " " + std::string(sub.name) + " " + dg868 +
+                                             " " + (arg->type ? arg->type->toString() : "-"));
+                                // § keptOpArgOwnSize868v (v11u868,
+                                // R11V868_KEPTSIZE_OFF) — THE REDUCED ACTUAL
+                                // KEEPS ITS OWN SIZE ON AN INTEGER FORMAL.
+                                // evalFunc's "set args" loop re-sizes a
+                                // constant actual only for a logic formal
+                                // (logicFormalTruncOnly614); golden writes
+                                // `f(6/3)`, `f(2**1)`, `f(7%4)` on an
+                                // `integer idx` formal INT:2 / INT:3 size 64
+                                // (tests/probe/v11u868repro/cases/K k03 k04
+                                // k07), as it writes `f(2-4)` INT:-2 size 64
+                                // (k01).  The formal-width re-stamp below
+                                // reads the ACTUAL's type, which slang gives
+                                // as `logic signed[31:0]` for a `/`, `**` or
+                                // `%` of literals (and `integer` for `-`, `+`,
+                                // `<<`): the implementer's constant came out
+                                // size 32 there.  The formal's own declared
+                                // type decides.
+                                if (fixOn(868, "R11V868_KEPTSIZE_OFF")) {
+                                    auto fa868v = sub.getArguments();
+                                    if (argIdx < fa868v.size() &&
+                                        fa868v[argIdx]->getType().getCanonicalType().kind ==
+                                            SymbolKind::PredefinedIntegerType) {
+                                        keptOpIntFormal868v = true;
+                                        lawTrace(868, "§ keptOpArgOwnSize868v",
+                                                 prefix + " " + std::string(sub.name));
+                                    }
+                                }
                             }
                         }
                     }
@@ -63477,6 +63582,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             // are sized to the formal (w03 w06 w04).
                             if (a->UhdmType() == UHDM::uhdmconstant && arg->type &&
                                 !intFormal && !satArrFold5 && !pkgParamConst546 &&
+                                !keptOpIntFormal868v &&
                                 !arg->type->isString() &&
                                 !stripImplicitConv(*arg).type->isString() &&
                                 // an unbased unsized `'1` is filled to the
@@ -63492,6 +63598,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             }
                             else if (a->UhdmType() == UHDM::uhdmconstant && arg->type &&
                                 !intFormal && !satArrFold5 && !pkgParamConst546 &&
+                                !keptOpIntFormal868v &&
                                 !arg->type->isString() &&
                                 !stripImplicitConv(*arg).type->isString()) {
                                 auto* ac9 = (UHDM::constant*)a;

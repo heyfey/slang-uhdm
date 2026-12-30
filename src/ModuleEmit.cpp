@@ -18545,6 +18545,95 @@ static bool unkUdpStmt858(const UninstantiatedDefSymbol& ud) {
     return true;
 }
 
+// ArrBoundBits868v (v11u868) — § modArrBoundBitsTypeFolds868 IS ONE GUARD.
+// The four writers of an instance array's dimension (emitModuleArray's range
+// form and size form, emitDefGenStmts' listing of an array in a generate
+// block, range form and size form) open the same window: the context flag of
+// defGenHdrBitsTypeFolds742 set around the bound's emitSyntaxExpr, restored
+// when the window closes.  The implementer wrote the save, set and restore
+// four times with three tests of "the array stands in an interface" (a walk
+// up to the instance body, `body.getDefinition()`, and a cast of the
+// array's parent scope that 531's guard made safe); the home is now one walk
+// from the scope the array is declared in.  § ifaceArrBoundBitsFolds868v
+// (R11V868_IFACEARR_OFF): golden folds `$bits(<data type>)` at an array's
+// bound in an interface too (tests/probe/v11u868repro/cases/A/a04: an
+// interface array in a generate block of an interface, the definition
+// listing UINT:6 against the base's kept call); with the switch set the guard
+// abstains in an interface as the implementer's four sites did.
+// § bitsTypeNameScope868v (v11u868, R11V868_BITSNAME_OFF) — WHERE THE TYPE
+// NAME IS LOOKED UP.  Golden folds `$bits(<name>)` only for a name its
+// compile of the bound resolves: a class-scoped type (`$bits(C::t5)`) is
+// never resolved (golden keeps the call with a ref_obj `C::t5`, A/a21,
+// against the same width as a `$unit` typedef, A/a28, which folds), and in
+// the listing of an array in a GENERATE block an unqualified name is looked
+// up in the block, not in the module (golden keeps `$bits(t3)` for a module
+// typedef, A/a24 and A/a31, and for a type imported into the module, A/a29,
+// where the same array at the module's top folds, A/a22 and A/a23); a
+// package-qualified name folds in both (B/b11).  The guard abstains on such a
+// bound (the base's kept call).  A typedef declared inside the generate
+// block itself is folded by golden (A/a27) and kept by ours: a gap.
+static bool bitsNameUnresolved868v(const slang::syntax::SyntaxNode* n,
+                                   const Compilation& comp, bool genListing) {
+    if (!n)
+        return false;
+    if (n->kind == slang::syntax::SyntaxKind::InvocationExpression) {
+        auto& inv = n->as<slang::syntax::InvocationExpressionSyntax>();
+        if (inv.left->kind == slang::syntax::SyntaxKind::SystemName &&
+            inv.left->as<slang::syntax::SystemNameSyntax>().systemIdentifier.valueText() ==
+                "$bits" &&
+            inv.arguments && inv.arguments->parameters.size() == 1) {
+            const slang::syntax::SyntaxNode* a = inv.arguments->parameters[0];
+            if (a->kind == slang::syntax::SyntaxKind::OrderedArgument)
+                a = a->as<slang::syntax::OrderedArgumentSyntax>().expr;
+            if (a->kind == slang::syntax::SyntaxKind::SimplePropertyExpr)
+                a = a->as<slang::syntax::SimplePropertyExprSyntax>().expr;
+            if (a->kind == slang::syntax::SyntaxKind::SimpleSequenceExpr)
+                a = a->as<slang::syntax::SimpleSequenceExprSyntax>().expr;
+            if (genListing && a->kind == slang::syntax::SyntaxKind::IdentifierName)
+                return true;
+            if (a->kind == slang::syntax::SyntaxKind::ScopedName) {
+                auto& sn = a->as<slang::syntax::ScopedNameSyntax>();
+                if (sn.separator.kind == parsing::TokenKind::DoubleColon &&
+                    sn.left->kind == slang::syntax::SyntaxKind::IdentifierName &&
+                    !comp.getPackage(
+                        sn.left->as<slang::syntax::IdentifierNameSyntax>().identifier.valueText()))
+                    return true;
+            }
+        }
+    }
+    for (size_t i = 0; i < n->getChildCount(); ++i)
+        if (bitsNameUnresolved868v(n->childNode(i), comp, genListing))
+            return true;
+    return false;
+}
+
+struct ArrBoundBits868v {
+    bool saved;
+    ArrBoundBits868v(const Scope* home, const std::string& where, const Compilation& comp,
+                     const slang::syntax::SyntaxNode* b0, const slang::syntax::SyntaxNode* b1,
+                     bool genListing)
+        : saved(genHdrBits742()) {
+        if (!lawOn(868, "R11U868_MODARRBITS_OFF"))
+            return;
+        if (fixOn(868, "R11V868_BITSNAME_OFF") &&
+            (bitsNameUnresolved868v(b0, comp, genListing) ||
+             bitsNameUnresolved868v(b1, comp, genListing))) {
+            lawTrace(868, "§ bitsTypeNameScope868v", where);
+            return;
+        }
+        if (!fixOn(868, "R11V868_IFACEARR_OFF"))
+            for (auto* sc = home; sc; sc = sc->asSymbol().getParentScope())
+                if (sc->asSymbol().kind == SymbolKind::InstanceBody) {
+                    if (sc->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+                        DefinitionKind::Interface)
+                        return;
+                    break;
+                }
+        genHdrBits742() = true;
+        lawTrace(868, "§ modArrBoundBitsTypeFolds868", where);
+    }
+    ~ArrBoundBits868v() { genHdrBits742() = saved; }
+};
 
 UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr,
                                                   UHDM::module_inst* m,
@@ -18769,8 +18858,16 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
                 syntaxRefPrefix = prefix;
                 if (!modElems && lawOn(146, "R11U146_MODARRBOUND_OFF"))
                     syntaxRefPrefix = prefix + "." + std::string(arr.name);
-                if (auto* e531 = emitSyntaxExpr(*sizeSyn9, op9))
-                    se531 = (UHDM::expr*)e531;
+                // § modArrBoundBitsTypeFolds868 — the size form (golden B b14
+                // `[$bits(pkg::st_t)]`): the one guard (ArrBoundBits868v)
+                {
+                    // (531's guard above: the parent scope is the body)
+                    ArrBoundBits868v bits868(arr.getParentScope(),
+                                             prefix + "." + std::string(arr.name), comp,
+                                             sizeSyn9, nullptr, false);
+                    if (auto* e531 = emitSyntaxExpr(*sizeSyn9, op9))
+                        se531 = (UHDM::expr*)e531;
+                }
                 syntaxRefPrefix = sp531;
                 if (se531)
                     lawTrace(531, "§ modArrSizeFormSymbolic531",
@@ -18823,7 +18920,36 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
                 // R11U146_MODARRBOUND_OFF.
                 if (!modElems && lawOn(146, "R11U146_MODARRBOUND_OFF"))
                     syntaxRefPrefix = prefix + "." + std::string(arr.name);
-                auto* e = emitSyntaxExpr(*bs, rng);
+                // § modArrBoundBitsTypeFolds868 (r11u868,
+                // R11U868_MODARRBITS_OFF) — a module or interface ARRAY's
+                // range bound is compiled by compileInstantiation through
+                // compileRanges, whose `$bits(<data type>)` goes to
+                // CompileHelper::compileBits with the type resolved: golden
+                // folds it to UINT:<width> size 64, in the definition and
+                // the elaborated view alike, as at a bare generate header
+                // (defGenHdrBitsTypeFolds742 decides it: the same arm of
+                // emitSyntaxExpr is asked here, its type-parameter and
+                // module-parameter clauses included).  Golden grid
+                // tests/probe/r11u868repro/cases/B: b01 `[$bits(pkg::st_t)-1:0]`
+                // and b05 / b18 the bare call fold, b14 the size form `[N]`
+                // (the modArrSizeFormSymbolic531 arm), b03 a keyword type
+                // folds at the `$bits` name, b11 / b20 inside a generate
+                // block (emitDefGenStmts' listing), b12 an interface array,
+                // b17 a child's array, b21 a package enum type; b06
+                // `$bits(T)` of a type parameter keeps the call (both views).
+                // Abstains: an array declared directly in an interface body
+                // (b15: ours writes no interface_array there).
+                // uhdm2rtlil slang_issues issue_1883.  The one guard
+                // (ArrBoundBits868v).
+                UHDM::any* e = nullptr;
+                {
+                    ArrBoundBits868v bits868(
+                        arr.getParentScope(), prefix + "." + std::string(arr.name), comp, bs,
+                        nullptr,
+                        !arr.getParentScope() ||
+                            arr.getParentScope()->asSymbol().kind != SymbolKind::InstanceBody);
+                    e = emitSyntaxExpr(*bs, rng);
+                }
                 syntaxRefPrefix = sp;
                 // § modArrBoundIpsWholeSpan303 (r11u303) — an indexed part
                 // select written as a module array's dimension bound
@@ -71651,6 +71777,156 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 sortBySrc95(caOrder, [](const Symbol* x) { return x->location; });
         }
     }
+    // § sizedFoldOverflowKeeps807 — THE PREDICATE, ONE TEXT (v11u868; no law
+    // and no switch: pass 807's own text, moved here unchanged so that its
+    // site below and § selLhsLitOpReducerEnc868's select-Lhs reduce ask the
+    // same rule; the 868 implementer had written a second, narrower copy).
+    // True when the right side holds a `+ - *` of two sized unsigned
+    // constants whose exact result is negative or wider than the wider
+    // operand: reduceExpr fails and the operation is kept.  The law's text,
+    // its grid and its verifier fixes (ovfParamOperand807v,
+    // ovfUnderReplication814v) keep their comments in this text.
+    auto sizedOvfKeeps807 = [&](const Expression& rhs807) -> bool {
+        ASTContext octx807(comp.getRoot(), LookupLocation::max);
+        const bool saved807 = caCastLeaf629();
+        caCastLeaf629() = true;
+        const bool vRepl814 = lawFixOn(814, "R11V814_OVFREPL_OFF");
+        auto qual807 = [](int32_t ct, int32_t sz) {
+            return (ct == vpiBinaryConst || ct == vpiOctConst || ct == vpiUIntConst) &&
+                   sz > 0 && sz < 64;
+        };
+        std::function<bool(const Expression&, int)> ovf807 =
+            [&](const Expression& e0, int depth) -> bool {
+            if (depth > 24)
+                return false;
+            auto& e = stripImplicitConv(e0);
+            switch (e.kind) {
+                case ExpressionKind::BinaryOp: {
+                    auto& b = e.as<BinaryExpression>();
+                    if (ovf807(b.left(), depth + 1) || ovf807(b.right(), depth + 1))
+                        return true;
+                    if (b.op != BinaryOperator::Add && b.op != BinaryOperator::Subtract &&
+                        b.op != BinaryOperator::Multiply)
+                        return false;
+                    int32_t lct = 0, lsz = 0, rct = 0, rsz = 0;
+                    if (!caFoldEnc27(b.left(), 0, lct, lsz) ||
+                        !caFoldEnc27(b.right(), 0, rct, rsz))
+                        return false;
+                    // § ovfParamOperand807v (v11u807, R11V807_PARAMOP_OFF):
+                    // its text and grid at pass 807's site below.
+                    int nl807v = 0, nr807v = 0;
+                    if (fixOn(807, "R11V807_PARAMOP_OFF")) {
+                        auto named807v = [&](const Expression& x0, int32_t& sz) -> int {
+                            auto& x = stripImplicitConv(x0);
+                            if (x.kind != ExpressionKind::NamedValue) {
+                                if (x.kind != ExpressionKind::BinaryOp)
+                                    return 0;
+                                bool sgn807v = false;
+                                x.visit(makeVisitor([&](auto& v,
+                                                        const NamedValueExpression& nv) {
+                                    auto k = nv.symbol.kind;
+                                    if ((k == SymbolKind::Parameter ||
+                                         k == SymbolKind::EnumValue) &&
+                                        nv.type && nv.type->isSigned())
+                                        sgn807v = true;
+                                    if (k == SymbolKind::Parameter) {
+                                        auto* in =
+                                            nv.symbol.as<ParameterSymbol>().getInitializer();
+                                        if (in && stripImplicitConv(*in).type &&
+                                            stripImplicitConv(*in).type->isSigned())
+                                            sgn807v = true;
+                                    }
+                                    v.visitDefault(nv);
+                                }));
+                                return sgn807v ? -1 : 0;
+                            }
+                            auto& sym = x.as<NamedValueExpression>().symbol;
+                            if (sym.kind == SymbolKind::EnumValue)
+                                return 1;
+                            if (sym.kind != SymbolKind::Parameter)
+                                return 0;
+                            auto& ps = sym.as<ParameterSymbol>();
+                            auto* in = ps.getInitializer();
+                            if (!in)
+                                return 1;
+                            auto& lit = stripImplicitConv(*in);
+                            int32_t lct = 0, lsz = 0;
+                            if (lit.kind != ExpressionKind::IntegerLiteral ||
+                                !caLeafEnc27(lit, lct, lsz))
+                                return 1;
+                            if (!ps.isOverridden() && lct == vpiBinaryConst && lit.type &&
+                                lit.type->isSigned() &&
+                                lit.as<IntegerLiteral>().getValue().isNegative())
+                                return -1;
+                            auto* home807v = ps.getParentScope();
+                            if (lsz > 0 && lsz < sz && home807v &&
+                                home807v->asSymbol().kind == SymbolKind::InstanceBody)
+                                sz = lsz;
+                            return 1;
+                        };
+                        nl807v = named807v(b.left(), lsz);
+                        nr807v = named807v(b.right(), rsz);
+                        if (nl807v < 0 || nr807v < 0) {
+                            lawTrace(807, "§ ovfParamOperand807v", "abstain");
+                            return false;
+                        }
+                    }
+                    if (!qual807(lct, lsz) || !qual807(rct, rsz))
+                        return false;
+                    auto val807 = [&](const Expression& x0,
+                                      int32_t sz) -> std::optional<int64_t> {
+                        auto& x = stripImplicitConv(x0);
+                        if (x.kind == ExpressionKind::UnaryOp &&
+                            x.as<UnaryExpression>().op == UnaryOperator::BitwiseNot) {
+                            auto iv = genTernInt64Eval22(x.as<UnaryExpression>().operand(),
+                                                         octx807, 0);
+                            if (!iv)
+                                return std::nullopt;
+                            return (int64_t)(~(uint64_t)*iv & ((UINT64_C(1) << sz) - 1));
+                        }
+                        return genTernInt64Eval22(x, octx807, 0);
+                    };
+                    auto lv = val807(b.left(), lsz);
+                    auto rv = val807(b.right(), rsz);
+                    if (!lv || !rv)
+                        return false;
+                    if (nl807v == 1)
+                        lv = (int64_t)((uint64_t)*lv & ((UINT64_C(1) << lsz) - 1));
+                    if (nr807v == 1)
+                        rv = (int64_t)((uint64_t)*rv & ((UINT64_C(1) << rsz) - 1));
+                    if (nl807v == 1 || nr807v == 1)
+                        lawTrace(807, "§ ovfParamOperand807v", "bits");
+                    long double exact = 0;
+                    if (b.op == BinaryOperator::Add)
+                        exact = (long double)(uint64_t)*lv + (long double)(uint64_t)*rv;
+                    else if (b.op == BinaryOperator::Subtract)
+                        exact = (long double)*lv - (long double)*rv;
+                    else
+                        exact = (long double)*lv * (long double)*rv;
+                    const int32_t w = lsz > rsz ? lsz : rsz;
+                    return exact < 0 || exact >= (long double)(UINT64_C(1) << w);
+                }
+                case ExpressionKind::UnaryOp:
+                    return ovf807(e.as<UnaryExpression>().operand(), depth + 1);
+                case ExpressionKind::Conversion:
+                    return ovf807(e.as<ConversionExpression>().operand(), depth + 1);
+                case ExpressionKind::Concatenation:
+                    for (auto* o : e.as<ConcatenationExpression>().operands())
+                        if (o && ovf807(*o, depth + 1))
+                            return true;
+                    return false;
+                // § ovfUnderReplication814v (v11u814, R11V814_OVFREPL_OFF)
+                case ExpressionKind::Replication:
+                    return vRepl814 &&
+                           ovf807(e.as<ReplicationExpression>().concat(), depth + 1);
+                default:
+                    return false;
+            }
+        };
+        const bool keep807 = ovf807(rhs807, 0);
+        caCastLeaf629() = saved807;
+        return keep807;
+    };
     size_t idx = 0;
     for (auto* memberP : caOrder) {
         auto& member = *memberP;
@@ -72535,6 +72811,63 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 rc.kind == ExpressionKind::BinaryOp &&
                 lawOn(520, "R11U520_MODPARAMOP_OFF")) {
                 modParamOp520 = modParamBitOp520(rc);
+            }
+        }
+        // § enumMemberSelFold868 (r11u868, R11U868_ENUMSEL_OFF) — A CONSTANT
+        // SELECT OF AN ENUM MEMBER folds in the elaborated view.
+        // writeCont_assign's trailing reduceExpr (third_party/Surelog/src/
+        // DesignCompile/UhdmWriter.cpp, the `simplified == false` reduce)
+        // reads the member's value as it reads a parameter's (UHDM
+        // templates/ExprEval.cpp, the bit_select / part_select arms over a
+        // named constant), and the constant result clones the cell: an
+        // unlocated BIN of the select's width, decompile `1'bD` for a bit
+        // select and the bare bit string for a part select (as
+        // modParamSelFold520 writes a parameter's).  Golden grid
+        // tests/probe/r11u868repro/cases/S: s01 / s07 / s09 / s20 a bit
+        // select (an enum variable's member, a typedef's, an `int` enum's),
+        // s06 / s19 a part select, s22 an indexed part select, s15 a select
+        // Lhs, s16 two child instances, s10 an imported package member;
+        // against s13 the same select of a variable (shared), s14 a
+        // variable index and s21 the select as an operand (golden keeps the
+        // definition's cell).  Abstains: a package-qualified member (s17:
+        // golden's constant is located), a generate scope (s18, another
+        // emitter), a net declaration assignment (s08, the cell's Lhs net
+        // takes the cell as its parent there), an x/z value.  Verilator
+        // t_bitsel_enum.
+        bool enumSel868 = false;
+        std::string enumSelDec868, enumSelBin868;
+        int32_t enumSelW868 = 0;
+        if (topView && m && !modParamSel520 && !pkgParamSel &&
+            casym.getParentScope() == (const Scope*)&body &&
+            lawOn(868, "R11U868_ENUMSEL_OFF")) {
+            auto& rc868 = stripImplicitConv(ae.right());
+            const Expression* b868 = nullptr;
+            if (rc868.kind == ExpressionKind::ElementSelect)
+                b868 = &stripImplicitConv(rc868.as<ElementSelectExpression>().value());
+            else if (rc868.kind == ExpressionKind::RangeSelect)
+                b868 = &stripImplicitConv(rc868.as<RangeSelectExpression>().value());
+            if (b868 && b868->kind == ExpressionKind::NamedValue &&
+                b868->as<NamedValueExpression>().symbol.kind == SymbolKind::EnumValue &&
+                rawText(b868->sourceRange).find("::") == std::string::npos) {
+                ASTContext x868(comp.getRoot(), LookupLocation::max);
+                ConstantValue k868 = tryEval557(x868, rc868);
+                if (k868 && k868.isInteger() && !k868.integer().hasUnknown() &&
+                    k868.integer().getBitWidth() > 0 &&
+                    k868.integer().getBitWidth() <= 64) {
+                    auto& iv868 = k868.integer();
+                    enumSelW868 = (int32_t)iv868.getBitWidth();
+                    enumSelBin868 = iv868.toString(LiteralBase::Binary, false);
+                    while ((int32_t)enumSelBin868.size() < enumSelW868)
+                        enumSelBin868 = "0" + enumSelBin868;
+                    enumSelDec868 = rc868.kind == ExpressionKind::ElementSelect
+                                        ? "1'b" + enumSelBin868
+                                        : enumSelBin868;
+                    enumSel868 = true;
+                    lawTrace(868, "§ enumMemberSelFold868",
+                             prefix + " " +
+                                 std::string(b868->as<NamedValueExpression>().symbol.name) +
+                                 " " + enumSelBin868);
+                }
             }
         }
         // § caMemberPartSelFold579 / § caMemberBitSelFold579 (r11u579,
@@ -74713,6 +75046,10 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         // general one below (tryFoldConst) and § caFoldParentUnboundLhs267
         // parents it.  Switch R11U269_SELOPFOLD_OFF.
         bool selOpFold269 = false;
+        // § selLhsLitOpReducerEnc868 — the state (the law below)
+        bool selOpEnc868 = false;
+        int32_t selOpCt868 = 0, selOpSz868 = 0;
+        std::string selOpDg868;
         if (topView && !plainLhs && !dottedLhs && !literalRhs &&
             lawOn(269, "R11U269_SELOPFOLD_OFF")) {
             auto& l269 = stripImplicitConv(ae.left());
@@ -74768,6 +75105,80 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                         r269.type->getBitWidth() == ae.left().type->getBitWidth()) {
                         selOpFold269 = true;
                         lawTrace(269, "selLhsOpFoldFresh269", rawText(ae.left().sourceRange));
+                    }
+                }
+                // § selLhsLitOpReducerEnc868 (r11u868, R11U868_SELOPENC_OFF)
+                // — the same writeCont_assign reduce for an operation of
+                // LITERALS only that selLhsOpFoldFresh269 leaves shared
+                // (an operator outside its table, or a reduced width that is
+                // not the Lhs width): reduceExpr folds it and the constant
+                // result clones the cell, an unlocated constant at the
+                // operator's OWN encoding (no adjust to the select's width),
+                // the one caFoldEnc27 transcribes (UHDM templates/
+                // ExprEval.cpp reduceExpr's operator arms): `0/1` INT:0 size
+                // 64, `6/2` `7%3` `2*3` `5-2` `2**3` `-3` `4'd6/4'd2` INT size
+                // 64, `1+1` `1<<2` `6|3` `6&3` `8>>1` UINT size 64, `!0`
+                // UINT:1 size 1.  Golden grid tests/probe/r11u868repro/cases/D
+                // (`assign y[1] = <op>;` against `assign y = <op>;`, which
+                // the base already writes); golden keeps the shared cell for
+                // `0/0` (d02: no value) and `0/1 === 32'bx` (d08: a case
+                // equality, not reduced), and this law with it.  A parameter
+                // operand with a literal value folds as the literal (d22,
+                // d34 per instance, d35, d39); a signal keeps the cell (d25).
+                // Abstains: a parameter whose own value is an operation (d37),
+                // a struct member Lhs (d29).  Yosys / YosysTestSuite
+                // simple/undef_eqx_nex.
+                if (!selOpFold269 && r269.kind != ExpressionKind::Replication &&
+                    lawOn(868, "R11U868_SELOPENC_OFF")) {
+                    bool lit868 = true;
+                    r269.visit(makeVisitor(
+                        [&](auto& v868, const NamedValueExpression& nv868) {
+                            if (nv868.symbol.kind != SymbolKind::Parameter)
+                                lit868 = false;
+                        },
+                        [&](auto& v868, const CallExpression& cx868) {
+                            lit868 = false;
+                            v868.visitDefault(cx868);
+                        },
+                        [&](auto& v868, const ConversionExpression& cv868) {
+                            if (!cv868.isImplicit())
+                                lit868 = false;
+                            v868.visitDefault(cv868);
+                        },
+                        [&](auto& v868, const IntegerLiteral& il868) {
+                            if (il868.getValue().hasUnknown())
+                                lit868 = false;
+                            v868.visitDefault(il868);
+                        }));
+                    // sizedFoldOverflowKeeps807's ground: a `+ - *` of two
+                    // sized unsigned constants whose exact result is negative
+                    // or wider than the wider operand is not reduced (golden
+                    // r11u807repro O o30, v11u807repro Z z08): pass 807's own
+                    // predicate (sizedOvfKeeps807, one text; v11u868: the
+                    // implementer's second copy abstained on every parameter
+                    // operand, golden folds `P + 8'b00000001` with a fitting
+                    // `localparam logic [7:0] P = 8'b00000001` at a select
+                    // Lhs: tests/probe/v11u868repro/cases/O/o27_param_fit_s)
+                    if (lit868 && sizedOvfKeeps807(r269))
+                        lit868 = false;
+                    int32_t ct868 = 0, sz868 = 0;
+                    if (lit868 && genTernOpsEvalable22(r269) &&
+                        caFoldEnc27(r269, 0, ct868, sz868) &&
+                        (ct868 == vpiIntConst || ct868 == vpiUIntConst) && sz868 > 0 &&
+                        sz868 <= 64) {
+                        ASTContext x868(comp.getRoot(), LookupLocation::max);
+                        if (auto v868 = genTernInt64Eval22(r269, x868, 0);
+                            v868 && !(ct868 == vpiUIntConst && *v868 < 0)) {
+                            selOpEnc868 = true;
+                            selOpCt868 = ct868;
+                            selOpSz868 = sz868;
+                            selOpDg868 = ct868 == vpiIntConst
+                                             ? std::to_string(*v868)
+                                             : std::to_string((uint64_t)*v868);
+                            lawTrace(868, "§ selLhsLitOpReducerEnc868",
+                                     std::string(rawText(ae.left().sourceRange)) + " " +
+                                         selOpDg868);
+                        }
                     }
                 }
             }
@@ -75697,7 +76108,7 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             (unval733 && shareWithDef && defInfo && myIdx < defInfo->contAssigns.size()) ||
             (shareWithDef && defInfo && myIdx < defInfo->contAssigns.size() &&
             !unbasedShareRhs && !caReuseParamConst9 && !sysFold &&
-            !dlyParamFresh164 && !opSel726 &&
+            !dlyParamFresh164 && !opSel726 && !enumSel868 && !selOpEnc868 &&
             ((!plainLhs && !dottedLhs && !ifaceDotFresh && !callIdxLhs && !selLitLhs &&
               !selEnumFold653 &&
               !callFold && !ternFold9 && !ternArm9 && !ternLitArm545 && !selOpFold269 &&
@@ -77723,10 +78134,38 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             lawTrace(520, "modParamBitOpFold520", prefix + " " + d520);
             rhs = c;
         }
-        if (!rhs && topView && modParamSel520) {
+        // § selLhsLitOpReducerEnc868 — the fold (the law at selOpEnc868)
+        if (!rhs && topView && selOpEnc868) {
+            auto* c = s.MakeConstant();
+            c->VpiDecompile(selOpDg868);
+            c->VpiSize(selOpSz868);
+            c->VpiValue((selOpCt868 == vpiIntConst ? "INT:" : "UINT:") + selOpDg868);
+            c->VpiConstType(selOpCt868);
+            c->VpiParent(ca);
+            rhs = c;
+        }
+        // ONE WRITER for the constant select of a named constant (v11u868):
+        // modParamSelFold520's parameter and § enumMemberSelFold868's enum
+        // member are two base kinds of one reduce (reduceBitSelect /
+        // reducePartSelect over the value the name hands back), whose bit
+        // select is placed at the VALUE object's column plus one: a
+        // parameter's value constant is located (the declaration's span),
+        // an enum_const's value is not (golden s01 s07 s09 s20: line 0,
+        // column 0, end line 0, end column 1); a part select's constant is
+        // unlocated for both (s06 s19 s22, 520's PB part selects).
+        if (!rhs && topView && (modParamSel520 || enumSel868)) {
             auto& rc520 = stripImplicitConv(ae.right());
             auto* c = s.MakeConstant();
-            if (modParamBit520 >= 0) {
+            if (enumSel868) {
+                // the enum member's arm: the select's value, an unlocated
+                // value object (end column 1 for a bit select)
+                c->VpiDecompile(enumSelDec868);
+                c->VpiSize(enumSelW868);
+                c->VpiValue("BIN:" + enumSelBin868);
+                if (rc520.kind == ExpressionKind::ElementSelect)
+                    c->VpiEndColumnNo(1);
+            }
+            else if (modParamBit520 >= 0) {
                 std::string b520 = std::to_string(modParamBit520);
                 c->VpiDecompile("1'b" + b520);
                 c->VpiSize(1);
@@ -77755,8 +78194,9 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             }
             c->VpiConstType(vpiBinaryConst);
             c->VpiParent(ca);
-            lawTrace(520, "modParamSelFold520",
-                     prefix + " " + std::string(modParamSel520->name));
+            if (modParamSel520)
+                lawTrace(520, "modParamSelFold520",
+                         prefix + " " + std::string(modParamSel520->name));
             rhs = c;
         }
         if (!rhs && topView && pkgParamSel) {
@@ -80451,199 +80891,9 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             // other reduce sites (a generate scope's continuous assignment,
             // a parameter initializer: O o20, o21, o22).
             if (!paramConcat && topView && lawOn(807, "R11U807_OVFKEEP_OFF")) {
-                ASTContext octx807(comp.getRoot(), LookupLocation::max);
-                const bool saved807 = caCastLeaf629();
-                caCastLeaf629() = true;
-                const bool vRepl814 = lawFixOn(814, "R11V814_OVFREPL_OFF");
-                auto qual807 = [](int32_t ct, int32_t sz) {
-                    return (ct == vpiBinaryConst || ct == vpiOctConst ||
-                            ct == vpiUIntConst) &&
-                           sz > 0 && sz < 64;
-                };
-                std::function<bool(const Expression&, int)> ovf807 =
-                    [&](const Expression& e0, int depth) -> bool {
-                    if (depth > 24)
-                        return false;
-                    auto& e = stripImplicitConv(e0);
-                    switch (e.kind) {
-                        case ExpressionKind::BinaryOp: {
-                            auto& b = e.as<BinaryExpression>();
-                            if (ovf807(b.left(), depth + 1) ||
-                                ovf807(b.right(), depth + 1))
-                                return true;
-                            if (b.op != BinaryOperator::Add &&
-                                b.op != BinaryOperator::Subtract &&
-                                b.op != BinaryOperator::Multiply)
-                                return false;
-                            int32_t lct = 0, lsz = 0, rct = 0, rsz = 0;
-                            if (!caFoldEnc27(b.left(), 0, lct, lsz) ||
-                                !caFoldEnc27(b.right(), 0, rct, rsz))
-                                return false;
-                            // § ovfParamOperand807v (v11u807,
-                            // R11V807_PARAMOP_OFF; grid
-                            // tests/probe/v11u807repro/cases/N and K,
-                            // residues tools/probe/v11u807repro/cases/N) — a
-                            // parameter or enum operand is the constant
-                            // golden reduced it to, not slang's value: (1) its
-                            // value is its bits at its size (golden `P - 1`
-                            // with `logic signed [7:0] P = 8'so377` folds
-                            // UINT:255 - 1, `A * B` of a signed enum 255 * 1
-                            // folds; the declared value -1 kept them); (2) a
-                            // parameter whose own (not overridden) initializer
-                            // is a SIGNED BINARY literal with its sign bit set
-                            // is an INT constant (golden INT:-1 / INT:255 at
-                            // the parameter, the add folds: n01, n06, n08;
-                            // the same literal in octal stays UINT:255, n15
-                            // keeps; an override with it keeps, n18); (3) a
-                            // module parameter's size is its initializer literal's
-                            // where that is narrower than the declared type
-                            // (golden keeps `P + 8'b1` with `logic [15:0] P =
-                            // 8'b11111111`, k10; folds it with `16'b...`, k19).
-                            // An operation operand that holds a signed
-                            // parameter or enum value abstains (its reduce
-                            // type is not modelled here): the base's bytes.
-                            int nl807v = 0, nr807v = 0;
-                            if (fixOn(807, "R11V807_PARAMOP_OFF")) {
-                                auto named807v = [&](const Expression& x0,
-                                                     int32_t& sz) -> int {
-                                    auto& x = stripImplicitConv(x0);
-                                    if (x.kind != ExpressionKind::NamedValue) {
-                                        // a cast is the cast leaf's
-                                        // (caCastLeafFold629 reads its
-                                        // operand's sign), a concatenation is
-                                        // its bits: only an operation abstains
-                                        if (x.kind != ExpressionKind::BinaryOp)
-                                            return 0;
-                                        bool sgn807v = false;
-                                        x.visit(makeVisitor([&](auto& v,
-                                                                const NamedValueExpression& nv) {
-                                            auto k = nv.symbol.kind;
-                                            if ((k == SymbolKind::Parameter ||
-                                                 k == SymbolKind::EnumValue) &&
-                                                nv.type && nv.type->isSigned())
-                                                sgn807v = true;
-                                            if (k == SymbolKind::Parameter) {
-                                                auto* in = nv.symbol.as<ParameterSymbol>()
-                                                               .getInitializer();
-                                                if (in && stripImplicitConv(*in).type &&
-                                                    stripImplicitConv(*in).type->isSigned())
-                                                    sgn807v = true;
-                                            }
-                                            v.visitDefault(nv);
-                                        }));
-                                        return sgn807v ? -1 : 0;
-                                    }
-                                    auto& sym = x.as<NamedValueExpression>().symbol;
-                                    if (sym.kind == SymbolKind::EnumValue)
-                                        return 1;
-                                    if (sym.kind != SymbolKind::Parameter)
-                                        return 0;
-                                    auto& ps = sym.as<ParameterSymbol>();
-                                    auto* in = ps.getInitializer();
-                                    if (!in)
-                                        return 1;
-                                    auto& lit = stripImplicitConv(*in);
-                                    int32_t lct = 0, lsz = 0;
-                                    if (lit.kind != ExpressionKind::IntegerLiteral ||
-                                        !caLeafEnc27(lit, lct, lsz))
-                                        return 1;
-                                    if (!ps.isOverridden() && lct == vpiBinaryConst &&
-                                        lit.type && lit.type->isSigned() &&
-                                        lit.as<IntegerLiteral>().getValue().isNegative())
-                                        return -1;
-                                    // (3) only for a parameter of a module:
-                                    // a package or $unit parameter keeps its
-                                    // declared size (golden folds `U + 1'b1`
-                                    // with `$unit` `int U = 1'b1`, K k30, and
-                                    // `pk::P + 1'b1`, K k33)
-                                    auto* home807v = ps.getParentScope();
-                                    if (lsz > 0 && lsz < sz && home807v &&
-                                        home807v->asSymbol().kind ==
-                                            SymbolKind::InstanceBody)
-                                        sz = lsz;
-                                    return 1;
-                                };
-                                nl807v = named807v(b.left(), lsz);
-                                nr807v = named807v(b.right(), rsz);
-                                if (nl807v < 0 || nr807v < 0) {
-                                    lawTrace(807, "§ ovfParamOperand807v", "abstain");
-                                    return false;
-                                }
-                            }
-                            if (!qual807(lct, lsz) || !qual807(rct, rsz))
-                                return false;
-                            // an operand's value as reduceExpr has it; a `~x`
-                            // operand is the vpiBitNegOp arm's `~v` masked to
-                            // the operand's size (golden O o17 keeps
-                            // `~8'b00000000 + 8'b00000001`, o38 folds
-                            // `~8'b11111111 + 8'b00000001`)
-                            auto val807 = [&](const Expression& x0,
-                                              int32_t sz) -> std::optional<int64_t> {
-                                auto& x = stripImplicitConv(x0);
-                                if (x.kind == ExpressionKind::UnaryOp &&
-                                    x.as<UnaryExpression>().op ==
-                                        UnaryOperator::BitwiseNot) {
-                                    auto iv = genTernInt64Eval22(
-                                        x.as<UnaryExpression>().operand(), octx807, 0);
-                                    if (!iv)
-                                        return std::nullopt;
-                                    return (int64_t)(~(uint64_t)*iv &
-                                                     ((UINT64_C(1) << sz) - 1));
-                                }
-                                return genTernInt64Eval22(x, octx807, 0);
-                            };
-                            auto lv = val807(b.left(), lsz);
-                            auto rv = val807(b.right(), rsz);
-                            if (!lv || !rv)
-                                return false;
-                            // § ovfParamOperand807v: a named operand's bits
-                            if (nl807v == 1)
-                                lv = (int64_t)((uint64_t)*lv & ((UINT64_C(1) << lsz) - 1));
-                            if (nr807v == 1)
-                                rv = (int64_t)((uint64_t)*rv & ((UINT64_C(1) << rsz) - 1));
-                            if (nl807v == 1 || nr807v == 1)
-                                lawTrace(807, "§ ovfParamOperand807v", "bits");
-                            long double exact = 0;
-                            if (b.op == BinaryOperator::Add)
-                                exact = (long double)(uint64_t)*lv +
-                                        (long double)(uint64_t)*rv;
-                            else if (b.op == BinaryOperator::Subtract)
-                                exact = (long double)*lv - (long double)*rv;
-                            else
-                                exact = (long double)*lv * (long double)*rv;
-                            const int32_t w = lsz > rsz ? lsz : rsz;
-                            return exact < 0 ||
-                                   exact >= (long double)(UINT64_C(1) << w);
-                        }
-                        case ExpressionKind::UnaryOp:
-                            return ovf807(e.as<UnaryExpression>().operand(),
-                                          depth + 1);
-                        case ExpressionKind::Conversion:
-                            return ovf807(e.as<ConversionExpression>().operand(),
-                                          depth + 1);
-                        case ExpressionKind::Concatenation:
-                            for (auto* o : e.as<ConcatenationExpression>().operands())
-                                if (o && ovf807(*o, depth + 1))
-                                    return true;
-                            return false;
-                        // § ovfUnderReplication814v (v11u814,
-                        // R11V814_OVFREPL_OFF) — the walk goes into a
-                        // replication's operand: golden keeps `{{2{2'b10 +
-                        // 2'b10}}, 1'b1}` and `{{2{2'b10 + 2'b10}}, 1'b1 << 1}`
-                        // and folds their fitting twins `2'b01 + 2'b01`
-                        // (tests/probe/v11u814repro/cases/O/o27 against o28,
-                        // o07 against o08); a HEX sum folds as at 807's other
-                        // sites (o29).
-                        case ExpressionKind::Replication:
-                            return vRepl814 &&
-                                   ovf807(e.as<ReplicationExpression>().concat(),
-                                          depth + 1);
-                        default:
-                            return false;
-                    }
-                };
-                const bool keep807 = ovf807(ae.right(), 0);
-                caCastLeaf629() = saved807;
+                // the one text of the predicate (sizedOvfKeeps807, above the
+                // loop): § selLhsLitOpReducerEnc868 asks it too
+                const bool keep807 = sizedOvfKeeps807(ae.right());
                 if (keep807) {
                     paramConcat = true;  // keep the operation
                     lawTrace(807, "§ sizedFoldOverflowKeeps807", prefix);
@@ -100364,8 +100614,14 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                                 op309->VpiOpType(11);
                                 setLoc(op309, sz309.sourceRange());
                                 auto* ops309 = s.MakeAnyVec();
-                                if (auto* se309 = emitSyntaxExpr(sz309, op309))
-                                    ops309->push_back(se309);
+                                // § modArrBoundBitsTypeFolds868 — its size
+                                // form: the one guard (ArrBoundBits868v)
+                                {
+                                    ArrBoundBits868v bits868(&body, branchPrefix + "." + iname,
+                                                             comp, &sz309, nullptr, true);
+                                    if (auto* se309 = emitSyntaxExpr(sz309, op309))
+                                        ops309->push_back(se309);
+                                }
                                 auto* one309 = s.MakeConstant();
                                 one309->VpiSize(64);
                                 one309->VpiValue("INT:1");
@@ -100385,10 +100641,17 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                             auto* r0 = s.MakeRange();
                             r0->VpiParent(ma0);
                             setLoc(r0, dim->sourceRange());
-                            if (auto* le0 = emitSyntaxExpr(*rs0.left, r0))
-                                r0->Left_expr((UHDM::expr*)le0);
-                            if (auto* re0 = emitSyntaxExpr(*rs0.right, r0))
-                                r0->Right_expr((UHDM::expr*)re0);
+                            // § modArrBoundBitsTypeFolds868 — the definition
+                            // listing's array in a generate block (golden B
+                            // b11 / b20): the one guard (ArrBoundBits868v)
+                            {
+                                ArrBoundBits868v bits868(&body, branchPrefix + "." + iname,
+                                                         comp, rs0.left, rs0.right, true);
+                                if (auto* le0 = emitSyntaxExpr(*rs0.left, r0))
+                                    r0->Left_expr((UHDM::expr*)le0);
+                                if (auto* re0 = emitSyntaxExpr(*rs0.right, r0))
+                                    r0->Right_expr((UHDM::expr*)re0);
+                            }
                             rv0->push_back(r0);
                         }
                         if (!rv0->empty())

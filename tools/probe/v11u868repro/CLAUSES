@@ -1,0 +1,47 @@
+# Pass 868 verifier: the clauses of the verifier's fixes, and the clauses its attack grid added to the implementer's laws (law | B pair or A abstention | clause | cases)
+ifaceArrBoundBitsFolds868v | B | an array in a generate block of an INTERFACE folds as the same array in a generate block of a module | tests/probe/v11u868repro/cases/A/a04_iface_gen_size | tests/probe/v11u868repro/cases/A/a33_mod_gen_size_pair
+ifaceArrBoundBitsFolds868v | B | the range form in an interface's generate block folds as the size form | tests/probe/v11u868repro/cases/A/a11_iface_gen_range | tests/probe/v11u868repro/cases/A/a04_iface_gen_size
+ifaceArrBoundBitsFolds868v | A | an interface array declared directly in an interface body: ours writes no interface_array there | tools/probe/v11u868repro/cases/A/a05_iface_size
+ifaceArrBoundBitsFolds868v | A | an interface array in a generate loop of an interface: ours writes a begin where golden writes the named block and its array | tools/probe/v11u868repro/cases/A/a12_iface_genfor_size
+bitsTypeNameScope868v | B | in a generate block an unqualified type name declared in the module keeps the call where the same array at the module top folds | tools/probe/v11u868repro/cases/A/a24_gen_typedef_size | tools/probe/v11u868repro/cases/A/a22_mod_typedef_size
+bitsTypeNameScope868v | B | in a generate block a type imported into the module keeps the call where its package-qualified name folds | tools/probe/v11u868repro/cases/A/a29_gen_pkgtype_local_mix | tests/probe/v11u868repro/cases/A/a34_gen_pkgq_pair
+bitsTypeNameScope868v | B | a class-scoped type keeps the call where a $unit typedef of the same width folds | tools/probe/v11u868repro/cases/A/a21_class_typedef_bits | tests/probe/v11u868repro/cases/A/a28_unit_t5
+bitsTypeNameScope868v | B | the range form in a generate block keeps the module typedef as the size form does | tools/probe/v11u868repro/cases/A/a31_gen_typedef_range | tools/probe/v11u868repro/cases/A/a24_gen_typedef_size
+bitsTypeNameScope868v | A | a typedef declared inside the generate block itself: golden folds, ours keeps the call | tools/probe/v11u868repro/cases/A/a27_gen_inner_typedef
+bitsTypeNameScope868v | A | an interface's own typedef in its generate block keeps the call (golden keeps too) | tools/probe/v11u868repro/cases/A/a13_iface_gen_typedef
+keptOpArgOwnSize868v | B | a division of literals on an integer formal keeps the reducer's size 64 as a subtraction does | tests/probe/v11u868repro/cases/K/k03_div | tests/probe/v11u868repro/cases/K/k01_sub
+keptOpArgOwnSize868v | B | a power and a modulus of literals on an integer formal keep size 64 | tests/probe/v11u868repro/cases/K/k04_pow | tests/probe/v11u868repro/cases/K/k07_mod
+modArrBoundBitsTypeFolds868 | B | a bound mixing $bits of a type with a product and a concatenation folds the call alone | tests/probe/v11u868repro/cases/A/a15_bits_times2 | tests/probe/v11u868repro/cases/A/a16_bits_concat
+modArrBoundBitsTypeFolds868 | B | a generate-case block and a child's generate block fold as a generate-if | tests/probe/v11u868repro/cases/A/a06_gen_case_size | tests/probe/v11u868repro/cases/A/a07_child_gen_size
+modArrBoundBitsTypeFolds868 | B | a two-dimensional array folds its $bits dimension and an interface array in a module's generate block folds | tests/probe/v11u868repro/cases/A/a17_two_dims | tests/probe/v11u868repro/cases/A/a09_gen_if_size_ifcarr
+modArrBoundBitsTypeFolds868 | A | $bits of a signal (an expression, not a type): golden folds, the law does not (the 742 arm reads a data type only) | tools/probe/v11u868repro/cases/A/a14_gen_bits_expr
+modArrBoundBitsTypeFolds868 | A | an array in a nested begin inside a generate block: ours writes no module_array there | tools/probe/v11u868repro/cases/A/a03_gen_nested_size
+modArrBoundBitsTypeFolds868 | A | an array of an unknown module: golden a module_array, ours a ref_module | tools/probe/v11u868repro/cases/A/a18_unknown_mod
+modArrBoundBitsTypeFolds868 | A | an array of programs: golden writes no module_array, the base writes one and the law folds its bound | tools/probe/v11u868repro/cases/A/a20_program_arr
+modArrBoundBitsTypeFolds868 | A | a genvar in the bound: folds, the next difference is elsewhere | tools/probe/v11u868repro/cases/A/a19_genvar_in_bound
+enumMemberSelFold868 | B | a member select of 1, 8 and 32 bits, an implied member value and a parameter or localparam index fold alike | tests/probe/v11u868repro/cases/E/e01_w1 | tests/probe/v11u868repro/cases/E/e08_param_idx
+enumMemberSelFold868 | B | a $unit typedef enum, an ascending range and an unsized member value fold alike | tests/probe/v11u868repro/cases/E/e15_unit_typedef | tests/probe/v11u868repro/cases/E/e24_ascending
+enumMemberSelFold868 | B | an overridden index folds per instance, two assignments fold each | tests/probe/v11u868repro/cases/E/e28_param_override_child | tests/probe/v11u868repro/cases/E/e26_two_assigns
+enumMemberSelFold868 | A | a select whose result is wider than 64 bits: golden folds, the law abstains | tools/probe/v11u868repro/cases/E/e29_part65
+enumMemberSelFold868 | A | an out-of-range bit select: golden folds to an unlocated 1'b0, the law abstains | tools/probe/v11u868repro/cases/E/e07_oob
+enumMemberSelFold868 | A | a reversed part select: golden folds, the law abstains | tools/probe/v11u868repro/cases/E/e22_reversed
+enumMemberSelFold868 | A | a select of an enum-typed parameter: golden folds at the parameter's value, modParamSelFold520 excludes enum-typed parameters | tools/probe/v11u868repro/cases/E/e17_enum_typed_param
+enumMemberSelFold868 | A | the select as a port actual: another site keeps the bit_select | tools/probe/v11u868repro/cases/E/e13_port_actual
+enumMemberSelFold868 | A | a generate loop index: another emitter | tools/probe/v11u868repro/cases/E/e23_gen_for
+keptCallOpArgReduces868 | B | the actual of a call golden keeps as a parameter's default and a typed localparam reduces as in a localparam | tests/probe/v11u868repro/cases/K/k18_param_default | tests/probe/v11u868repro/cases/K/k19_typed_param
+keptCallOpArgReduces868 | B | an or, an exclusive or and a shift are UINT size 64, a product with a negated literal INT | tests/probe/v11u868repro/cases/K/k05_or | tests/probe/v11u868repro/cases/K/k21_mul_neg
+keptCallOpArgReduces868 | A | a call golden does not keep (golden writes the body's operation), the base keeps it: the law reduces an actual golden does not have | tools/probe/v11u868repro/cases/K/k13_second_actual | tools/probe/v11u868repro/cases/K/k14_two_ops
+keptCallOpArgReduces868 | A | a bit negation `~`: the law abstains | tools/probe/v11u868repro/cases/K/k08_bitnot
+keptCallOpArgReduces868 | A | a nested call (an actual at depth 2): the law abstains | tools/probe/v11u868repro/cases/K/k16_nested
+keptCallOpArgReduces868 | A | a package parameter's call: the law abstains | tools/probe/v11u868repro/cases/K/k27_pkg_param
+keptCallOpArgReduces868 | A | a call in an override's actual: the law abstains | tools/probe/v11u868repro/cases/K/k26_override
+keptCallOpArgReduces868 | A | a named actual: reduces, the formal's typespec stamp golden writes is missing | tools/probe/v11u868repro/cases/K/k15_named
+keptCallOpArgReduces868 | A | a ternary, a concatenation, a real, a sized unsigned sum, a unary plus, a negated unbased literal, a logic [7:0] formal: the law abstains | tools/probe/v11u868repro/cases/K/k09_ternary | tools/probe/v11u868repro/cases/K/k24_formal_logic8
+selLhsLitOpReducerEnc868 | B | a fitting sum of a parameter and a sized literal folds where an overflowing one keeps (the one text of sizedFoldOverflowKeeps807) | tests/probe/v11u868repro/cases/O/o27_param_fit_s | tests/probe/v11u868repro/cases/O/o26_param_ovf_s
+selLhsLitOpReducerEnc868 | B | a select Lhs keeps the reducer's own size where the whole Lhs adjusts it to the Lhs width | tests/probe/v11u868repro/cases/O/o06_or_s | tests/probe/v11u868repro/cases/O/o06_or_p
+selLhsLitOpReducerEnc868 | B | a 33-bit sum keeps size 33 where a 64-bit sum keeps 64 | tests/probe/v11u868repro/cases/O/o21_w33_add_s | tests/probe/v11u868repro/cases/O/o22_w64_add_s
+selLhsLitOpReducerEnc868 | B | an overflowing sized binary sum keeps the operation where a hex one folds | tests/probe/v11u868repro/cases/O/o18_sized_bin_ovf_s | tests/probe/v11u868repro/cases/O/o19_sized_hex_ovf_s
+selLhsLitOpReducerEnc868 | A | a comparison, a bit negation, a reduction at a select Lhs: golden folds, the law abstains | tools/probe/v11u868repro/cases/O/o10_ne_s | tools/probe/v11u868repro/cases/O/o13_bitnot_s
+selLhsLitOpReducerEnc868 | A | a 65-bit sum: golden folds, the law abstains | tools/probe/v11u868repro/cases/O/o23_w65_add_s
+selLhsLitOpReducerEnc868 | A | a package parameter operand: folds, the next difference is the package parameter's size in the listing (the base's) | tools/probe/v11u868repro/cases/O/o28_pkgparam_add_s
+selLhsLitOpReducerEnc868 | A | an enum member operand: the law abstains | tools/probe/v11u868repro/cases/O/o29_enum_add_s

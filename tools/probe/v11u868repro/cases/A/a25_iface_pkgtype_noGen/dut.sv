@@ -1,0 +1,9 @@
+package pkg; typedef struct packed { logic [3:0] a; logic [1:0] b; } st_t; endpackage
+interface ifc2; logic v; endinterface
+interface ifc(input logic i);
+  ifc2 u[$bits(pkg::st_t)-1:0] ();
+endinterface
+module top(input logic i, output logic o);
+  ifc x(.i(i));
+  assign o = i;
+endmodule
