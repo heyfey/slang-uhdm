@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5576. Cases in the gate: 75122, tied to one law 69329, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4852;
+Laws with a commit on this branch: 4860;
 laws with cases in the gate: 4442.
 
 ## 1. Laws
@@ -1316,7 +1316,7 @@ laws with cases in the gate: 4442.
 - cases in the evidence (tools/probe/): r11u119repro/grid/g1/a09_pkgstruct_init/dut.sv? r11u119repro/grid/g1/a10_pkgstruct_lit/dut.sv? r11u119repro/grid/g1/a14_gen_alias_init/dut.sv? r11u119repro/grid/g1/a16_alias_unpacked_init/dut.sv? r11u119repro/grid/g1/b08_scoped_signed/dut.sv? r11u119repro/grid/g1/c_import_struct_concat/dut.sv? r11u119repro/grid/g1/c_import_struct_pat/dut.sv? r11u119repro/grid/g1/c_import_structvar_lit/dut.sv? r11u119repro/grid/g1/c_scoped_struct_concat/dut.sv? r11u119repro/grid/g1/c_scoped_struct_fill/dut.sv? r11u119repro/grid/g1/c_scoped_struct_lit/dut.sv? r11u119repro/grid/g1/c_scoped_struct_pat/dut.sv? r11u119repro/grid/g1/c_scoped_structvar_lit/dut.sv?
 
 ### `badBlockInScopeOrBody861v`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: - (verified by v11u861repro)
 - switches: R11U861_BADBLOCKSYM_OFF R11U861_FORINITSHELL_OFF R11U861_FORNOINIT_OFF R11U861_UNKSYSCALL_OFF R11U861_UNKVIFPROP_OFF R11V861_BLOCKSCOPE_OFF R11V861_LITARGPARENT_OFF R11V861_OFF R11V861_VIFARRAY_OFF
 - source: src/StmtEmit.cpp(2)
@@ -1333,7 +1333,7 @@ laws with cases in the gate: 4442.
 - also mentioned by: r10uvm161repro
 
 ### `badBlockKeepsItsSymbol861`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: r11u861repro (verified by v11u861repro)
 - switches: R11U861_BADBLOCKSYM_OFF R11U861_FORNOINIT_OFF R11U861_UNKVIFPROP_OFF
 - source: src/StmtEmit.cpp(4)
@@ -4311,7 +4311,7 @@ laws with cases in the gate: 4442.
 - also mentioned by: r11u208verify r11u227repro
 
 ### `callArgLitParent861v`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: - (verified by v11u861repro)
 - switches: R11U861_BADBLOCKSYM_OFF R11U861_FORINITSHELL_OFF R11U861_FORNOINIT_OFF R11U861_UNKSYSCALL_OFF R11U861_UNKVIFPROP_OFF R11V861_BLOCKSCOPE_OFF R11V861_LITARGPARENT_OFF R11V861_OFF R11V861_VIFARRAY_OFF
 - source: src/ExprEmit.cpp(2)
@@ -14779,7 +14779,7 @@ laws with cases in the gate: 4442.
 - also mentioned by: v11u861repro
 
 ### `forInitBadShellIsAssign861`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: - (verified by v11u861repro)
 - switches: R11U861_OFF R11V861_BLOCKSCOPE_OFF R11V861_OFF
 - source: src/StmtEmit.cpp(2)
@@ -14838,7 +14838,7 @@ laws with cases in the gate: 4442.
 - cases in the evidence (tools/probe/): r11u258repro/cases/F/f10_this_member/dut.sv r11u258repro/cases/F/f13_iface_member/dut.sv r11u258repro/cases/F/f15_pkg_qualified/dut.sv v11u258repro/cases/VF/vf03_this_second/dut.sv v11u258repro/cases/VF/vf05_iface_task/dut.sv v11u258repro/cases/VF/vf12_gen_two_levels/dut.sv v11u258repro/cases/VF/vf16_hier_second/dut.sv
 
 ### `forNoInitWritesNothing861`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: r11u861repro (verified by v11u861repro)
 - switches: R11U861_BADBLOCKSYM_OFF R11U861_FORNOINIT_OFF R11U861_UNKVIFPROP_OFF
 - source: src/StmtEmit.cpp(2)
@@ -46135,7 +46135,7 @@ laws with cases in the gate: 4442.
 - also mentioned by: r11u143verify
 
 ### `unknownSysCallIsSysCall861`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: r11u861repro (verified by v11u861repro)
 - switches: R11U861_UNKSYSCALL_OFF R11U861_UNKVIFPROP_OFF
 - source: src/ExprEmit.cpp(3) src/StmtEmit.cpp(1)
@@ -46143,7 +46143,7 @@ laws with cases in the gate: 4442.
 - cases in the evidence (tools/probe/): r11u861repro/cases/BB/bb05/dut.sv? r11u861repro/cases/BB/bb09/dut.sv? r11u861repro/cases/FI/fi03/dut.sv? r11u861repro/cases/FI/fi04/dut.sv? r11u861repro/cases/FI/fi05/dut.sv? r11u861repro/cases/FI/fi06/dut.sv? r11u861repro/cases/US/us01/dut.sv? r11u861repro/cases/US/us02/dut.sv? r11u861repro/cases/US/us03/dut.sv? r11u861repro/cases/US/us05/dut.sv? r11u861repro/cases/US/us06/dut.sv? r11u861repro/cases/US/us07/dut.sv? r11u861repro/cases/US/us08/dut.sv? r11u861repro/cases/US/us10/dut.sv? r11u861repro/cases/US/us11/dut.sv? r11u861repro/cases/US/us12/dut.sv? r11u861repro/cases/US/us13/dut.sv? r11u861repro/cases/US/us14/dut.sv? r11u861repro/cases/US/us16/dut.sv? r11u861repro/cases/US/us17/dut.sv? r11u861repro/cases/US/us19/dut.sv? r11u861repro/cases/US/us20/dut.sv? r11u861repro/cases/US/us21/dut.sv? r11u861repro/cases/US/us22/dut.sv? r11u861repro/cases/US/us23/dut.sv? r11u861repro/cases/US/us25/dut.sv? r11u861repro/cases/US/us26/dut.sv? r11u861repro/cases/US/us28/dut.sv? r11u861repro/cases/US/us29/dut.sv? r11u861repro/cases/US/us30/dut.sv? r11u861repro/cases/VI/vi04/dut.sv? r11u861repro/cases/VI/vi05/dut.sv? r11u861repro/cases/VI/vi06/dut.sv? v11u861repro/cases/XB/xb34/dut.sv? v11u861repro/cases/XB/xb35/dut.sv? v11u861repro/cases/XR/xr07/dut.sv? v11u861repro/cases/XU/xu04/dut.sv? v11u861repro/cases/XU/xu07/dut.sv? v11u861repro/cases/XU/xu08/dut.sv? v11u861repro/cases/XU/xu17/dut.sv? v11u861repro/cases/XU/xu29/dut.sv? v11u861repro/cases/XU/xu30/dut.sv? v11u861repro/cases/XU/xu41/dut.sv? v11u861repro/cases/XU/xu45/dut.sv? v11u861repro/cases/XV/xv04/dut.sv? v11u861repro/landing/z01/dut.sv? v11u861repro/landing/z02/dut.sv? v11u861repro/landing/z03/dut.sv? v11u861repro/landing/z04/dut.sv?
 
 ### `unknownVifArrayAbstains861v`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: - (verified by v11u861repro)
 - switches: R11U861_BADBLOCKSYM_OFF R11U861_FORINITSHELL_OFF R11U861_FORNOINIT_OFF R11U861_UNKSYSCALL_OFF R11U861_UNKVIFPROP_OFF R11V861_BLOCKSCOPE_OFF R11V861_LITARGPARENT_OFF R11V861_OFF R11V861_VIFARRAY_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -46151,7 +46151,7 @@ laws with cases in the gate: 4442.
 - cases in the evidence (tools/probe/): v11u861repro/cases/XB/xb34/dut.sv? v11u861repro/cases/XB/xb35/dut.sv? v11u861repro/cases/XR/xr07/dut.sv? v11u861repro/cases/XU/xu04/dut.sv? v11u861repro/cases/XU/xu07/dut.sv? v11u861repro/cases/XU/xu08/dut.sv? v11u861repro/cases/XU/xu17/dut.sv? v11u861repro/cases/XU/xu29/dut.sv? v11u861repro/cases/XU/xu30/dut.sv? v11u861repro/cases/XU/xu41/dut.sv? v11u861repro/cases/XU/xu45/dut.sv? v11u861repro/cases/XV/xv04/dut.sv? v11u861repro/cases/XV/xv05/dut.sv v11u861repro/landing/z01/dut.sv? v11u861repro/landing/z02/dut.sv? v11u861repro/landing/z03/dut.sv? v11u861repro/landing/z04/dut.sv?
 
 ### `unknownVifPropIsBareLogicVar861`
-- commits: none on this branch
+- commits: ec605c66c
 - pass: r11u861repro (verified by v11u861repro)
 - switches: R11U861_BADBLOCKSYM_OFF R11U861_FORNOINIT_OFF R11U861_UNKSYSCALL_OFF R11U861_UNKVIFPROP_OFF
 - source: src/UhdmExporter.cpp(3)
