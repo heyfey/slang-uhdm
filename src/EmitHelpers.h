@@ -5215,6 +5215,100 @@ inline const syntax::WildcardPortConnectionSyntax* findWildcardConn(
     return nullptr;
 }
 
+// § arrayConnWrittenForm864 (r11u864, R11U864_ARRCONNFORM_OFF) — THE FORM A
+// CONNECTION IS WRITTEN IN, as Surelog compiles it.  CompileHelper::
+// compileHighConn builds a port connection from its SYNTAX: an implicit
+// named connection `.a` is a named port with no expression, and a `.*` is
+// ONE nameless port (paDOTSTAR) whose HighConn is a `.*` constant, the
+// formals it implies having no port of their own; the elaborated element of
+// an instance array then gets the WHOLE actual (NetlistElaboration's
+// connection loop, no bit-blast since v1.88), the one `.a(a)` would get.
+// slang materialises both forms as ordinary connections and slices the
+// actual per element.  The scalar ref_module listing already reads these
+// forms by itself (golden K/k05, k16 equal on the base); this is the one
+// reader the instance-array sites ask (cases tests/probe/r11u864repro/cases/K).
+// `Bare` is a named connection whose actual is written as a bare identifier
+// (`.a(a)`): the element gets the whole actual too (the module array's own
+// rule since the base; an interface array k18).
+enum class ConnForm864 { Written, Bare, Implicit, Wildcard };
+inline ConnForm864 connWrittenForm864(const InstanceSymbol& inst, const PortConnection& conn) {
+    if (auto* npc = findConnSyntax(inst, conn.port.name)) {
+        if (!npc->expr)
+            return npc->openParen.valid() ? ConnForm864::Written : ConnForm864::Implicit;
+        const syntax::SyntaxNode* sn = npc->expr;
+        if (sn->kind == syntax::SyntaxKind::SimplePropertyExpr)
+            sn = sn->as<syntax::SimplePropertyExprSyntax>().expr;
+        if (sn && sn->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+            sn = sn->as<syntax::SimpleSequenceExprSyntax>().expr;
+        return sn && sn->kind == syntax::SyntaxKind::IdentifierName ? ConnForm864::Bare
+                                                                    : ConnForm864::Written;
+    }
+    if (conn.isWildcard && findWildcardConn(inst))
+        return ConnForm864::Wildcard;
+    // An ORDERED connection at the port's position whose actual is a bare
+    // identifier (`(a)`) is `Bare` too (golden K2/k19, an interface array).
+    if (auto* isy = inst.getSyntax();
+        isy && isy->kind == syntax::SyntaxKind::HierarchicalInstance) {
+        auto pcs = inst.getPortConnections();
+        size_t k = 0;
+        while (k < pcs.size() && pcs[k] != &conn)
+            k++;
+        auto& cl = isy->as<syntax::HierarchicalInstanceSyntax>().connections;
+        if (k < pcs.size() && k < cl.size() &&
+            cl[k]->kind == syntax::SyntaxKind::OrderedPortConnection) {
+            const syntax::SyntaxNode* sn =
+                cl[k]->as<syntax::OrderedPortConnectionSyntax>().expr.get();
+            if (sn && sn->kind == syntax::SyntaxKind::SimplePropertyExpr)
+                sn = sn->as<syntax::SimplePropertyExprSyntax>().expr;
+            if (sn && sn->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                sn = sn->as<syntax::SimpleSequenceExprSyntax>().expr;
+            if (sn && sn->kind == syntax::SyntaxKind::IdentifierName)
+                return ConnForm864::Bare;
+        }
+    }
+    return ConnForm864::Written;
+}
+
+// § wildcardConnRefSpanOne864 (r11u864; a merge, no switch of its own) — ONE
+// writer for the span of a HighConn a `.*` implies, which wildcardConnRefSpan130
+// (emitInstance) and ifaceWildcardConnRefSpan862 (emitInterfaceInstance)
+// wrote as two copies of the same five lines: NetlistElaboration's wildcard
+// arm mints the ref at the `.*` token's line and column, its end the same
+// line, column + 1, for module and interface instances alike.  Both sites,
+// array elements included (§ arrayConnWrittenForm864), call it under their
+// own switches (R11U130_WILDSPAN_OFF, R11U862_IFWILDSPAN_OFF); the two old
+// copies are gone (v11u864: a merge leaves one text).
+inline bool wildcardConnRefOneColumn864(UHDM::any* h, const PortConnection& conn) {
+    if (!conn.isWildcard || !h || h->UhdmType() != UHDM::uhdmref_obj || h->VpiLineNo() == 0)
+        return false;
+    h->VpiEndLineNo(h->VpiLineNo());
+    h->VpiEndColumnNo(h->VpiColumnNo() + 1);
+    return true;
+}
+
+// The element actual of an instance array whose connection names the actual
+// alone (`.a(a)`, `.a`, `.*`): the whole actual slang sliced (the NamedValue
+// under slang's per-element select), or null when the connection is written
+// otherwise, the instance is no array element, or slang did not slice (a
+// broadcast).
+inline const Expression* arrayElemImpliedActual864(const InstanceSymbol& elem,
+                                                   const InstanceSymbol& connInst,
+                                                   const PortConnection& conn,
+                                                   const Expression& expr) {
+    if (elem.arrayPath.empty() ||
+        connWrittenForm864(connInst, conn) == ConnForm864::Written)
+        return nullptr;
+    auto& se = stripImplicitConv(expr);
+    const Expression* base = nullptr;
+    if (se.kind == ExpressionKind::ElementSelect)
+        base = &se.as<ElementSelectExpression>().value();
+    else if (se.kind == ExpressionKind::RangeSelect)
+        base = &se.as<RangeSelectExpression>().value();
+    if (base && stripImplicitConv(*base).kind == ExpressionKind::NamedValue)
+        return base;
+    return nullptr;
+}
+
 // § macroLocOrder — the compilation's SourceManager, published for the free
 // helpers below.  Set once by the UhdmExporter constructor.
 //

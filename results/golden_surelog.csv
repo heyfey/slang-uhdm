@@ -4417,8 +4417,8 @@ Icarus/ivltests/xnor_test.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/xnor_test.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/z1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/z1.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/z2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/z2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/z2.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/z2.v,testflags,CMP_EQUAL,,,equal
 Icarus/vpi/by_name.v,default,CMP_EQUAL,,,equal
 Icarus/vpi/by_name.v,testflags,CMP_EQUAL,,,equal
 Icarus/vpi/callback1.v,default,CMP_EQUAL,,,equal
@@ -4989,8 +4989,8 @@ ParamOverloading,default,CMP_EQUAL,,,equal
 ParamOverloading,testflags,CMP_EQUAL,,,equal
 ParamOverloadProp,default,CMP_EQUAL,,,equal
 ParamOverloadProp,testflags,CMP_EQUAL,,,equal
-ParamOverrideNoParensPorts,default,CMP_NOTEQUAL,decompile:,,
-ParamOverrideNoParensPorts,testflags,CMP_NOTEQUAL,decompile:,,
+ParamOverrideNoParensPorts,default,CMP_EQUAL,,,equal
+ParamOverrideNoParensPorts,testflags,CMP_EQUAL,,,equal
 ParamPortBareType,default,CMP_EQUAL,,,equal
 ParamPortBareType,testflags,CMP_EQUAL,,,equal
 ParamRef,default,CMP_EQUAL,,,equal
@@ -5093,8 +5093,8 @@ PoundDelay,default,SLANG_REJECT,third_party/Surelog/tests/PoundDelay/dut.sv:3:11
 PoundDelay,testflags,SLANG_REJECT,third_party/Surelog/tests/PoundDelay/dut.sv:3:11: error: use of undeclared identifier 'clk',,
 PoundDelayTask,default,CMP_EQUAL,,,equal
 PoundDelayTask,testflags,CMP_EQUAL,,,equal
-PoundParam,default,CMP_NOTEQUAL,decompile:,,
-PoundParam,testflags,CMP_NOTEQUAL,decompile:,,
+PoundParam,default,CMP_EQUAL,,,equal
+PoundParam,testflags,CMP_EQUAL,,,equal
 PPComment,default,SLANG_REJECT,third_party/Surelog/tests/PPComment/dut.sv:5:17: error: use of undeclared identifier 'b',,
 PPComment,testflags,SLANG_REJECT,third_party/Surelog/tests/PPComment/dut.sv:5:17: error: use of undeclared identifier 'b',,
 PpLppdr,default,SLANG_REJECT,third_party/Surelog/tests/PpLppdr/dut.sv:20:57: error: use of undeclared identifier 'en',,
@@ -7785,7 +7785,7 @@ Verilator/t_interface_array_modport.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_array_modport.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_array_nocolon.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_interface_array_nocolon.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_interface_array_nocolon_bad.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_interface_array_nocolon_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_array_nocolon_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_arraymux.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_interface_arraymux.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,

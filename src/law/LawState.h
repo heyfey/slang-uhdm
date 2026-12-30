@@ -4624,4 +4624,14 @@ inline std::set<const void*>& ternClone863v() {
     return v;
 }
 
+// ---- pass 864, verifier (tools/probe/v11u864repro) ----
+// § primTopNotOperatorTop864v (v11u864, R11V864_PRIMTOPNOTOP_OFF): set by
+// § primFormInstNotTop864 (uhdm_main.cpp) when the --top list it hands slang
+// is its own, not the operator's: a reader of "was a top given"
+// (uninstGrCaExplicitTopOnly428v) still reads "none".
+inline bool& primTopSynth864v() {
+    static bool v = false;
+    return v;
+}
+
 }  // namespace slang_uhdm

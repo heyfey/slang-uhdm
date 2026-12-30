@@ -32,6 +32,7 @@
 
 #include "slang/ast/Compilation.h"
 #include "slang/ast/symbols/CompilationUnitSymbols.h"
+#include "slang/ast/symbols/InstanceSymbols.h"
 #include "slang/diagnostics/DiagnosticEngine.h"
 #include "slang/diagnostics/GeneralDiags.h"
 #include "slang/diagnostics/LookupDiags.h"
@@ -1538,10 +1539,21 @@ static int realMain(int argc, char** argv) {
     //     unmatched -cfg names below.
     std::vector<SourceRange> bindInstRanges;
     std::set<std::string> bindCarriers, instantiated, declaredConfigs;
+    // § primFormInstNotTop864: the declared module names and the type names
+    // of the primitive-form instantiations (`a #66 u(...)`).
+    std::set<std::string> declaredMods864, primInst864;
     for (auto& tree : driver.syntaxTrees) {
         std::function<void(const syntax::SyntaxNode&, const std::string&)> walk =
             [&](const syntax::SyntaxNode& node, const std::string& mod) {
                 std::string cur = mod;
+                if (node.kind == syntax::SyntaxKind::ModuleDeclaration ||
+                    node.kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                    node.kind == syntax::SyntaxKind::ProgramDeclaration)
+                    declaredMods864.insert(std::string(
+                        node.as<syntax::ModuleDeclarationSyntax>().header->name.valueText()));
+                if (node.kind == syntax::SyntaxKind::PrimitiveInstantiation)
+                    primInst864.insert(std::string(
+                        node.as<syntax::PrimitiveInstantiationSyntax>().type.valueText()));
                 if (node.kind == syntax::SyntaxKind::ModuleDeclaration)
                     cur = std::string(node.as<syntax::ModuleDeclarationSyntax>()
                                           .header->name.valueText());
@@ -2249,6 +2261,49 @@ static int realMain(int argc, char** argv) {
                         e->parent = p;
                     slang_uhdm::lawTrace(562, "specparamIsLocalparam562", "abstain-error");
                 }
+            }
+        }
+    }
+
+    // § primFormInstNotTop864 (r11u864, R11U864_PRIMTOP_OFF;
+    // tests/probe/r11u864repro/cases/T) — A MODULE AN INSTANTIATION NAMES IS
+    // NO TOP, WHATEVER FORM THE INSTANTIATION TAKES.  Surelog's top list is
+    // every module no instantiation names; `a #66 u(...)` (a bare parameter
+    // value, accepted under --allow-bare-value-param-assigment) is parsed by
+    // slang as a PRIMITIVE instantiation, which its top detection
+    // (Compilation.cpp, globalInstantiations: HierarchyInstantiation syntax
+    // only) does not count, so slang elaborates `a` both under its parent and
+    // as a second top, and the design took its name from it (golden T/t01
+    // one top `work@b` against the parenthesized `a #(66) u(...)` of T/t02,
+    // which slang already counts).  The fix is made once, where the design's
+    // top list is made: when the operator gave no --top, slang's own top list
+    // without the modules a primitive-form instantiation names becomes the
+    // --top list (a trial compilation reads slang's list; the rest of it, its
+    // order and its uninstantiated modules, are slang's).
+    if (driver.options.topModules.empty() && !primInst864.empty() &&
+        slang_uhdm::lawOn(864, "R11U864_PRIMTOP_OFF")) {
+        bool named864 = false;
+        for (auto& n : primInst864)
+            if (declaredMods864.count(n) && !instantiated.count(n))
+                named864 = true;
+        if (named864) {
+            auto trial864 = driver.createCompilation();
+            std::vector<std::string> tops864;
+            bool drop864 = false;
+            for (auto* ti : trial864->getRoot().topInstances) {
+                std::string dn864(ti->getDefinition().name);
+                if (primInst864.count(dn864)) {
+                    drop864 = true;
+                    slang_uhdm::lawTrace(864, "§ primFormInstNotTop864", "drop " + dn864);
+                    continue;
+                }
+                tops864.push_back(std::string(ti->name));
+            }
+            if (drop864 && !tops864.empty()) {
+                driver.options.topModules = tops864;
+                // § primTopNotOperatorTop864v (v11u864): the list is ours,
+                // Surelog was given none (B/b27 against b26).
+                slang_uhdm::primTopSynth864v() = true;
             }
         }
     }

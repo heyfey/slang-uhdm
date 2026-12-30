@@ -2557,8 +2557,8 @@ param_nested_struct_field_width,default,CMP_EQUAL,,,equal
 param_nested_struct_field_width,testflags,CMP_EQUAL,,,equal
 param_no_default,default,CMP_EQUAL,,,equal
 param_no_default,testflags,CMP_EQUAL,,,equal
-param_override_no_parens_ports,default,CMP_NOTEQUAL,decompile:,,
-param_override_no_parens_ports,testflags,CMP_NOTEQUAL,decompile:,,
+param_override_no_parens_ports,default,CMP_EQUAL,,,equal
+param_override_no_parens_ports,testflags,CMP_EQUAL,,,equal
 param_packed_2d_elem_select_int_typespec,default,CMP_EQUAL,,,equal
 param_packed_2d_elem_select_int_typespec,testflags,CMP_EQUAL,,,equal
 param_packed_3d_elem_override,default,CMP_NOTEQUAL,decompile:,,
@@ -3287,8 +3287,8 @@ slang_issues/issue_553_sampled_value_functions_with_explicitly_specifie,default,
 slang_issues/issue_553_sampled_value_functions_with_explicitly_specifie,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_562_only_first_unconnected_port_for_a,default,CMP_EQUAL,,,equal
 slang_issues/issue_562_only_first_unconnected_port_for_a,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_565_errors_with_module_range_specification_and,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_565_errors_with_module_range_specification_and,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_565_errors_with_module_range_specification_and,default,CMP_EQUAL,,,equal
+slang_issues/issue_565_errors_with_module_range_specification_and,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_583_syntax_is_being_printed_incorrectly_v0,default,CMP_EQUAL,,,equal
 slang_issues/issue_583_syntax_is_being_printed_incorrectly_v0,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_602_issue_for_index_oob_logic_when,default,CMP_EQUAL,,,equal
@@ -3335,8 +3335,8 @@ slang_issues/issue_855_slang_netlist_iskind_assertion_on_code,default,CMP_EQUAL,
 slang_issues/issue_855_slang_netlist_iskind_assertion_on_code,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_863_nested_module_definition_not_reflected_in,default,CMP_EQUAL,,,equal
 slang_issues/issue_863_nested_module_definition_not_reflected_in,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,default,CMP_EQUAL,,,equal
+slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_874_unexpected_statementblock_member_in_syntax_tree,default,CMP_EQUAL,,,equal
 slang_issues/issue_874_unexpected_statementblock_member_in_syntax_tree,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_875_allow_post_elaboration_diagnostics_with_missing_s1,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_875_allow_post_elaboration_diagnostics_with_missing_s1/dut.sv:7:12: error: use of undeclared ,,

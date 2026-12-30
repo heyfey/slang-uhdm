@@ -1,0 +1,14 @@
+arrayConnWrittenForm864 | B | an instance array connected by an implicit named connection lists its port with no HighConn and gives each element the whole actual, an explicit bare identifier keeps its HighConn | tests/probe/r11u864repro/cases/K/k01 | tests/probe/r11u864repro/cases/K/k02
+arrayConnWrittenForm864 | B | an instance array connected by `.*` lists one nameless port with the `.*` constant and no port per formal, its elements the whole actual one column wide at the `.*` | tests/probe/r11u864repro/cases/K/k04 | tests/probe/r11u864repro/cases/K/k03
+arrayConnWrittenForm864 | B | the `.*` port stands at the position the `.*` is written in | tests/probe/r11u864repro/cases/K/k14 | tests/probe/r11u864repro/cases/K/k23
+arrayConnWrittenForm864 | B | the element takes the whole actual only where slang sliced it (a broadcast actual is whole already) | tests/probe/r11u864repro/cases/K/k06 | tests/probe/r11u864repro/cases/K/k01
+arrayConnWrittenForm864 | B | an interface array follows the same rule, implicit against explicit | tests/probe/r11u864repro/cases/K/k09 | tests/probe/r11u864repro/cases/K/k18
+arrayConnWrittenForm864 | B | an interface array connected by `.*` | tests/probe/r11u864repro/cases/K/k10 | tests/probe/r11u864repro/cases/K/k18
+arrayConnWrittenForm864 | B | an interface array's plain port connected by a bare identifier lists its broadcast port and gives each element the whole actual, an actual written as a select does not | tests/probe/r11u864repro/cases/K/k18 | tools/probe/r11u864repro/cases/K2/k20
+arrayConnWrittenForm864 | B | an ordered bare identifier is a bare identifier too, its broadcast port nameless at the actual | tests/probe/r11u864repro/cases/K/k19 | tests/probe/r11u864repro/cases/K/k18
+arrayConnWrittenForm864 | A | an interface array's actual written as a select (`.a(a[1:0])`) keeps the base's bytes | tools/probe/r11u864repro/cases/K2/k20
+wildcardConnRefSpanOne864 | B | a HighConn a `.*` implies on a module instance is one column wide at the `.*`, a written one keeps its span | tests/probe/r11u864repro/cases/K/k04 | tests/probe/r11u864repro/cases/K/k03
+wildcardConnRefSpanOne864 | B | the same on an interface instance | tests/probe/r11u864repro/cases/K/k10 | tests/probe/r11u864repro/cases/K/k18
+primFormInstNotTop864 | B | a module named by a primitive-form instantiation with a bare parameter value is not a top | tests/probe/r11u864repro/cases/T/t01 | tests/probe/r11u864repro/cases/T/t02
+primFormInstNotTop864 | B | every other module slang takes as a top stays a top in slang's order | tests/probe/r11u864repro/cases/T/t03 | tests/probe/r11u864repro/cases/T/t01
+primFormInstNotTop864 | A | a primitive-form instantiation inside a generate block: the tops are right, the definition view's generate listing keeps the base's bytes | tools/probe/r11u864repro/cases/T/t07 | tools/probe/r11u864repro/cases/T/t06

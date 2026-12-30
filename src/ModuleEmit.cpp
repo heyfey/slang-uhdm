@@ -17155,6 +17155,33 @@ static const InstanceSymbol& elabConnDonor(const InstanceSymbol& inst) {
     return inst;
 }
 
+// § dotStarPortOne864v (v11u864; a merge, no switch of its own) — THE ONE
+// WRITER of the port a `.*` connection is listed as in a definition view:
+// one nameless port at the `.*` whose HighConn is a constant with the text
+// `.*` (STRING:.*, no size, no const type), the formals it implies having no
+// port of their own (Surelog CompileHelper::compileHighConn, paDOTSTAR).  It
+// was written four times: the scalar ref_module listing, genRefModuleWildcardConn
+// (a generate block's syntax path), unknownModWildcardConnPort404 (a module
+// no file defines) and § arrayConnWrittenForm864 (an instance array).  The
+// first, second and fourth call this; the third keeps its text, whose other
+// order of the same setters puts the strings `.*` and `STRING:.*` into the
+// database's string table in the other order (the same content, other
+// bytes).  Each site keeps its own switch and placement; `loc` is setLoc.
+template <class Loc>
+static UHDM::port* dotStarPort864v(UHDM::Serializer& s, UHDM::any* parent, SourceRange r,
+                                   Loc&& loc) {
+    auto* pw = s.MakePort();
+    pw->VpiParent(parent);
+    loc(pw, r);
+    auto* cw = s.MakeConstant();
+    cw->VpiValue("STRING:.*");
+    cw->VpiDecompile(".*");
+    cw->VpiParent(pw);
+    loc(cw, r);
+    pw->High_conn(cw);
+    return pw;
+}
+
 // § udpFormNetLvalueFirst176 (r11u176, v11u171 residue R4) — Surelog's
 // parser reads a fully positional, parameterless instantiation as a
 // udp_instantiation only when its FIRST connection is an output_terminal,
@@ -18936,6 +18963,12 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             uint64_t key = UINT64_MAX;
             if (auto* npc = findConnSyntax(*rep, conn->port.name))
                 key = npc->sourceRange().start().offset();
+            // § arrayConnWrittenForm864: a formal a `.*` implies sorts at
+            // the `.*` (the one port that lists them stands where it is
+            // written: golden K/k14 after `.a(a)`, k17 before `.b(b)`).
+            else if (auto* wc864 = findWildcardConn(*rep);
+                     wc864 && conn->isWildcard && lawOn(864, "R11U864_ARRCONNFORM_OFF"))
+                key = wc864->sourceRange().start().offset();
             keyedA.emplace_back(key, conn);
         }
         std::stable_sort(keyedA.begin(), keyedA.end(),
@@ -18945,7 +18978,43 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
         for (size_t i = 0; i < keyedA.size(); i++)
             ordConnsA[i] = keyedA[i].second;
     }
+    bool wcDone864 = false;
     for (auto conn : ordConnsA) {
+        // § arrayConnWrittenForm864 (r11u864, R11U864_ARRCONNFORM_OFF) — the
+        // array's listing is compiled from the connection as WRITTEN
+        // (connWrittenForm864, EmitHelpers.h): an implicit `.a` lists the
+        // port `a` at `.a` with NO HighConn (golden K/k01 against the
+        // explicit k02; an interface array k09, where ours listed no port),
+        // and a `.*` ONE nameless port at the `.*` whose HighConn is the `.*`
+        // constant, no port for the formals it implies (K/k04 against k03,
+        // k10, k11; the scalar ref_module's own rule, k16).
+        if (lawOn(864, "R11U864_ARRCONNFORM_OFF")) {
+            auto f864 = connWrittenForm864(*rep, *conn);
+            if (f864 == ConnForm864::Implicit) {
+                auto* npc864 = findConnSyntax(*rep, conn->port.name);
+                auto* p864 = s.MakePort();
+                p864->VpiName(conn->port.name);
+                p864->VpiParent(ma);
+                setLoc(p864, npc864->sourceRange());
+                mports->push_back(p864);
+                lawTrace(864, "§ arrayConnWrittenForm864",
+                         prefix + "." + std::string(arr.name) + "." +
+                             std::string(conn->port.name) + " implicit");
+                continue;
+            }
+            if (f864 == ConnForm864::Wildcard) {
+                if (!wcDone864) {
+                    auto* wc864 = findWildcardConn(*rep);
+                    mports->push_back(dotStarPort864v(
+                        s, ma, wc864->sourceRange(),
+                        [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); }));
+                    wcDone864 = true;
+                    lawTrace(864, "§ arrayConnWrittenForm864",
+                             prefix + "." + std::string(arr.name) + " .*");
+                }
+                continue;
+            }
+        }
         auto* ax = connectionExpr(*conn);
         // § modArrEmptyConnPort531v — a NAMED EMPTY connection `.y()` of a
         // MODULE array keeps a broadcast port: nameless, spanning the
@@ -18978,6 +19047,15 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             // (`.A(mulA)` on `mul[NB*4-1:0]` elaborates to `mulA[63:0]`),
             // but the module_array's broadcast HighConn names the WHOLE
             // actual: Surelog builds it from syntax, before elaboration.
+            rsym = ax->getSymbolReference();
+        // § arrayConnWrittenForm864 — an INTERFACE array's plain port
+        // connected by a bare identifier `.a(a)` lists its broadcast port
+        // the same way: the HighConn names the whole actual (golden K/k18
+        // `ref_obj work@top.ia.a.a`, ours listed no port: slang's slice is
+        // no NamedValue).
+        else if (conn->port.kind == SymbolKind::Port &&
+                 connWrittenForm864(*rep, *conn) == ConnForm864::Bare &&
+                 lawOn(864, "R11U864_ARRCONNFORM_OFF"))
             rsym = ax->getSymbolReference();
         // § ifaceArrConnNetMinted674: an interface array's interface port
         // connected to the interface instance that minted a connection-site
@@ -19451,6 +19529,9 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                     // bsg_mem_1r1w's `bsg_mem_1r1w_synth ... synth (.*)`).
                     if (connU9->kind == syntax::SyntaxKind::WildcardPortConnection &&
                         lawOn(404, "R11U404_UNKWILDCONN_OFF")) {
+                        // (v11u864: the same port as dotStarPort864v's, kept
+                        // as its own text: its setters' order fixes the
+                        // order of the database's string table.)
                         auto* pw404 = s.MakePort();
                         pw404->VpiParent(rm);
                         setLoc(pw404, plU9);
@@ -19906,9 +19987,11 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
             }
             // A `.name` SHORTHAND named conn — and a port left to its
             // declared DEFAULT — carry NO HighConn (Surelog).
+            // (§ arrayConnWrittenForm864's reader: the implicit form, the
+            // one decision the instance array's listing reads too.)
             {
                 auto* npcS = findConnSyntax(child, conn->port.name);
-                if (npcS && !npcS->openParen) {
+                if (connWrittenForm864(child, *conn) == ConnForm864::Implicit) {
                     rports->push_back(p);
                     continue;
                 }
@@ -20448,15 +20531,10 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
             rports->push_back(p);
         }
         if (wcS9) {
-            auto* pw9 = s.MakePort();
-            pw9->VpiParent(rm);
-            setLoc(pw9, wcS9->sourceRange());
-            auto* cw9 = s.MakeConstant();
-            cw9->VpiValue("STRING:.*");
-            cw9->VpiDecompile(".*");
-            cw9->VpiParent(pw9);
-            setLoc(cw9, wcS9->sourceRange());
-            pw9->High_conn(cw9);
+            // § dotStarPortOne864v: the one writer.
+            auto* pw9 = dotStarPort864v(
+                s, rm, wcS9->sourceRange(),
+                [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); });
             // Written position: behind every explicitly-named connection that
             // starts earlier in the source (`.*` is usually alone or last).
             size_t at9 = 0;
@@ -37798,7 +37876,36 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     // grid ia07) is the same: golden whole, ours sliced.
                     const bool udpArr526 = udpFormInstantiation(inst.getSyntax());
                     const bool on526 = lawOn(526, "R11U526_ARRUDPWHOLE_OFF");
-                    if (!h && !inst.arrayPath.empty() &&
+                    // § arrayConnWrittenForm864 — the same undo for a
+                    // connection written as an implicit `.a` or implied by
+                    // `.*` (arrayElemImpliedActual864): golden K/k01, k04,
+                    // k12 (a generate-for), k13, k15 `ref_obj work@top.a`
+                    // on every element, where ours wrote slang's slice; a
+                    // `.*`-implied one is then one column wide by
+                    // wildcardConnRefSpan130 below.
+                    // § bareUndoOneReader864v (v11u864): the reader of
+                    // § arrayConnWrittenForm864 is also THE reader of the
+                    // bare-identifier undo below (named `.a(a)` and, by
+                    // arrayElemUdpFormConnWhole526, ordered `(a)`): one
+                    // decision, so the raw-text test below runs only with
+                    // the law off (its bytes then are the base's).  526's
+                    // switch keeps deciding the ordered form and the
+                    // UDP-shaped list.  The written form decides an escaped
+                    // name as golden does (v11u864 A/a07 `\x+y ` whole on
+                    // every element; the raw-text test had sliced it).
+                    const bool on864 = lawOn(864, "R11U864_ARRCONNFORM_OFF");
+                    const bool one864v = on864 && fixOn(864, "R11V864_BAREUNDO_OFF");
+                    if (!h && on864 &&
+                        (on526 || !one864v ||
+                         (!udpArr526 &&
+                          !(findConnSyntax(connInst, conn->port.name) == nullptr &&
+                            connWrittenForm864(connInst, *conn) == ConnForm864::Bare))))
+                        if (auto* b864 = arrayElemImpliedActual864(inst, connInst, *conn, *expr)) {
+                            h = emitExpr(*b864, p, hcPrefix, *parentNets);
+                            lawTrace(864, "§ arrayConnWrittenForm864",
+                                     prefix + "." + std::string(ps.name) + " element");
+                        }
+                    if (!h && !inst.arrayPath.empty() && !one864v &&
                         (!udpArr526 || on526)) {
                         auto& se9 = stripImplicitConv(*expr);
                         const Expression* base9 = nullptr;
@@ -40255,13 +40362,10 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         // (fC->Line/Column(formalId)) and end = the same line,
                         // column + 1; ours spanned the two-character token.
                         // Grid tests/probe/r11u130repro/grid/g3.
-                        if (conn->isWildcard &&
-                            h->UhdmType() == UHDM::uhdmref_obj &&
-                            h->VpiLineNo() != 0 &&
-                            lawOn(130, "R11U130_WILDSPAN_OFF")) {
-                            h->VpiEndLineNo(h->VpiLineNo());
-                            h->VpiEndColumnNo(h->VpiColumnNo() + 1);
-                        }
+                        // § wildcardConnRefSpanOne864: the one writer
+                        // (the same text as ifaceWildcardConnRefSpan862's).
+                        if (lawOn(130, "R11U130_WILDSPAN_OFF"))
+                            wildcardConnRefOneColumn864(h, *conn);
                         // § modConnIdxNestedNames317 (r11u317) — module
                         // scope, no bind, an operation, system-call or
                         // indexed part select actual (see the helper).
@@ -70862,7 +70966,15 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             // W)`: two module-level cont_assigns at 7:12 in golden, the law
             // dropped them, sorted-dump distance 350 -> 370).  Switch
             // R11V428_GRCATOP_OFF.
-            bool noTop428v = comp.getOptions().topModules.empty() &&
+            // § primTopNotOperatorTop864v (v11u864, R11V864_PRIMTOPNOTOP_OFF)
+            // — a --top list § primFormInstNotTop864 made is no operator's
+            // --top: Surelog had none and keeps the region's assignment
+            // (tools/probe/v11u864repro/cases/B b27 `a #4 u(...)` beside an
+            // uninstantiated `m #(parameter W)`: golden's cont_assign 6:12 as
+            // in the `#(4)` twin b26; the law had dropped it).
+            bool noTop428v = (comp.getOptions().topModules.empty() ||
+                              (primTopSynth864v() &&
+                               fixOn(864, "R11V864_PRIMTOPNOTOP_OFF"))) &&
                              fixOn(428, "R11V428_GRCATOP_OFF");
             if (inGenRegion && !topView && m && noTop428v &&
                 m->UhdmType() == UHDM::uhdmmodule_inst &&
@@ -96339,7 +96451,19 @@ ifaceProcsDone283:
             if (auto expr = connectionExpr(*conn)) {
                 refCollector = parentRefs;
                 forceConstParent = true;
-                if (auto* h = emitExpr(*expr, p, hcPrefix313, *parentNets)) {
+                // § arrayConnWrittenForm864 — an interface array's element
+                // connected by an implicit `.a` or by `.*` gets the whole
+                // actual too (golden K/k09 `ref_obj work@top.a` at the name,
+                // k10 one column at the `.*` by ifaceWildcardConnRefSpan862
+                // below), where ours wrote slang's slice.
+                const Expression* ex864 = expr;
+                if (lawOn(864, "R11U864_ARRCONNFORM_OFF"))
+                    if (auto* b864 = arrayElemImpliedActual864(inst, inst, *conn, *expr)) {
+                        ex864 = b864;
+                        lawTrace(864, "§ arrayConnWrittenForm864",
+                                 prefix + "." + std::string(ps.name) + " iface element");
+                    }
+                if (auto* h = emitExpr(*ex864, p, hcPrefix313, *parentNets)) {
                     p->High_conn(h);
                     // § ifaceHcSelNamedByInst313 (r11u313) — a select actual
                     // of an elaborated interface port is named through the
@@ -96368,13 +96492,12 @@ ifaceProcsDone283:
                     // w07 both ports, w08 beside a named `.b(x)` (which keeps
                     // its own span); a module instance (w01, w03) was
                     // already the law-130 site; `.a` (w09) is no wildcard.
-                    if (conn->isWildcard && h->UhdmType() == UHDM::uhdmref_obj &&
-                        h->VpiLineNo() != 0 && lawOn(862, "R11U862_IFWILDSPAN_OFF")) {
-                        h->VpiEndLineNo(h->VpiLineNo());
-                        h->VpiEndColumnNo(h->VpiColumnNo() + 1);
+                    // § wildcardConnRefSpanOne864: the one writer (the same
+                    // text as wildcardConnRefSpan130's).
+                    if (lawOn(862, "R11U862_IFWILDSPAN_OFF") &&
+                        wildcardConnRefOneColumn864(h, *conn))
                         lawTrace(862, "§ ifaceWildcardConnRefSpan862",
                                  prefix + "." + std::string(ps.name));
-                    }
                     // § ifaceFirstOrderedPathSel574 (r11u574, uhdm2rtlil
                     // iface_inst_port_from_iface_port_member) — the
                     // INTERFACE-instance twin of § firstOrderedPathSel161.
@@ -99665,16 +99788,10 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         // prim_flash 1, prim_pad_wrapper 1).
                         if (conn->kind ==
                             syntax::SyntaxKind::WildcardPortConnection) {
-                            auto* pw0 = s.MakePort();
-                            pw0->VpiParent(iobj);
-                            setLoc(pw0, conn->sourceRange());
-                            auto* cw0 = s.MakeConstant();
-                            cw0->VpiValue("STRING:.*");
-                            cw0->VpiDecompile(".*");
-                            cw0->VpiParent(pw0);
-                            setLoc(cw0, conn->sourceRange());
-                            pw0->High_conn(cw0);
-                            rports->push_back(pw0);
+                            // § dotStarPortOne864v: the one writer.
+                            rports->push_back(dotStarPort864v(
+                                s, iobj, conn->sourceRange(),
+                                [&](UHDM::BaseClass* o, SourceRange r) { setLoc(o, r); }));
                             continue;
                         }
                         // § defGenOrderedConnPorts307 (r11u307) — an

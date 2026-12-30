@@ -1278,7 +1278,7 @@ param_int_types,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_name_collision_typeparam,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 param_nested_struct_field_width,IDENTICAL,OK,OK,70,70,,
 param_no_default,IDENTICAL,OK,OK,52,52,,
-param_override_no_parens_ports,EQUIVALENT,OK,OK,424,34,nohier il synth,✅ Formal equivalence check PASSED for <work>/param_override_no_parens_ports/equiv/param_override_no_parens_ports
+param_override_no_parens_ports,IDENTICAL,OK,OK,424,424,,
 param_packed_2d_elem_select_int_typespec,IDENTICAL,OK,OK,32,32,,
 param_packed_3d_elem_override,EQUIVALENT,OK,OK,8,8,nohier il,✅ Formal equivalence check PASSED for <work>/param_packed_3d_elem_override/equiv/param_packed_3d_elem_override
 param_packed_array_subst,IDENTICAL,OK,OK,1,1,,
@@ -1643,7 +1643,7 @@ slang_issues/issue_544_clocking_block_directions_more_restrictive_than,IDENTICAL
 slang_issues/issue_551_ice_with_module_range_specification,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_553_sampled_value_functions_with_explicitly_specifie,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_562_only_first_unconnected_port_for_a,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-slang_issues/issue_565_errors_with_module_range_specification_and,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,✅ All 2 common constant assignments match
+slang_issues/issue_565_errors_with_module_range_specification_and,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_583_syntax_is_being_printed_incorrectly_v0,IDENTICAL,OK,OK,3,3,,
 slang_issues/issue_602_issue_for_index_oob_logic_when,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_610_width_mismatches_on_port_connections_have,IDENTICAL,NO_GATES,NO_GATES,0,0,,
@@ -1667,7 +1667,7 @@ slang_issues/issue_829_undriven_struct_members_do_not_trigger,IDENTICAL,NO_GATES
 slang_issues/issue_850_slang_netlist_segmentation_fault_on_adder,IDENTICAL,OK,OK,173,173,,
 slang_issues/issue_855_slang_netlist_iskind_assertion_on_code,IDENTICAL,OK,OK,173,173,,
 slang_issues/issue_863_nested_module_definition_not_reflected_in,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,EQUIVALENT,OK,OK,424,34,nohier il synth,✅ Formal equivalence check PASSED for <work>/slang_issues/issue_868_error_occurs_when_instantiating_submodule_and/equiv/
+slang_issues/issue_868_error_occurs_when_instantiating_submodule_and,IDENTICAL,OK,OK,424,424,,
 slang_issues/issue_874_unexpected_statementblock_member_in_syntax_tree,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_875_allow_post_elaboration_diagnostics_with_missing_s1,SLANG_REJECT,,,,,,
 slang_issues/issue_888_coerced_ports_not_reflected_in_json,IDENTICAL,NO_GATES,NO_GATES,0,0,,
