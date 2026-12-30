@@ -1683,8 +1683,8 @@ initial_seq_values,default,CMP_EQUAL,,,equal
 initial_seq_values,testflags,CMP_EQUAL,,,equal
 initial_testbench_loop_ignored,default,CMP_EQUAL,,,equal
 initial_testbench_loop_ignored,testflags,CMP_EQUAL,,,equal
-initval,default,CMP_NOTEQUAL,decompile:,,
-initval,testflags,CMP_NOTEQUAL,decompile:,,
+initval,default,CMP_EQUAL,,,equal
+initval,testflags,CMP_EQUAL,,,equal
 inside_wildcard_pattern_member,default,CMP_EQUAL,,,equal
 inside_wildcard_pattern_member,testflags,CMP_EQUAL,,,equal
 inst_arr_dyn_read,default,CMP_EQUAL,,,equal
@@ -3259,8 +3259,8 @@ slang_issues/issue_328_false_positive_statement_can_only_be,default,CMP_EQUAL,,,
 slang_issues/issue_328_false_positive_statement_can_only_be,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_329_double_backtick_in_macros,default,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
 slang_issues/issue_329_double_backtick_in_macros,testflags,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
-slang_issues/issue_331_port_declaration_in_module_v2,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_331_port_declaration_in_module_v2,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_331_port_declaration_in_module_v2,default,CMP_EQUAL,,,equal
+slang_issues/issue_331_port_declaration_in_module_v2,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_332_ability_to_make_unknownmodule_error_suppressible,default,CMP_EQUAL,,,equal
 slang_issues/issue_332_ability_to_make_unknownmodule_error_suppressible,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_398_parsing_interface_port_assignment_to_json_tc,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_398_parsing_interface_port_assignment_to_json_tc/dut.sv:19:44: error: top-level module 'test_,,
@@ -3323,8 +3323,8 @@ slang_issues/issue_792_slang_netlist_assertion_on_bus_expression,default,CMP_EQU
 slang_issues/issue_792_slang_netlist_assertion_on_bus_expression,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_793_slang_netlist_assertion_on_port_name,default,CMP_EQUAL,,,equal
 slang_issues/issue_793_slang_netlist_assertion_on_port_name,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_798_wrong_type_printed_for_type_mismatch,default,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
-slang_issues/issue_798_wrong_type_printed_for_type_mismatch,testflags,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
+slang_issues/issue_798_wrong_type_printed_for_type_mismatch,default,CMP_EQUAL,,,equal
+slang_issues/issue_798_wrong_type_printed_for_type_mismatch,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_813_feature_allow_union_to_struct_assignments,default,CMP_EQUAL,,,equal
 slang_issues/issue_813_feature_allow_union_to_struct_assignments,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_829_undriven_struct_members_do_not_trigger,default,CMP_EQUAL,,,equal
@@ -3353,8 +3353,8 @@ slang_issues/issue_918_warnings_to_capture_binary_operations_width,default,CMP_E
 slang_issues/issue_918_warnings_to_capture_binary_operations_width,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_923_range_selection_in_unpacked_arrays_triggers,default,CMP_EQUAL,,,equal
 slang_issues/issue_923_range_selection_in_unpacked_arrays_triggers,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_924_non_standard_ansi_port_definition,default,CMP_NOTEQUAL,decompile:,,
-slang_issues/issue_924_non_standard_ansi_port_definition,testflags,CMP_NOTEQUAL,decompile:,,
+slang_issues/issue_924_non_standard_ansi_port_definition,default,CMP_EQUAL,,,equal
+slang_issues/issue_924_non_standard_ansi_port_definition,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_932_slang_refuses_always_ff_with_non,default,CMP_EQUAL,,,equal
 slang_issues/issue_932_slang_refuses_always_ff_with_non,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_944_pattern_variables_are_not_visible_from,default,SLANG_REJECT,third_party/uhdm2rtlil/test/slang_issues/issue_944_pattern_variables_are_not_visible_from/dut.sv:16:19: error: use of undeclared identifier ,,
@@ -5557,8 +5557,8 @@ yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v1,default,CMP_
 yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v1,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v2,default,CMP_EQUAL,,,equal
 yosys_issues/issue_3773_yosys_synthesis_breaks_cpu_functionality_v2,testflags,CMP_EQUAL,,,equal
-yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,default,CMP_NOTEQUAL,decompile:,,
-yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,testflags,CMP_NOTEQUAL,decompile:,,
+yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,default,CMP_EQUAL,,,equal
+yosys_issues/issue_3819_improve_detection_of_multiply_declared_signals,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_394_feature_request_pre_calculate_constants_on,default,CMP_EQUAL,,,equal
 yosys_issues/issue_394_feature_request_pre_calculate_constants_on,testflags,CMP_EQUAL,,,equal
 yosys_issues/issue_3960_cxxrtl_output_doesn_t_compile_with,default,CMP_EQUAL,,,equal

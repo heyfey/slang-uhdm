@@ -4270,6 +4270,10 @@ static bool pkgAliasBitsCall657(Compilation& comp, const syntax::SyntaxNode& roo
 UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                                            const syntax::SyntaxNode* typeSynOverride,
                                            const PortSymbol* portCtx) {
+    // § mergedAnsiPortOwnNet862 — a merged ANSI port is typed by its own
+    // signal, the port's header (src/EmitHelpers.h).
+    if (auto& own862 = portTypingSym862(declSymbol, portCtx); &own862 != &declSymbol)
+        return makeTypespec(own862, typeSynOverride, portCtx);
     // § assertFormalKeywordTypeNoTs854 (r11u854, R11U854_FORMALKWTS_OFF;
     // cases tests/probe/r11u854repro/cases/H) — a formal written with the
     // `property`, `sequence` or `untyped` keyword type has NO typespec:
@@ -14903,8 +14907,19 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
             lawTrace(857, "§ splitPortVarWrittenSign857v", std::string(internal.name));
         if ((split857v ? sgn857v : ct.isSigned()) &&
             declared->getType().kind != SymbolKind::TypeAlias &&
-            !typeOpVarNoSign564(*declared))
-            v->VpiSigned(true);
+            !typeOpVarNoSign564(*declared)) {
+            // § varKeywordVarUnsigned862 — `var logic signed [3:0] c;`
+            // (golden V v05) against `logic signed [3:0] c;` (v06).
+            // § varKwSplitPortUnsigned862v (v11u862, R11V862_SPLITVAR_OFF) —
+            // the split port's body variable too: golden V u07 `output [3:0]
+            // o; var logic signed [3:0] o;` unsigned, against the bare u08
+            // `logic signed [3:0] o;` signed (§ splitPortVarWrittenSign857v).
+            if ((!split857v || fixOn(862, "R11V862_SPLITVAR_OFF")) &&
+                hasVarKeywordDecl(internal) && lawOn(862, "R11U862_VARSIGN_OFF"))
+                lawTrace(862, "§ varKeywordVarUnsigned862", std::string(internal.name));
+            else
+                v->VpiSigned(true);
+        }
         // § unitScopedTypeVarAliasCopy565 (recording side; the law at the
         // design-final § unitTdLawS245 loop, UhdmExporter.cpp): a variable
         // written with a `$unit::T` type.
@@ -14932,6 +14947,25 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
         // for `parameter type T = int; T tv;` (r10c15 matrix c/d).
         bool namedTy9 = declared->getType().kind == SymbolKind::TypeAlias ||
                         typeOpVarNoSign564(*declared);
+        // § varKeywordVarUnsigned862 (r11u862, R11U862_VARSIGN_OFF; cases
+        // tests/probe/r11u862repro/cases/V) — A DATA DECLARATION THAT SPELLS
+        // `var` WRITES NO vpiSigned ON ITS VARIABLE.  Surelog's
+        // CompileHelper::compileDataDeclaration (CompileHelper.cpp, the
+        // Var_type skip) steps over the `var` node, so the node it reads the
+        // signing from is the type's and is_signed stays false; the
+        // typespec keeps its own signing.  Golden grid V: `var integer`
+        // v01, `var int` v03, `var byte` v07, `var integer signed` v09,
+        // `var shortint` / `var longint` v13, in a generate block v14,
+        // `var logic signed [3:0]` v05 (logic_var arm below), against the
+        // bare twins v02 v04 v06 signed; `var integer unsigned` v08 is
+        // unsigned either way; a port `output var integer` (v12) is no
+        // data declaration.  The bit_var arm already abstains the same way
+        // (§ bitSignedElabVar412, case bs03).
+        if (pit.isSigned && !namedTy9 && hasVarKeywordDecl(internal) &&
+            lawOn(862, "R11U862_VARSIGN_OFF")) {
+            namedTy9 = true;
+            lawTrace(862, "§ varKeywordVarUnsigned862", std::string(internal.name));
+        }
         switch (pit.integerKind) {
             case PredefinedIntegerType::Int: {
                 auto* v = s.MakeInt_var();
@@ -16086,6 +16120,10 @@ UHDM::typespec* UhdmExporter::makeTypeParamDefaultTs(
 
 UHDM::typespec* UhdmExporter::sharedTypespec(const Symbol& declSymbol, TsCache& cache,
                                              const PortSymbol* portCtx) {
+    // § mergedAnsiPortOwnNet862 — a merged ANSI port is typed by its own
+    // signal (src/EmitHelpers.h).
+    if (auto& own862 = portTypingSym862(declSymbol, portCtx); &own862 != &declSymbol)
+        return sharedTypespec(own862, cache, portCtx);
     // Key on the shared type syntax node so all declarators of one
     // declaration ("input A, B;") reuse the same typespec object.
     const void* key = &declSymbol;
@@ -46265,6 +46303,15 @@ UHDM::array_var* UhdmExporter::emitArrayVar(const Symbol& sym, const std::string
     av->VpiFullName(fullName);
     av->VpiParent(m);
     setLoc(av, nameSpan(sym.location, sym.name));
+    // § varKwArrayVarUnsigned862v (v11u862, R11V862_ARRVAR_OFF; cases
+    // tests/probe/v11u862repro/cases/V) — § varKeywordVarUnsigned862 on an
+    // unpacked array: golden V u01 `var int a [2];` writes no vpiSigned on
+    // the array_var, the bare twin u02 `int a [2];` does; u03 / u04 the
+    // same for `var logic signed [3:0] a [2];`.
+    if (leafSigned && hasVarKeywordDecl(sym) && lawFixOn(862, "R11V862_ARRVAR_OFF")) {
+        leafSigned = false;
+        lawTrace(862, "§ varKwArrayVarUnsigned862v", std::string(sym.name));
+    }
     if (leafSigned)
         av->VpiSigned(true);
     av->VpiRandType(1);
@@ -46844,7 +46891,10 @@ UHDM::array_var* UhdmExporter::emitDynArrayVar(const Symbol& sym,
     // golden `-` against our `1` before this change.  This was a SECOND LATENT
     // DEFECT at the site the r10oth8 brief cited as the already-correct
     // sibling; the brief's own arm (`byte x[]` only) could not see it.
-    if (arraySignedWritten8(declared->getType(), *leaf))
+    // § varKwArrayVarUnsigned862v — the dynamic, queue and associative arm
+    // (golden V u05 `var int q [$];` against u06 `int q [$];`).
+    if (arraySignedWritten8(declared->getType(), *leaf) &&
+        !(hasVarKeywordDecl(sym) && lawFixOn(862, "R11V862_ARRVAR_OFF")))
         av->VpiSigned(true);
     av->VpiRandType(1);
     av->VpiVisibility(1);

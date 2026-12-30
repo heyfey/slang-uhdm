@@ -28,20 +28,20 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-1137 tests that both tools compile are not EQUAL in the default mode: 1068
-of the Surelog suite (S), 50 of uhdm2rtlil (U), 19 of sv-tests (V). They
+1124 tests that both tools compile are not EQUAL in the default mode: 1060
+of the Surelog suite (S), 45 of uhdm2rtlil (U), 19 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
-test's flags they are not equal either, except 160 commands of the batch
+test's flags they are not equal either, except 159 commands of the batch
 tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary` and one command of
 `ParamLine`, which slang rejects there.
 
-1105 of them are open rows, targets for the exporter:
+1092 of them are open rows, targets for the exporter:
 
-- 822 tests that slang compiles only with the options under which it
+- 809 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
-  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 794 (763 commands
-  of the batch tests and 31 single tests), U 17 (6 of them nested tests),
+  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 786 (755 commands
+  of the batch tests and 31 single tests), U 12 (2 of them nested tests),
   V 11. The gate passes those options since this measurement, and 78
   more such tests were equal at once. In most of the commands the first
   difference is an instance of a module that no file of the command
@@ -59,7 +59,7 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 - S: 262 commands of the batch tests of the Surelog suite (Verilator
   108, Unisim 44, Icarus 33, YosysTests 36, YosysTestSuite 6, Yosys 6,
   Zachjs 12, the six GoogleSet tests 17). The gate read a batch test as
-  one row without a source before: of the 5404 commands 3783 are equal,
+  one row without a source before: of the 5404 commands 3791 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
@@ -79,8 +79,8 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
   compiles them at 1800-2023 now, and the databases are not equal yet.
 - U: 12 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
   6, `yosys_issues` 2, `sv_elab_issues` 3, `sv_tests` 1). The gate
-  did not discover these corpora before: of their 924 tests 875 are
-  equal, slang rejects 24, 7 are in the table below and 6 are among
+  did not discover these corpora before: of their 924 tests 879 are
+  equal, slang rejects 24, 7 are in the table below and 2 are among
   the tests of the first bullet. The 12 are small single-file tests. `opened_by_gate_coverage.txt` names them.
 - V: one test of the hdlconvertor collection. slang compiles it with the
   options of the first bullet, and slang-uhdm writes its database with
@@ -90,7 +90,7 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 1137:
+the 1124:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).

@@ -4574,4 +4574,30 @@ inline std::set<const void*>& blockBodiesWalked861v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 862
+// § mergedAnsiPortOwnNet862 (r11u862, R11U862_ANSIOWN_OFF): the port's OWN
+// signal per merged ANSI port (key a slang::ast::PortSymbol*, value the
+// slang::ast::ValueSymbol* built from the port's header as slang builds it
+// without --allow-merging-ansi-ports, or nullptr when the law does not apply).
+inline std::unordered_map<const void*, const void*>& ansiOwnSym862() {
+    static std::unordered_map<const void*, const void*> v;
+    return v;
+}
+// The BODY declaration's net or variable (a UHDM::any*) per port's own net
+// (the UHDM::any* a net listing wrote for the port's own signal), in either
+// view: the merged symbol's map entry is the port's own net, which every
+// reference binds; the definition's port low conn and a declaration
+// assignment bind the body's.
+inline std::unordered_map<const void*, void*>& ansiBodyNet862() {
+    static std::unordered_map<const void*, void*> v;
+    return v;
+}
+// The merged symbols (slang::ast::Symbol*) whose declaration assignment bound
+// the body's net: the cont_assign Lhs whose typespec loses its parent is
+// that net, not the port's own.
+inline std::unordered_set<const void*>& ansiNdaLhs862() {
+    static std::unordered_set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

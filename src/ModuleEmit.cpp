@@ -12101,6 +12101,42 @@ static std::vector<NetItem93> collectNetOrder93(const InstanceBodySymbol& body,
     return out;
 }
 
+// § mergedAnsiPortOwnNet862 (src/EmitHelpers.h) — after a module's net
+// listing wrote both signals of a merged ANSI port, the merged symbol's
+// entry becomes the port's OWN net: every reference binds it, in both views
+// (golden G g12: `assign y = a;` reads the net at the port's name; issue_3819
+// the same in both views).  The body declaration's object is remembered
+// against the own net (ansiBodyNet862): the definition's port low conn and a
+// declaration assignment bind it (golden G g01-g11 definition low conns,
+// g07 `reg [3:0] b = 0;`).
+static void ansiOwnRemap862(const InstanceBodySymbol& body,
+                            std::map<const Symbol*, UHDM::any*>& nets,
+                            std::map<const Symbol*, UHDM::any*>* twin) {
+    for (auto pb : body.getPortList()) {
+        if (pb->kind != SymbolKind::Port)
+            continue;
+        auto& ps = pb->as<PortSymbol>();
+        auto* own = mergedAnsiPortOwnSym862(ps);
+        if (!own)
+            continue;
+        auto fo = nets.find(own);
+        auto fb = nets.find(ps.internalSymbol);
+        if (fo == nets.end() || fb == nets.end() || fo->second == fb->second)
+            continue;
+        ansiBodyNet862()[fo->second] = fb->second;
+        lawTrace(862, "§ mergedAnsiPortOwnNet862 bind", std::string(ps.name));
+        fb->second = fo->second;
+        if (twin)
+            (*twin)[ps.internalSymbol] = fo->second;
+    }
+}
+// The body declaration's object for the port's own net `n` (or `n`).
+static UHDM::any* ansiBodyOf862(UHDM::any* n) {
+    if (auto f = ansiBodyNet862().find(n); f != ansiBodyNet862().end())
+        return (UHDM::any*)f->second;
+    return n;
+}
+
 static bool caBothDriveDeclined88(const slang::ast::Symbol& casym) {
     if (bothOff88())
         return false;
@@ -15208,6 +15244,8 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
         defSigNet[it.sym] = n;
         nets->push_back(n);
     }
+    // § mergedAnsiPortOwnNet862 — references bind the port's own net.
+    ansiOwnRemap862(body, info.nets, &defSigNet);
     // § strNetRefMintsNet422 — the definition view's minted wires.
     // in the order of their minting references (golden SD/sd06)
     std::stable_sort(strMintDef422.begin(), strMintDef422.end(), [](const auto& a, const auto& b) {
@@ -33619,6 +33657,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             nets->push_back(n);
         }
     }
+    // § mergedAnsiPortOwnNet862 — references bind the port's own net.
+    ansiOwnRemap862(body, topNets, nullptr);
     // § strNetRefMintsNet422 — the elaborated view's minted wires.
     // in the order of their minting references (golden SD/sd06)
     std::stable_sort(strMintElab422.begin(), strMintElab422.end(), [](const auto& a, const auto& b) {
@@ -40279,6 +40319,13 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
         if (it == topNets.end())
             continue;
         auto* ex = (UHDM::expr*)it->second;
+        // § mergedAnsiPortOwnNet862 — a merged ANSI port's declaration
+        // assignment re-elaborates the BODY net: its typespec loses the
+        // parent, the port's own net keeps its own (golden G g07
+        // `output [3:0] b; reg [3:0] b = 0;`: the header typespec under the
+        // own net, the body's unparented).
+        if (ansiNdaLhs862().count(sym))
+            ex = (UHDM::expr*)ansiBodyOf862(it->second);
         if (ex->Typespec() && ex->Typespec()->Actual_typespec()) {
             auto* a = ex->Typespec()->Actual_typespec();
             if (a->UhdmType() != UHDM::uhdmenum_typespec &&
@@ -50647,6 +50694,13 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             bool isRanged2 = false;
             if (!genLocalVarClass(s, vct, iv, clsTs2, isRanged2))
                 continue;
+            // § varKeywordVarUnsigned862 (TypeEmit.cpp makeVar) — the
+            // generate block's copy of a `var integer c;` (golden V v14,
+            // against the bare twin v21) writes no vpiSigned either.
+            if (iv->VpiSigned() && hasVarKeywordDecl(gm) && lawOn(862, "R11U862_VARSIGN_OFF")) {
+                iv->VpiSigned(false);
+                lawTrace(862, "§ varKeywordVarUnsigned862 gen", std::string(gm.name));
+            }
             std::string vfull = fullName + "." + std::string(gm.name);
             iv->VpiName(gm.name);
             iv->VpiFullName(vfull);
@@ -63445,7 +63499,10 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                 copyLoc93(p, mi93->second);
             }
             else if (auto it = netMap.find(internal); it != netMap.end())
-                lc->Actual_group(it->second);
+                // § mergedAnsiPortOwnNet862 — the definition's low conn of a
+                // merged ANSI port binds the body declaration's net, the
+                // elaborated one the port's own (golden G g01-g11).
+                lc->Actual_group(topView ? it->second : ansiBodyOf862(it->second));
             p->Low_conn(lc);
         }
 
@@ -63650,14 +63707,30 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                         vecDefault120 = true;
                     }
                 }
+            // § mergedAnsiPortDefPendingTs862v (v11u862, R11V862_DEFPENDTS_OFF;
+            // cases tests/probe/v11u862repro/cases/P) — the deferred road of a
+            // non-top definition port whose range names an overridden parameter
+            // asks the symbol that types the port: a merged ANSI port's own
+            // signal (§ mergedAnsiPortOwnNet862), the header, not the body
+            // declaration.  Golden P p01 `input [W-1:0] a` + `wire [W-1:0] a;`
+            // under `#(8)`: the port's typespec is the header's 1:36 with the
+            // operation `W-1` (ours took the body's 2:3); p03 header `[3:0]`
+            // with a body `[W-1:0]`: the header's literal range; p04 header
+            // `[W-1:0]`, body `[7:0]`: the header's operation.
+            const Symbol* pendSym862v = internal;
+            if (fixOn(862, "R11V862_DEFPENDTS_OFF"))
+                if (auto& t862v = portTypingSym862(*internal, &ps); &t862v != internal) {
+                    pendSym862v = &t862v;
+                    lawTrace(862, "§ mergedAnsiPortDefPendingTs862v", std::string(ps.name));
+                }
             if (modDef589 && !vecDefault120 &&
-                (rangeRefsOverriddenParam(*internal, nonTopDefP) ||
+                (rangeRefsOverriddenParam(*pendSym862v, nonTopDefP) ||
                  mergedPortDim9)) {
                 auto* rt = s.MakeRef_typespec();
                 rt->VpiFullName(prefix + "." + std::string(ps.name));
                 rt->VpiParent(p);
                 p->Typespec(rt);
-                pendingNetTs.push_back({internal, rt, &defMap[&body.getDefinition()],
+                pendingNetTs.push_back({pendSym862v, rt, &defMap[&body.getDefinition()],
                                         mergedPortDim9 ? &ps : nullptr});
                 if (progDef589)
                     progPendingPortTs589().insert(rt); // § progDefPortTyped589
@@ -68654,6 +68727,19 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 break;
             }
         }
+        // § mergedAnsiPortOwnNet862 — a merged ANSI port's own signal is an
+        // ANSI port, elaborated before the body (golden G g18
+        // `wire [3:0] b = c;` ahead of `wire [3:0] c;`, c an `input [3:0]`
+        // header: the leaf binds the instance's own net of c).
+        if (kind == 2)
+            for (auto* pp862 : body.getPortList())
+                if (pp862->kind == SymbolKind::Port &&
+                    pp862->as<PortSymbol>().internalSymbol == &sym &&
+                    mergedAnsiPortOwnSym862(pp862->as<PortSymbol>())) {
+                    kind = 1;
+                    lawTrace(862, "§ mergedAnsiPortOwnNet862 ndaleaf", std::string(sym.name));
+                    break;
+                }
         bool ok = kind == 1 ||
                   (kind == 2 && sym.location.valid() && lhs.location.valid() &&
                    sym.location.buffer() == lhs.location.buffer() &&
@@ -68781,9 +68867,16 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
         auto nit = netMap.find(it.sym);
         if (nit == netMap.end())
             continue;
+        // § mergedAnsiPortOwnNet862 — a merged ANSI port's body declaration
+        // assignment binds the body declaration's net (golden G g07).
+        NetMap one862;
+        if (auto* b862 = ansiBodyOf862(nit->second); b862 != nit->second)
+            nit = one862.emplace(it.sym, b862).first;
         auto* dt = it.sym->getDeclaredType();
         if (!dt || !dt->getInitializer())
             continue;
+        if (!one862.empty())
+            ansiNdaLhs862().insert(it.sym);
         // Nets, and INTEGRAL reg variables emitted as logic_nets (reg b = 0),
         // get net-declaration assignments (real vars keep their own form).
         // Packed-struct signals with an assignment-pattern init are emitted as
@@ -94848,6 +94941,24 @@ ifaceProcsDone283:
                     // instantiating scope.  Switch R11U313_HCSELINST_OFF.
                     if (lawOn(313, "R11U313_HCSELINST_OFF"))
                         ifaceHcSelNamedByInst313(h, prefix, std::string(ps.name));
+                    // § ifaceWildcardConnRefSpan862 (r11u862,
+                    // R11U862_IFWILDSPAN_OFF; cases
+                    // tests/probe/r11u862repro/cases/W) — the INTERFACE
+                    // instance twin of § wildcardConnRefSpan130: a HighConn
+                    // a `.*` implies is ONE COLUMN wide, the `.*` token's
+                    // line and column to column + 1 (NetlistElaboration's
+                    // wildcard arm serves module and interface instances
+                    // alike).  Golden W w02 `intf intf_i(.*);` 5:13-5:14,
+                    // w07 both ports, w08 beside a named `.b(x)` (which keeps
+                    // its own span); a module instance (w01, w03) was
+                    // already the law-130 site; `.a` (w09) is no wildcard.
+                    if (conn->isWildcard && h->UhdmType() == UHDM::uhdmref_obj &&
+                        h->VpiLineNo() != 0 && lawOn(862, "R11U862_IFWILDSPAN_OFF")) {
+                        h->VpiEndLineNo(h->VpiLineNo());
+                        h->VpiEndColumnNo(h->VpiColumnNo() + 1);
+                        lawTrace(862, "§ ifaceWildcardConnRefSpan862",
+                                 prefix + "." + std::string(ps.name));
+                    }
                     // § ifaceFirstOrderedPathSel574 (r11u574, uhdm2rtlil
                     // iface_inst_port_from_iface_port_member) — the
                     // INTERFACE-instance twin of § firstOrderedPathSel161.

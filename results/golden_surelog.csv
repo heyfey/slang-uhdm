@@ -3945,8 +3945,8 @@ Icarus/ivltests/pr842.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr842.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr848.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr848.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/pr859.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr859.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/pr859.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/pr859.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr860.v,default,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/pr860.v,testflags,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/pr902.v,default,CMP_EQUAL,,,equal
@@ -8665,7 +8665,7 @@ Verilator/t_var_dotted.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_var_dotted.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_var_dup2.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_dup2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_var_dup2_bad.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_var_dup2_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_dup2_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_var_dup3.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_dup3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9105,8 +9105,8 @@ Yosys/sat/counters.v,default,CMP_EQUAL,,,equal
 Yosys/sat/counters.v,testflags,CMP_EQUAL,,,equal
 Yosys/sat/expose_dff.v,default,CMP_EQUAL,,,equal
 Yosys/sat/expose_dff.v,testflags,CMP_EQUAL,,,equal
-Yosys/sat/initval.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/sat/initval.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/sat/initval.v,default,CMP_EQUAL,,,equal
+Yosys/sat/initval.v,testflags,CMP_EQUAL,,,equal
 Yosys/sat/share.v,default,CMP_EQUAL,,,equal
 Yosys/sat/share.v,testflags,CMP_EQUAL,,,equal
 Yosys/sat/sizebits.sv,default,CMP_NOTEQUAL,decompile:,,
@@ -9183,10 +9183,10 @@ Yosys/simple/macros.v,default,CMP_EQUAL,,,equal
 Yosys/simple/macros.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/mem2reg.v,default,CMP_EQUAL,,,equal
 Yosys/simple/mem2reg.v,testflags,CMP_EQUAL,,,equal
-Yosys/simple/mem_arst.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/mem_arst.v,testflags,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/memory.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/memory.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/simple/mem_arst.v,default,CMP_EQUAL,,,equal
+Yosys/simple/mem_arst.v,testflags,CMP_EQUAL,,,equal
+Yosys/simple/memory.v,default,CMP_EQUAL,,,equal
+Yosys/simple/memory.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/multiplier.v,default,CMP_EQUAL,,,equal
 Yosys/simple/multiplier.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/muxtree.v,default,CMP_EQUAL,,,equal
@@ -12329,8 +12329,8 @@ YosysTestSuite/sat/counters.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/sat/counters.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/sat/expose_dff.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/sat/expose_dff.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/sat/initval.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/sat/initval.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/sat/initval.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/sat/initval.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/sat/share.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/sat/share.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/sat/sizebits.sv,default,CMP_NOTEQUAL,decompile:,,
@@ -12407,10 +12407,10 @@ YosysTestSuite/simple/macros.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/macros.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/mem2reg.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/mem2reg.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/simple/mem_arst.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/mem_arst.v,testflags,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/memory.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/memory.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/simple/mem_arst.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/simple/mem_arst.v,testflags,CMP_EQUAL,,,equal
+YosysTestSuite/simple/memory.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/simple/memory.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/multiplier.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/multiplier.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/muxtree.v,default,CMP_EQUAL,,,equal

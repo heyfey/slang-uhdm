@@ -48,6 +48,7 @@
 #include "slang/ast/types/AllTypes.h"
 #include "slang/ast/types/Type.h"
 #include "slang/syntax/AllSyntax.h"
+#include "slang/syntax/SyntaxFacts.h"
 #include "slang/syntax/SyntaxTree.h"
 #include "slang/text/SourceManager.h"
 
@@ -6111,6 +6112,163 @@ inline const syntax::SyntaxNode* portDeclDataType(const syntax::PortDeclarationS
     return nullptr;
 }
 
+// § mergedAnsiPortOwnNet862 (r11u862, R11U862_ANSIOWN_OFF; grid
+// tools/probe/r11u862repro/cases/G, CLAUSES) — an ANSI port declared again
+// in the module body (`module top(input a, output b); wire [3:0] a;
+// reg [3:0] b;`, accepted by slang under --allow-merging-ansi-ports) is TWO
+// signals in Surelog: the ANSI port list declares the port's own net (at
+// the port's name, typed by the port's header, its net type and signing the
+// header's) and the body declaration its own (golden G g01-g11, g15;
+// uhdm2rtlil issue_924, issue_3819, initval; Yosys mem_arst, memory).
+// slang merges the two into the body's symbol (PortSymbols.cpp,
+// AnsiPortListBuilder::add, `port->internalSymbol = symbol`), so the port's
+// own signal is built here as slang builds it when it does not merge: the
+// same header reading (VariablePortHeader: a `var` keyword or an output with
+// a data type is a variable, else a net of the default net type;
+// NetPortHeader: its keyword's net type; a header with no direction, no
+// `var` and no type inherits the previous port's), the same declared type,
+// syntax and place.  The answer is the port's own symbol, or nullptr where
+// the law does not apply: the port is not an ANSI port written in an
+// ImplicitAnsiPort of a module, slang did not merge it, or the body
+// declaration carries a drive strength (§ caNetDeclStrengthDropped90 files
+// no body signal there: abstained, not measured).  Every reader of the
+// port's PORT half asks here: makeTypespec and sharedTypespec type the port
+// with it, the module's two net listings list it, the ports bind it.
+inline const ValueSymbol* mergedAnsiPortOwnSym862(const PortSymbol& ps) {
+    auto& memo = ansiOwnSym862();
+    if (auto f = memo.find(&ps); f != memo.end())
+        return static_cast<const ValueSymbol*>(f->second);
+    auto done = [&](const ValueSymbol* v) {
+        memo[&ps] = v;
+        return v;
+    };
+    if (!ps.isAnsiPort || !ps.internalSymbol || !lawOn(862, "R11U862_ANSIOWN_OFF"))
+        return done(nullptr);
+    auto& isym = *ps.internalSymbol;
+    if (isym.kind != SymbolKind::Net && isym.kind != SymbolKind::Variable)
+        return done(nullptr);
+    auto* psyn = ps.getSyntax();
+    if (!psyn || psyn->kind != syntax::SyntaxKind::Declarator || !psyn->parent ||
+        psyn->parent->kind != syntax::SyntaxKind::ImplicitAnsiPort ||
+        isym.getSyntax() == psyn)
+        return done(nullptr);
+    auto* scope = ps.getParentScope();
+    if (!scope || scope->asSymbol().kind != SymbolKind::InstanceBody ||
+        scope->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind !=
+            DefinitionKind::Module)
+        return done(nullptr);
+    for (auto n = isym.getSyntax(); n; n = n->parent) {
+        if (n->kind == syntax::SyntaxKind::NetDeclaration) {
+            if (n->as<syntax::NetDeclarationSyntax>().strength)
+                return done(nullptr);
+            break;
+        }
+        if (n->kind == syntax::SyntaxKind::ModuleDeclaration)
+            break;
+    }
+    // The header that types this port: its own, or the one it inherits.
+    auto& decl = psyn->as<syntax::DeclaratorSyntax>();
+    const syntax::ImplicitAnsiPortSyntax* head =
+        &psyn->parent->as<syntax::ImplicitAnsiPortSyntax>();
+    auto inherited = [](const syntax::ImplicitAnsiPortSyntax& ap) {
+        if (ap.header->kind != syntax::SyntaxKind::VariablePortHeader)
+            return false;
+        auto& h = ap.header->as<syntax::VariablePortHeaderSyntax>();
+        if (h.direction || h.varKeyword || h.dataType->kind != syntax::SyntaxKind::ImplicitType)
+            return false;
+        auto& it = h.dataType->as<syntax::ImplicitTypeSyntax>();
+        return !it.signing && it.dimensions.empty();
+    };
+    if (inherited(*head)) {
+        const syntax::SyntaxNode* list = head->parent;
+        if (!list || list->kind != syntax::SyntaxKind::AnsiPortList)
+            return done(nullptr);
+        auto& ports = list->as<syntax::AnsiPortListSyntax>().ports;
+        // the last non-inherited header before `head`
+        const syntax::ImplicitAnsiPortSyntax* h0 = nullptr;
+        for (auto* p : ports) {
+            if (static_cast<const syntax::SyntaxNode*>(p) == head)
+                break;
+            if (p->kind != syntax::SyntaxKind::ImplicitAnsiPort) {
+                h0 = nullptr;
+                continue;
+            }
+            auto& ap = p->as<syntax::ImplicitAnsiPortSyntax>();
+            if (!inherited(ap))
+                h0 = &ap;
+        }
+        if (!h0)
+            return done(nullptr);
+        head = h0;
+    }
+    auto& comp = scope->getCompilation();
+    const syntax::DataTypeSyntax* type = nullptr;
+    const NetType* netType = nullptr;
+    bool implicitInputNet = false;
+    if (head->header->kind == syntax::SyntaxKind::NetPortHeader) {
+        auto& h = head->header->as<syntax::NetPortHeaderSyntax>();
+        // § mergedAnsiNetHeadTypeName862v (v11u862, R11V862_NETTYPENAME_OFF;
+        // case tools/probe/v11u862repro/cases/A/a25) — the type-name
+        // abstention below holds for a net keyword header too (`input wire
+        // my_t a` with a body `wire [3:0] a;`): built, the own net took the
+        // typedef's shared logic_typespec `my_t` as its child (parent
+        // logic_net `a`), a key neither golden (parent none, design) nor the
+        // base (design) has.
+        if (!syntax::SyntaxFacts::getSimpleTypeName(*h.dataType).empty() &&
+            fixOn(862, "R11V862_NETTYPENAME_OFF")) {
+            lawTrace(862, "§ mergedAnsiNetHeadTypeName862v", std::string(ps.name));
+            return done(nullptr);
+        }
+        type = h.dataType;
+        netType = &comp.getNetType(h.netType.kind);
+    }
+    else if (head->header->kind == syntax::SyntaxKind::VariablePortHeader) {
+        auto& h = head->header->as<syntax::VariablePortHeaderSyntax>();
+        // A type name may name a net type or an interface: not measured.
+        if (!syntax::SyntaxFacts::getSimpleTypeName(*h.dataType).empty())
+            return done(nullptr);
+        type = h.dataType;
+        const bool implicitType = h.dataType->kind == syntax::SyntaxKind::ImplicitType;
+        auto dir = ps.direction;
+        if (!h.varKeyword && dir != ArgumentDirection::Ref) {
+            bool isNet = dir == ArgumentDirection::Out ? implicitType
+                         : dir == ArgumentDirection::In
+                             ? (implicitType ||
+                                !comp.hasFlag(CompilationFlags::InferInputPortsAsVars))
+                             : true;
+            if (isNet) {
+                auto& dnt = scope->getDefaultNetType();
+                netType = dnt.isError() ? &comp.getWireNetType() : &dnt;
+                implicitInputNet = dir == ArgumentDirection::In && !implicitType;
+            }
+        }
+    }
+    else
+        return done(nullptr);
+    ValueSymbol* own;
+    if (netType)
+        own = comp.emplace<NetSymbol>(ps.name, ps.location, *netType);
+    else
+        own = comp.emplace<VariableSymbol>(ps.name, ps.location, VariableLifetime::Static);
+    own->setDeclaredType(*type, decl.dimensions);
+    if (implicitInputNet)
+        own->getDeclaredType()->addFlags(DeclaredTypeFlags::ImplicitInputNet);
+    own->setSyntax(decl);
+    own->setParent(*scope, ps.getIndex());
+    lawTrace(862, "§ mergedAnsiPortOwnNet862", std::string(ps.name));
+    return done(own);
+}
+
+// The symbol that types port `portCtx` when `declSymbol` is its internal
+// symbol: the merged ANSI port's own signal (§ mergedAnsiPortOwnNet862), or
+// `declSymbol` itself.
+inline const Symbol& portTypingSym862(const Symbol& declSymbol, const PortSymbol* portCtx) {
+    if (portCtx && portCtx->internalSymbol == &declSymbol)
+        if (auto* own = mergedAnsiPortOwnSym862(*portCtx))
+            return *own;
+    return declSymbol;
+}
+
 // § splitPortWrittenSign857 (r11u857, R11U857_SPLITSIGN_OFF; grid
 // tools/probe/r11u857repro/cases/S, CLAUSES) — a non-ANSI port written
 // twice (`output [7:0] o;` and `reg signed [7:0] o;`) is two declarations in
@@ -6902,6 +7060,17 @@ inline std::vector<NetOrderItem> collectNetOrder(
             continue;
         }
         portInternals.insert(ps.internalSymbol);
+        // § mergedAnsiPortOwnNet862 — a merged ANSI port's own signal is
+        // listed as the port's own (an unmerged ANSI port's) signal is.
+        if (auto* own862 = mergedAnsiPortOwnSym862(ps)) {
+            NetOrderItem o862{own862, &ps, false};
+            if (ansiTypedVarPortHead(*own862) || ansiNamedTypeHeadLast662(*own862))
+                typedVarPorts.push_back(o862);
+            else if (hasExplicitDeclLoc(*own862))
+                sorted.push_back(o862);
+            else
+                implicitPorts.push_back(o862);
+        }
         NetOrderItem it{ps.internalSymbol, &ps, hasBodyDecl(*ps.internalSymbol)};
         // § caStrPortNetRevertsToPort92 — the body declaration the strength
         // law erased leaves a PORT-DECLARATION-ONLY net behind.  THE TRACE

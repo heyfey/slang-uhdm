@@ -1,0 +1,7 @@
+mergedAnsiPortDefPendingTs862v | B | on the deferred road of a non-top definition port the merged port is typed by its header, the body naming the overridden parameter does not make the port symbolic | tests/probe/v11u862repro/cases/P/p03 | tests/probe/v11u862repro/cases/P/p04
+mergedAnsiPortDefPendingTs862v | B | header and body both naming the overridden parameter, the header's typespec | tests/probe/v11u862repro/cases/P/p01 | tests/probe/v11u862repro/cases/P/p04
+varKwArrayVarUnsigned862v | B | an unpacked array declared with var writes no vpiSigned on its array_var, the bare twin does | tests/probe/v11u862repro/cases/V/u01 | tests/probe/v11u862repro/cases/V/u02
+varKwArrayVarUnsigned862v | B | the dynamic, queue and associative array alike | tests/probe/v11u862repro/cases/V/u05 | tests/probe/v11u862repro/cases/V/u06
+varKwArrayVarUnsigned862v | A | a class property array (another builder, other differences on the base) | tools/probe/v11u862repro/cases/V/u12
+varKwSplitPortUnsigned862v | B | the body variable of a split (non-ANSI) port declared with var writes no vpiSigned, the bare body declaration does | tests/probe/v11u862repro/cases/V/u07 | tests/probe/v11u862repro/cases/V/u08
+mergedAnsiNetHeadTypeName862v | A | a net keyword header with a type name (input wire my_t a) is not built: abstained as the variable header with a type name | tools/probe/v11u862repro/cases/A/a25

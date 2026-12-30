@@ -1676,7 +1676,7 @@ slang_issues/issue_896_width_port_trunc_not_flagging_for,IDENTICAL,NO_GATES,NO_G
 slang_issues/issue_907_assertoff_gets_errors_when_passed_a,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_918_warnings_to_capture_binary_operations_width,IDENTICAL,OK,OK,661,661,,
 slang_issues/issue_923_range_selection_in_unpacked_arrays_triggers,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-slang_issues/issue_924_non_standard_ansi_port_definition,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il,ℹ️  No common assign statements to compare — skipping
+slang_issues/issue_924_non_standard_ansi_port_definition,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_932_slang_refuses_always_ff_with_non,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 slang_issues/issue_944_pattern_variables_are_not_visible_from,SLANG_REJECT,,,,,,
 slang_issues/issue_972_slang_incorrectly_claims_that_a_parameter,IDENTICAL,NO_GATES,NO_GATES,0,0,,

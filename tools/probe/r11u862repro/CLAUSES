@@ -1,0 +1,36 @@
+mergedAnsiPortOwnNet862 | B | an ANSI port declared again in the module body has a second signal of its own at the port's name, a module port with no body declaration has one | tests/probe/r11u862repro/cases/G/g01 | tests/probe/v11u862repro/cases/M/g01m
+mergedAnsiPortOwnNet862 | B | the port header's type and dimensions type the port's own signal and the port, the body declaration's type its own signal | tests/probe/r11u862repro/cases/G/g04 | tests/probe/r11u862repro/cases/G/g03
+mergedAnsiPortOwnNet862 | B | the port's own signal is a net when the body declaration is a variable (reg, logic, integer) | tests/probe/r11u862repro/cases/G/g05 | tests/probe/r11u862repro/cases/G/g06
+mergedAnsiPortOwnNet862 | B | a body integer variable under a scalar output header | tests/probe/v11u862repro/cases/M/g15m | tests/probe/r11u862repro/cases/G/g05
+mergedAnsiPortOwnNet862 | B | the header's net keyword and signing are the own signal's, not the body declaration's | tests/probe/r11u862repro/cases/G/g11 | tests/probe/v11u862repro/cases/M/g11m
+mergedAnsiPortOwnNet862 | B | every direction: input, output and inout | tests/probe/r11u862repro/cases/G/g09 | tests/probe/r11u862repro/cases/G/g01
+mergedAnsiPortOwnNet862 | B | an output reg header is a variable port of its own | tests/probe/r11u862repro/cases/G/g10 | tests/probe/r11u862repro/cases/G/g05
+mergedAnsiPortOwnNet862 | B | an inherited header (output [3:0] x, y) types each port that inherits it | tests/probe/v11u862repro/cases/M/g08a | tests/probe/v11u862repro/cases/M/g08b
+mergedAnsiPortOwnNet862 | B | references bind the port's own signal in both views, a logic header included | tests/probe/r11u862repro/cases/G/g12 | tests/probe/v11u862repro/cases/M/g12m
+mergedAnsiPortOwnNet862 | B | the definition view's port low conn binds the body's signal, the elaborated one the port's own, an instance's connection included | tests/probe/r11u862repro/cases/G/g21 | tests/probe/r11u862repro/cases/G/g12
+mergedAnsiPortOwnNet862 | B | a declaration assignment of the body binds the body's net and unparents its typespec, a written assign unparents the own net's | tests/probe/r11u862repro/cases/G/g07 | tests/probe/r11u862repro/cases/G/g17
+mergedAnsiPortOwnNet862 | B | a declaration initializer's leading reference to a merged port is an ANSI port elaborated before the body | tests/probe/r11u862repro/cases/G/g18 | tests/probe/v11u862repro/cases/M/g18m
+mergedAnsiPortOwnNet862 | A | a port of an interface (the rule reads a module body only) | tools/probe/r11u862repro/cases/G/g19
+mergedAnsiPortOwnNet862 | A | a header written with a type name (golden other differences on the base) | tools/probe/r11u862repro/cases/G/g20
+mergedAnsiPortOwnNet862 | A | a body net declaration with a drive strength (Surelog files no signal for it, one signal) | tools/probe/r11u862repro/cases/G/g23
+mergedAnsiPortOwnNet862 | A | an unpacked dimension on the merged port (the port's array typespec stays the body's) | tools/probe/v11u862repro/cases/A/a38
+mergedAnsiPortOwnNet862 | A | an initializer on the port header (golden an initial process of the own variable) | tools/probe/v11u862repro/cases/A/a39
+varKeywordVarUnsigned862 | B | a data declaration spelling var writes no vpiSigned on its integer variable, the bare declaration does | tests/probe/r11u862repro/cases/V/v01 | tests/probe/r11u862repro/cases/V/v02
+varKeywordVarUnsigned862 | B | int, byte, shortint and longint alike | tests/probe/r11u862repro/cases/V/v03 | tests/probe/r11u862repro/cases/V/v04
+varKeywordVarUnsigned862 | B | byte, shortint and longint | tests/probe/r11u862repro/cases/V/v07 | tests/probe/v11u862repro/cases/M/v07b
+varKeywordVarUnsigned862 | B | an explicit signed keyword after var changes nothing | tests/probe/r11u862repro/cases/V/v09 | tests/probe/v11u862repro/cases/M/v09b
+varKeywordVarUnsigned862 | B | a var logic signed vector is a logic_var without vpiSigned | tests/probe/r11u862repro/cases/V/v05 | tests/probe/r11u862repro/cases/V/v06
+varKeywordVarUnsigned862 | B | a generate block's variable, integer and logic | tests/probe/r11u862repro/cases/V/v14 | tests/probe/r11u862repro/cases/V/v21
+varKeywordVarUnsigned862 | B | a generate block's var logic signed vector | tests/probe/r11u862repro/cases/V/v22 | tests/probe/r11u862repro/cases/V/v23
+varKeywordVarUnsigned862 | B | an interface's and a package's variable | tests/probe/r11u862repro/cases/V/v16 | tests/probe/v11u862repro/cases/M/v16b
+varKeywordVarUnsigned862 | B | an interface's and a package's variable | tests/probe/r11u862repro/cases/V/v15 | tests/probe/v11u862repro/cases/M/v15b
+varKeywordVarUnsigned862 | B | a declaration with an initializer, and every instance of a module | tests/probe/r11u862repro/cases/V/v17 | tests/probe/v11u862repro/cases/M/v17b
+varKeywordVarUnsigned862 | B | a declaration with an initializer, and every instance of a module | tests/probe/r11u862repro/cases/V/v19 | tests/probe/v11u862repro/cases/M/v19b
+varKeywordVarUnsigned862 | A | var with an implicit type (var signed [3:0] c), other differences on the base | tools/probe/r11u862repro/cases/V/v18
+varKeywordVarUnsigned862 | A | a typedef'd type after var (var my_int_t x), other differences on the base | tools/probe/v11u862repro/cases/C/c08
+ifaceWildcardConnRefSpan862 | B | the high conn a wildcard connection implies on an interface instance is one column wide, a named shorthand keeps its span | tests/probe/r11u862repro/cases/W/w02 | tests/probe/v11u862repro/cases/M/w02b
+ifaceWildcardConnRefSpan862 | B | every port the wildcard implies | tests/probe/r11u862repro/cases/W/w07 | tests/probe/v11u862repro/cases/M/w07b
+ifaceWildcardConnRefSpan862 | B | beside a named connection, which keeps its own span | tests/probe/r11u862repro/cases/W/w08 | tests/probe/r11u862repro/cases/W/w07
+ifaceWildcardConnRefSpan862 | B | an interface instance in a generate block, and a module instance as law 130 has it | tests/probe/r11u862repro/cases/W/w10 | tests/probe/v11u862repro/cases/M/w10b
+ifaceWildcardConnRefSpan862 | A | an interface port of a module connected by a wildcard (golden a hier_path, another mechanism) | tools/probe/r11u862repro/cases/W/w11
+ifaceWildcardConnRefSpan862 | A | an interface instance array connected by a wildcard (golden other differences on the base) | tools/probe/v11u862repro/cases/W/x02
