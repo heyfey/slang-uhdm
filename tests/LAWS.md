@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5603. Cases in the gate: 75392, tied to one law 69599, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4880;
+Laws with a commit on this branch: 4886;
 laws with cases in the gate: 4465.
 
 ## 1. Laws
@@ -17848,7 +17848,7 @@ laws with cases in the gate: 4465.
 - cases in the evidence (tools/probe/): none
 
 ### `genNdaAbstainsAsNdaDoes859v`
-- commits: none on this branch
+- commits: b689c2dbb
 - pass: - (verified by v11u859repro)
 - switches: R11V859_GENABST_OFF R11V859_GENVAR_OFF R11V859_HEXOWNW_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -17856,7 +17856,7 @@ laws with cases in the gate: 4465.
 - cases in the evidence (tools/probe/): v11u859repro/cases/A/a02_g_sh80_sw40/dut.sv? v11u859repro/cases/A/a04_g_sb8_signed/dut.sv? v11u859repro/cases/A/a05_g_sb8_narrow/dut.sv? v11u859repro/cases/A/a06_g_sb32_unsized/dut.sv? v11u859repro/cases/G/g05_gen_logic_sb_eq/dut.sv? v11u859repro/cases/G/g06_gen_slogic_sb_wide/dut.sv? v11u859repro/cases/G/g07_gen_logic_sb_wide/dut.sv? v11u859repro/cases/G/g08_gen_int_shA_wide/dut.sv? v11u859repro/cases/G/g09_gen_logic_sb32_unsized/dut.sv? v11u859repro/cases/G/g15_gen_logic_sb1010/dut.sv? v11u859repro/cases/H/h05_m_logic8_shA/dut.sv? v11u859repro/landing/z01/dut.sv? v11u859repro/landing/z02/dut.sv? v11u859repro/landing/z03/dut.sv? v11u859repro/landing/z04/dut.sv?
 
 ### `genNdaAsModuleNda859`
-- commits: none on this branch
+- commits: b689c2dbb
 - pass: r11u859repro (verified by v11u859repro)
 - switches: R11U859_GENNDA_OFF R11U859_OFF R11U859_VARINIT_OFF R11U859_XZWIDEN_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -18651,7 +18651,7 @@ laws with cases in the gate: 4465.
 - cases in the evidence (tools/probe/): v11u697repro/cases/VA/va01_proc_whole_read/dut.sv? v11u697repro/cases/VA/va03_cast_rhs/dut.sv? v11u697repro/cases/VA/va05_pkg_struct_net/dut.sv? v11u697repro/cases/VA/va06_enum_net/dut.sv? v11u697repro/cases/VA/va18_tern_cond_net/dut.sv? v11u697repro/cases/VA/va21_wire_enum_arr/dut.sv? v11u697repro/cases/VA/va22_wire_vec_arr/dut.sv? v11u697repro/cases/VB/vb08_func_in_idx/dut.sv? v11u697repro/cases/VB/vb09_genfor3_param/dut.sv? v11u697repro/cases/VB/vb22_sysfunc_idx/dut.sv? v11u697repro/cases/VC/vc06_interface/dut.sv? v11u697repro/cases/VC/vc11_block_localparam_type/dut.sv? v11u697repro/cases/VC/vc19_proc_local/dut.sv? v11u697repro/cases/VC/vc21_unsized_dim/dut.sv? v11u697repro/cases/VC/vc23_ident_bound/dut.sv? v11u697repro/cases/VC/vc25_sized_lit_bound/dut.sv? v11u697repro/cases/VC/vc26_scoped_bound/dut.sv? v11u697repro/cases/VC/vc27_ident_right_default/dut.sv? v11u697repro/landing/g02_select_indices_in_child_generate/dut.sv? v11u697repro/landing/g03_type_parameter_packed_vars/dut.sv?
 
 ### `genVarAsModuleVar859v`
-- commits: none on this branch
+- commits: b689c2dbb
 - pass: - (verified by v11u859repro)
 - switches: R11V859_GENABST_OFF R11V859_GENVAR_OFF R11V859_HEXOWNW_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -38573,7 +38573,7 @@ laws with cases in the gate: 4465.
 - cases in the evidence (tools/probe/): v11u427repro/cases/VS/vs05/dut.sv v11u427repro/cases/VS/vs06/dut.sv v11u427repro/cases/VS/vs08/dut.sv v11u427repro/cases/VS/vs10/dut.sv
 
 ### `sgnHexOctOwnWidthKept859v`
-- commits: none on this branch
+- commits: b689c2dbb
 - pass: - (verified by v11u859repro)
 - switches: R11V859_GENABST_OFF R11V859_GENVAR_OFF R11V859_HEXOWNW_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -47193,7 +47193,7 @@ laws with cases in the gate: 4465.
 - cases in the evidence (tools/probe/): r11u666repro/cases/L/l24_null/dut.sv? r11u666repro/cases/M/m14_call_rhs/dut.sv? r11u666repro/cases/M/m24_param_actual/dut.sv? r11u666repro/cases/M/m28_unsized_tick/dut.sv? r11u666repro/cases/M/m31_lrc_lit_arg/dut.sv? r11u666repro/cases/P/p02_local/dut.sv? r11u666repro/cases/P/p04_wild_bare/dut.sv? r11u666repro/cases/P/p06_pkg_ret_whole/dut.sv? r11u666repro/cases/P/p07_local_plainval/dut.sv? r11u666repro/cases/P/p08_pkg_unsized/dut.sv? r11u666repro/cases/P/p11_genfor3/dut.sv? r11u666repro/cases/P/p12_genif/dut.sv? r11u666repro/cases/P/p14_pkg_int_param/dut.sv? r11u666repro/cases/V/v05_mod_var_dims/dut.sv? r11u666repro/cases/V/v10_mod_var_signed_dims/dut.sv? r11u666repro/cases/V/v18_blk_var_unpacked/dut.sv? v11u666repro/cases/G/g01_qualified_call_actual_in_loop3/dut.sv? v11u666repro/cases/G/ga04_genblock_import/dut.sv? v11u666repro/cases/M/ma01_last_param/dut.sv? v11u666repro/cases/M/ma02_last_partsel/dut.sv? v11u666repro/cases/M/ma03_last_nested_op/dut.sv? v11u666repro/cases/M/ma04_nested_op_only/dut.sv? v11u666repro/cases/M/ma06_pkgfunc_two_modules/dut.sv? v11u666repro/cases/M/ma06b_top_first/dut.sv? v11u666repro/cases/M/ma06c_child_sorts_last/dut.sv? v11u666repro/cases/M/ma06d_two_children/dut.sv? v11u666repro/cases/M/ma08_conditional_write/dut.sv? v11u666repro/cases/M/ma09_cast_and_signed/dut.sv? v11u666repro/cases/M/ma10_call_actual/dut.sv? v11u666repro/cases/P/pa05_import_and_qualified/dut.sv? v11u666repro/cases/P/pa08_direct_select_mod_and_gen/dut.sv? v11u666repro/cases/P/pa09_unsized_based_sized_formal/dut.sv? v11u666repro/cases/V/va03_const_var_and_typedef/dut.sv? v11u666repro/cases/V/va07_pkg_level_var/dut.sv? v11u666repro/landing/g01_qualified_call_actual_in_loop3/dut.sv? v11u666repro/landing/g02_explicit_import_genif_nested/dut.sv? v11u666repro/landing/g03_header_wildcard_and_module_function/dut.sv? v11u666repro/landing/g04_two_packages_same_function_name/dut.sv? v11u666repro/landing/g05_block_import_and_outside_generate/dut.sv? v11u666repro/landing/m03_actual_forms/dut.sv? v11u666repro/landing/m04_always_comb_port_actual_localparam/dut.sv? v11u666repro/landing/m07_unit_function_and_nested_call/dut.sv? v11u666repro/landing/m08_three_members_one_untouched_and_field_read/dut.sv? v11u666repro/landing/p01_qualified_bit_select_as_argument/dut.sv? v11u666repro/landing/p02_wildcard_bare_and_generate/dut.sv? v11u666repro/landing/p03_package_function_callee_and_operand/dut.sv? v11u666repro/landing/p04_module_param_localparam_twice/dut.sv? v11u666repro/landing/p05_part_select_and_procedural/dut.sv?
 
 ### `varInitAsNda859`
-- commits: none on this branch
+- commits: b689c2dbb
 - pass: r11u859repro (verified by v11u859repro)
 - switches: R11U859_GENNDA_OFF R11U859_OFF R11U859_VARINIT_OFF R11U859_XZWIDEN_OFF
 - source: src/ModuleEmit.cpp(10)
@@ -47908,7 +47908,7 @@ laws with cases in the gate: 4465.
 - also mentioned by: r11u779repro
 
 ### `xzBinWidensAtTarget859`
-- commits: none on this branch
+- commits: b689c2dbb
 - pass: r11u859repro (verified by v11u859repro)
 - switches: R11U859_GENNDA_OFF R11U859_OFF R11U859_VARINIT_OFF R11U859_XZWIDEN_OFF
 - source: src/ModuleEmit.cpp(4)
