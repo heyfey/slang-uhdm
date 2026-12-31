@@ -814,6 +814,20 @@ std::string UhdmExporter::classHandleRetTsName156(const SubroutineSymbol& sub,
     const Symbol* subHome = homeComp156(sub.getParentScope());
     if (clsHome && clsHome == subHome)
         return {};
+    // § externProtoNoBodyListed874 — the stub of a prototype without a body
+    // carries the PROTOTYPE's syntax, so the written return type is the
+    // prototype's (golden K1/a08 `extern function c f();` names the
+    // class_typespec `c`, as its with-body twin K1/a23 does).
+    if (auto* pr874 = sub.getPrototype();
+        pr874 && !returnTypeSyntax(sub) && protoStub874().count(pr874) &&
+        lawOn(874, "R11U874_NOBODYPROTO_OFF"))
+        if (const syntax::SyntaxNode* p874 = pr874->getSyntax()) {
+            if (p874->kind == syntax::SyntaxKind::ClassMethodPrototype)
+                p874 = p874->as<syntax::ClassMethodPrototypeSyntax>().prototype;
+            if (p874 && p874->kind == syntax::SyntaxKind::FunctionPrototype)
+                return writtenTypeName156(
+                    p874->as<syntax::FunctionPrototypeSyntax>().returnType);
+        }
     return writtenTypeName156(returnTypeSyntax(sub));
 }
 
@@ -5323,6 +5337,86 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 io->Ranges(arv);
         }
     };
+    // § virtIfaceRetVarAtWrittenType874 (r11u874, R11U874_VIFRETSPAN_OFF;
+    // cases tests/probe/r11u874repro/cases/K2) — the place of a function's
+    // return variable is its typespec's (copyLoc(rv, ts) in both writers),
+    // which is right wherever the typespec spans the written type.  Surelog
+    // places the variable at the Data_type node (compileVariable ends with
+    // populateCoreMembers on it: the whole written type, the
+    // § tfSigningSpanFollowsCompilePath200 decode) and the interface_typespec
+    // of a `virtual [interface] I[ #(..)][.mp]` at the interface NAME, so
+    // for that one type the two differ: golden K2/c01 `function virtual vif
+    // f();` logic_var 3:12-3:23 (from `virtual`), its interface_typespec
+    // 3:20-3:23; c07 `virtual vif #(8)` ends at the `)`, c06 `.mp` at the
+    // modport, c15 the name on the next line ends there.  Every writer of a
+    // return variable: an in-class method (c01), a module function (c13),
+    // an `extern` prototype's listing and its out-of-block definition (c14),
+    // a pure virtual prototype (c16).
+    static const bool vifRet874 = lawOn(874, "R11U874_VIFRETSPAN_OFF");
+    // § retVarAtWrittenType874v (v11u874, the adversarial verification of
+    // r11u874; R11V874_RETVARWRITTEN_OFF; cases tests/probe/v11u874repro/
+    // cases/R) — the rule above is not one of `virtual I`: golden places the
+    // return variable at the written return type for EVERY type (the
+    // verifier's grid R, 30 written types x 8 writers, both views: a
+    // built-in, `logic [7:0]`, `logic signed`, a typedef, `pk::t`, a class,
+    // `C #(8)`, `pk::C #(8)::t`, an inline enum and struct, string, chandle,
+    // event, `type(x)`, every `virtual` form, a typedef of a virtual
+    // interface, an unpacked-array typedef, `[3:0]`, `signed`, a macro, a
+    // comment after the type, the name on the next line, a type parameter,
+    // `c::T` out of block, a typedef in an included file: golden's variable
+    // spans the written type, trailing blanks off, in the written type's
+    // file).  So the one rule stands at the two writers for every written
+    // return type (passes 9, 200, 202v, 245, 283, 299, 412, 762 and 767 each
+    // wrote it for one type; they are left as they are and give the same
+    // place), and the variable takes the written type's file.  The
+    // `virtual` arm keeps the implementer's bytes.  Where the written type
+    // has no token (`function f()`), nothing moves.
+    static const bool allRet874v =
+        vifRet874 && lawFixOn(874, "R11V874_RETVARWRITTEN_OFF");
+    auto virtIfaceRetSpan874 = [&](UHDM::BaseClass* rv874,
+                                   const syntax::SyntaxNode* rsyn874,
+                                   const std::string& who874) {
+        if (!vifRet874 || !rv874 || !rsyn874)
+            return;
+        const bool vif874 = rsyn874->kind == syntax::SyntaxKind::VirtualInterfaceType;
+        if (!vif874 && !allRet874v)
+            return;
+        // The one written type whose variable golden does NOT place over
+        // the whole of it: an IMPLICIT type.  With a signing keyword
+        // (`function signed [7:0] f;`) it is an int_var spanning the keyword
+        // alone (golden tests/probe/r11u519repro/cases/TS/s01_func_signed_dim
+        // 2:12-2:18; pass 70's implicitRetSigningIsIntVar70 places it); with
+        // two packed dimensions (`function [3:0][1:0] f`) it spans the first
+        // one (golden tests/probe/v11u257repro/cases/P/vp03_func_return_2d
+        // 3:12-3:17, against `function logic [3:0][1:0] f` over the whole
+        // type: cases R/w07_impl_2d, R/w08_logic_2d): kept as it is.
+        if (!vif874 && rsyn874->kind == syntax::SyntaxKind::ImplicitType)
+            return;
+        auto rr874 = rsyn874->sourceRange();
+        if (rr874.start() == SourceLocation::NoLocation)
+            return;
+        std::string rw874 = rawText(rr874);
+        auto re874 = rr874.end();
+        while (!rw874.empty() && (rw874.back() == ' ' || rw874.back() == '\t' ||
+                                  rw874.back() == '\n' || rw874.back() == '\r')) {
+            rw874.pop_back();
+            re874 = re874 - 1;
+        }
+        auto o874v = std::make_tuple(std::string(rv874->VpiFile()), rv874->VpiLineNo(),
+                                     rv874->VpiColumnNo(), rv874->VpiEndLineNo(),
+                                     rv874->VpiEndColumnNo());
+        if (allRet874v)   // the written type's file
+            if (std::string f874v = fullFilePath(rr874.start());
+                !f874v.empty() && f874v != std::get<0>(o874v))
+                rv874->VpiFile(f874v);
+        setLoc(rv874, SourceRange(rr874.start(), re874));
+        if (vif874)
+            lawTrace(874, "§ virtIfaceRetVarAtWrittenType874", who874);
+        else if (o874v != std::make_tuple(std::string(rv874->VpiFile()), rv874->VpiLineNo(),
+                                          rv874->VpiColumnNo(), rv874->VpiEndLineNo(),
+                                          rv874->VpiEndColumnNo()))
+            lawTrace(874, "§ retVarAtWrittenType874v", who874);
+    };
     auto* baseScopeInst = pkgScopeInst;
     for (auto* memberPtr : items) {
         auto& member = *memberPtr;
@@ -5341,7 +5435,43 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             auto& mp = member.as<MethodPrototypeSymbol>();
             if (!mp.flags.has(MethodFlags::Pure)) {
                 auto* impl9 = mp.getSubroutine();
-                if (!impl9 || !impl9->getSyntax() || !isOutOfBody(impl9))
+                // § externProtoNoBodyListed874 (r11u874,
+                // R11U874_NOBODYPROTO_OFF; cases tests/probe/r11u874repro/
+                // cases/K1) — the class-body listing of an `extern`
+                // prototype does not depend on its out-of-block body:
+                // Surelog compiles every Method_prototype of a class from
+                // the prototype alone (CompileClass.cpp
+                // compile_class_method_, `paMethod_prototype` ->
+                // compileFunction / compileTask), so a prototype whose body
+                // no file holds (slang: MemberImplNotFound, getSubroutine()
+                // null) is listed exactly as one whose body exists: golden
+                // K1/a03 (no body) and K1/a14 (the body) list the same
+                // function, return and io_decls.  The listing runs the same
+                // writer over the stub slang mints for a prototype
+                // (SubroutineSymbol::createFromPrototype), given the return
+                // variable slang's fromSyntax gives a defined function; no
+                // definition is listed (there is none).
+                if (!impl9 && lawOn(874, "R11U874_NOBODYPROTO_OFF")) {
+                    auto& st874 = protoStub874();
+                    auto it874 = st874.find(&mp);
+                    if (it874 == st874.end()) {
+                        auto& stub874 = SubroutineSymbol::createFromPrototype(
+                            comp, mp, *mp.getParentScope());
+                        if (mp.subroutineKind == SubroutineKind::Function &&
+                            mp.name != "new" && !mp.getReturnType().isVoid()) {
+                            auto* rv874 = comp.emplace<VariableSymbol>(
+                                stub874.name, stub874.location, VariableLifetime::Automatic);
+                            rv874->getDeclaredType()->setLink(stub874.declaredReturnType);
+                            rv874->flags |= VariableFlags::CompilerGenerated;
+                            stub874.addMember(*rv874);
+                            stub874.returnValVar = rv874;
+                        }
+                        it874 = st874.emplace(&mp, &stub874).first;
+                    }
+                    impl9 = (const SubroutineSymbol*)it874->second;
+                    lawTrace(874, "§ externProtoNoBodyListed874", std::string(mp.name));
+                }
+                else if (!impl9 || !impl9->getSyntax() || !isOutOfBody(impl9))
                     continue;
                 protoOf = &mp;
                 subPtr = impl9;
@@ -5667,6 +5797,9 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         }
                     }
                 }
+                // § virtIfaceRetVarAtWrittenType874, the prototype writer's
+                // site (golden K2/c16 `pure virtual function virtual vif f();`).
+                virtIfaceRetSpan874(prv, prsyn, "pure " + std::string(mp.name));
                 ((UHDM::function*)pt)->Return(prv);
             }
             // § pureVirtIoDecls30 — a PURE VIRTUAL prototype carries its
@@ -8619,6 +8752,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         lawTrace(299, "inlineAggReturnVarSpan299", std::string(sub.name));
                 }
             }
+            // § virtIfaceRetVarAtWrittenType874, the method writer's site.
+            virtIfaceRetSpan874(rv, retTypeSyn175(sub), std::string(sub.name));
             ((UHDM::function*)tf)->Return(rv);
             }
         }

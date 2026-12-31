@@ -16159,6 +16159,46 @@ void UhdmExporter::drainPendingExtends() {
                     tpSym = &mem;
                     break;
                 }
+        // § unboundBaseNoExtends874 (r11u874, R11U874_UNBOUNDBASE_OFF; cases
+        // tests/probe/r11u874repro/cases/K3) — Surelog writes a class's
+        // vpiExtends only when the base name BINDS: TestbenchElaboration.cpp
+        // bindBaseClasses_ makes the extends when bindDataType_ gives a
+        // ClassDefinition or a type Parameter, and nothing else (it reports
+        // COMP_UNDEFINED_BASE_CLASS).  slang's base is its error type when
+        // the lookup fails (ClassSymbols.cpp handleExtends: the sentinel
+        // stays): golden K3 (`extends` of a class no file declares) writes
+        // no extends, its class_typespec or its ref_typespec, where ours
+        // wrote all three named after the written base.  A base that is one
+        // of the class's own type parameters keeps the extends (the
+        // Parameter arm).  ABSTAINS where Surelog's name binding reaches a
+        // class slang's ordered lookup does not: a class of that name
+        // declared anywhere in the scopes enclosing the class (after it
+        // included: golden K3/b02 binds `extends bar` to the `class bar`
+        // written below, with its vpiDerivedClasses) or at the top of any
+        // compilation unit (Surelog binds `work@<name>` design-wide).
+        auto namesClass874 = [&](const Scope* sc874) {
+            if (!sc874 || written.empty())
+                return false;
+            auto* f874 = sc874->find(written);
+            return f874 && (f874->kind == SymbolKind::ClassType ||
+                            f874->kind == SymbolKind::GenericClassDef);
+        };
+        auto baseDeclaredElsewhere874 = [&] {
+            for (auto* sc874 = pe.cls->getParentScope(); sc874;
+                 sc874 = sc874->asSymbol().getParentScope())
+                if (namesClass874(sc874))
+                    return true;
+            for (auto* cu874 : comp.getCompilationUnits())
+                if (namesClass874(cu874))
+                    return true;
+            return false;
+        };
+        if (base->isError() && !tpSym && !baseDeclaredElsewhere874() &&
+            lawOn(874, "R11U874_UNBOUNDBASE_OFF")) {
+            lawTrace(874, "§ unboundBaseNoExtends874",
+                     std::string(pe.cd->VpiName()) + " extends " + written);
+            continue;
+        }
         auto* ext = s.MakeExtends();
         auto* rt = s.MakeRef_typespec();
         auto* cts = s.MakeClass_typespec();

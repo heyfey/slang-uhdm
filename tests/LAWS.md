@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5673. Cases in the gate: 76535, tied to one law 70742, listed with `?`
+Laws: 5677. Cases in the gate: 76655, tied to one law 70862, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
 Laws with a commit on this branch: 4955;
-laws with cases in the gate: 4528.
+laws with cases in the gate: 4532.
 
 ## 1. Laws
 
@@ -5721,7 +5721,7 @@ laws with cases in the gate: 4528.
 - source: include/UhdmExporter.h(1) src/TaskFuncEmit.cpp(3) src/TypeEmit.cpp(1)
 - cases in the gate (tests/probe/): r10v156repro/v156_shadow
 - cases in the evidence (tools/probe/): r10uvm156repro/g156_a_mech.sv r10uvm156repro/g156_b_forms.sv r10uvm156repro/g156_c_multi.sv r10uvm156repro/g156_d_shapes.sv r10v156repro/v156_fwd.sv r10v156repro/v156_ifc.sv r10v156repro/v156_scope.sv
-- also mentioned by: r10uvm163repro
+- also mentioned by: r10uvm163repro r11u874repro
 
 ### `classHandleWriteKeepsTs10`
 - commits: 957974dab
@@ -14592,6 +14592,14 @@ laws with cases in the gate: 4528.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): r10buvm12repro/v1_proto12.sv r10buvm12repro/v2_reach12.sv
 - also mentioned by: r10uvm113repro r11u213verify v11u207repro
+
+### `externProtoNoBodyListed874`
+- commits: none on this branch
+- pass: r11u874repro (verified by v11u874repro)
+- switches: R11U874_NOBODYPROTO_OFF R11U874_OFF
+- source: src/TaskFuncEmit.cpp(3)
+- cases in the gate (tests/probe/): r11u874repro/cases/K1/a01_fn_void_bare r11u874repro/cases/K1/a02_fn_void_parens r11u874repro/cases/K1/a03_fn_int_arg r11u874repro/cases/K1/a04_fn_dirs_defaults r11u874repro/cases/K1/a05_task_arg r11u874repro/cases/K1/a06_new_bare r11u874repro/cases/K1/a07_new_args r11u874repro/cases/K1/a08_fn_class_ret r11u874repro/cases/K1/a09_fn_typedef_ret r11u874repro/cases/K1/a10_virtual r11u874repro/cases/K1/a11_static r11u874repro/cases/K1/a12_protected r11u874repro/cases/K1/a13_local_task r11u874repro/cases/K1/a14_with_body r11u874repro/cases/K1/a15_mixed r11u874repro/cases/K1/a16_in_pkg r11u874repro/cases/K1/a17_in_module r11u874repro/cases/K1/a18_param_class r11u874repro/cases/K1/a19_pure_virtual r11u874repro/cases/K1/a20_used_in_module r11u874repro/cases/K1/a21_virtual_task r11u874repro/cases/K1/a22_with_body_new r11u874repro/cases/K1/a23_class_ret_with_body r11u874repro/cases/K1/a24_pkg_generate r11u874repro/cases/K1/a25_param_spec v11u874repro/cases/P/p3_extern_nobody v11u874repro/cases/P/p6_extern_task_nobody v11u874repro/cases/R/bcmt_w7stub v11u874repro/cases/R/bit2_w7stub v11u874repro/cases/R/chd_w7stub v11u874repro/cases/R/cls_w7stub v11u874repro/cases/R/evt_w7stub v11u874repro/cases/R/impl_w7stub v11u874repro/cases/R/int_w7stub v11u874repro/cases/R/lcmt_w7stub v11u874repro/cases/R/lsg_w7stub v11u874repro/cases/R/lv8_w7stub v11u874repro/cases/R/mac_w7stub v11u874repro/cases/R/none_w7stub v11u874repro/cases/R/pkt_w7stub v11u874repro/cases/R/sgn_w7stub v11u874repro/cases/R/str_w7stub v11u874repro/cases/R/uat_w7stub v11u874repro/cases/R/ut_w7stub v11u874repro/cases/R/vi_w7stub v11u874repro/cases/R/void_w7stub v11u874repro/cases/S/s04_generic_two_spec v11u874repro/cases/S/s05_generic_unspec v11u874repro/cases/S/s06_nested v11u874repro/cases/S/s07_pkg v11u874repro/cases/S/s09_default_member v11u874repro/cases/S/s10_ref_args v11u874repro/cases/S/s12_static_protected_task v11u874repro/cases/S/s16_ret_class_typedef v11u874repro/cases/S/s17_override_with_body v11u874repro/cases/S/s18_same_name_two_classes v11u874repro/cases/S/s19_default_expr_arg v11u874repro/cases/S/s20_unpacked_args v11u874repro/cases/S/s21_packed_ret_arg v11u874repro/cases/S/s22_forward_typedef v11u874repro/cases/S/s23_protected_virtual v11u874repro/cases/S/s24_pkg_two_inst_elab v11u874repro/cases/S/s25_mixed_order v11u874repro/cases/S/s26_task_ref_default v11u874repro/cases/S/s27_ret_string_args_string
+- cases in the evidence (tools/probe/): r11u874repro/cases/K2/c10_vi_typedef/dut.sv? r11u874repro/cases/K3/b02_defined_later/dut.sv? r11u874repro/cases/K3/b08_super_new/dut.sv? v11u874repro/cases/P/p1_pure/dut.sv? v11u874repro/cases/P/p2_extern_body/dut.sv? v11u874repro/cases/P/p4_pure_task/dut.sv? v11u874repro/cases/P/p5_extern_task_body/dut.sv? v11u874repro/cases/R/pkct_w1cls/dut.sv? v11u874repro/cases/R/struct_w5pure/dut.sv? v11u874repro/cases/R/typeof_w7stub/dut.sv? v11u874repro/cases/R/vift_w1cls/dut.sv? v11u874repro/cases/R/vift_w7stub/dut.sv? v11u874repro/cases/R/w03_mod_td_of_pkg_td_dims/dut.sv? v11u874repro/cases/R/w04_gen_td_two_inst/dut.sv? v11u874repro/cases/R/w07_struct_pure/dut.sv? v11u874repro/cases/R/w08_pkct_ret/dut.sv? v11u874repro/cases/R/w10_mod_td/dut.sv? v11u874repro/cases/R/w16_mod_param_td_gen_two/dut.sv? v11u874repro/cases/S/s01_call_in_class/dut.sv? v11u874repro/cases/S/s03_call_in_module/dut.sv? v11u874repro/cases/S/s08_module_two_inst/dut.sv? v11u874repro/cases/S/s13_new_args_derived/dut.sv? v11u874repro/cases/S/s14_constraint/dut.sv? v11u874repro/cases/S/s15_ret_own_param_class/dut.sv? v11u874repro/cases/S/s28_extern_in_derived_of_param/dut.sv? v11u874repro/cases/S/s30_ifc_class_impl/dut.sv? v11u874repro/cases/T/t08b_module_two_inst_inline/dut.sv? v11u874repro/cases/T/t09_default_member_body/dut.sv? v11u874repro/cases/T/t09b_default_member_inline/dut.sv? v11u874repro/cases/T/t15_ret_own_param_class_body/dut.sv? v11u874repro/cases/T/t28_extern_in_derived_of_param_body/dut.sv? v11u874repro/cases/U/u01_typedef_int/dut.sv? v11u874repro/cases/U/u04_iface_class/dut.sv? v11u874repro/cases/U/u05_wrong_param/dut.sv? v11u874repro/cases/U/u10_tparam_default_unbound/dut.sv? v11u874repro/cases/U/u16_inherited_method_call/dut.sv? v11u874repro/cases/U/u16b_this_prop/dut.sv? v11u874repro/cases/U/u16c_super_prop/dut.sv? v11u874repro/cases/U/u18_later_in_pkg/dut.sv? v11u874repro/cases/U/u19b_scoped_later_in_pkg/dut.sv? v11u874repro/cases/U/u20_param_later/dut.sv? v11u874repro/cases/U/u22_later_in_module/dut.sv? v11u874repro/cases/U/u25_undef_used_in_module/dut.sv?
 
 ### `externProtoRetVarKindIsPrototypeCompile185`
 - commits: 362dcfa02
@@ -38135,6 +38143,14 @@ laws with cases in the gate: 4528.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv? r10rggen6repro/t9.sv
 - also mentioned by: r10rggen6repro r11u433repro r11u516repro v11u433repro
 
+### `retVarAtWrittenType874v`
+- commits: none on this branch
+- pass: - (verified by v11u874repro)
+- switches: R11V874_RETVARWRITTEN_OFF
+- source: src/TaskFuncEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u874repro/cases/R/ut_w2mod v11u874repro/cases/R/w05_impl_dims v11u874repro/cases/R/w06_impl_signed_dims v11u874repro/cases/R/w07_impl_2d v11u874repro/cases/R/w08_logic_2d
+- cases in the evidence (tools/probe/): v11u874repro/cases/P/p1_pure/dut.sv? v11u874repro/cases/P/p2_extern_body/dut.sv? v11u874repro/cases/P/p4_pure_task/dut.sv? v11u874repro/cases/P/p5_extern_task_body/dut.sv? v11u874repro/cases/R/enum_w7stub/dut.sv v11u874repro/cases/R/none_w5pure/dut.sv v11u874repro/cases/R/pkct_w1cls/dut.sv? v11u874repro/cases/R/pkct_w7stub/dut.sv v11u874repro/cases/R/struct_w5pure/dut.sv? v11u874repro/cases/R/typeof_w7stub/dut.sv? v11u874repro/cases/R/vift_w1cls/dut.sv? v11u874repro/cases/R/vift_w7stub/dut.sv? v11u874repro/cases/R/w03_mod_td_of_pkg_td_dims/dut.sv? v11u874repro/cases/R/w04_gen_td_two_inst/dut.sv? v11u874repro/cases/R/w07_struct_pure/dut.sv? v11u874repro/cases/R/w08_pkct_ret/dut.sv? v11u874repro/cases/R/w10_mod_td/dut.sv? v11u874repro/cases/R/w16_mod_param_td_gen_two/dut.sv? v11u874repro/cases/S/s01_call_in_class/dut.sv? v11u874repro/cases/S/s03_call_in_module/dut.sv? v11u874repro/cases/S/s08_module_two_inst/dut.sv? v11u874repro/cases/S/s13_new_args_derived/dut.sv? v11u874repro/cases/S/s14_constraint/dut.sv? v11u874repro/cases/S/s15_ret_own_param_class/dut.sv? v11u874repro/cases/S/s28_extern_in_derived_of_param/dut.sv? v11u874repro/cases/S/s30_ifc_class_impl/dut.sv? v11u874repro/cases/T/t08b_module_two_inst_inline/dut.sv? v11u874repro/cases/T/t09_default_member_body/dut.sv? v11u874repro/cases/T/t09b_default_member_inline/dut.sv? v11u874repro/cases/T/t15_ret_own_param_class_body/dut.sv? v11u874repro/cases/T/t28_extern_in_derived_of_param_body/dut.sv? v11u874repro/cases/U/u01_typedef_int/dut.sv? v11u874repro/cases/U/u04_iface_class/dut.sv? v11u874repro/cases/U/u05_wrong_param/dut.sv? v11u874repro/cases/U/u10_tparam_default_unbound/dut.sv? v11u874repro/cases/U/u16_inherited_method_call/dut.sv? v11u874repro/cases/U/u16b_this_prop/dut.sv? v11u874repro/cases/U/u16c_super_prop/dut.sv? v11u874repro/cases/U/u18_later_in_pkg/dut.sv? v11u874repro/cases/U/u19b_scoped_later_in_pkg/dut.sv? v11u874repro/cases/U/u20_param_later/dut.sv? v11u874repro/cases/U/u22_later_in_module/dut.sv? v11u874repro/cases/U/u25_undef_used_in_module/dut.sv? v11u874repro/landing/z01/dut.sv v11u874repro/landing/z02/dut.sv v11u874repro/landing/z03/dut.sv v11u874repro/landing/z04/dut.sv
+
 ### `retVarTdViewFold19`
 - commits: none on this branch
 - pass: r10uvm19repro
@@ -42245,10 +42261,10 @@ laws with cases in the gate: 4528.
 ### `tfSigningSpanFollowsCompilePath200`
 - commits: none on this branch
 - pass: -
-- source: src/ModuleEmit.cpp(1) src/TaskFuncEmit.cpp(3) src/TypeEmit.cpp(3) src/UhdmExporter.cpp(1)
+- source: src/ModuleEmit.cpp(1) src/TaskFuncEmit.cpp(4) src/TypeEmit.cpp(3) src/UhdmExporter.cpp(1)
 - cases in the gate (tests/probe/): r11u202repro/cases/R0/s01 r11u202repro/cases/R0/s02 r11u202repro/cases/R0/s03 r11u208verify/cases/SS/s03 r11u208verify/cases/SS/s04 r11u208verify/cases/SS/s05 v11u202repro/cases/SG/s01 v11u202repro/cases/SG/s02
 - cases in the evidence (tools/probe/): r11u208verify/cases/SS/s01/dut.sv r11u208verify/cases/SS/s02/dut.sv r11u208verify/cases/SS/s06/dut.sv r11u208verify/cases/SS/s07/dut.sv
-- also mentioned by: r11u202repro r11u208verify r11u245repro r11u247repro r11u271repro r11u299repro v11u202repro
+- also mentioned by: r11u202repro r11u208verify r11u245repro r11u247repro r11u271repro r11u299repro r11u874repro v11u202repro
 
 ### `tfSigningUnreachedCopyRefErased664v`
 - commits: ac234da42
@@ -44916,6 +44932,14 @@ laws with cases in the gate: 4528.
 - corpus tests: Rggen
 - cases in the gate (tests/probe/): r10vrgg15repro/v4 r10vrgg15repro/v5
 - cases in the evidence (tools/probe/): r10rgg15repro/cells/g1/g1.sv r10rgg15repro/cells/g2/g2.sv r10rgg15repro/cells/g3/g3.sv r10rgg15repro/cells/g4/g4.sv r10rgg15repro/cells/g5/g5.sv r10vrgg15repro/cells/v1/v1.sv r10vrgg15repro/cells/v2/v2.sv r10vrgg15repro/cells/v3/v3.sv r10vrgg15repro/cells/v6/v6.sv r10vrgg15repro/cells/v7/v7.sv r10vrgg15repro/cells/v8/a_decl.sv? r10vrgg15repro/cells/v8/b_use.sv? r10vrgg15repro/cells/v9/v9.sv
+
+### `unboundBaseNoExtends874`
+- commits: none on this branch
+- pass: r11u874repro (verified by v11u874repro)
+- switches: R11U874_UNBOUNDBASE_OFF
+- source: src/UhdmExporter.cpp(2)
+- cases in the gate (tests/probe/): r11u874repro/cases/K3/b01_undef r11u874repro/cases/K3/b03_pkg_not_imported r11u874repro/cases/K3/b04_type_param r11u874repro/cases/K3/b05_typedef_class r11u874repro/cases/K3/b06_param_base_undef r11u874repro/cases/K3/b09_defined r11u874repro/cases/K3/b10_in_pkg_undef r11u874repro/cases/K3/b11_in_module_undef r11u874repro/cases/K3/b12_constraint r11u874repro/cases/K3/b14_scoped_defined r11u874repro/cases/K3/b15_param_base_defined r11u874repro/cases/K3/b16_pkg_generate r11u874repro/cases/K3/b17_type_param_nonclass r11u874repro/cases/K3/b18_type_param_named_bar v11u874repro/cases/U/u02_module_name v11u874repro/cases/U/u03_interface_name v11u874repro/cases/U/u08_enclosing_tparam v11u874repro/cases/U/u12_param_undeclared v11u874repro/cases/U/u15_class_in_other_module v11u874repro/cases/U/u23_other_pkg_later_unit v11u874repro/cases/U/u24_undef_with_new_args v11u874repro/cases/U/u26_undef_generic
+- cases in the evidence (tools/probe/): r11u874repro/cases/K2/c10_vi_typedef/dut.sv? r11u874repro/cases/K3/b02_defined_later/dut.sv? r11u874repro/cases/K3/b08_super_new/dut.sv? v11u874repro/cases/P/p1_pure/dut.sv? v11u874repro/cases/P/p2_extern_body/dut.sv? v11u874repro/cases/P/p4_pure_task/dut.sv? v11u874repro/cases/P/p5_extern_task_body/dut.sv? v11u874repro/cases/R/pkct_w1cls/dut.sv? v11u874repro/cases/R/struct_w5pure/dut.sv? v11u874repro/cases/R/typeof_w7stub/dut.sv? v11u874repro/cases/R/vift_w1cls/dut.sv? v11u874repro/cases/R/vift_w7stub/dut.sv? v11u874repro/cases/R/w03_mod_td_of_pkg_td_dims/dut.sv? v11u874repro/cases/R/w04_gen_td_two_inst/dut.sv? v11u874repro/cases/R/w07_struct_pure/dut.sv? v11u874repro/cases/R/w08_pkct_ret/dut.sv? v11u874repro/cases/R/w10_mod_td/dut.sv? v11u874repro/cases/R/w16_mod_param_td_gen_two/dut.sv? v11u874repro/cases/S/s01_call_in_class/dut.sv? v11u874repro/cases/S/s03_call_in_module/dut.sv? v11u874repro/cases/S/s08_module_two_inst/dut.sv? v11u874repro/cases/S/s13_new_args_derived/dut.sv? v11u874repro/cases/S/s14_constraint/dut.sv? v11u874repro/cases/S/s15_ret_own_param_class/dut.sv? v11u874repro/cases/S/s28_extern_in_derived_of_param/dut.sv? v11u874repro/cases/S/s30_ifc_class_impl/dut.sv? v11u874repro/cases/T/t08b_module_two_inst_inline/dut.sv? v11u874repro/cases/T/t09_default_member_body/dut.sv? v11u874repro/cases/T/t09b_default_member_inline/dut.sv? v11u874repro/cases/T/t15_ret_own_param_class_body/dut.sv? v11u874repro/cases/T/t28_extern_in_derived_of_param_body/dut.sv? v11u874repro/cases/U/u01_typedef_int/dut.sv? v11u874repro/cases/U/u04_iface_class/dut.sv? v11u874repro/cases/U/u05_wrong_param/dut.sv? v11u874repro/cases/U/u10_tparam_default_unbound/dut.sv? v11u874repro/cases/U/u16_inherited_method_call/dut.sv? v11u874repro/cases/U/u16b_this_prop/dut.sv? v11u874repro/cases/U/u16c_super_prop/dut.sv? v11u874repro/cases/U/u18_later_in_pkg/dut.sv? v11u874repro/cases/U/u19b_scoped_later_in_pkg/dut.sv? v11u874repro/cases/U/u20_param_later/dut.sv? v11u874repro/cases/U/u22_later_in_module/dut.sv? v11u874repro/cases/U/u25_undef_used_in_module/dut.sv?
 
 ### `unboundEventImplicitNet403`
 - commits: 30acad589
@@ -47995,6 +48019,14 @@ laws with cases in the gate: 4528.
 - cases in the gate (tests/probe/): r11u402repro/cases/VI/vi02_direct v11u402repro/cases/VV/vv02_vif_assigned v11u402repro/cases/VV/vv03_vif_modport v11u402repro/cases/VV/vv04_vif_child_twice
 - cases in the evidence (tools/probe/): v11u402repro/cases/VV/vv01_vif_arr/dut.sv
 
+### `virtIfaceRetVarAtWrittenType874`
+- commits: none on this branch
+- pass: r11u874repro (verified by v11u874repro)
+- switches: R11U874_VIFRETSPAN_OFF
+- source: src/TaskFuncEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u874repro/cases/K2/c01_vi_undef r11u874repro/cases/K2/c02_vii_undef r11u874repro/cases/K2/c03_vimp_undef r11u874repro/cases/K2/c04_vi_def r11u874repro/cases/K2/c05_vii_def r11u874repro/cases/K2/c06_vimp_def r11u874repro/cases/K2/c07_viparam_def r11u874repro/cases/K2/c08_class_ret r11u874repro/cases/K2/c09_int_ret r11u874repro/cases/K2/c11_virtual_method_undef r11u874repro/cases/K2/c12_static_def r11u874repro/cases/K2/c13_module_fn_def r11u874repro/cases/K2/c14_extern_def r11u874repro/cases/K2/c15_newline_undef r11u874repro/cases/K2/c16_pure_def r11u874repro/cases/K2/c17_module_fn_undef r11u874repro/cases/K2/c18_pkg_class_ret r11u874repro/cases/K2/c19_pkg_generate r11u874repro/cases/K2/c20_vi_arg_untouched r11u874repro/cases/K2/c21_class_ret_beside_vif v11u874repro/cases/R/macv_w2mod v11u874repro/cases/R/vi_w2mod v11u874repro/cases/R/vi_w6ifc v11u874repro/cases/R/vicmt_w2mod v11u874repro/cases/R/vip_w4ext v11u874repro/cases/R/x12_generate_fn v11u874repro/cases/R/x13_two_inst_vif v11u874repro/cases/R/x14_class_vif_two_spec
+- cases in the evidence (tools/probe/): r11u874repro/cases/K2/c10_vi_typedef/dut.sv? r11u874repro/cases/K3/b02_defined_later/dut.sv? r11u874repro/cases/K3/b08_super_new/dut.sv? r11u874repro/cases/K4/d01_fwd_class_tparam_default/dut.sv r11u874repro/cases/K4/d02_undeclared_call/dut.sv v11u874repro/cases/P/p1_pure/dut.sv? v11u874repro/cases/P/p2_extern_body/dut.sv? v11u874repro/cases/P/p4_pure_task/dut.sv? v11u874repro/cases/P/p5_extern_task_body/dut.sv? v11u874repro/cases/R/pkct_w1cls/dut.sv? v11u874repro/cases/R/struct_w5pure/dut.sv? v11u874repro/cases/R/typeof_w7stub/dut.sv? v11u874repro/cases/R/vift_w1cls/dut.sv? v11u874repro/cases/R/vift_w7stub/dut.sv? v11u874repro/cases/R/w03_mod_td_of_pkg_td_dims/dut.sv? v11u874repro/cases/R/w04_gen_td_two_inst/dut.sv? v11u874repro/cases/R/w07_struct_pure/dut.sv? v11u874repro/cases/R/w08_pkct_ret/dut.sv? v11u874repro/cases/R/w10_mod_td/dut.sv? v11u874repro/cases/R/w16_mod_param_td_gen_two/dut.sv? v11u874repro/cases/S/s01_call_in_class/dut.sv? v11u874repro/cases/S/s03_call_in_module/dut.sv? v11u874repro/cases/S/s08_module_two_inst/dut.sv? v11u874repro/cases/S/s13_new_args_derived/dut.sv? v11u874repro/cases/S/s14_constraint/dut.sv? v11u874repro/cases/S/s15_ret_own_param_class/dut.sv? v11u874repro/cases/S/s28_extern_in_derived_of_param/dut.sv? v11u874repro/cases/S/s30_ifc_class_impl/dut.sv? v11u874repro/cases/T/t08b_module_two_inst_inline/dut.sv? v11u874repro/cases/T/t09_default_member_body/dut.sv? v11u874repro/cases/T/t09b_default_member_inline/dut.sv? v11u874repro/cases/T/t15_ret_own_param_class_body/dut.sv? v11u874repro/cases/T/t28_extern_in_derived_of_param_body/dut.sv? v11u874repro/cases/U/u01_typedef_int/dut.sv? v11u874repro/cases/U/u04_iface_class/dut.sv? v11u874repro/cases/U/u05_wrong_param/dut.sv? v11u874repro/cases/U/u10_tparam_default_unbound/dut.sv? v11u874repro/cases/U/u16_inherited_method_call/dut.sv? v11u874repro/cases/U/u16b_this_prop/dut.sv? v11u874repro/cases/U/u16c_super_prop/dut.sv? v11u874repro/cases/U/u18_later_in_pkg/dut.sv? v11u874repro/cases/U/u19b_scoped_later_in_pkg/dut.sv? v11u874repro/cases/U/u20_param_later/dut.sv? v11u874repro/cases/U/u22_later_in_module/dut.sv? v11u874repro/cases/U/u25_undef_used_in_module/dut.sv?
+
 ### `virtIfaceTd402`
 - commits: e3a76f611
 - pass: r11u402repro (verified by v11u402repro)
@@ -49914,6 +49946,7 @@ lists it under the law).
 | r11u870repro |  | `randSeqBeginScopeDecl870` `randSeqForkListLost870` | 29 | 1 |
 | r11u872repro |  | `firstDeclDefines872` `includeTextOrder872` `propFormalCastOperand872` | 24 | 22 |
 | r11u873repro |  | `ansiExplicitPort873` `defImplicitNetBinders873` `elabImplicitNetAnchor873` `nonAnsiPortSignalAtHeader873` | 56 | 15 |
+| r11u874repro |  | `externProtoNoBodyListed874` `unboundBaseNoExtends874` `virtIfaceRetVarAtWrittenType874` | 59 | 5 |
 | r11u87repro |  | `modHopSignedStoreTs87` `modHopStoreSizeIsTheLiteral87` | 0 | 8 |
 | r11u88repro |  | `caIfaceElabNetDeclAssignListing88` `caIfaceNdaNameFoldsToParamValue88` `caStrengthAndDelayDeclined88` | 36 | 37 |
 | r11u89repro |  | `modHopSignedStoreChain89` `modOvrStoreSizeIsTheOverride89` `modWideModuleStoreEnc89` | 0 | 5 |
@@ -50607,6 +50640,7 @@ lists it under the law).
 | v11u870repro | r11u870repro | `randSeqBeginScopeDecl870` `randSeqForkDisableAbstain870v` `randSeqForkListLost870` `randSeqOobBodyChainName870v` | 64 | 28 |
 | v11u872repro | r11u872repro | `castOperandNeverEmpty872v` `castSelectParens872v` `externKeepsDirectives872v` `firstDeclDefines872` `includeTextOrder872` `propFormalCastOperand872` | 61 | 87 |
 | v11u873repro | r11u873repro | `ansiExplicitPort873` `defImplicitNetBinders873` `defScopedNameBinds873v` `delay2OverrideOneRule873v` `elabImplicitNetAnchor873` `elabKeeperOneWalk873v` `explicitChildConn873v` `explicitInoutAbstains873v` `explicitNetTsUnparented873v` `nonAnsiPortSignalAtHeader873` `udpFormTermBinds873v` | 141 | 47 |
+| v11u874repro | r11u874repro | `externProtoNoBodyListed874` `retVarAtWrittenType874v` `unboundBaseNoExtends874` `virtIfaceRetVarAtWrittenType874` | 61 | 47 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 36 | 11 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 31 | 14 |
 | v11u94repro | r11u106repro | `structPatternOpTsBoundFold106` `typedefArrayVarElabFold106` | 1 | 7 |

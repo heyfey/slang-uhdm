@@ -1,0 +1,4 @@
+retVarAtWrittenType874v | B | the return variable spans the written return type for every type, not only `virtual [interface] I` (a typedef as `virtual I`) | tests/probe/v11u874repro/cases/R/vi_w2mod | tests/probe/v11u874repro/cases/R/ut_w2mod
+retVarAtWrittenType874v | B | not an implicit type (golden: the first packed dimension alone, or the signing keyword alone) | tests/probe/v11u874repro/cases/R/w07_impl_2d | tests/probe/v11u874repro/cases/R/w08_logic_2d
+retVarAtWrittenType874v | B | not an implicit type, its signing form (golden: an int_var over the keyword alone) | tests/probe/v11u874repro/cases/R/w06_impl_signed_dims | tests/probe/v11u874repro/cases/R/w05_impl_dims
+retVarAtWrittenType874v | A | the kind of the return variable is not this law's: where golden's kind differs (a typedef of a virtual interface, `pk::C #(8)::t`), only the place moves | tools/probe/v11u874repro/cases/R/vift_w1cls | tools/probe/v11u874repro/cases/R/pkct_w1cls

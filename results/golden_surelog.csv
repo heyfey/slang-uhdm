@@ -1081,13 +1081,13 @@ GoogleSet1Of6/generic/member/class_member_test_34.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_34.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/generic/member/class_member_test_43.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/member/class_member_test_43.sv:10:8: error: no member named 'name' in 'constructible',,
 GoogleSet1Of6/generic/member/class_member_test_43.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet1Of6/generic/member/class_member_test_44.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet1Of6/generic/member/class_member_test_44.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_44.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/generic/member/class_member_test_49.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_49.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/generic/member/class_member_test_50.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_50.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet1Of6/generic/member/class_member_test_53.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet1Of6/generic/member/class_member_test_53.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_53.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/generic/member/class_member_test_8.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/generic/member/class_member_test_8.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1427,7 +1427,7 @@ GoogleSet2Of6/generic/class/class_test_30.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/generic/class/class_test_30.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet2Of6/generic/class/class_test_34.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/class/class_test_34.sv:7:31: error: unknown class or package 'dbg_pkg',,
 GoogleSet2Of6/generic/class/class_test_34.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet2Of6/generic/class/class_test_35.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet2Of6/generic/class/class_test_35.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/generic/class/class_test_35.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet2Of6/generic/class/class_test_41.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/class/class_test_41.sv:10:2: error: unknown macro or compiler directive '`non_uvm_macro,,
 GoogleSet2Of6/generic/class/class_test_41.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1461,7 +1461,7 @@ GoogleSet2Of6/generic/member/class_member_test_3.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/generic/member/class_member_test_3.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet2Of6/generic/member/class_member_test_31.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/generic/member/class_member_test_31.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet2Of6/generic/member/class_member_test_46.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet2Of6/generic/member/class_member_test_46.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/generic/member/class_member_test_46.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet2Of6/generic/member/class_member_test_5.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/member/class_member_test_5.sv:17:19: error: pure virtual methods can only be declared i,,
 GoogleSet2Of6/generic/member/class_member_test_5.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1839,7 +1839,7 @@ GoogleSet3Of6/generic/member/class_member_test_29.sv,default,SLANG_REJECT,third_
 GoogleSet3Of6/generic/member/class_member_test_29.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/generic/member/class_member_test_32.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/member/class_member_test_32.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/generic/member/class_member_test_37.sv,default,STRICT_NOTEQUAL,differ:line(1),,differ:line(1)
+GoogleSet3Of6/generic/member/class_member_test_37.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/member/class_member_test_37.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/generic/member/class_member_test_4.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/member/class_member_test_4.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1847,7 +1847,7 @@ GoogleSet3Of6/generic/member/class_member_test_42.sv,default,SLANG_REJECT,third_
 GoogleSet3Of6/generic/member/class_member_test_42.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/generic/member/class_member_test_48.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/member/class_member_test_48.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/generic/member/class_member_test_56.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet3Of6/generic/member/class_member_test_56.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/member/class_member_test_56.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/generic/number/number_test_29.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/generic/number/number_test_29.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -2225,9 +2225,9 @@ GoogleSet4Of6/generic/member/class_member_test_24.sv,default,SLANG_REJECT,third_
 GoogleSet4Of6/generic/member/class_member_test_24.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet4Of6/generic/member/class_member_test_27.sv,default,CMP_EQUAL,,,equal
 GoogleSet4Of6/generic/member/class_member_test_27.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet4Of6/generic/member/class_member_test_45.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet4Of6/generic/member/class_member_test_45.sv,default,CMP_EQUAL,,,equal
 GoogleSet4Of6/generic/member/class_member_test_45.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet4Of6/generic/member/class_member_test_57.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet4Of6/generic/member/class_member_test_57.sv,default,CMP_EQUAL,,,equal
 GoogleSet4Of6/generic/member/class_member_test_57.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet4Of6/generic/member/class_member_test_6.sv,default,CMP_EQUAL,,,equal
 GoogleSet4Of6/generic/member/class_member_test_6.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -2587,7 +2587,7 @@ GoogleSet5Of6/generic/iface/iface_class_test_10.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/generic/iface/iface_class_test_10.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet5Of6/generic/iface/iface_class_test_11.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/iface/iface_class_test_11.sv:8:9: error: use of undeclared identifier 'some_class',,
 GoogleSet5Of6/generic/iface/iface_class_test_11.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet5Of6/generic/member/class_member_test_16.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet5Of6/generic/member/class_member_test_16.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/generic/member/class_member_test_16.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet5Of6/generic/member/class_member_test_17.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/member/class_member_test_17.sv:7:17: error: unknown class or package 'yourpkg',,
 GoogleSet5Of6/generic/member/class_member_test_17.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -2601,9 +2601,9 @@ GoogleSet5Of6/generic/member/class_member_test_28.sv,default,SLANG_REJECT,third_
 GoogleSet5Of6/generic/member/class_member_test_28.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet5Of6/generic/member/class_member_test_30.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/member/class_member_test_30.sv:10:13: error: use of undeclared identifier 'dout',,
 GoogleSet5Of6/generic/member/class_member_test_30.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet5Of6/generic/member/class_member_test_35.sv,default,STRICT_NOTEQUAL,differ:col(1),,differ:col(1)
+GoogleSet5Of6/generic/member/class_member_test_35.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/generic/member/class_member_test_35.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet5Of6/generic/member/class_member_test_55.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet5Of6/generic/member/class_member_test_55.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/generic/member/class_member_test_55.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet5Of6/generic/member/class_member_test_9.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/generic/member/class_member_test_9.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -2967,9 +2967,9 @@ GoogleSet6Of6/generic/iface/iface_class_test_7.sv,default,SLANG_REJECT,third_par
 GoogleSet6Of6/generic/iface/iface_class_test_7.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet6Of6/generic/member/class_member_test_14.sv,default,CMP_EQUAL,,,equal
 GoogleSet6Of6/generic/member/class_member_test_14.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet6Of6/generic/member/class_member_test_36.sv,default,STRICT_NOTEQUAL,differ:col(1),,differ:col(1)
+GoogleSet6Of6/generic/member/class_member_test_36.sv,default,CMP_EQUAL,,,equal
 GoogleSet6Of6/generic/member/class_member_test_36.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet6Of6/generic/member/class_member_test_38.sv,default,STRICT_NOTEQUAL,differ:col(1),,differ:col(1)
+GoogleSet6Of6/generic/member/class_member_test_38.sv,default,CMP_EQUAL,,,equal
 GoogleSet6Of6/generic/member/class_member_test_38.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet6Of6/generic/member/class_member_test_39.sv,default,CMP_EQUAL,,,equal
 GoogleSet6Of6/generic/member/class_member_test_39.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -2981,7 +2981,7 @@ GoogleSet6Of6/generic/member/class_member_test_47.sv,default,SLANG_REJECT,third_
 GoogleSet6Of6/generic/member/class_member_test_47.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet6Of6/generic/member/class_member_test_51.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/generic/member/class_member_test_51.sv:8:12: error: use of undeclared identifier 'foo',,
 GoogleSet6Of6/generic/member/class_member_test_51.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet6Of6/generic/member/class_member_test_54.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet6Of6/generic/member/class_member_test_54.sv,default,CMP_EQUAL,,,equal
 GoogleSet6Of6/generic/member/class_member_test_54.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet6Of6/generic/number/number_test_11.sv,default,CMP_EQUAL,,,equal
 GoogleSet6Of6/generic/number/number_test_11.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,

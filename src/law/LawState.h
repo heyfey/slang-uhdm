@@ -4634,4 +4634,16 @@ inline bool& primTopSynth864v() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 874
+// § externProtoNoBodyListed874 (r11u874, R11U874_NOBODYPROTO_OFF): the stub
+// subroutine (a slang::ast::SubroutineSymbol*, slang's createFromPrototype
+// with the return variable slang's fromSyntax gives a defined function) per
+// `extern` prototype (a slang::ast::MethodPrototypeSymbol*) whose
+// getSubroutine() is null; one per prototype, so every listing of the class
+// writes from the same symbol.
+inline std::unordered_map<const void*, const void*>& protoStub874() {
+    static std::unordered_map<const void*, const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
