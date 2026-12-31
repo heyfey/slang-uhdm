@@ -344,8 +344,8 @@ static bool logOpUnknownOrReal755v(const slang::ast::Expression& e) {
 // u_m.Q = '0;` or `= 0`): golden writes the decompile `0` there (INT:0 const
 // type 7 / UINT:0 const type 9: the defparam road, another cause), neither
 // `1'b0` nor `'b0`; the law abstains (cells tools/probe/v11u755repro cases/H
-// h11, h18).
-static bool hopSetByDefparam755v(const slang::ast::ParameterSymbol& pp) {
+// h11, h18).  Also asked by § boundFoldAsksCaFold871 (src/TypeEmit.cpp).
+bool hopSetByDefparam755v(const slang::ast::ParameterSymbol& pp) {
     using namespace slang::ast;
     auto* sc = pp.getParentScope();
     if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody || !pp.getSyntax())
@@ -33182,6 +33182,170 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         c9->VpiSize(redW9(*tbLeaf9, 0));
                         c9->VpiValue("UINT:" + dg9);
                         c9->VpiConstType(vpiUIntConst);
+                        // § condArmRefCopiesConst871 (r11u871,
+                        // R11U871_ARMCOPY_OFF; cases tests/probe/r11u871repro/
+                        // cases/K, clauses tools/probe/r11u871repro/CLAUSES) —
+                        // a taken arm that is a bare PARAMETER reference hands
+                        // back that parameter's stored constant whole: the
+                        // constant this listing already emitted for it
+                        // (elabParamPa), value, kind, decompile and size, not
+                        // a UINT at the width of the literal its initializer
+                        // chain ends in.  Golden K x19 `A = Z ? W : 7`
+                        // (untyped W = 5, Z = 1) is W's UINT:5 size 32 where
+                        // redW9 gave 64; x18 `A4 = Z ? X : 7` with `X = 8'h17`
+                        // is HEX:17 "8'h17" size 8 (ours UINT:23 64); `A1 = Z
+                        // ? W : 7` with `int W` W's UINT:8 size 32; x13 v.A
+                        // (W through an instance) 32.  Abstains: an
+                        // OVERRIDDEN leaf, whose constant this listing
+                        // reshapes after its readers are written (K x15 u.B1
+                        // is the source's final size 8, the base's bytes;
+                        // func_upto's LO keeps redW9's 64), and a leaf a
+                        // DEFPARAM sets, for the same reason (K x21 u.B,
+                        // tests/probe v11u487repro VD vd17: golden 64, the
+                        // base's bytes; v.B with `defparam v.A = 6'd7`,
+                        // golden 6, is a residue); a member-read
+                        // leaf and a leaf this listing has not emitted
+                        // (redW9 answers).
+                        if (tbLeaf9->kind == ExpressionKind::NamedValue &&
+                            !isOverriddenParam(
+                                tbLeaf9->as<NamedValueExpression>().symbol) &&
+                            !(tbLeaf9->as<NamedValueExpression>().symbol.kind ==
+                                  SymbolKind::Parameter &&
+                              hopSetByDefparam755v(tbLeaf9->as<NamedValueExpression>()
+                                                       .symbol.as<ParameterSymbol>())) &&
+                            lawOn(871, "R11U871_ARMCOPY_OFF")) {
+                            auto& ls871 = tbLeaf9->as<NamedValueExpression>().symbol;
+                            // § armCopyPkgLeafAbstains871v (v11u871,
+                            // R11V871_PKGLEAF_OFF; cases tools/probe/
+                            // v11u871repro/cases/P, clauses tools/probe/
+                            // v11u871repro/CLAUSES) — a leaf that is a
+                            // PACKAGE parameter (`Z ? q::W : 3`, or `W`
+                            // through `import q::*`): golden P p05 F1
+                            // `Z ? q::W : 3` is UINT:8 size 64 (the package
+                            // listing's own size) where the module twin p06
+                            // F1 `Z ? W : 3` is W's 32.  Neither elabParamPa
+                            // (the importing instance's copy) nor
+                            // pkgHolderPa715v (the package's listing, not yet
+                            // resized) holds 64 here (both 32, traced), so for
+                            // a leaf whose constant is an UNBASED integer
+                            // (UINT / INT: an unsized decimal or a fold) the
+                            // law abstains and redW9 answers (64: p05 F1, F3,
+                            // p02 F, p07 F1, F3 the base's bytes, golden's).
+                            // A sized based leaf is copied as before (P k3
+                            // `Z ? q::X : 3`, X `8'h17`: golden X's HEX:17 8).
+                            const UHDM::param_assign* lpa871 = nullptr;
+                            if (auto li871 = elabParamPa.find(&ls871);
+                                li871 != elabParamPa.end())
+                                lpa871 = li871->second;
+                            if (lpa871 && lpa871->Rhs() &&
+                                lpa871->Rhs()->UhdmType() == UHDM::uhdmconstant &&
+                                ls871.getParentScope() &&
+                                ls871.getParentScope()->asSymbol().kind ==
+                                    SymbolKind::Package &&
+                                fixOn(871, "R11V871_PKGLEAF_OFF")) {
+                                auto ct871v = ((const UHDM::constant*)lpa871->Rhs())->VpiConstType();
+                                if (ct871v == vpiUIntConst || ct871v == vpiIntConst) {
+                                    lawTrace(871, "§ armCopyPkgLeafAbstains871v",
+                                             std::string(ps.name) + " <- " +
+                                                 std::string(ls871.name));
+                                    lpa871 = nullptr;
+                                }
+                            }
+                            if (lpa871 && lpa871->Rhs() &&
+                                lpa871->Rhs()->UhdmType() == UHDM::uhdmconstant) {
+                                auto* lc871 = (const UHDM::constant*)lpa871->Rhs();
+                                // § armCopyFormBounds871v (v11u871,
+                                // R11V871_ARMFORM_OFF; cases tools/probe/
+                                // v11u871repro/cases/T, A) — where golden's
+                                // constant is not the leaf's listed one:
+                                //  * a leaf declared with an explicit SIGNED
+                                //    type hands an untyped reader its value at
+                                //    INT size 32 whatever its width (T t06 A1
+                                //    `logic signed [7:0] X1 = 8'd3` -> INT:3
+                                //    32 where the unsigned twin A2 is 8; t08
+                                //    signed 4, 32, 40 bits and `signed [7:0]`
+                                //    all 32, the unsigned 40 bits 40);
+                                //  * a typed or ranged reader whose width is
+                                //    not the copied size: golden resizes there
+                                //    (adjustSize: T t07 B1 `[15:0]` from
+                                //    `8'hA7` is HEX:A7 16 `16'hA7`, D1 `[7:0]`
+                                //    from `integer N = -5` INT:-5 8) except a
+                                //    binary constant narrower than the reader,
+                                //    which keeps its own width (t07 C1 `[7:0]`
+                                //    from `4'b1010`: BIN 4): the law abstains
+                                //    there (residue);
+                                //  * a leaf whose constant is an UNSIZED based
+                                //    literal (`'h17`): golden's size -1, the
+                                //    constant listed here is not final yet
+                                //    (32): abstains (residue A a03, T t05 Cu).
+                                bool skip871v = false;
+                                int32_t sz871v = lc871->VpiSize();
+                                if (fixOn(871, "R11V871_ARMFORM_OFF")) {
+                                    std::string_view dc871v = lc871->VpiDecompile();
+                                    std::string_view vl871v = lc871->VpiValue();
+                                    if (!dc871v.empty() && dc871v[0] == '\'')
+                                        skip871v = true;
+                                    bool rdTyped871v = typedParam || isRangedUntypedParam(ps);
+                                    if (auto rdt871v = ps.getDeclaredType())
+                                        if (auto rds871v = rdt871v->getTypeSyntax())
+                                            if (rds871v->kind == syntax::SyntaxKind::ImplicitType &&
+                                                rds871v->as<syntax::ImplicitTypeSyntax>()
+                                                    .signing.valid())
+                                                rdTyped871v = true;
+                                    bool srcSigned871v = false;
+                                    if (ls871.kind == SymbolKind::Parameter) {
+                                        auto& lp871v = ls871.as<ParameterSymbol>();
+                                        if (auto ldt871v = lp871v.getDeclaredType())
+                                            if (auto lds871v = ldt871v->getTypeSyntax())
+                                                srcSigned871v =
+                                                    lp871v.getType().isSigned() &&
+                                                    (lds871v->kind !=
+                                                         syntax::SyntaxKind::ImplicitType ||
+                                                     lds871v->as<syntax::ImplicitTypeSyntax>()
+                                                         .signing.valid());
+                                    }
+                                    if (!rdTyped871v && srcSigned871v)
+                                        sz871v = 32;
+                                    if (rdTyped871v) {
+                                        auto& rty871v = ps.getType();
+                                        int32_t rw871v =
+                                            rty871v.isIntegral()
+                                                ? (int32_t)rty871v.getBitWidth()
+                                                : -2;
+                                        bool binKeep871v =
+                                            lc871->VpiConstType() == vpiBinaryConst &&
+                                            sz871v > 0 && sz871v < rw871v &&
+                                            vl871v.find_first_of("xXzZ?") ==
+                                                std::string_view::npos;
+                                        if (rw871v != sz871v && !binKeep871v)
+                                            skip871v = true;
+                                    }
+                                    if (skip871v || sz871v != lc871->VpiSize())
+                                        lawTrace(871, "§ armCopyFormBounds871v",
+                                                 std::string(ps.name) + " <- " +
+                                                     std::string(ls871.name) +
+                                                     (skip871v ? " abstains"
+                                                               : " size " +
+                                                                     std::to_string(sz871v)));
+                                }
+                                if (!skip871v && !lc871->VpiDecompile().empty() &&
+                                    !lc871->VpiValue().empty()) {
+                                    if (sz871v != c9->VpiSize() ||
+                                        lc871->VpiValue() != c9->VpiValue() ||
+                                        lc871->VpiDecompile() != c9->VpiDecompile())
+                                        lawTrace(871, "§ condArmRefCopiesConst871",
+                                                 prefix + " " + std::string(ps.name) +
+                                                     " <- " + std::string(ls871.name) +
+                                                     " " + std::string(lc871->VpiValue()) +
+                                                     " size " +
+                                                     std::to_string(sz871v));
+                                    c9->VpiDecompile(std::string(lc871->VpiDecompile()));
+                                    c9->VpiSize(sz871v);
+                                    c9->VpiValue(std::string(lc871->VpiValue()));
+                                    c9->VpiConstType(lc871->VpiConstType());
+                                }
+                            }
+                        }
                         c9->VpiParent(pa);
                         setLoc(c9, init->sourceRange);
                         rhs = c9;
@@ -34245,9 +34409,33 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                     //    IS_XLEN64` -> BIN:1 / "1'b1").  Only the FORM is
                     //    adopted; the width stays whatever this declaration's
                     //    own rule computed (elabRefFold9 et al).
+                    //
+                    // § untypedRefTakesSourceSize871 (r11u871,
+                    // R11U871_REFSIZE_OFF; cases tests/probe/r11u871repro/
+                    // cases/K, clauses tools/probe/r11u871repro/CLAUSES) —
+                    // ...and for an UNTYPED, unranged reader the WIDTH is the
+                    // referenced constant's too: the stored constant is
+                    // handed back whole and an untyped parameter has no
+                    // typespec for adjustSize to resize it at.  Golden K:
+                    // `B = A` copies A's size 64 for a folded conditional
+                    // (x02, Icarus pr860 `AFTER_DC_WIDTH = M`), 33 for
+                    // `W << 1` (x03), 64 for `W + 1` / `W - 1` / `-3` (x05,
+                    // x06, x12), where ours kept slang's 32; a typed reader
+                    // keeps its own width (K x02-x06 B2-B4, the base's
+                    // bytes).  (A conditional whose taken arm is a reference
+                    // is § condArmRefCopiesConst871, at the branch fold
+                    // above.)  Not reached: a source that is an unsized
+                    // based literal `'b11` (K x09 B1, golden -1: residue).
+                    // Abstains: a typed or ranged reader (adjustSize:
+                    // residues K x04 B2-B4, x09 B3, x10 B3-B4), an
+                    // OVERRIDDEN source (its constant is reshaped
+                    // after this reader is written: K x15 u.B1, base equal)
+                    // or one a DEFPARAM sets (K x21 C, base equal), a
+                    // source this listing has not emitted.
                     if (topView && !concatFold && !boolInit9 && rhs &&
                         rhs->UhdmType() == UHDM::uhdmconstant) {
                         const UHDM::constant* sub9 = nullptr;
+                        bool ref871 = false;
                         if (scv.kind == ExpressionKind::ConditionalOp) {
                             if (const Expression* lf9 =
                                     srlgLitFormSrc(comp, scv))
@@ -34262,13 +34450,25 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                 bit9 != elabParamPa.end() && bit9->second)
                                 if (auto* br9 = bit9->second->Rhs();
                                     br9 &&
-                                    br9->UhdmType() == UHDM::uhdmconstant)
+                                    br9->UhdmType() == UHDM::uhdmconstant) {
                                     sub9 = (const UHDM::constant*)br9;
+                                    ref871 = !isOverriddenParam(*bp9) &&
+                                             !hopSetByDefparam755v(*bp9) &&
+                                             lawOn(871, "R11U871_REFSIZE_OFF");
+                                }
                         }
                         if (sub9 && !sub9->VpiDecompile().empty()) {
                             auto* rc9 = (UHDM::constant*)rhs;
                             if (!typedParam && rc9->VpiSize() == 64)
                                 rc9->VpiSize(sub9->VpiSize());
+                            else if (ref871 && !typedParam && !isRangedUntypedParam(ps) &&
+                                     rc9->VpiSize() != sub9->VpiSize()) {
+                                lawTrace(871, "§ untypedRefTakesSourceSize871",
+                                         prefix + " " + std::string(ps.name) + " " +
+                                             std::to_string(rc9->VpiSize()) + " -> " +
+                                             std::to_string(sub9->VpiSize()));
+                                rc9->VpiSize(sub9->VpiSize());
+                            }
                             rc9->VpiConstType(sub9->VpiConstType());
                             rc9->VpiValue(std::string(sub9->VpiValue()));
                             rc9->VpiDecompile(std::string(sub9->VpiDecompile()));
@@ -44727,6 +44927,58 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             c572->VpiConstType(e52.ct);
                             c572->VpiSize(e52.size);
                             c572->VpiDecompile(e52.dec);
+                        }
+                    }
+                    // § unbasedDecElabDigits871 (r11u871,
+                    // R11U871_DECDIGITS_OFF; cases tests/probe/r11u871repro/
+                    // cases/D, clauses tools/probe/r11u871repro/CLAUSES) —
+                    // the elaborated copy of a parameter whose default is an
+                    // UNBASED decimal literal is minted from its Value
+                    // (NetlistElaboration, `value->decompiledValue()`), whose
+                    // decompile is the value's own decimal digits whatever
+                    // the declared type: golden D `integer P = 00` -> `0`,
+                    // `007` -> `7`, `010` -> `10` at `integer`, `logic [7:0]`,
+                    // `int`, untyped and `[7:0]` alike, and at `byte`,
+                    // `shortint`, `longint`, `bit`, `reg`, `integer
+                    // unsigned`, a localparam and an instance's parameter
+                    // (D x_more, x_place; Unisim PHY_CONTROL `parameter
+                    // integer RD_CMD_OFFSET_1 = 00`).
+                    // The constant here still carries the written digits in
+                    // its value too (`UINT:007`, strict D x_integer); the
+                    // `int` arm above re-renders both, the other kinds kept
+                    // the text.  The value and the decompile become the
+                    // value's decimal (kind and size were golden's on every
+                    // cell).  Abstains: the definition listing (golden keeps
+                    // the text there), an override, a package parameter.
+                    // Residues (golden the same digits, another site writes
+                    // ours): a based decimal `'d007` / `8'd007` (D
+                    // x_based), a generate block's localparam (D x_place
+                    // gl[i].G), a read of a package parameter (x_place R).
+                    if (rhs && rhs->UhdmType() == UHDM::uhdmconstant &&
+                        stripImplicitConv(*init).kind == ExpressionKind::IntegerLiteral &&
+                        rawTextLit(stripImplicitConv(*init)).find('\'') == std::string::npos &&
+                        lawOn(871, "R11U871_DECDIGITS_OFF")) {
+                        auto* c871 = (UHDM::constant*)rhs;
+                        std::string v871(c871->VpiValue());
+                        std::string d871, p871;
+                        if (v871.rfind("UINT:", 0) == 0)
+                            p871 = "UINT:", d871 = v871.substr(5);
+                        else if (v871.rfind("INT:", 0) == 0)
+                            p871 = "INT:", d871 = v871.substr(4);
+                        // The constant still carries the written digits here
+                        // (`UINT:007`); the value's decimal drops the zeros.
+                        if (auto nz871 = d871.find_first_not_of('0');
+                            !d871.empty() && nz871 != 0)
+                            d871 = nz871 == std::string::npos ? "0" : d871.substr(nz871);
+                        if (!d871.empty() &&
+                            d871.find_first_not_of("0123456789") == std::string::npos &&
+                            (std::string(c871->VpiDecompile()) != d871 ||
+                             v871 != p871 + d871)) {
+                            lawTrace(871, "§ unbasedDecElabDigits871",
+                                     std::string(ps.name) + " " + v871 + " " +
+                                         std::string(c871->VpiDecompile()) + " -> " + d871);
+                            c871->VpiDecompile(d871);
+                            c871->VpiValue(p871 + d871);
                         }
                     }
                 }

@@ -3361,8 +3361,8 @@ Icarus/ivltests/const3.v,default,STRICT_NOTEQUAL,differ:fullname(1),,differ:full
 Icarus/ivltests/const3.v,testflags,STRICT_NOTEQUAL,differ:fullname(1),,differ:fullname(1)
 Icarus/ivltests/const4.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/const4.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/constadd.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/constadd.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/constadd.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/constadd.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/constadd2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/constadd2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/constadd3.v,default,CMP_EQUAL,,,equal
@@ -3947,8 +3947,8 @@ Icarus/ivltests/pr848.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr848.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr859.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr859.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/pr860.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/pr860.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/pr860.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/pr860.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/pr902.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/pr902.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/prng.v,default,CMP_EQUAL,,,equal
@@ -6261,8 +6261,8 @@ Unisim/verilog/src/unisims/PHASER_OUT_PHY.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PHASER_OUT_PHY.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PHASER_REF.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PHASER_REF.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/PHY_CONTROL.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/PHY_CONTROL.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/PHY_CONTROL.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/PHY_CONTROL.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PLLE2_ADV.v,default,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/PLLE2_ADV.v,testflags,CMP_NOTEQUAL,decompile:,,
 Unisim/verilog/src/unisims/PLLE2_BASE.v,default,CMP_EQUAL,,,equal
@@ -8139,7 +8139,7 @@ Verilator/t_mod_longname.v,default,CMP_EQUAL,,,equal
 Verilator/t_mod_longname.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_mod_nomod.v,default,CMP_EQUAL,,,equal
 Verilator/t_mod_nomod.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_mod_recurse.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_mod_recurse.v,default,CMP_EQUAL,,,equal
 Verilator/t_mod_recurse.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_mod_recurse1.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_mod_recurse1.v:17:10: error: 'rec' is a module definition but is used like a type,,
 Verilator/t_mod_recurse1.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,

@@ -21,6 +21,9 @@
 #include "slang/ast/ASTVisitor.h"
 
 namespace slang_uhdm {
+// "Is this parameter set by a defparam" (src/ParamEmit.cpp, the hop of pass
+// 755): § boundFoldAsksCaFold871 asks it too.
+bool hopSetByDefparam755v(const slang::ast::ParameterSymbol& pp);
 // § defaultInstRoadsRootParent824v (ModuleEmit.cpp).
 bool rootParentDefault824v(slang::ast::Compilation& comp, const slang::ast::InstanceSymbol& inst,
                            const slang::ast::DefinitionSymbol& d, const char* road);
@@ -43361,6 +43364,95 @@ bool UhdmExporter::boundReduceEnc33(const slang::syntax::ExpressionSyntax& e0,
     if (e->kind == SK::IntegerLiteralExpression ||
         e->kind == SK::IntegerVectorExpression)
         return false;
+    // § boundFoldAsksCaFold871 (r11u871, R11U871_BOUNDCAFOLD_OFF; cases
+    // tests/probe/r11u871repro/cases/R, clauses tools/probe/r11u871repro/
+    // CLAUSES) — WHERE THIS WALK CANNOT SIZE THE BOUND, THE REDUCE ENCODER
+    // OF EVERY OTHER FOLD ANSWERS.  The walk below (dimRedSz79's leaves)
+    // has no size for an UNSIZED based literal (`'d4`, `'b110`, `'h6`) and
+    // answers -1 for "unknown", so the bound kept the base's UINT at 64; but
+    // reduceExpr reads such a literal as a constant of size -1 and its
+    // vpiAddOp arm sizes the sum at the larger operand size (ExprEval.cpp,
+    // vpiAddOp), signed when an operand is a DEC or INT constant.  That is
+    // § caFoldEnc27's table (caLeafEnc27: an unsized based literal is size
+    // -1 with its base's type): golden R x01 `['d4 + 'b110 : 0]` INT:10 size
+    // -1 (Icarus constadd), `[10'h1 + 'd9 : 0]` INT size 10, `['h4 + 'h6:0]`
+    // UINT -1, `[8'h4 + 'd6 : 0]` INT 8; R x05 `[N + 'd4 : 0]` (untyped N)
+    // INT 32, `[M + 'b1 : 0]` (`int M`) UINT 32; the same in a generate
+    // block, a port, a wire, an unpacked dimension and a typedef (R x02,
+    // x03).  Asked only where the walk gives no size, so every bound the
+    // walk sizes keeps its answer.  Abstains: a bound caFoldEnc27 declines
+    // (a user call, a name that is not a parameter), a result that is not an
+    // INT or UINT constant, a negative value under UINT, a name leaf of an
+    // OVERRIDDEN parameter or of one a DEFPARAM sets (the walk's
+    // stored-width model owns those, R x06; R x07 is a residue).  Residue: a chain of three operands `['b1 + 'b1 + 'd8 : 0]`
+    // (R x01 v8), where golden's INT:10 carries no size at all.
+    {
+        int32_t szw871 = dimRedSzP33(*e, scope, 0);
+        if (szw871 <= 0 && scope && lawOn(871, "R11U871_BOUNDCAFOLD_OFF")) {
+            ASTContext cx871(*scope, LookupLocation::max);
+            auto& bx871 = Expression::bind(*const_cast<sx::ExpressionSyntax*>(e), cx871);
+            bool ovLeaf871 = false, oneBin871v = false;
+            std::function<void(const Expression&, int)> walk871 = [&](const Expression& x,
+                                                                      int d) {
+                if (d > 24 || ovLeaf871)
+                    return;
+                auto& sx871 = stripImplicitConv(x);
+                if (sx871.kind == ExpressionKind::NamedValue) {
+                    auto& sy = sx871.as<NamedValueExpression>().symbol;
+                    if (sy.kind == SymbolKind::Parameter &&
+                        isOverriddenParam(sy.as<ParameterSymbol>()))
+                        ovLeaf871 = true;
+                    // ...or set by a defparam (R x07: golden the defparam
+                    // value's 64, a residue either way)
+                    if (sy.kind == SymbolKind::Parameter &&
+                        hopSetByDefparam755v(sy.as<ParameterSymbol>()))
+                        ovLeaf871 = true;
+                }
+                // § boundOneDigitBinNoSize871v (v11u871, R11V871_BDIGIT_OFF;
+                // cases tools/probe/v11u871repro/cases/R) — an operand that is
+                // the one-digit unsigned unsized binary literal `'b0` / `'b1`
+                // leaves the folded bound with NO size where the reduce
+                // encoder would say -1: golden R r04 v02 `['d4 + 'b1 : 0]` and
+                // v01 `'b0`, v05 `'B1`, v13 `['b1 + 'd4 : 0]` carry no vpiSize,
+                // where v03 `'b01`, v04 `'b10`, v06 `'sb1`, v07 `'o1`, v08
+                // `'h1` are -1; a sized operand still decides (v14 `4'd4 +
+                // 'b1`: 4).
+                else if (sx871.kind == ExpressionKind::IntegerLiteral) {
+                    std::string t871v;
+                    for (char ch : rawText(sx871.sourceRange))
+                        if (ch != '_' && ch != ' ' && ch != '\t')
+                            t871v += ch;
+                    if (t871v == "'b0" || t871v == "'b1" || t871v == "'B0" ||
+                        t871v == "'B1")
+                        oneBin871v = true;
+                }
+                else if (sx871.kind == ExpressionKind::BinaryOp) {
+                    walk871(sx871.as<BinaryExpression>().left(), d + 1);
+                    walk871(sx871.as<BinaryExpression>().right(), d + 1);
+                }
+                else if (sx871.kind == ExpressionKind::UnaryOp)
+                    walk871(sx871.as<UnaryExpression>().operand(), d + 1);
+            };
+            int32_t c871 = 0, s871 = 0;
+            if (!bx871.bad()) {
+                walk871(bx871, 0);
+                if (!ovLeaf871 && caFoldEnc27(bx871, 0, c871, s871) &&
+                    (c871 == vpiIntConst || c871 == vpiUIntConst) && s871 != 0 &&
+                    !(value < 0 && c871 == vpiUIntConst)) {
+                    if (oneBin871v && s871 == -1 && fixOn(871, "R11V871_BDIGIT_OFF")) {
+                        lawTrace(871, "§ boundOneDigitBinNoSize871v", rawText(e->sourceRange()));
+                        s871 = 0;
+                    }
+                    lawTrace(871, "§ boundFoldAsksCaFold871",
+                             rawText(e->sourceRange()) + " ct " + std::to_string(c871) +
+                                 " size " + std::to_string(s871));
+                    ct = c871;
+                    size = s871;
+                    return true;
+                }
+            }
+        }
+    }
     int32_t ct33 = dimRedCt79(*e, scope, 0);
     if (ct33 != vpiIntConst && ct33 != vpiUIntConst)
         return false;
