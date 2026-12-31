@@ -1,0 +1,16 @@
+firstDeclDefines872 | B | a root declaration of a name already declared in the same library is dropped, the first one is the definition | tests/probe/r11u872repro/cases/U/u01 | tests/probe/r11u872repro/cases/U/u08
+firstDeclDefines872 | B | first in the order of the files on the command line | tools/probe/r11u872repro/cases/U/u02 | tools/probe/r11u872repro/cases/U/u03
+firstDeclDefines872 | B | first in the preprocessed text, an included file at its include | tests/probe/r11u872repro/cases/U/u06 | tests/probe/r11u872repro/cases/U/u07
+firstDeclDefines872 | B | a module, an interface or a program, whatever the kinds of the two | tests/probe/r11u872repro/cases/U/u11 | tests/probe/r11u872repro/cases/U/u05
+firstDeclDefines872 | B | an extern module with no declaration before it is the definition, its header and no body | tests/probe/r11u872repro/cases/E/e01 | tests/probe/r11u872repro/cases/E/e06
+firstDeclDefines872 | B | an extern module before a module of its name is the definition, the module after it dropped | tests/probe/r11u872repro/cases/E/e02 | tests/probe/r11u872repro/cases/E/e07
+firstDeclDefines872 | B | the extern's parameters, a type parameter among them, are the definition's | tests/probe/r11u872repro/cases/E/e11 | tools/probe/r11u872repro/cases/E/e12
+firstDeclDefines872 | A | an extern module whose port list is non-ANSI is left as it was | tools/probe/r11u872repro/cases/E/e05
+firstDeclDefines872 | A | a tree that is a library unit (-v, -y) takes no part | tools/probe/r11u872repro/cases/U/u12
+firstDeclDefines872 | A | a name only the dropped declaration instantiates is no top, but its definition is not listed | tools/probe/r11u872repro/cases/U/u10
+includeTextOrder872 | B | two locations in different buffers compare where their include chains part, an included file at its include | tests/probe/r11u872repro/cases/T/t02 | tests/probe/r11u872repro/cases/T/t03
+includeTextOrder872 | B | the include chain is walked out one include at a time (a nested include at its outer include) | tests/probe/r11u872repro/cases/T/t10 | tests/probe/r11u872repro/cases/T/t02
+includeTextOrder872 | B | root files keep the syntax order of the trees (the command line) | tools/probe/r11u872repro/cases/T/t06 | tools/probe/r11u872repro/cases/T/t07
+propFormalCastOperand872 | B | the written identifier of an Invalid operand names a formal of the property, parentheses stripped | tests/probe/r11u872repro/cases/D/d01 | tests/probe/r11u872repro/cases/D/d02
+propFormalCastOperand872 | B | a typed and an untyped formal alike | tests/probe/r11u872repro/cases/D/d03 | tests/probe/r11u872repro/cases/D/d01
+firstDeclDefines872 | A | a module nested in a dropped later declaration is not listed (golden lists it under the kept one) | tools/probe/v11u872repro/cases/R/r11_nestinside

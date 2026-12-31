@@ -1,0 +1,2 @@
+-sv -v lib.v dut.sv f2.v
+-v lib.v dut.sv f2.v --single-unit

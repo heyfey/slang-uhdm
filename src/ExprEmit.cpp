@@ -55984,6 +55984,36 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                      return emitExpr(conv.operand(), op, prefix, netMap);
                  }())
                 operands->push_back(wrapSignCast9(e));
+            // § castOperandNeverEmpty872v (v11u872, R11V872_CASTNOOPND_OFF;
+            // cells tools/probe/v11u872repro/cases/C) — A CAST OPERATION IS
+            // NEVER WRITTEN WITHOUT ITS OPERAND.  When the operand's emission
+            // gives nothing (an Invalid operand: a property formal read through
+            // a select `logic'(x[0])`, a part-select `logic'(x[1:0])`, a member
+            // `logic'(x.f)`, C/c07, c31, c32), the operation went out with an
+            // empty operand list and UHDM's UhdmAdjuster (ExprEval::reduceExpr,
+            // vpiCastOp arm: `operands[0]`) read past its end: exit 139 under
+            // --elabuhdm.  Golden holds the written operand there (a
+            // bit_select, part_select or ref_obj named by the formal).  So the
+            // operand is written from its syntax (parentheses stripped), as the
+            // syntax emitter writes an expression slang left unbound; when even
+            // that gives nothing the cast is not written at all, so no
+            // operation without operands reaches the adjuster.
+            if (operands->empty() && lawFixOn(872, "R11V872_CASTNOOPND_OFF")) {
+                const syntax::SyntaxNode* os872 = conv.operand().syntax;
+                if (effCastSyn && effCastSyn->kind == syntax::SyntaxKind::CastExpression)
+                    os872 = effCastSyn->as<syntax::CastExpressionSyntax>().right;
+                while (os872 && os872->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                    os872 = os872->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                if (os872)
+                    if (auto* e872 = emitSyntaxExpr(*os872, op))
+                        operands->push_back(e872);
+                lawTrace(872, "§ castOperandNeverEmpty872v",
+                         operands->empty() ? "no operand: cast dropped" : "operand from syntax");
+                if (operands->empty()) {
+                    suppressRefActual = savedSRA;
+                    return nullptr;
+                }
+            }
             suppressRefActual = savedSRA;
             op->Operands(operands);
             return op;
@@ -81235,6 +81265,34 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 if (!nm.empty())
                     if (auto* ref = emitPropFormalRef(nm, nr, parent, prefix))
                         return ref;
+                // § propFormalCastOperand872 (r11u872, R11U872_PROPCASTOP_OFF;
+                // a death of the base: tools/probe/r11u872repro/cases/D) — the
+                // operand of a cast of an untyped property formal
+                // (`property p(x); logic'(x); endproperty`) is an Invalid whose
+                // range is not the formal's name, so no ref was written and the
+                // cast operation kept no operand: UHDM's UhdmAdjuster
+                // (ExprEval::reduceExpr) dereferenced the missing operand,
+                // exit 139 under --elabuhdm (the Surelog suite's Assertions,
+                // whose first `module m` § firstDeclDefines872 keeps).  Golden
+                // writes the formal's ref_obj `work@m.p.x` at the identifier,
+                // bound to the implicit module net, as for a formal read
+                // without a cast (D/d02): the written identifier, its
+                // parentheses stripped, names the formal.
+                if (expr.syntax && lawOn(872, "R11U872_PROPCASTOP_OFF")) {
+                    const syntax::SyntaxNode* id872 = expr.syntax;
+                    while (id872 && id872->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                        id872 = id872->as<syntax::ParenthesizedExpressionSyntax>().expression;
+                    if (id872 && id872->kind == syntax::SyntaxKind::IdentifierName) {
+                        std::string n872(
+                            id872->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                        if (n872 != nm)
+                            if (auto* ref = emitPropFormalRef(n872, id872->sourceRange(), parent,
+                                                              prefix)) {
+                                lawTrace(872, "§ propFormalCastOperand872", n872 + " not " + nm);
+                                return ref;
+                            }
+                    }
+                }
                 // A FORMAL-indexed select (cpu0_reg[num], cpu1_reg[
                 // reg_map(num)]) types as Invalid too: a bit_select named by
                 // the base, SPANNING THE INDEX, its index the formal ref or
@@ -81244,10 +81302,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 {
                     const syntax::ExpressionSyntax* idxSyn = nullptr;
                     std::string baseNm;
-                    if (expr.syntax &&
-                        expr.syntax->kind ==
+                    // § castSelectParens872v (v11u872, R11V872_CASTSEL_OFF;
+                    // cells tools/probe/v11u872repro/cases/C/c08, c30) — the
+                    // formal-indexed select inside a cast (`logic'(v[x])`)
+                    // arrives as the cast's parenthesized operand: its
+                    // parentheses are stripped as § propFormalCastOperand872
+                    // strips them from an identifier, so the select is written
+                    // as without the cast (golden C/c08 against c30).
+                    const syntax::SyntaxNode* sel872v = expr.syntax;
+                    if (lawFixOn(872, "R11V872_CASTSEL_OFF"))
+                        while (sel872v &&
+                               sel872v->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                            sel872v = sel872v->as<syntax::ParenthesizedExpressionSyntax>()
+                                          .expression;
+                    if (sel872v &&
+                        sel872v->kind ==
                             syntax::SyntaxKind::ElementSelectExpression) {
-                        auto& ese = expr.syntax
+                        auto& ese = sel872v
                                         ->as<syntax::ElementSelectExpressionSyntax>();
                         if (ese.select && ese.select->selector &&
                             ese.select->selector->kind ==
@@ -81260,10 +81331,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 ese.left->as<syntax::IdentifierNameSyntax>()
                                     .identifier.valueText());
                     }
-                    else if (expr.syntax &&
-                             expr.syntax->kind ==
+                    else if (sel872v &&
+                             sel872v->kind ==
                                  syntax::SyntaxKind::IdentifierSelectName) {
-                        auto& isn = expr.syntax
+                        auto& isn = sel872v
                                         ->as<syntax::IdentifierSelectNameSyntax>();
                         baseNm = std::string(isn.identifier.valueText());
                         if (isn.selectors.size() == 1 &&

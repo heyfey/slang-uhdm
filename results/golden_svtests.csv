@@ -1420,10 +1420,10 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p330.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p331.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p332.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p334.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p347.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p347.sv:26:32: error: could not resolve hierarchical path name 'p',
+generated/hdlconv_std2017/hdlconvertor_std2017_p347.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p348.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p371.sv,DIFFERENT,decompile:,
-generated/hdlconv_std2017/hdlconvertor_std2017_p372.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p372.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p454.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p454.sv:48:17: error: checker ports with an explicit direction declared must also declare a type,
 generated/hdlconv_std2017/hdlconvertor_std2017_p469.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p475.sv,EQUAL,,equal
@@ -1474,11 +1474,11 @@ generated/hdlconv_std2017/hdlconvertor_std2017_p733.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p737.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p738.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p738.sv:6:10: error: defparam target resolves differently post-elaboration; see 'm.n.p' vs 'm.n.m.,
 generated/hdlconv_std2017/hdlconvertor_std2017_p745.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p751.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p751.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p752.sv,DIFFERENT,decompile:,
 generated/hdlconv_std2017/hdlconvertor_std2017_p754.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p756.sv,EQUAL,,equal
-generated/hdlconv_std2017/hdlconvertor_std2017_p757.sv,DIFFERENT,decompile:,
+generated/hdlconv_std2017/hdlconvertor_std2017_p757.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p758.sv,EQUAL,,equal
 generated/hdlconv_std2017/hdlconvertor_std2017_p759.sv,BOTH_REJECT,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p759.sv:8:14: error: cannot read from output clocking signal 'req',
 generated/hdlconv_std2017/hdlconvertor_std2017_p760.sv,SURELOG_ONLY,sv-tests/third_party/tests/hdlconvertor/tests/sv_test/std2017/p760.sv:6:24: error: top-level module 'dtype' has unconnected interface port 'ch',

@@ -315,8 +315,8 @@ Compl1001,default,CMP_EQUAL,,,equal
 Compl1001,testflags,CMP_EQUAL,,,equal
 ComplexBitSelect,default,SLANG_REJECT,third_party/Surelog/tests/ComplexBitSelect/dut.sv:20:14: error: use of undeclared identifier 'cfgs_o',,
 ComplexBitSelect,testflags,SLANG_REJECT,third_party/Surelog/tests/ComplexBitSelect/dut.sv:20:14: error: use of undeclared identifier 'cfgs_o',,
-ComplexEscaped,default,STRICT_NOTEQUAL,differ:line(22),,differ:line(22)
-ComplexEscaped,testflags,STRICT_NOTEQUAL,differ:line(21),,differ:line(21)
+ComplexEscaped,default,CMP_EQUAL,,,equal
+ComplexEscaped,testflags,CMP_EQUAL,,,equal
 ComplexExprSize,default,CMP_EQUAL,,,equal
 ComplexExprSize,testflags,CMP_EQUAL,,,equal
 ComplexHierPath,default,CMP_EQUAL,,,equal
@@ -5221,12 +5221,12 @@ SimpleInterface,default,SLANG_REJECT,third_party/Surelog/tests/SimpleInterface/s
 SimpleInterface,testflags,SLANG_REJECT,third_party/Surelog/tests/SimpleInterface/simple_if.sv:11:41: error: 'toto' is a module definition but is used as a value,,
 SimpleOVM,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_printer.sv:1011:33: error: virtual method 'print_value_object' is 'public' but de,,
 SimpleOVM,testflags,SLANG_REJECT,third_party/Surelog/third_party/UVM/ovm-2.1.2/src/base/ovm_printer.sv:1011:33: error: virtual method 'print_value_object' is 'public' but de,,
-SimpleParserTest,default,SLANG_REJECT,third_party/Surelog/third_party/tests/SimpleParserTest/lfsr_task.v:18:12: error: use of undeclared identifier 'I',,
-SimpleParserTest,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/SimpleParserTest/lfsr_task.v:18:12: error: use of undeclared identifier 'I',,
+SimpleParserTest,default,SLANG_REJECT,third_party/Surelog/third_party/tests/SimpleParserTest/arbiter_tb.v:58:2: error: too many port connections given to instantiation of 'arbite,,
+SimpleParserTest,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/SimpleParserTest/arbiter_tb.v:58:2: error: too many port connections given to instantiation of 'arbite,,
 SimpleParserTestCache,default,SURELOG_FAIL,[   NOTE] : 0,,
 SimpleParserTestCache,testflags,SURELOG_FAIL,[   NOTE] : 0,,
-SimpleTask,default,CMP_NOTEQUAL,decompile:,,
-SimpleTask,testflags,CMP_NOTEQUAL,decompile:,,
+SimpleTask,default,CMP_EQUAL,,,equal
+SimpleTask,testflags,CMP_EQUAL,,,equal
 SimpleUVM,default,CMP_EQUAL,,,equal
 SimpleUVM,testflags,CMP_EQUAL,,,equal
 SimpleVMM,default,SLANG_REJECT,third_party/Surelog/third_party/UVM/vmm-1.1.1a/sv/std_lib/xvc_xactor.sv:161:18: error: virtual method 'main' is 'public' but declared 'prote,,
@@ -5655,8 +5655,8 @@ Sky130Udp/udp_pwrgood_pp_pg/sky130_fd_sc_hd__udp_pwrgood_pp_pg.v,default,CMP_EQU
 Sky130Udp/udp_pwrgood_pp_pg/sky130_fd_sc_hd__udp_pwrgood_pp_pg.v,testflags,CMP_EQUAL,,,equal
 SpecifyPolarityEdge,default,CMP_EQUAL,,,equal
 SpecifyPolarityEdge,testflags,CMP_EQUAL,,,equal
-SplitFile,default,SLANG_REJECT,third_party/Surelog/tests/SplitFile/top.v:18:8: error: design element does not have a time scale defined but others in the design do,,
-SplitFile,testflags,SLANG_REJECT,third_party/Surelog/tests/SplitFile/top.v:18:8: error: design element does not have a time scale defined but others in the design do,,
+SplitFile,default,SLANG_REJECT,third_party/Surelog/tests/SplitFile/top.v:12:14: error: too many port connections given to instantiation of 'bottom3' (2 given; expected 0),,
+SplitFile,testflags,SLANG_REJECT,third_party/Surelog/tests/SplitFile/top.v:12:14: error: too many port connections given to instantiation of 'bottom3' (2 given; expected 0),,
 StandardBlock,default,CMP_EQUAL,,,equal
 StandardBlock,testflags,CMP_EQUAL,,,equal
 StandardNetVar,default,CMP_EQUAL,,,equal
@@ -5767,8 +5767,8 @@ TestBatchMode/SimpleClass1/batch,default,SLANG_REJECT,third_party/Surelog/tests/
 TestBatchMode/SimpleClass1/batch,testflags,SLANG_REJECT,third_party/Surelog/tests/SimpleClass1/top.v:100:36: error: use of undeclared identifier 'bits_t',,
 TestBatchMode/SimpleClass2/batch,default,SLANG_REJECT,third_party/Surelog/tests/SimpleClass2/top.v:13:37: error: use of undeclared identifier 'uvm_component',,
 TestBatchMode/SimpleClass2/batch,testflags,SLANG_REJECT,third_party/Surelog/tests/SimpleClass2/top.v:13:37: error: use of undeclared identifier 'uvm_component',,
-TestFileSplit,default,CMP_NOTEQUAL,decompile:,,
-TestFileSplit,testflags,CMP_NOTEQUAL,decompile:,,
+TestFileSplit,default,CMP_EQUAL,,,equal
+TestFileSplit,testflags,CMP_EQUAL,,,equal
 TestMacros,default,SURELOG_FAIL,[   NOTE] : 0,,
 TestMacros,testflags,SURELOG_FAIL,[   NOTE] : 0,,
 TestNoHash,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -8125,9 +8125,9 @@ Verilator/t_mem_twoedge.v,default,CMP_EQUAL,,,equal
 Verilator/t_mem_twoedge.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_metacmt_onoff.v,default,CMP_EQUAL,,,equal
 Verilator/t_metacmt_onoff.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_mod_dup_bad.v,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+Verilator/t_mod_dup_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_mod_dup_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_mod_dup_ign.v,default,STRICT_NOTEQUAL,differ:line(12),,differ:line(12)
+Verilator/t_mod_dup_ign.v,default,CMP_EQUAL,,,equal
 Verilator/t_mod_dup_ign.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_mod_interface_array.v,default,CMP_EQUAL,,,equal
 Verilator/t_mod_interface_array.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,

@@ -1,0 +1,2 @@
+-sv f2.v f1.v
+f2.v f1.v --single-unit

@@ -19319,6 +19319,39 @@ bool UhdmExporter::isMultiParamDef(const Scope& body) const {
 }
 
 bool UhdmExporter::srcOrderLess(SourceLocation a, SourceLocation b) const {
+    // § includeTextOrder872 (r11u872, R11U872_INCLUDEORDER_OFF; grid
+    // tools/probe/r11u872repro/cases/T, CLAUSES) — AN INCLUDED FILE STANDS AT
+    // ITS `include`.  Surelog orders what it compiles in the order of the
+    // preprocessed text (identifyTopModules_, DesignElaboration.cpp:388, walks
+    // the files in command-line order and each file's design elements in
+    // preprocessed order): golden's tops, and the design named after the
+    // first, are `aa` before `zz` when `aa` comes from an `include` written
+    // before `zz` (T/t02, after a package; TestFileSplit's `mod_3`), `zz`,
+    // `aa`, `mm` around an include in the middle (t05), and a nested include
+    // at its outer include (t10), while the include written after `zz` (t03)
+    // and an include that opens the file (t04) were right already.  The
+    // ranking below placed a buffer at the first root member that starts in
+    // it, so an included file came after the file that includes it whenever
+    // that file had a member before the include.  So two locations in
+    // different buffers are compared where their include chains part: each is
+    // walked out to its root file, one include at a time, and the walks are
+    // compared from the outside in (a root file ranked by the syntax order of
+    // the trees, as before, at the first level; the offsets in the common
+    // buffer below it).  Files on the command line keep their order (t06,
+    // t07, t08 a -f file, t09 three tops).
+    static const bool inc872 = lawOn(872, "R11U872_INCLUDEORDER_OFF");
+    auto outer872 = [&](SourceLocation l) {
+        // The chain ends by itself: an included buffer points at the
+        // buffer that includes it, which was opened before it, and a root
+        // file has no includer (slang stops at --max-include-depth).
+        while (l.valid() && !sm->isMacroLoc(l)) {
+            auto inc = sm->getIncludedFrom(l.buffer());
+            if (!inc.valid())
+                break;
+            l = inc;
+        }
+        return l;
+    };
     if (bufRank.empty()) {
         // Rank buffers by SYNTAX order, not semantic-unit membership: modules
         // are definitions, not compilation-unit members, so a module-only file
@@ -19336,8 +19369,16 @@ bool UhdmExporter::srcOrderLess(SourceLocation a, SourceLocation b) const {
                 for (auto mem :
                      rootNode.as<syntax::CompilationUnitSyntax>().members) {
                     auto loc = mem->sourceRange().start();
-                    if (loc != SourceLocation::NoLocation)
-                        bufRank.emplace(loc.buffer(), seq++);
+                    if (loc == SourceLocation::NoLocation)
+                        continue;
+                    // § includeTextOrder872: the root file a member's include
+                    // chain leads to is ranked at that member too.
+                    if (inc872) {
+                        auto o872 = outer872(loc);
+                        if (o872.valid() && o872.buffer() != loc.buffer())
+                            bufRank.emplace(o872.buffer(), seq++);
+                    }
+                    bufRank.emplace(loc.buffer(), seq++);
                 }
             }
             else {
@@ -19367,6 +19408,32 @@ bool UhdmExporter::srcOrderLess(SourceLocation a, SourceLocation b) const {
     // its macro-buffer location, as before).
     static const bool argOrd404 = lawOn(404, "R11U404_MACROARGORDER_OFF");
     auto less = [&](SourceLocation x, SourceLocation y) {
+        // § includeTextOrder872: compare at the level where the include
+        // chains part.
+        if (inc872 && x.buffer() != y.buffer() && !sm->isMacroLoc(x) && !sm->isMacroLoc(y)) {
+            auto chain872 = [&](SourceLocation l) {
+                std::vector<SourceLocation> v{l};
+                for (;;) {
+                    auto inc = sm->getIncludedFrom(l.buffer());
+                    if (!inc.valid() || sm->isMacroLoc(inc))
+                        break;
+                    l = inc;
+                    v.push_back(l);
+                }
+                std::reverse(v.begin(), v.end());
+                return v;
+            };
+            auto cx = chain872(x), cy = chain872(y);
+            if (cx.size() > 1 || cy.size() > 1) {
+                size_t i = 0;
+                while (i + 1 < cx.size() && i + 1 < cy.size() && cx[i] == cy[i])
+                    i++;
+                if (cx[i] != cy[i]) {
+                    x = cx[i];
+                    y = cy[i];
+                }
+            }
+        }
         size_t rx = rank(x), ry = rank(y);
         if (rx != ry)
             return rx < ry;

@@ -1345,6 +1345,164 @@ static int realMain(int argc, char** argv) {
         driver.syntaxTrees.push_back(tree);
     }
 
+    // § firstDeclDefines872 (r11u872, R11U872_FIRSTDECL_OFF; grids
+    // tools/probe/r11u872repro/cases/U and E, CLAUSES) — WHICH DECLARATION OF
+    // A NAME IS THE DEFINITION: THE FIRST ONE, AN `extern module` INCLUDED.
+    // Surelog files every declaration of a module, an interface or a program
+    // under its library and name, the first one in the order of the
+    // preprocessed text winning (files in command-line order, an included
+    // file at its `include`): golden lists and elaborates the FIRST of two
+    // `module a` (U/u01 one file, u02 / u03 two files in either order, u04
+    // neither instantiated, u06 / u07 one of them in an included file), of
+    // two `interface i` (u05), of two `program a` (u09) and of a `module a`
+    // before an `interface a` (u11, whatever the kinds); the later one
+    // leaves no object, while the names it instantiates still count as
+    // instantiated (u10: `b`, instantiated only by the dropped `a`, is listed
+    // and is no top).  An `extern module` is such a declaration: with no
+    // declaration before it, it is the definition, its header and no body
+    // (E/e01 the instance's def listed, e03 uninstantiated it is a top, e04
+    // with parameters, e05 a non-ANSI port list), and the `module` of the
+    // same name after it is the dropped later one (e02).  slang keeps the
+    // LAST of two same-library declarations (Compilation::createDefinition
+    // inserts the newcomer before the one of equal priority) and makes no
+    // definition of an `extern module` (MissingExternModuleImpl, silenced by
+    // --ignore-unknown-modules).  So, once, before anything compiles: in each
+    // syntax tree that is no library unit, in tree order, a root member that
+    // declares a name already declared (same source library; a module, an
+    // interface or a program) is replaced by an empty member (its
+    // leading trivia kept), and a first `extern module` becomes a module
+    // declaration of its own header with no members, ending where the header
+    // ends.  Its instantiations stay in the tree's metadata, which is what
+    // slang's top detection reads.
+    if (slang_uhdm::lawOn(872, "R11U872_FIRSTDECL_OFF")) {
+        static BumpAllocator alloc872;
+        std::set<std::pair<const SourceLibrary*, std::string>> seen872;
+        auto kindOf872 = [](syntax::SyntaxKind k) -> int {
+            switch (k) {
+                case syntax::SyntaxKind::ModuleDeclaration:
+                case syntax::SyntaxKind::ModuleHeader:
+                    return 0;
+                case syntax::SyntaxKind::InterfaceDeclaration:
+                case syntax::SyntaxKind::InterfaceHeader:
+                    return 1;
+                case syntax::SyntaxKind::ProgramDeclaration:
+                case syntax::SyntaxKind::ProgramHeader:
+                    return 2;
+                default:
+                    return -1;
+            }
+        };
+        for (auto& tree : driver.syntaxTrees) {
+            if (!tree || tree->isLibraryUnit ||
+                tree->root().kind != syntax::SyntaxKind::CompilationUnit)
+                continue;
+            auto& cu = const_cast<syntax::CompilationUnitSyntax&>(
+                tree->root().as<syntax::CompilationUnitSyntax>());
+            // § externKeepsDirectives872v: the declarations made of an
+            // extern, and the later members dropped once they are made.
+            std::vector<const syntax::ModuleDeclarationSyntax*> made872v;
+            std::vector<std::pair<size_t, syntax::MemberSyntax*>> drops872v;
+            for (size_t i = 0; i < cu.members.size(); i++) {
+                syntax::MemberSyntax* mem = cu.members[i];
+                const bool ext = mem->kind == syntax::SyntaxKind::ExternModuleDecl;
+                syntax::ModuleHeaderSyntax* hd = nullptr;
+                int kind = -1;
+                if (ext) {
+                    hd = mem->as<syntax::ExternModuleDeclSyntax>().header;
+                    kind = kindOf872(hd->kind);
+                }
+                else if (syntax::ModuleDeclarationSyntax::isKind(mem->kind)) {
+                    hd = mem->as<syntax::ModuleDeclarationSyntax>().header;
+                    kind = kindOf872(mem->kind);
+                }
+                if (!hd || kind < 0 || hd->name.valueText().empty())
+                    continue;
+                std::string nm(hd->name.valueText());
+                // Abstains: an `extern module` whose port list is non-ANSI
+                // (`extern module m(a, b);`): its ports have no declaration a
+                // body could hold (golden: inout ports on untyped nets, E/e05);
+                // it is left as it was, and declares nothing here.
+                if (ext && hd->ports && hd->ports->kind == syntax::SyntaxKind::NonAnsiPortList) {
+                    slang_uhdm::lawTrace(872, "§ firstDeclDefines872", "abstain non-ANSI extern " + nm);
+                    continue;
+                }
+                if (!seen872.emplace(tree->getSourceLibrary(), nm).second) {
+                    auto first = mem->getFirstToken();
+                    parsing::Token semi(alloc872, parsing::TokenKind::Semicolon, first.trivia(),
+                                        ";", first.location());
+                    auto* em = alloc872.emplace<syntax::EmptyMemberSyntax>(
+                        syntax::SyntaxList<syntax::AttributeInstanceSyntax>(nullptr),
+                        syntax::TokenList(nullptr), semi);
+                    em->parent = &cu;
+                    drops872v.emplace_back(i, em);
+                    slang_uhdm::lawTrace(872, "§ firstDeclDefines872", "drop later " + nm);
+                    continue;
+                }
+                if (!ext)
+                    continue;
+                auto& ed = mem->as<syntax::ExternModuleDeclSyntax>();
+                // The `extern` keyword's leading trivia (directives, comments)
+                // moves onto the header's keyword; its location stays.
+                if (!ed.externKeyword.trivia().empty()) {
+                    SmallVector<parsing::Trivia, 8> tr;
+                    for (auto& t : ed.externKeyword.trivia())
+                        tr.push_back(t);
+                    for (auto& t : hd->moduleKeyword.trivia())
+                        tr.push_back(t);
+                    hd->moduleKeyword = hd->moduleKeyword.withTrivia(alloc872, tr.copy(alloc872));
+                }
+                const auto dk = kind == 0   ? syntax::SyntaxKind::ModuleDeclaration
+                                : kind == 1 ? syntax::SyntaxKind::InterfaceDeclaration
+                                            : syntax::SyntaxKind::ProgramDeclaration;
+                const auto ek = kind == 0   ? parsing::TokenKind::EndModuleKeyword
+                                : kind == 1 ? parsing::TokenKind::EndInterfaceKeyword
+                                            : parsing::TokenKind::EndProgramKeyword;
+                // The declaration ends where the header ends (golden E/e01
+                // `line:1:8, endln:1:36`): a missing keyword token, whose
+                // text is the keyword's, placed so that its end is there.
+                auto hEnd = hd->semi.location() + hd->semi.rawText().length();
+                auto kwLen = parsing::LexerFacts::getTokenKindText(ek).length();
+                auto endTok = parsing::Token::createMissing(
+                    alloc872, ek,
+                    SourceLocation(hEnd.buffer(),
+                                   hEnd.offset() >= kwLen ? hEnd.offset() - kwLen : 0));
+                auto* md = alloc872.emplace<syntax::ModuleDeclarationSyntax>(
+                    dk, ed.actualAttributes, *hd,
+                    syntax::SyntaxList<syntax::MemberSyntax>(nullptr), endTok, nullptr);
+                md->parent = &cu;
+                cu.members[i] = md;
+                made872v.push_back(md);
+                slang_uhdm::lawTrace(872, "§ firstDeclDefines872", "extern defines " + nm);
+            }
+            // § externKeepsDirectives872v (v11u872, R11V872_EXTERNMETA_OFF;
+            // cells tools/probe/v11u872repro/cases/X/x11 against x11c,
+            // x12, x13) — a declaration made of an `extern module` carries
+            // the directives in force where the extern stands (`timescale`,
+            // `default_nettype`, `celldefine`, `unconnected_drive`), as every
+            // parsed module does: slang reads them from the tree's metadata,
+            // which the parser writes for parsed module declarations only, so
+            // the made one had no time scale while the others had one (slang:
+            // "design element does not have a time scale defined but others
+            // in the design do", the compilation rejected: X/x11, golden
+            // writes the design).  slang's own metadata visitor is run over
+            // the unit before any later member is dropped (the directives
+            // inside a dropped member's text still count), and the entries of
+            // the made declarations are added to the tree's metadata.
+            if (!made872v.empty() && slang_uhdm::lawFixOn(872, "R11V872_EXTERNMETA_OFF")) {
+                auto pm872v = parsing::ParserMetadata::fromSyntax(cu);
+                auto& tm872v = const_cast<parsing::ParserMetadata&>(tree->getMetadata());
+                for (auto& [decl872v, node872v] : pm872v.nodeMeta)
+                    if (std::find(made872v.begin(), made872v.end(), decl872v) != made872v.end()) {
+                        tm872v.nodeMeta.emplace_back(decl872v, node872v);
+                        slang_uhdm::lawTrace(872, "§ externKeepsDirectives872v",
+                                             std::string(decl872v->header->name.valueText()));
+                    }
+            }
+            for (auto& [i872v, em872v] : drops872v)
+                cu.members[i872v] = em872v;
+        }
+    }
+
     // § fpLineFiller120 (r11u120) — THE LINE ACCOUNTING of `-filterprotected`.
     //
     // Producer (SV3_1aPpTreeShapeListener.cpp, enterComment/exitComment):

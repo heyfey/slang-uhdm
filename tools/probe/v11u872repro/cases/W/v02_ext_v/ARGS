@@ -1,0 +1,2 @@
+dut.v -mt 0 -mp 0
+dut.v --single-unit

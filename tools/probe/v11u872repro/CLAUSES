@@ -1,0 +1,3 @@
+castOperandNeverEmpty872v | B | a cast whose operand's emission gives nothing has its operand written from the syntax, parentheses stripped | tests/probe/v11u872repro/cases/C/c32_range | tests/probe/v11u872repro/cases/C/c33_range_modsig
+castSelectParens872v | B | the formal-indexed select inside a cast is read through the cast's parentheses | tests/probe/v11u872repro/cases/C/c08_selidx | tools/probe/v11u872repro/cases/C/c30_selidx_nocast
+externKeepsDirectives872v | B | a declaration made of an extern module carries the directives in force where the extern stands | tests/probe/v11u872repro/cases/X/x11_ext_timescale | tools/probe/v11u872repro/cases/X/x11c_module_timescale
