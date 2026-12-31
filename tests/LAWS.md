@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5648. Cases in the gate: 76161, tied to one law 70368, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4927;
+Laws with a commit on this branch: 4931;
 laws with cases in the gate: 4507.
 
 ## 1. Laws
@@ -36979,7 +36979,7 @@ laws with cases in the gate: 4507.
 - cases in the evidence (tools/probe/): none
 
 ### `randSeqBeginScopeDecl870`
-- commits: none on this branch
+- commits: d33078747
 - pass: r11u870repro (verified by v11u870repro)
 - switches: R11U870_OFF R11U870_RSBEGINDECL_OFF R11U870_RSFORKLOST_OFF
 - source: src/StmtEmit.cpp(5) src/TaskFuncEmit.cpp(1)
@@ -36987,7 +36987,7 @@ laws with cases in the gate: 4507.
 - cases in the evidence (tools/probe/): r11u870repro/cases/SQ/a09_if_arm_direct/dut.sv? v11u870repro/cases/V/f09_fork_named_begin_disable/dut.sv? v11u870repro/cases/V/r03_ctor_direct/dut.sv? v11u870repro/cases/V/r04_initial_slot/dut.sv? v11u870repro/cases/V/r05_always_slot/dut.sv? v11u870repro/cases/V/r06_final_slot/dut.sv? v11u870repro/cases/V/r07_else_arm/dut.sv? v11u870repro/cases/V/r08_case_item/dut.sv? v11u870repro/cases/V/r09_for_body/dut.sv? v11u870repro/cases/V/r10_while_body/dut.sv? v11u870repro/cases/V/r11_repeat_body/dut.sv? v11u870repro/cases/V/r12_foreach_body/dut.sv? v11u870repro/cases/V/r13_do_body/dut.sv? v11u870repro/cases/V/r14_forever_body/dut.sv? v11u870repro/cases/V/r15_wait_stmt/dut.sv? v11u870repro/cases/V/r16_event_stmt/dut.sv? v11u870repro/cases/V/r17_delay_stmt/dut.sv? v11u870repro/cases/V/r18_randcase_item/dut.sv? v11u870repro/cases/V/r20_gen_initial_direct/dut.sv? v11u870repro/cases/V/r26_labeled_slot/dut.sv? v11u870repro/cases/X/x05_fork_disable_after/dut.sv? v11u870repro/cases/X/x07_fork_disable_nested/dut.sv? v11u870repro/cases/X/x08_task_body_disable/dut.sv? v11u870repro/cases/X/x10_fork_disable_task/dut.sv? v11u870repro/cases/X/x11_fork_disable_outer_twice/dut.sv?
 
 ### `randSeqForkDisableAbstain870v`
-- commits: none on this branch
+- commits: d33078747
 - pass: - (verified by v11u870repro)
 - switches: R11U870_OFF R11V870_FORKDISABLE_OFF R11V870_RSOOBNAME_OFF
 - source: src/StmtEmit.cpp(2)
@@ -36995,7 +36995,7 @@ laws with cases in the gate: 4507.
 - cases in the evidence (tools/probe/): v11u870repro/cases/V/f09_fork_named_begin_disable/dut.sv? v11u870repro/cases/V/r03_ctor_direct/dut.sv? v11u870repro/cases/V/r04_initial_slot/dut.sv? v11u870repro/cases/V/r05_always_slot/dut.sv? v11u870repro/cases/V/r06_final_slot/dut.sv? v11u870repro/cases/V/r07_else_arm/dut.sv? v11u870repro/cases/V/r08_case_item/dut.sv? v11u870repro/cases/V/r09_for_body/dut.sv? v11u870repro/cases/V/r10_while_body/dut.sv? v11u870repro/cases/V/r11_repeat_body/dut.sv? v11u870repro/cases/V/r12_foreach_body/dut.sv? v11u870repro/cases/V/r13_do_body/dut.sv? v11u870repro/cases/V/r14_forever_body/dut.sv? v11u870repro/cases/V/r15_wait_stmt/dut.sv? v11u870repro/cases/V/r16_event_stmt/dut.sv? v11u870repro/cases/V/r17_delay_stmt/dut.sv? v11u870repro/cases/V/r18_randcase_item/dut.sv? v11u870repro/cases/V/r20_gen_initial_direct/dut.sv? v11u870repro/cases/V/r26_labeled_slot/dut.sv? v11u870repro/cases/X/x05_fork_disable_after/dut.sv? v11u870repro/cases/X/x07_fork_disable_nested/dut.sv? v11u870repro/cases/X/x08_task_body_disable/dut.sv? v11u870repro/cases/X/x10_fork_disable_task/dut.sv? v11u870repro/cases/X/x11_fork_disable_outer_twice/dut.sv? v11u870repro/landing/z01/dut.sv v11u870repro/landing/z02/dut.sv v11u870repro/landing/z03/dut.sv v11u870repro/landing/z04/dut.sv
 
 ### `randSeqForkListLost870`
-- commits: none on this branch
+- commits: d33078747
 - pass: r11u870repro (verified by v11u870repro)
 - switches: R11U870_OFF R11U870_RSBEGINDECL_OFF R11U870_RSFORKLOST_OFF
 - source: src/StmtEmit.cpp(4)
@@ -37012,7 +37012,7 @@ laws with cases in the gate: 4507.
 - cases in the evidence (tools/probe/): none
 
 ### `randSeqOobBodyChainName870v`
-- commits: none on this branch
+- commits: d33078747
 - pass: - (verified by v11u870repro)
 - switches: R11U870_OFF R11V870_FORKDISABLE_OFF R11V870_RSOOBNAME_OFF
 - source: src/TaskFuncEmit.cpp(2)
