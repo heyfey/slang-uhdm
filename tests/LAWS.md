@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5655. Cases in the gate: 76253, tied to one law 70460, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4931;
+Laws with a commit on this branch: 4938;
 laws with cases in the gate: 4513.
 
 ## 1. Laws
@@ -6661,7 +6661,7 @@ laws with cases in the gate: 4513.
 - cases in the evidence (tools/probe/): none
 
 ### `cliBasedLetterDigits867v`
-- commits: none on this branch
+- commits: ec6b762cd
 - pass: - (verified by v11u867repro)
 - switches: R11U867_OFF R11U867_OVSTRDEFAULT_OFF R11U867_SHAPEDSTRTS_OFF R11U867_SYNREALLIT_OFF R11V867_CLIHEXDIGIT_OFF R11V867_GENFOLDTS_OFF R11V867_OFF R11V867_SGNNORANGE_OFF R11V867_UNARYPAREN_OFF
 - source: uhdm_main.cpp(1)
@@ -17205,7 +17205,7 @@ laws with cases in the gate: 4513.
 - cases in the evidence (tools/probe/): v11u752repro/cases/A/a02_struct_before/dut.sv? v11u752repro/cases/A/a06_expr_idx/dut.sv? v11u752repro/cases/A/a12_proc_write/dut.sv? v11u752repro/cases/A/a19_portact_gen/dut.sv? v11u752repro/cases/B/b04_reexport/dut.sv? v11u752repro/cases/B/b13_in_func/dut.sv? v11u752repro/cases/D/d05_interface/dut.sv? v11u752repro/cases/D/d11_local_typedef/dut.sv? v11u752repro/cases/D/d12_ansi_struct_pkg/dut.sv? v11u752repro/cases/F/f07_interface/dut.sv? v11u752repro/cases/F/f16_ifc_inst/dut.sv? v11u752repro/cases/V/v_bit0_m/dut.sv? v11u752repro/cases/V/v_int0_m/dut.sv? v11u752repro/cases/V/v_sgn0_m/dut.sv? v11u752repro/cases/V/v_st0_m/dut.sv? v11u752repro/cases/V/v_stcat_g/dut.sv? v11u752repro/cases/V/v_stcat_m/dut.sv? v11u752repro/cases/V/v_stfn_g/dut.sv? v11u752repro/cases/V/v_stfn_m/dut.sv? v11u752repro/cases/V/v_stfn_p/dut.sv? v11u752repro/cases/V/v_stop_g/dut.sv? v11u752repro/cases/V/v_stop_m/dut.sv? v11u752repro/cases/V/v_stop_p/dut.sv? v11u752repro/cases/V/v_stpar_g/dut.sv? v11u752repro/cases/V/v_stpar_m/dut.sv? v11u752repro/cases/V/v_stpar_p/dut.sv? v11u752repro/cases/V/v_stx_g/dut.sv? v11u752repro/cases/V/v_stx_m/dut.sv? v11u752repro/cases/V/v_un0_m/dut.sv? v11u752repro/cases/V/v_unty0_g/dut.sv? v11u752repro/cases/V/v_unty0_m/dut.sv? v11u752repro/cases/V/v_unty0_p/dut.sv? v11u752repro/cases/V/v_unty_g/dut.sv? v11u752repro/cases/V/v_unty_m/dut.sv? v11u752repro/cases/V/v_unty_p/dut.sv? v11u752repro/cases/V/v_vcast_m/dut.sv? v11u752repro/cases/V/v_vec0_m/dut.sv? v11u752repro/cases/V/v_vec1_m/dut.sv? v11u752repro/cases/V/v_vecx_g/dut.sv v11u752repro/cases/V/v_vecx_m/dut.sv? v11u752repro/cases/V/v_vecx_p/dut.sv? v11u752repro/cases/V/v_vecz_g/dut.sv? v11u752repro/cases/V/v_vecz_m/dut.sv? v11u752repro/cases/V/v_vecz_p/dut.sv? v11u752repro/cases/V/v_vfn_g/dut.sv? v11u752repro/cases/V/v_vfn_m/dut.sv? v11u752repro/cases/V/v_vfn_p/dut.sv? v11u752repro/cases/V/v_vop_m/dut.sv? v11u752repro/cases/V/v_w12_0_m/dut.sv? v11u752repro/cases/V/v_w1_0_m/dut.sv? v11u752repro/cases/V/v_w200_0_g/dut.sv? v11u752repro/cases/V/v_w200_0_m/dut.sv? v11u752repro/cases/V/v_w200_0_p/dut.sv? v11u752repro/cases/V/v_w64_0_m/dut.sv? v11u752repro/cases/V/v_w65_0_g/dut.sv v11u752repro/cases/V/v_w65_0_m/dut.sv? v11u752repro/cases/V/v_w65_1_g/dut.sv? v11u752repro/cases/V/v_w65_1_m/dut.sv? v11u752repro/cases/V/v_w65_1_p/dut.sv? v11u752repro/cases/W/w_st64z_m/dut.sv? v11u752repro/cases/W/w_st65o_g/dut.sv? v11u752repro/cases/W/w_st65o_m/dut.sv? v11u752repro/cases/W/w_st65o_p/dut.sv? v11u752repro/cases/W/w_st65s_g/dut.sv? v11u752repro/cases/W/w_st65s_m/dut.sv? v11u752repro/cases/W/w_st65z_g/dut.sv? v11u752repro/cases/W/w_st65z_m/dut.sv? v11u752repro/cases/X/x03_param_override/dut.sv? v11u752repro/cases/X/x06_member/dut.sv? v11u752repro/cases/X/x12_func_body/dut.sv? v11u752repro/cases/X/x18_cast/dut.sv? v11u752repro/cases/X/x19_sysfunc/dut.sv? v11u752repro/cases/Z/z03_mod_struct0/dut.sv? v11u752repro/cases/Z/z04_mod_default/dut.sv? v11u752repro/cases/Z/z07_mod_vec_default/dut.sv? v11u752repro/cases/Z/z09_gen_struct_keyed/dut.sv? v11u752repro/cases/Z/z12_genfor_vec_default/dut.sv? v11u752repro/cases/Z/z16_gen_struct_elem_tgt/dut.sv? v11u752repro/cases/Z/z18_mod_concat/dut.sv? v11u752repro/cases/Z/z19_mod_default2/dut.sv? v11u752repro/cases/Z/z23_mod_struct_repl/dut.sv? v11u752repro/cases/Z/z26_gen_concat/dut.sv? v11u752repro/cases/Z/z30_gen_vec_concat/dut.sv? v11u752repro/landing/z03/dut.sv?
 
 ### `genFoldParamTs867v`
-- commits: none on this branch
+- commits: ec6b762cd
 - pass: - (verified by v11u867repro)
 - switches: R11U867_OFF R11U867_OVSTRDEFAULT_OFF R11U867_SHAPEDSTRTS_OFF R11U867_SYNREALLIT_OFF R11V867_CLIHEXDIGIT_OFF R11V867_GENFOLDTS_OFF R11V867_OFF R11V867_SGNNORANGE_OFF R11V867_UNARYPAREN_OFF
 - source: src/EmitHelpers.h(1) src/ModuleEmit.cpp(3)
@@ -30068,7 +30068,7 @@ laws with cases in the gate: 4513.
 - cases in the evidence (tools/probe/): none
 
 ### `overrideStrNotStrParam867`
-- commits: none on this branch
+- commits: ec6b762cd
 - pass: r11u867repro (verified by v11u867repro)
 - switches: R11U867_OFF R11U867_OVSTRDEFAULT_OFF R11U867_SHAPEDSTRTS_OFF R11U867_SYNREALLIT_OFF R11V867_CLIHEXDIGIT_OFF R11V867_GENFOLDTS_OFF R11V867_OFF R11V867_SGNNORANGE_OFF R11V867_UNARYPAREN_OFF
 - source: src/EmitHelpers.h(4) src/ModuleEmit.cpp(1)
@@ -38883,7 +38883,7 @@ laws with cases in the gate: 4513.
 - also mentioned by: r11u268repro r11u272repro r11u284repro r11u286repro
 
 ### `sgnNoImpliedRange867v`
-- commits: none on this branch
+- commits: ec6b762cd
 - pass: - (verified by v11u867repro)
 - switches: R11U867_OFF R11U867_OVSTRDEFAULT_OFF R11U867_SHAPEDSTRTS_OFF R11U867_SYNREALLIT_OFF R11V867_CLIHEXDIGIT_OFF R11V867_GENFOLDTS_OFF R11V867_OFF R11V867_SGNNORANGE_OFF R11V867_UNARYPAREN_OFF
 - source: src/ParamEmit.cpp(2)
@@ -38950,7 +38950,7 @@ laws with cases in the gate: 4513.
 - cases in the evidence (tools/probe/): r11u413repro/evidence/residue_cases/FB/fb01/dut.sv? r11u413repro/evidence/residue_cases/FB/fb03/dut.sv? r11u413repro/evidence/residue_cases/FB/fb04/dut.sv? r11u413repro/evidence/residue_cases/TP/tp05/dut.sv? r11u413repro/evidence/residue_cases/UD/ud05/dut.sv?
 
 ### `shapedStrParamIntTs867`
-- commits: none on this branch
+- commits: ec6b762cd
 - pass: r11u867repro (verified by v11u867repro)
 - switches: R11U867_OFF R11U867_OVSTRDEFAULT_OFF R11U867_SHAPEDSTRTS_OFF R11U867_SYNREALLIT_OFF R11V867_CLIHEXDIGIT_OFF R11V867_GENFOLDTS_OFF R11V867_OFF R11V867_SGNNORANGE_OFF R11V867_UNARYPAREN_OFF
 - source: src/EmitHelpers.h(3) src/ModuleEmit.cpp(2) src/ParamEmit.cpp(2)
@@ -40648,7 +40648,7 @@ laws with cases in the gate: 4513.
 - also mentioned by: r11u427repro v11u427repro
 
 ### `synRealLitConst867`
-- commits: none on this branch
+- commits: ec6b762cd
 - pass: r11u867repro (verified by v11u867repro)
 - switches: R11U867_OFF R11U867_OVSTRDEFAULT_OFF R11U867_SHAPEDSTRTS_OFF R11U867_SYNREALLIT_OFF R11V867_CLIHEXDIGIT_OFF R11V867_GENFOLDTS_OFF R11V867_OFF R11V867_SGNNORANGE_OFF R11V867_UNARYPAREN_OFF
 - source: src/EmitHelpers.h(1) src/TypeEmit.cpp(3)
@@ -44706,7 +44706,7 @@ laws with cases in the gate: 4513.
 - cases in the evidence (tools/probe/): v11u843repro/cases/F/f01/dut.sv? v11u843repro/cases/F/f02/dut.sv? v11u843repro/cases/F/f03/dut.sv v11u843repro/cases/F/f04/dut.sv? v11u843repro/cases/F/h01/dut.sv? v11u843repro/cases/F/h02/dut.sv? v11u843repro/cases/F/h03/dut.sv v11u843repro/cases/F/h04/dut.sv? v11u843repro/cases/F/s01/dut.sv v11u843repro/cases/F/s02/dut.sv? v11u843repro/cases/F/s03/dut.sv v11u843repro/cases/F/s04/dut.sv? v11u843repro/cases/MZ/z08/dut.sv v11u843repro/cases/MZ/z09/dut.sv v11u843repro/cases/MZ/z16/dut.sv v11u843repro/cases/PU/q02/dut.sv v11u843repro/cases/PU/q06/dut.sv v11u843repro/cases/PU/q08/dut.sv v11u843repro/cases/PU/q09/dut.sv v11u843repro/cases/PU/q12/dut.sv v11u843repro/cases/PU/q13/dut.sv v11u843repro/cases/PU/q14/dut.sv v11u843repro/cases/PU/q17/dut.sv v11u843repro/cases/PU/q19/dut.sv v11u843repro/cases/PU/q21/dut.sv v11u843repro/cases/PU/q24/dut.sv v11u843repro/cases/PU/q28/dut.sv v11u843repro/cases/SX/x02/dut.sv v11u843repro/cases/SX/x05/dut.sv v11u843repro/cases/T/t01_wire/dut.sv? v11u843repro/cases/T/t02_logic/dut.sv? v11u843repro/cases/T/t03_bit/dut.sv? v11u843repro/cases/T/t04_lsig/dut.sv? v11u843repro/cases/T/t05_int/dut.sv? v11u843repro/cases/T/t06_integer/dut.sv? v11u843repro/cases/T/t07_byte/dut.sv? v11u843repro/cases/T/t08_tdef/dut.sv? v11u843repro/cases/T/t09_struct/dut.sv? v11u843repro/cases/T/t10_packed2/dut.sv? v11u843repro/cases/T/t11_wsig/dut.sv? v11u843repro/cases/T/t12_reg/dut.sv? v11u843repro/cases/T/u01_wire/dut.sv? v11u843repro/cases/T/u02_wsig/dut.sv? v11u843repro/cases/T/u03_tri/dut.sv? v11u843repro/cases/T/u04_wtdef/dut.sv? v11u843repro/cases/T/u05_wint/dut.sv? v11u843repro/cases/T/v01_logic/dut.sv? v11u843repro/cases/T/v02_int/dut.sv? v11u843repro/cases/T/v03_bit/dut.sv? v11u843repro/cases/T/v04_reg/dut.sv? v11u843repro/cases/VQ/q01/dut.sv v11u843repro/cases/VQ/q02/dut.sv v11u843repro/cases/VQ/q03/dut.sv v11u843repro/landing/z01/dut.sv v11u843repro/landing/z02/dut.sv v11u843repro/landing/z03/dut.sv v11u843repro/landing/z04/dut.sv
 
 ### `unaryParenOperandDirect867v`
-- commits: none on this branch
+- commits: ec6b762cd
 - pass: - (verified by v11u867repro)
 - switches: R11U867_OFF R11U867_OVSTRDEFAULT_OFF R11U867_SHAPEDSTRTS_OFF R11U867_SYNREALLIT_OFF R11V867_CLIHEXDIGIT_OFF R11V867_GENFOLDTS_OFF R11V867_OFF R11V867_SGNNORANGE_OFF R11V867_UNARYPAREN_OFF
 - source: src/TypeEmit.cpp(1)
