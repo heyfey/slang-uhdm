@@ -1893,7 +1893,7 @@ sv_elab_issues/issue_414_undriven_interface_outputs_has_conflicting_outpu,IDENTI
 sv_elab_issues/issue_50_failures_in_elaboration_not_caught_in,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_56_lack_of_warnings_errors_for_unwanted,IDENTICAL,OK,OK,1,1,,
 sv_elab_issues/issue_62_memories_with_initialization_fail_parsing,IDENTICAL,NO_GATES,NO_GATES,0,0,,
-sv_elab_issues/issue_67_support_ports_w_o_direct_correspondence,EQUIVALENT,NO_GATES,NO_GATES,0,0,nohier il synth,ℹ️  No common assign statements to compare — skipping
+sv_elab_issues/issue_67_support_ports_w_o_direct_correspondence,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_70_feature_unimplemented_xor_x_n_1,IDENTICAL,OK,OK,8,8,,
 sv_elab_issues/issue_72_simpler_sourcing_of_technology_libraries_in_s2,IDENTICAL,NO_GATES,NO_GATES,0,0,,
 sv_elab_issues/issue_73_oss_cad_suite_apparently_distributing_stale,IDENTICAL,OK,OK,2,2,,

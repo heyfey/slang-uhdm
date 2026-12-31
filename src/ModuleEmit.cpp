@@ -9398,10 +9398,56 @@ static std::set<std::string>& specifyNames422() {
     static std::set<std::string> v;
     return v;
 }
+// § defImplicitNetBinders873 (r11u873, R11U873_DEFBIND_OFF; grid
+// tools/probe/r11u873repro/cases/N, CLAUSES) — three more positions bind
+// nothing in the definition view, so an implicit net named only there gets
+// no definition-view net in golden (the elaborated view keeps it):
+//   * a terminal of a primitive only the elaborated view writes (the enable
+//     gates, the switches, the MOS switches and the pull gates, the set
+//     emitGates' elabOnly402 skips in the definition view): golden N n12
+//     `rnmos s(n, a, en)`, n13 `bufif1`, n27 `pullup p(n)`, n28 `tran`
+//     write no work@m.n, where n29 `and g(z, a, n)` beside a bufif1 does;
+//     and law 404 reads the same terminal as no materializing reference
+//     (n31: rnmos then `$display(n)` puts the net at the $display);
+//   * the UDP form of an instantiation under a `#(...)` override that still
+//     reads as delay2 (ordered, one or two values): n09 `c #(1) u(n, a)`
+//     writes none like n08 `c u(n, a)`, where the named override n25
+//     `c #(.P(1))` and three values n26 `c #(1, 2, 3)` bind (the shape
+//     udpShapedInstanceSyntax already reads for the ref_module);
+//   * the member name of a hierarchical or scoped reference: n15
+//     `$display(u.n)` beside `c u(n, a)` writes no work@m.n (ours minted it
+//     at the `n` of `u.n`), n30 the same reference beside `.o(n)` keeps the
+//     net of the connection.
+// (elabOnlyPrimitive873 / defBind873On / defGateTermBinds873:
+// src/EmitHelpers.h)
+// The UDP form under a delay2 override: every instance an ordered list of
+// two or more terminals, the override one or two ordered values.
+static bool udpFormDelay2_873(const syntax::SyntaxNode* n) {
+    auto& hi = n->as<syntax::HierarchyInstantiationSyntax>();
+    if (!hi.parameters || hi.parameters->parameters.empty() ||
+        !delay2Override873(*hi.parameters))
+        return false;
+    for (auto* hinst : hi.instances) {
+        if (hinst->connections.size() < 2)
+            return false;
+        for (auto* c : hinst->connections)
+            if (c->kind != syntax::SyntaxKind::OrderedPortConnection)
+                return false;
+    }
+    return true;
+}
 static void collectDefBoundNames(const syntax::SyntaxNode* n, bool nonBinding,
                                  std::set<std::string>& bound) {
     if (!n)
         return;
+    if (n->kind == syntax::SyntaxKind::ScopedName && defBind873On()) {
+        // § defScopedNameBinds873v — nothing of a `::` name binds
+        // (src/EmitHelpers.h).
+        auto& sn873 = n->as<syntax::ScopedNameSyntax>();
+        collectDefBoundNames(scopedName873vOn() ? scopedNameNetPart873(sn873) : sn873.left,
+                             nonBinding, bound);
+        return;
+    }
     if (n->kind == syntax::SyntaxKind::IdentifierName) {
         if (!nonBinding)
             bound.insert(std::string(n->as<syntax::IdentifierNameSyntax>()
@@ -9410,10 +9456,62 @@ static void collectDefBoundNames(const syntax::SyntaxNode* n, bool nonBinding,
     }
     if (n->kind == syntax::SyntaxKind::HierarchyInstantiation) {
         bool udp = udpFormInstantiation(n);
+        if (!udp && defBind873On() && udpFormDelay2_873(n)) {
+            udp = true;
+            lawTrace(873, "§ defImplicitNetBinders873", "delay2 udp form");
+        }
+        // § udpFormTermBinds873v (v11u873, R11V873_UDPTERM_OFF; cases
+        // tests/probe/v11u873repro/cases/U, CLAUSES) — in the UDP form only
+        // a terminal that is a BARE name binds nothing: a terminal that is an
+        // expression (an operation, a concatenation) is compiled and binds
+        // its names, with or without a delay2 override (golden U u17 `c #(1)
+        // u(z2, n & a)`, u19 `c u(z2, n & a)`, u22 / u23 `~n`, u20 / u21 `{n,
+        // a}` and u24 / u25 the first terminal `{n, z2}` write work@m.n,
+        // where u01 / u02 `c u(n, a)` and u16 `c #(1) u(z2, n)` write none).
+        // And the form needs a net_lvalue FIRST terminal in every instance
+        // (isNetLvalueSyntax, the test udpShapedInstanceSyntax reads for the
+        // ref_module): u29 `c2 u(a & a, n)` and u30 `c2 #(1) u(a & a, n)`
+        // write work@m.n.
+        static const bool udpTerm873v = defBind873On() && fixOn(873, "R11V873_UDPTERM_OFF");
+        if (udp && udpTerm873v)
+            for (auto* hinst : n->as<syntax::HierarchyInstantiationSyntax>().instances) {
+                const syntax::ExpressionSyntax* f873 = nullptr;
+                const syntax::PropertyExprSyntax* fp873 =
+                    hinst->connections[0]->as<syntax::OrderedPortConnectionSyntax>().expr;
+                if (fp873 && fp873->kind == syntax::SyntaxKind::SimplePropertyExpr) {
+                    const syntax::SequenceExprSyntax* fs873 =
+                        fp873->as<syntax::SimplePropertyExprSyntax>().expr;
+                    if (fs873 && fs873->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                        f873 = fs873->as<syntax::SimpleSequenceExprSyntax>().expr;
+                }
+                if (!f873 || !isNetLvalueSyntax(*f873)) {
+                    udp = false;
+                    lawTrace(873, "§ udpFormTermBinds873v", "first terminal no net_lvalue");
+                    break;
+                }
+            }
         for (auto* hinst :
              n->as<syntax::HierarchyInstantiationSyntax>().instances)
-            for (auto* c : hinst->connections)
-                collectDefBoundNames(c, nonBinding || udp, bound);
+            for (auto* c : hinst->connections) {
+                bool nb873 = nonBinding || udp;
+                if (udp && !nonBinding && udpTerm873v &&
+                    c->kind == syntax::SyntaxKind::OrderedPortConnection) {
+                    const syntax::ExpressionSyntax* e873 = nullptr;
+                    const syntax::PropertyExprSyntax* pe873 =
+                        c->as<syntax::OrderedPortConnectionSyntax>().expr;
+                    if (pe873 && pe873->kind == syntax::SyntaxKind::SimplePropertyExpr) {
+                        const syntax::SequenceExprSyntax* se873 =
+                            pe873->as<syntax::SimplePropertyExprSyntax>().expr;
+                        if (se873 && se873->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+                            e873 = se873->as<syntax::SimpleSequenceExprSyntax>().expr;
+                    }
+                    if (e873 && e873->kind != syntax::SyntaxKind::IdentifierName) {
+                        nb873 = false;
+                        lawTrace(873, "§ udpFormTermBinds873v", "expression terminal");
+                    }
+                }
+                collectDefBoundNames(c, nb873, bound);
+            }
         return;
     }
     // § specifyRefNoDefNet422 (r11u422) — a SPECIFY BLOCK binds nothing in
@@ -9443,8 +9541,16 @@ static void collectDefBoundNames(const syntax::SyntaxNode* n, bool nonBinding,
         return;
     }
     if (n->kind == syntax::SyntaxKind::PrimitiveInstantiation) {
+        const bool elabOnly873 =
+            defBind873On() &&
+            elabOnlyPrimitive873(n->as<syntax::PrimitiveInstantiationSyntax>().type.valueText());
         for (auto* hinst :
              n->as<syntax::PrimitiveInstantiationSyntax>().instances) {
+            if (elabOnly873) {
+                for (auto* c : hinst->connections)
+                    collectDefBoundNames(c, true, bound);
+                continue;
+            }
             bool unnamed = !hinst->decl || !hinst->decl->name;
             size_t i = 0;
             for (auto* c : hinst->connections) {
@@ -11048,9 +11154,11 @@ static StrNetRefs422 strNetRefs422(const slang::ast::Symbol& sym,
                             // a gate terminal; an ordered MODULE connection
                             // abstains
                             bool gate = false;
+                            const syntax::SyntaxNode* gsyn = nullptr;
                             for (auto g = q->parent; g && g != mod; g = g->parent)
                                 if (g->kind == syntax::SyntaxKind::PrimitiveInstantiation) {
                                     gate = true;
+                                    gsyn = g;
                                     break;
                                 }
                             if (!gate) {
@@ -11058,6 +11166,28 @@ static StrNetRefs422 strNetRefs422(const slang::ast::Symbol& sym,
                                 return;
                             }
                             e = known = true;
+                            // § defImplicitNetBinders873 — a terminal of a
+                            // gate the DEFINITION view writes binds there as
+                            // law 404 reads it: every terminal of a named
+                            // gate, the input terminals of an unnamed one
+                            // (Icarus drive_strength1 `buf (highz0, strong1)
+                            // drive0(value, en0)` 33:33; N n35 against n36
+                            // and the nmos of 422's sd01 / sd09).
+                            if (gsyn && defBind873On()) {
+                                auto& pi873 = gsyn->as<syntax::PrimitiveInstantiationSyntax>();
+                                auto tk873 = pi873.type.kind;
+                                if (!elabOnlyPrimitive873(pi873.type.valueText())) {
+                                    const syntax::HierarchicalInstanceSyntax* hi873 = nullptr;
+                                    for (auto h = q->parent; h && h != gsyn; h = h->parent)
+                                        if (h->kind == syntax::SyntaxKind::HierarchicalInstance) {
+                                            hi873 = &h->as<syntax::HierarchicalInstanceSyntax>();
+                                            break;
+                                        }
+                                    // law 404's reader (src/EmitHelpers.h)
+                                    if (hi873 && defGateTermBinds873(tk873, hi873, q))
+                                        d = true;
+                                }
+                            }
                             break;
                         }
                         default:
@@ -11987,6 +12117,107 @@ struct NetItem93 {
     slang::SourceLocation portDeclLoc = slang::SourceLocation::NoLocation;
 };
 
+// § ansiExplicitPort873 (r11u873, R11U873_ANSIEXPL_OFF; grid
+// tools/probe/r11u873repro/cases/E, CLAUSES) — AN ANSI EXPLICIT PORT
+// `.p(expr)` (`module m (output .p(r[3:0]));`) IS A PORT WITH A NET OF ITS
+// OWN NAME.  slang gives such a port no internal symbol, and every writer of
+// ours skipped it (`if (!internal) continue;`).  Surelog compiles the port's
+// name as a signal of the port list (CompileHelper.cpp:2366-2420) and its
+// expression as the port's assignment (NetlistElaboration.cpp:2980-3026).
+// Golden, both views of a MODULE: a `logic_net p` at the port's name, listed
+// with the ANSI ports in source order (E e14 `input a, output .p(..)`: a, p,
+// then the body's r); the port `p` with its direction, a LowConn ref_obj
+// bound to that net (`work@m.p.p` in the definition, `work@m.p` elaborated)
+// and a vpiTypedef to a fresh ZERO-WIDTH `logic_typespec` at the dot,
+// unparented.  The definition's net is bare; the elaborated net is typed by
+// its own copy of that typespec.  Elaborated only: an input or inout port
+// writes a vpiNetDeclAssign cont_assign at the port's name, Lhs the net, Rhs
+// the expression, ahead of every other continuous assignment (E e02, e07,
+// e08, e13, e17, e20); an output port writes the loc-less `initial` the port
+// initializer writes, `p = expr` at the port's name, first among the
+// processes (E e01, e03, e04, e05, e21).  An empty `.q()` writes the net and
+// the port alone (E e15).  Abstains (the base's bytes): an INTERFACE holder
+// (E e16: golden writes the same shape there; ours lists no such net).
+static bool ansiExplicitPort873(const Symbol& pb) {
+    if (pb.kind != SymbolKind::Port)
+        return false;
+    auto& ps = pb.as<PortSymbol>();
+    if (ps.internalSymbol)
+        return false;
+    auto* sy = ps.getSyntax();
+    if (!sy || sy->kind != syntax::SyntaxKind::ExplicitAnsiPort)
+        return false;
+    if (auto* sc = ps.getParentScope();
+        !sc || sc->asSymbol().kind != SymbolKind::InstanceBody ||
+        sc->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+            DefinitionKind::Interface)
+        return false;
+    static const bool on873 = lawOn(873, "R11U873_ANSIEXPL_OFF");
+    // § explicitInoutAbstains873v (v11u873, R11V873_INOUT_OFF; residue
+    // tools/probe/v11u873repro/cases/X/e08_inout) — an INOUT explicit port
+    // abstains (the base's bytes): Surelog rejects `inout .p(w[3:0])` with
+    // its error CP0363 "Inout port "p" cannot have a default value" (it reads
+    // the port expression as a default value; IEEE 1800-2017 23.2.2.2 allows
+    // the expression), so golden there is the output of an error, not a
+    // shape to copy.
+    static const bool inout873v = fixOn(873, "R11V873_INOUT_OFF");
+    if (on873 && inout873v && ps.direction == ArgumentDirection::InOut) {
+        lawTrace(873, "§ explicitInoutAbstains873v", std::string(ps.name));
+        return false;
+    }
+    return on873;
+}
+// The dot of the port, where its zero-width typespec stands.
+static slang::SourceRange ansiExplicitDot873(const PortSymbol& ps) {
+    auto dl = ps.getSyntax()->as<syntax::ExplicitAnsiPortSyntax>().dot.location();
+    return slang::SourceRange(dl, dl);
+}
+// The port object of § ansiExplicitPort873 in every view: `portFull` names
+// the port's net (`work@m.p`), the definition's LowConn adds the port's name
+// again; `lcLoc`, when given, places the LowConn (a child's connection).
+template <typename LocFn, typename NamedFn>
+static UHDM::port* ansiExplicitPortObj873(
+    UHDM::Serializer& s, const PortSymbol& ps, UHDM::instance* m,
+    const std::string& portFull, bool defView,
+    const std::map<const Symbol*, UHDM::any*>& nets,
+    const slang::SourceRange* lcLoc, LocFn setLocFn, NamedFn setNamedFn) {
+    auto* p = s.MakePort();
+    p->VpiName(ps.name);
+    p->VpiParent(m);
+    setNamedFn(p);
+    switch (ps.direction) {
+        case ArgumentDirection::In:
+            p->VpiDirection(vpiInput);
+            break;
+        case ArgumentDirection::Out:
+            p->VpiDirection(vpiOutput);
+            break;
+        default:
+            p->VpiDirection(vpiInout);
+            break;
+    }
+    auto* lc = s.MakeRef_obj();
+    lc->VpiName(ps.name);
+    lc->VpiFullName(defView ? portFull + "." + std::string(ps.name) : portFull);
+    lc->VpiParent(p);
+    if (lcLoc)
+        setLocFn(lc, *lcLoc);
+    else
+        setNamedFn(lc);
+    if (auto it = nets.find(&ps); it != nets.end())
+        lc->Actual_group(it->second);
+    p->Low_conn(lc);
+    auto* rt = s.MakeRef_typespec();
+    rt->VpiFullName(portFull);
+    rt->VpiParent(p);
+    auto* ts = s.MakeLogic_typespec();
+    setLocFn(ts, ansiExplicitDot873(ps));
+    rt->Actual_typespec(ts);
+    p->Typespec(rt);
+    lawTrace(873, "§ ansiExplicitPort873", (defView ? "def port " : "port ") + portFull);
+    return p;
+}
+
 static std::vector<NetItem93> collectNetOrder93(const InstanceBodySymbol& body,
                                                 bool strPortRevert,
                                                 bool ifacePortMint,
@@ -11996,6 +12227,19 @@ static std::vector<NetItem93> collectNetOrder93(const InstanceBodySymbol& body,
     // `$unit` signals (src/EmitHelpers.h).
     auto unit556 = unitVarImports556(body);
     auto base = collectNetOrder(body, strPortRevert, &unit556);
+    // § ansiExplicitPort873 — the port's own net, in source order among the
+    // ANSI ports' nets (ahead of the first listed signal written after it).
+    for (auto* pb873 : body.getPortList()) {
+        if (!ansiExplicitPort873(*pb873))
+            continue;
+        auto& ps873 = pb873->as<PortSymbol>();
+        size_t k873 = 0;
+        while (k873 < base.size() && base[k873].sym &&
+               base[k873].sym->location < ps873.location)
+            k873++;
+        NetOrderItem ni873{&ps873, nullptr, false, true, &ps873};
+        base.insert(base.begin() + (std::ptrdiff_t)k873, ni873);
+    }
 
     // ---- LAW B: the PORT-DECLARATION group ---------------------------------
     std::vector<NetItem93> front;
@@ -14822,6 +15066,9 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
             pn->VpiFullName(prefix + "." + std::string(it.netNameSym->name));
             pn->VpiParent(m);
             setLocNamed(pn, *it.netNameSym);
+            // § ansiExplicitPort873 — the port's LowConn binds this net.
+            if (it.sym == it.netNameSym && ansiExplicitPort873(*it.sym))
+                info.nets[it.sym] = pn;
             nets->push_back(pn);
             continue;
         }
@@ -27241,63 +27488,158 @@ bool UhdmExporter::unitEnumUnresolvedHere(const Symbol& sym,
     return rootFilePath(sym.location) != modFile;
 }
 
-bool UhdmExporter::implicitNetKeptInElab(const Symbol* sym,
-                                         const InstanceBodySymbol& body) {
-    // A GATE terminal keeps its implicit net alive in the elab view too: the
-    // elaborated primitive's prim_term binds the net as its vpiActual, so the
-    // net must exist there (Gates: `not (a_inv, A)` mints a_inv).
+// § elabImplicitNetAnchor873 (r11u873, R11U873_ELABIMPANCHOR_OFF; grid
+// tools/probe/r11u873repro/cases/N, CLAUSES) — the ELABORATED view's
+// implicit net sits at the first reference that keeps it alive there (the
+// references implicitNetKeptInElab reads: a gate terminal, the bare name or
+// an assignable name of an instance connection), in source order, not at
+// the name's first occurrence: golden N n01 `assign b = 1'b1; or g(z, a,
+// b);` puts work@m.b at the gate's 6:14, n03 at the connection `.i(b)`,
+// n18 / n19 at whichever of the two comes first, n23 at a bufif1 terminal,
+// n04 `.i(a & n)` then `.o(n)` at the second (a name inside an operation
+// keeps nothing), where n02 (gate first) and n10 (connection first) stay.
+// Surelog's elaboration binds the instance's nets while it elaborates the
+// connections and the primitives (NetlistElaboration bind_net), and a
+// continuous assignment's names only after.  Returns NoLocation (keep the
+// first occurrence) when no keeper is found, when a keeper is not a plain
+// source location, or when the body instantiates a module no file defines
+// (§ unknownModImplicitNet858 keeps names there from syntax alone).
+// § elabKeeperOneWalk873v (v11u873, R11V873_KEEPER_OFF; cases
+// tests/probe/v11u873repro/cases/A, CLAUSES) — ONE walk of the references
+// that keep an implicit net in the elaborated view, asked by
+// implicitNetKeptInElab (is the net kept) and by elabImplicitNetAnchor873
+// (where its first keeper stands): a terminal of a primitive (of an instance
+// array of primitives too) or a connection of a module instance whose actual
+// (an output's assignment target) is the BARE name.  Golden: a concatenation
+// keeps nothing (A an21 `.i({n, a})` alone: no elaborated n; an22 `and
+// g({n2, n}, a, a)`: no n2, and n at the later `buf`; an04 / an24 a
+// concatenation connection beside a bare one: n at the bare one), an
+// instance array of gates keeps and anchors (an05 `and g[1:0] (zz, n, a)`:
+// n at the array's terminal).  The pass's anchor walked the keepers
+// implicitNetKeptInElab reads a second time, without the arrays; with the
+// switch set, the two earlier walks (an lvalue symbol of the actual keeps).
+template <typename F>
+static bool forEachElabKeeper873(const Symbol* sym, const InstanceBodySymbol& body, bool bare,
+                                 bool arrays, F&& onKeeper) {
+    auto keeps = [&](const Expression& lhs, const Expression& bot) {
+        if (bare)
+            return bot.kind == ExpressionKind::NamedValue &&
+                   &bot.as<NamedValueExpression>().symbol == sym;
+        std::set<const Symbol*> syms;
+        collectLhsSyms(lhs, syms);
+        if (bot.kind == ExpressionKind::NamedValue)
+            syms.insert(&bot.as<NamedValueExpression>().symbol);
+        return syms.count(sym) != 0;
+    };
     for (auto& mb : body.members()) {
         const PrimitiveInstanceSymbol* pi = nullptr;
         if (mb.kind == SymbolKind::PrimitiveInstance)
             pi = &mb.as<PrimitiveInstanceSymbol>();
-        else if (mb.kind == SymbolKind::InstanceArray) {
+        else if (arrays && mb.kind == SymbolKind::InstanceArray) {
             auto& arr = mb.as<InstanceArraySymbol>();
             if (!arr.elements.empty() && arr.elements[0] &&
                 arr.elements[0]->kind == SymbolKind::PrimitiveInstance)
                 pi = &arr.elements[0]->as<PrimitiveInstanceSymbol>();
         }
-        if (!pi)
+        if (pi) {
+            for (auto* ce : pi->getPortConnections()) {
+                if (!ce)
+                    continue;
+                const Expression* te = &stripImplicitConv(*ce);
+                if (te->kind == ExpressionKind::Assignment)
+                    te = &stripImplicitConv(te->as<AssignmentExpression>().left());
+                if (keeps(*te, *te) && onKeeper(*te))
+                    return true;
+            }
             continue;
-        for (auto* ce : pi->getPortConnections()) {
-            if (!ce)
-                continue;
-            const Expression* te = &stripImplicitConv(*ce);
-            if (te->kind == ExpressionKind::Assignment)
-                te = &stripImplicitConv(te->as<AssignmentExpression>().left());
-            std::set<const Symbol*> syms;
-            collectLhsSyms(*te, syms);
-            if (te->kind == ExpressionKind::NamedValue)
-                syms.insert(&te->as<NamedValueExpression>().symbol);
-            if (syms.count(sym))
-                return true;
         }
-    }
-    for (auto& mb : body.members()) {
         if (mb.kind != SymbolKind::Instance)
             continue;
         for (auto pc : mb.as<InstanceSymbol>().getPortConnections()) {
-            if (auto* pe = pc->getExpression()) {
-                const Expression* e = pe;
-                if (e->kind == ExpressionKind::Assignment)
-                    e = &e->as<AssignmentExpression>().left();
-                // An assignment-pattern conn value can't drive a net; a
-                // MEMBER-KEY identifier slang minted as an implicit net
-                // inside it must not keep the net alive (Surelog drops it).
-                auto pk9 = stripImplicitConv(*e).kind;
-                if (pk9 == ExpressionKind::SimpleAssignmentPattern ||
-                    pk9 == ExpressionKind::StructuredAssignmentPattern ||
-                    pk9 == ExpressionKind::ReplicatedAssignmentPattern)
-                    continue;
-                std::set<const Symbol*> syms;
-                collectLhsSyms(*e, syms);
-                const Expression* bot = &stripImplicitConv(*e);
-                if (bot->kind == ExpressionKind::NamedValue)
-                    syms.insert(&bot->as<NamedValueExpression>().symbol);
-                if (syms.count(sym))
-                    return true;
-            }
+            auto* pe = pc->getExpression();
+            if (!pe)
+                continue;
+            const Expression* e = pe;
+            if (e->kind == ExpressionKind::Assignment)
+                e = &e->as<AssignmentExpression>().left();
+            // An assignment-pattern conn value can't drive a net; a
+            // MEMBER-KEY identifier slang minted as an implicit net inside it
+            // must not keep the net alive (Surelog drops it).
+            auto pk = stripImplicitConv(*e).kind;
+            if (pk == ExpressionKind::SimpleAssignmentPattern ||
+                pk == ExpressionKind::StructuredAssignmentPattern ||
+                pk == ExpressionKind::ReplicatedAssignmentPattern)
+                continue;
+            const Expression* bot = &stripImplicitConv(*e);
+            if (keeps(*e, *bot) && onKeeper(*bot))
+                return true;
         }
     }
+    return false;
+}
+
+static SourceLocation elabImplicitNetAnchor873(const Symbol& sym,
+                                               const InstanceBodySymbol& body) {
+    SourceLocation best = SourceLocation::NoLocation;
+    bool bad = false;
+    // § elabKeeperOneWalk873v — a `.*` connection keeps the net, but when it
+    // is the FIRST keeper golden writes the net with NO location (A an31
+    // `c u1(.*)`, an32 `.*` before a gate: logic_net i 0:0); the law abstains
+    // there (the base's place, a residue), and a keeper before the `.*`
+    // anchors as any (an33: at the gate's terminal).
+    static const bool wild873v = fixOn(873, "R11V873_KEEPER_OFF");
+    std::vector<SourceLocation> wild;
+    if (wild873v)
+        for (auto& mb : body.members())
+            if (mb.kind == SymbolKind::Instance)
+                if (auto* hs = mb.getSyntax();
+                    hs && hs->kind == syntax::SyntaxKind::HierarchicalInstance)
+                    for (auto* c : hs->as<syntax::HierarchicalInstanceSyntax>().connections)
+                        if (c->kind == syntax::SyntaxKind::WildcardPortConnection)
+                            wild.push_back(c->sourceRange().start());
+    auto consider = [&](const Expression& e) {
+        e.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+            if (&nv.symbol == &sym) {
+                auto l = nv.sourceRange.start();
+                if (l == SourceLocation::NoLocation ||
+                    (helperSM && helperSM->isMacroLoc(l)))
+                    bad = true;
+                else if (best == SourceLocation::NoLocation)
+                    best = l;
+                else if (l.buffer() != best.buffer())
+                    bad = true;
+                else if (l.offset() < best.offset())
+                    best = l;
+            }
+            v.visitDefault(nv);
+        }));
+    };
+    for (auto& mb : body.members())
+        if (mb.kind == SymbolKind::UninstantiatedDef)
+            return SourceLocation::NoLocation;
+    // the keepers (§ elabKeeperOneWalk873v above)
+    static const bool keeper873v = fixOn(873, "R11V873_KEEPER_OFF");
+    forEachElabKeeper873(&sym, body, keeper873v, keeper873v, [&](const Expression& e) {
+        consider(e);
+        return false;
+    });
+    if (std::find(wild.begin(), wild.end(), best) != wild.end())
+        return SourceLocation::NoLocation;
+    return bad ? SourceLocation::NoLocation : best;
+}
+
+bool UhdmExporter::implicitNetKeptInElab(const Symbol* sym,
+                                         const InstanceBodySymbol& body) {
+    // A GATE terminal keeps its implicit net alive in the elab view too: the
+    // elaborated primitive's prim_term binds the net as its vpiActual, so the
+    // net must exist there (Gates: `not (a_inv, A)` mints a_inv).  And an
+    // instance's connection whose actual names it.  The one walk of these
+    // keepers: forEachElabKeeper873 (§ elabKeeperOneWalk873v: a BARE name
+    // only; with R11U873_OFF or R11V873_KEEPER_OFF an lvalue symbol of the
+    // actual, as before).
+    if (forEachElabKeeper873(sym, body, lawFixOn(873, "R11V873_KEEPER_OFF"), true,
+                             [](const Expression&) { return true; }))
+        return true;
     // § unknownModImplicitNet858 (r11u858, R11U858_UNKIMPNET_OFF) — the
     // elaborated view's half: the stub § unknownModElabInst858 writes for an
     // instance of a module no file defines binds its actuals in the
@@ -32049,12 +32391,51 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
     // § strNetRefMintsNet422: the strength-dropped nets an elaborated
     // reference mints back, listed after the loop.
     std::vector<std::pair<const Symbol*, SourceRange>> strMintElab422;
+    // § elabImplicitNetAnchor873 — each implicit net's place, for the order.
+    std::map<UHDM::any*, SourceLocation> impAt873;
+    bool impMoved873 = false;
     for (auto& ni93 : collectNetOrder93(body, /*strPortRevert=*/true,
                                         /*ifacePortMint=*/false,
                                         /*programFlat=*/m &&
                                             m->UhdmType() ==
                                                 UHDM::uhdmprogram)) {
         auto& it = ni93.it;
+        // § ansiExplicitPort873 — the elaborated net, typed by its own
+        // zero-width typespec at the dot (parented at the net).
+        if (it.portExprNet && it.sym == it.netNameSym &&
+            ansiExplicitPort873(*it.sym)) {
+            auto& ps873 = it.sym->as<PortSymbol>();
+            std::string pfull = prefix + "." + std::string(ps873.name);
+            auto* pn = s.MakeLogic_net();
+            pn->VpiName(ps873.name);
+            pn->VpiFullName(pfull);
+            pn->VpiParent(m);
+            setLocNamed(pn, ps873);
+            auto* prt = s.MakeRef_typespec();
+            prt->VpiFullName(pfull);
+            prt->VpiParent(pn);
+            auto* pts = s.MakeLogic_typespec();
+            setLoc(pts, ansiExplicitDot873(ps873));
+            // § explicitNetTsUnparented873v (v11u873, R11V873_TSPARENT_OFF)
+            // — golden writes this typespec with NO parent exactly when the
+            // net is the left side of the port's net-declaration assignment
+            // (an input whose expression holds no operation: E e02, e07,
+            // e13, X x01, x14 under `uhdm-strictcmp --parent 1`), and parents
+            // it at the net otherwise (an output: e01, e03; an empty `.q()`:
+            // e15; an operation, whose assignment takes a fresh clone: e17).
+            static const bool tsPar873v = fixOn(873, "R11V873_TSPARENT_OFF");
+            const Expression* ie873v = ps873.getInternalExpr();
+            const bool ndaLhs873v = ps873.direction != ArgumentDirection::Out && ie873v &&
+                                    !ie873v->bad() && !containsOperation(*ie873v);
+            if (!tsPar873v || !ndaLhs873v)
+                pts->VpiParent(pn);
+            prt->Actual_typespec(pts);
+            pn->Typespec(prt);
+            topNets[it.sym] = pn;
+            nets->push_back(pn);
+            lawTrace(873, "§ ansiExplicitPort873", "net " + pfull);
+            continue;
+        }
         if (it.portExprNet) {
             std::string pname(it.netNameSym->name);
             std::string pfull = prefix + "." + pname;
@@ -35371,6 +35752,17 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             }
             else
                 setLoc(n, regNetSpan(*it.sym));
+            // § elabImplicitNetAnchor873 — at the first keeping reference.
+            if (implicitNet && !it.port && lawOn(873, "R11U873_ELABIMPANCHOR_OFF")) {
+                impAt873[n] = it.sym->location;
+                if (auto a873 = elabImplicitNetAnchor873(*it.sym, body);
+                    a873 != SourceLocation::NoLocation && a873 != it.sym->location) {
+                    setLoc(n, nameSpan(a873, it.sym->name));
+                    impAt873[n] = a873;
+                    impMoved873 = true;
+                    lawTrace(873, "§ elabImplicitNetAnchor873", fullName);
+                }
+            }
             if (!isStruct) {
                 // § caStrPortNetRevertsToPort92 face C — the ELABORATED view's
                 // same answer (src/EmitHelpers.h).
@@ -35519,6 +35911,72 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             nets->push_back(n);
         }
     }
+    // § elabImplicitNetAnchor873 — the implicit nets keep the slots they hold
+    // and take them in the order of their places (Verilator t_lint_implicit:
+    // golden nt0 12:14 before b 12:22, b's first occurrence being line 10;
+    // case N n33).
+    if (impMoved873 && impAt873.size() > 1 && nets) {
+        std::vector<size_t> slots873;
+        std::vector<UHDM::net*> imp873;
+        bool sameBuf873 = true;
+        for (size_t i = 0; i < nets->size(); i++)
+            if (auto f = impAt873.find((*nets)[i]); f != impAt873.end()) {
+                if (f->second.buffer() != impAt873.begin()->second.buffer())
+                    sameBuf873 = false;
+                slots873.push_back(i);
+                imp873.push_back((*nets)[i]);
+            }
+        if (sameBuf873 && imp873.size() > 1) {
+            std::stable_sort(imp873.begin(), imp873.end(), [&](UHDM::net* x, UHDM::net* y) {
+                return impAt873[x].offset() < impAt873[y].offset();
+            });
+            bool moved873 = false;
+            for (size_t k = 0; k < slots873.size(); k++) {
+                if ((*nets)[slots873[k]] != imp873[k])
+                    moved873 = true;
+                (*nets)[slots873[k]] = imp873[k];
+            }
+            if (moved873)
+                lawTrace(873, "§ elabImplicitNetAnchor873", "order " + prefix);
+        }
+    }
+    // § nonAnsiPortSignalAtHeader873 (r11u873, R11U873_NAPORTHDR_OFF; grid
+    // tools/probe/r11u873repro/cases/P, CLAUSES) — THE ELABORATED SIGNAL OF
+    // A NON-ANSI PORT WITH NO BODY RE-DECLARATION STANDS AT THE PORT-LIST
+    // NAME, whatever object kind it is: Surelog's elaborated signal is the
+    // port list's Signal (the port declaration only types it).  Golden places
+    // a packed array of structs at the header (P p05 input net, p06 output
+    // var, p09 `var`, p10 `inout wire`, p12 a package struct with a
+    // parameter bound; Verilator t_struct_array, t_struct_portsel, Zachjs
+    // struct_array), as it does the kinds ours already placed there (p01
+    // logic, p02 wire, p03 reg, p04 struct, p07 enum, p08 packed logic, p13
+    // int, p14 struct var); a port with a body re-declaration keeps the
+    // declaration's place (p15).  Each builder of the loop above decided the
+    // place on its own; this is the one reader: an object still at the
+    // declaration's name moves to the header's, an object a law placed
+    // elsewhere is left where it is.
+    if (lawOn(873, "R11U873_NAPORTHDR_OFF"))
+        for (auto* pb873 : body.getPortList()) {
+            if (pb873->kind != SymbolKind::Port)
+                continue;
+            auto& ps873 = pb873->as<PortSymbol>();
+            auto* in873 = ps873.internalSymbol;
+            if (!in873 || ps873.isAnsiPort || isExplicitNonAnsiPort(ps873) ||
+                hasBodyDecl(*in873) || in873->location == ps873.externalLoc)
+                continue;
+            auto f873 = topNets.find(in873);
+            if (f873 == topNets.end() || !f873->second)
+                continue;
+            auto* o873 = f873->second;
+            uint32_t dl873 = 0, dc873 = 0;
+            locLineCol(in873->location, dl873, dc873);
+            if (o873->VpiLineNo() != dl873 || o873->VpiColumnNo() != dc873)
+                continue;
+            setLocNamed(o873, ps873);
+            if (o873->VpiLineNo() != dl873 || o873->VpiColumnNo() != dc873)
+                lawTrace(873, "§ nonAnsiPortSignalAtHeader873",
+                         prefix + "." + std::string(ps873.name));
+        }
     // § mergedAnsiPortOwnNet862 — references bind the port's own net.
     ansiOwnRemap862(body, topNets, nullptr);
     // § strNetRefMintsNet422 — the elaborated view's minted wires.
@@ -37769,14 +38227,113 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 }
                 continue;
             }
-            if (!internal)
+            // The place of a child port's LowConn and the HighConn of an
+            // explicitly empty named connection: the one reader of each,
+            // asked by the port writer below and by § ansiExplicitPort873's
+            // (the rules' text stands at the port writer's call).
+            auto placeChildLowConn = [&](UHDM::BaseClass* lc, const InstanceSymbol& connInst,
+                                         const PortConnection* conn) {
+                auto npc = findConnSyntax(connInst, ps.name);
+                if (npc && npc->openParen && !npc->expr && npc->closeParen &&
+                    lawOn(137, "R11U137_EMPTYCONN_OFF"))
+                    setLocNamed(lc, ps);
+                else if (npc)
+                    setLoc(lc, ESC_NAME_SPAN295(npc->name.location(), ps.name,
+                                                "lowconn_port"));
+                else if (hasOrderedConns(connInst) && conn &&
+                         connectionExpr(*conn) && !udpShapedInstantiation(inst))
+                    setLoc(lc, connectionExpr(*conn)->sourceRange);
+                else
+                    setLocNamed(lc, ps);
+            };
+            auto emptyConnNullOp = [&](UHDM::port* p, const InstanceSymbol& connInst) {
+                if (!p->High_conn())
+                    if (auto* npcE = findConnSyntax(connInst, ps.name);
+                        npcE && npcE->openParen && !npcE->expr && npcE->closeParen) {
+                        auto* nop = s.MakeOperation();
+                        nop->VpiOpType(vpiNullOp);
+                        nop->VpiParent(p);
+                        setLoc(nop, npcE->closeParen.range());
+                        p->High_conn(nop);
+                    }
+            };
+            // § ansiExplicitPort873 — a child's port: the LowConn at the
+            // connection's formal name (a positional connection: the actual),
+            // the HighConn the actual.
+            // § explicitChildConn873v (v11u873, R11V873_CHILDCONN_OFF; cases
+            // tests/probe/v11u873repro/cases/X, CLAUSES) — the explicit port
+            // is a child port like any other: its LowConn stands where the
+            // port writer's reader puts every child LowConn (at the port's
+            // name for an explicitly empty named connection, X x25 / x26, and
+            // for an ordered list in the UDP form, x21 `m u (x, y)` and x13,
+            // against x20 `m u (x)` and x23 `m u (x & 4'h3, y)` at the
+            // actual), an empty `.p()` gets the vpiNullOp HighConn at its
+            // close paren (x25, x26), and the actual is compiled under the
+            // generate-loop fold every connection actual gets (x27 / x09
+            // `.p(x[i])` in a for-generate: golden's index is the iteration's
+            // constant, the pass wrote a ref_obj `i`).
+            static const bool childConn873v = fixOn(873, "R11V873_CHILDCONN_OFF");
+            UHDM::port* expl873v = nullptr;
+            if (!internal && ansiExplicitPort873(ps)) {
+                const InstanceSymbol& ci873 = elabConnDonor(inst);
+                const PortConnection* c873 = nullptr;
+                for (auto c : ci873.getPortConnections())
+                    if (&ci873 == &inst ? (&c->port == portBase)
+                                        : (c->port.name == portBase->name)) {
+                        c873 = c;
+                        break;
+                    }
+                const Expression* ce873 = c873 ? connectionExpr(*c873) : nullptr;
+                std::optional<slang::SourceRange> lcl873;
+                if (auto* npc873 = findConnSyntax(ci873, ps.name))
+                    lcl873 = nameSpan(npc873->name.location(), ps.name);
+                else if (ce873 && hasOrderedConns(ci873))
+                    lcl873 = ce873->sourceRange;
+                auto* p873 = ansiExplicitPortObj873(
+                    s, ps, m, prefix + "." + std::string(ps.name), false, topNets,
+                    lcl873 ? &*lcl873 : nullptr,
+                    [&](UHDM::BaseClass* o, slang::SourceRange r) { setLoc(o, r); },
+                    [&](UHDM::BaseClass* o) { setLocNamed(o, ps); });
+                if (childConn873v) {
+                    // the port writer below takes it from here: its LowConn
+                    // reader now, its HighConn writer (every law of a
+                    // connection actual: the generate fold, the window
+                    // ConnWindow866v, the names of an operation's operands
+                    // through the port, X x23 work@top.u.p.x, x27
+                    // work@top.g[1].u.x) and its empty-connection operation
+                    // below; the declaration's typespec and the LowConn of a
+                    // port with an internal symbol are skipped.
+                    if (p873->Low_conn())
+                        placeChildLowConn(p873->Low_conn(), ci873, c873);
+                    expl873v = p873;
+                    lawTrace(873, "§ explicitChildConn873v", prefix + "." + std::string(ps.name));
+                }
+                else {
+                    if (ce873 && parentNets) {
+                        refCollector = parentRefs;
+                        if (auto* h873 = emitExpr(*ce873, p873, parentPrefix, *parentNets))
+                            p873->High_conn((UHDM::expr*)h873);
+                        refCollector = nullptr;
+                    }
+                    ports->push_back(p873);
+                    continue;
+                }
+            }
+            if (!internal && !expl873v)
                 continue;
 
-            auto* p = s.MakePort();
+            auto* p = expl873v ? expl873v : s.MakePort();
+            if (!expl873v) {
             p->VpiName(ps.name);
             p->VpiParent(m);
             setLocNamed(p, ps);
-            switch (ps.direction) {
+            }
+            switch (expl873v ? ArgumentDirection::Ref : ps.direction) {
+                case ArgumentDirection::Ref:
+                    if (expl873v)
+                        break;
+                    noteUnsupported("port direction");
+                    break;
                 case ArgumentDirection::In:
                     p->VpiDirection(vpiInput);
                     break;
@@ -37792,7 +38349,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             }
             // § repeatedPortSecond677 -- the child's repeated listing: the
             // carried direction, the connections below, no typedef.
-            const bool rep677 = repeatedPort677(body, ps) &&
+            const bool rep677 = !expl873v && repeatedPort677(body, ps) &&
                                 m->UhdmType() == UHDM::uhdmmodule_inst &&
                                 carriedPortDir677(body, ps) &&
                                 lawOn(677, "R11U677_REPEATPORT_OFF");
@@ -37837,11 +38394,15 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // § portExprSelectLowConn558 — the elaborated select LowConn,
             // at the definition's select tokens (compilePortExpression).
             UHDM::expr* sel558 = nullptr;
+            if (!expl873v)
             if (auto* pr558 = explicitPortRef558(ps))
                 sel558 = portRefSelect558(
                     s, *pr558, internal->name,
                     [&](UHDM::BaseClass* o, slang::SourceRange r0) { setLoc(o, r0); });
-            if (sel558) {
+            if (expl873v) {
+                // the explicit port's LowConn was placed above
+            }
+            else if (sel558) {
                 sel558->VpiParent(p);
                 p->Low_conn(sel558);
             }
@@ -37882,18 +38443,7 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // read the connection's `.rd_disconn` token (Connection,
             // empty_port_connection).  Grid tests/probe/r11u137repro/grid/ec.
             // Switch: R11U137_EMPTYCONN_OFF.
-            auto npc = findConnSyntax(connInst, ps.name);
-            if (npc && npc->openParen && !npc->expr && npc->closeParen &&
-                lawOn(137, "R11U137_EMPTYCONN_OFF"))
-                setLocNamed(lc, ps);
-            else if (npc)
-                setLoc(lc, ESC_NAME_SPAN295(npc->name.location(), ps.name,
-                                            "lowconn_port"));
-            else if (hasOrderedConns(connInst) && conn &&
-                     connectionExpr(*conn) && !udpShapedInstantiation(inst))
-                setLoc(lc, connectionExpr(*conn)->sourceRange);
-            else
-                setLocNamed(lc, ps);
+            placeChildLowConn(lc, connInst, conn);
             if (auto it = topNets.find(internal); it != topNets.end()) {
                 UHDM::any* act9 = it->second;
                 // An unpacked-array-of-packed-STRUCT port's low conn binds the
@@ -41423,20 +41973,12 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             // `operation` of vpiNullOp spanning the CLOSE PAREN
             // (AssertDelayError `.rotate_by()`). An omitted port, a `.name`
             // shorthand and a default-value port keep the rules above.
-            if (!p->High_conn())
-                if (auto* npcE = findConnSyntax(connInst, ps.name);
-                    npcE && npcE->openParen && !npcE->expr && npcE->closeParen) {
-                    auto* nop = s.MakeOperation();
-                    nop->VpiOpType(vpiNullOp);
-                    nop->VpiParent(p);
-                    setLoc(nop, npcE->closeParen.range());
-                    p->High_conn(nop);
-                }
+            emptyConnNullOp(p, connInst);
 
             // § portExprTsBareFirst558 — an elaborated child port carries
             // the declaration's typespec only when it is the first BARE
             // explicit port of that name (or not an explicit port at all).
-            if (explicitPortTyped558(body, ps) != 0 && !rep677) {
+            if (!expl873v && explicitPortTyped558(body, ps) != 0 && !rep677) {
             UHDM::typespec* pts = nullptr;
             // A `parameter type T`-typed port's vpiTypedef shares the ONE
             // def-view type-param DEFAULT typespec object (Surelog).
@@ -41960,6 +42502,56 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             auto& ps9 = portBase->as<PortSymbol>();
             if (ps9.direction != ArgumentDirection::Out)
                 continue;
+            // § ansiExplicitPort873 — an output ANSI explicit port's
+            // assignment is this loc-less initial: `p = expr` at the port's
+            // name, the Lhs a bare ref_obj, the Rhs the expression compiled
+            // against the definition's signals, unnamed and unparented.
+            if (ansiExplicitPort873(ps9)) {
+                auto* ie873 = ps9.getInternalExpr();
+                if (!ie873 || ie873->bad())
+                    continue;
+                auto* ini873 = s.MakeInitial();
+                auto* as873 = s.MakeAssignment();
+                as873->VpiParent(ini873);
+                setLocNamed(as873, ps9);
+                auto* lr873 = s.MakeRef_obj();
+                lr873->VpiName(ps9.name);
+                lr873->VpiParent(as873);
+                setLocNamed(lr873, ps9);
+                as873->Lhs(lr873);
+                NetMap* nm873 = &topNets;
+                if (it != defMap.end() && it->second.filled)
+                    nm873 = &it->second.nets;
+                if (auto* r873 = emitExpr(*ie873, as873, prefix, *nm873)) {
+                    std::function<void(UHDM::any*)> bare873 = [&](UHDM::any* x) {
+                        if (!x)
+                            return;
+                        switch (x->UhdmType()) {
+                            case UHDM::uhdmref_obj:
+                            case UHDM::uhdmpart_select:
+                            case UHDM::uhdmbit_select:
+                            case UHDM::uhdmindexed_part_select:
+                                ((UHDM::ref_obj*)x)->VpiFullName("");
+                                return;
+                            case UHDM::uhdmoperation:
+                                if (auto* os = ((UHDM::operation*)x)->Operands())
+                                    for (auto* o : *os)
+                                        bare873(o);
+                                return;
+                            default:
+                                return;
+                        }
+                    };
+                    bare873(r873);
+                    r873->VpiParent(nullptr);
+                    as873->Rhs((UHDM::expr*)r873);
+                }
+                ini873->Stmt(as873);
+                procs->push_back(ini873);
+                lawTrace(873, "§ ansiExplicitPort873", "initial " + prefix + "." +
+                                                           std::string(ps9.name));
+                continue;
+            }
             const Expression* init9 = ps9.getInitializer();
             if (!init9 && ps9.internalSymbol)
                 if (auto* dts9 = ps9.internalSymbol->getDeclaredType())
@@ -62385,6 +62977,15 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
             }
             continue;
         }
+        // § ansiExplicitPort873 — the top instance's port: LowConn
+        // `work@m.p` at the port's name.
+        if (!internal && ansiExplicitPort873(ps)) {
+            ports->push_back(ansiExplicitPortObj873(
+                s, ps, tp.m, tp.prefix + "." + std::string(ps.name), false, tp.nets,
+                nullptr, [&](UHDM::BaseClass* o, slang::SourceRange r) { setLoc(o, r); },
+                [&](UHDM::BaseClass* o) { setLocNamed(o, ps); }));
+            continue;
+        }
         if (!internal)
             continue;
 
@@ -65189,6 +65790,15 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
             }
             continue;
         }
+        // § ansiExplicitPort873 — the definition's port: LowConn
+        // `work@m.p.p` bound to the port's own net, a zero-width typedef.
+        if (!internal && ansiExplicitPort873(ps)) {
+            ports->push_back(ansiExplicitPortObj873(
+                s, ps, m, prefix + "." + std::string(ps.name), true, netMap, nullptr,
+                [&](UHDM::BaseClass* o, slang::SourceRange r) { setLoc(o, r); },
+                [&](UHDM::BaseClass* o) { setLocNamed(o, ps); }));
+            continue;
+        }
         if (!internal)
             continue;
 
@@ -66005,10 +66615,10 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
     // The definition view of an elab-only primitive: Surelog writes nothing
     // and reports nothing (cases GP/gp01, gp05: the elab-only bufif0 and
     // tranif1 were already strict-equal but exited 4).
+    // (the one list of these primitives: elabOnlyPrimitive873,
+    // src/EmitHelpers.h, the same eighteen names as the four maps' keys)
     auto elabOnly402 = [&](const std::string& pname) {
-        return gatePrim402 && !topView &&
-               (elabGateMap.count(pname) || elabSwitchMap.count(pname) ||
-                elabMos402.count(pname) || elabPull402.count(pname));
+        return gatePrim402 && !topView && elabOnlyPrimitive873(pname);
     };
     // Resolve a primitive name to (vpi prim type, is-switch) for this view.
     auto primKind = [&](const std::string& pname,
@@ -71056,6 +71666,57 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             w193(rhs193);
         }
     };
+    // § ansiExplicitPort873 — an input or inout ANSI explicit port's
+    // assignment: Lhs the port's net, Rhs its expression, ahead of every other
+    // continuous assignment (E e20).
+    if (topView)
+        for (auto* pb873 : body.getPortList()) {
+            if (!ansiExplicitPort873(*pb873))
+                continue;
+            auto& ps873 = pb873->as<PortSymbol>();
+            if (ps873.direction == ArgumentDirection::Out)
+                continue;
+            auto* ie873 = ps873.getInternalExpr();
+            auto nit873 = netMap.find(&ps873);
+            if (!ie873 || ie873->bad() || nit873 == netMap.end())
+                continue;
+            auto* ca = s.MakeCont_assign();
+            ca->VpiParent(m);
+            ca->VpiNetDeclAssign(true);
+            setLocNamed(ca, ps873);
+            bool fcp873 = forceConstParent;
+            forceConstParent = true;
+            ndaRhsEmit = true;
+            auto* rhs873 = emitExpr(*ie873, ca, prefix, *ndaNets);
+            ndaRhsEmit = false;
+            forceConstParent = fcp873;
+            if (rhs873)
+                ca->Rhs((UHDM::expr*)rhs873);
+            // An expression holding an operation re-elaborates the left
+            // side: a fresh net of the port's name, parented at the
+            // assignment, typed by one more zero-width typespec (E e17), as
+            // a declaration assignment does (the § ndaLhs clone below).
+            if (containsOperation(*ie873)) {
+                auto* ln873 = s.MakeLogic_net();
+                ln873->VpiName(ps873.name);
+                ln873->VpiFullName(prefix + "." + std::string(ps873.name));
+                ln873->VpiParent(ca);
+                setLocNamed(ln873, ps873);
+                auto* lrt873 = s.MakeRef_typespec();
+                lrt873->VpiFullName(prefix + "." + std::string(ps873.name));
+                lrt873->VpiParent(ln873);
+                auto* lts873 = s.MakeLogic_typespec();
+                setLoc(lts873, ansiExplicitDot873(ps873));
+                lrt873->Actual_typespec(lts873);
+                ln873->Typespec(lrt873);
+                ca->Lhs(ln873);
+            }
+            else
+                ca->Lhs((UHDM::expr*)nit873->second);
+            lawTrace(873, "§ ansiExplicitPort873", "assign " + prefix + "." +
+                                                       std::string(ps873.name));
+            cas->push_back(ca);
+        }
     // Net-declaration assignments (wire x = expr;) become cont_assigns with
     // vpiNetDeclAssign, before the explicit continuous assigns (top view only).
     for (auto& it : collectNetOrder(body)) {

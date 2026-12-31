@@ -1,0 +1,41 @@
+# Pass 873: clauses of each law (law | B pair or A abstention | clause | cases)
+ansiExplicitPort873 | B | an ANSI explicit port of a module is written as a port whose low connection is a reference to a bare net of the port name typed by a zero-width typespec at the dot, against the non-ANSI explicit port whose low connection stays the part select | tests/probe/r11u873repro/cases/E/e02 | tests/probe/r11u873repro/cases/E/e18
+ansiExplicitPort873 | B | the non-ANSI output form keeps its shape as the input form does | tests/probe/r11u873repro/cases/E/e19 | tests/probe/r11u873repro/cases/E/e01
+ansiExplicitPort873 | B | an output port is driven by a loc-less initial whose assignment writes the expression to the bare port name, against an input port driven by a net declaration assignment of the expression | tests/probe/r11u873repro/cases/E/e01 | tests/probe/r11u873repro/cases/E/e02
+ansiExplicitPort873 | B | the whole variable, a bit select and a part select of a variable take the same output form | tests/probe/r11u873repro/cases/E/e03 | tests/probe/r11u873repro/cases/E/e04
+ansiExplicitPort873 | B | an input expression holding an operation puts a fresh net clone with its own zero-width typespec on the assignment left side, against a select which writes the port net there | tests/probe/r11u873repro/cases/E/e17 | tests/probe/r11u873repro/cases/E/e07
+ansiExplicitPort873 | B | an output concatenation takes the initial form as a select does | tests/probe/r11u873repro/cases/E/e05 | tests/probe/r11u873repro/cases/E/e09
+ansiExplicitPort873 | B | an empty explicit port writes the net and the port only | tests/probe/r11u873repro/cases/E/e15 | tests/probe/r11u873repro/cases/E/e07
+ansiExplicitPort873 | B | two explicit ports of one variable are written each in port order | tests/probe/r11u873repro/cases/E/e06 | tests/probe/r11u873repro/cases/E/e01
+ansiExplicitPort873 | B | the port net stands among the ANSI ports in source order before the body nets | tests/probe/r11u873repro/cases/E/e14 | tests/probe/r11u873repro/cases/E/e01
+ansiExplicitPort873 | B | a whole-net expression takes the input form | tests/probe/r11u873repro/cases/E/e13 | tests/probe/r11u873repro/cases/E/e07
+ansiExplicitPort873 | B | an instance's low connection stands at the formal name of a named connection, against an ordered connection at the actual | tests/probe/r11u873repro/cases/E/e11 | tests/probe/r11u873repro/cases/E/e12
+ansiExplicitPort873 | B | the instance's high connection is the actual for each of two output ports | tests/probe/r11u873repro/cases/E/e10 | tests/probe/r11u873repro/cases/E/e11
+ansiExplicitPort873 | B | the net declaration assignment is the first continuous assignment before the body ones, against a module with no explicit port | tests/probe/r11u873repro/cases/E/e20 | tests/probe/r11u873repro/cases/E/e22
+ansiExplicitPort873 | B | the initial is the first process before the body ones | tests/probe/r11u873repro/cases/E/e21 | tests/probe/r11u873repro/cases/E/e01
+ansiExplicitPort873 | B | a reg target takes the same form as a logic one | tests/probe/r11u873repro/cases/E/e09 | tests/probe/r11u873repro/cases/E/e01
+ansiExplicitPort873 | A | an interface's ANSI explicit port (golden writes another shape for the interface: not measured to the end) | tools/probe/r11u873repro/cases/E/e16
+nonAnsiPortSignalAtHeader873 | B | the elaborated signal of a non-ANSI input port declared with a packed array of a struct type stands at the port-list name, against a port whose body declaration declares it again which stays at the body declaration | tests/probe/r11u873repro/cases/P/p05 | tools/probe/r11u873repro/cases/P/p15
+nonAnsiPortSignalAtHeader873 | B | the output and output var forms, against the scalar struct the base already wrote there | tests/probe/r11u873repro/cases/P/p06 | tests/probe/r11u873repro/cases/P/p14
+nonAnsiPortSignalAtHeader873 | B | the output var form of the packed struct array | tests/probe/r11u873repro/cases/P/p09 | tests/probe/r11u873repro/cases/P/p04
+nonAnsiPortSignalAtHeader873 | B | a package-qualified type with a parameter range, against the local type | tests/probe/r11u873repro/cases/P/p12 | tests/probe/r11u873repro/cases/P/p05
+nonAnsiPortSignalAtHeader873 | B | the signals the base already placed there (logic, wire, reg, enum, a packed vector array, int) stay | tests/probe/r11u873repro/cases/P/p08 | tests/probe/r11u873repro/cases/P/p07
+nonAnsiPortSignalAtHeader873 | A | an inout wire of a packed struct array moves as well but keeps a net type golden does not write (not this law) | tools/probe/r11u873repro/cases/P/p10
+elabImplicitNetAnchor873 | B | after the left side of an earlier continuous assignment the elaborated net stands at a gate terminal, against a gate written first | tests/probe/r11u873repro/cases/N/n01 | tests/probe/r11u873repro/cases/N/n02
+elabImplicitNetAnchor873 | B | an instance's named connection anchors it, against an ordered connection written first | tests/probe/r11u873repro/cases/N/n03 | tests/probe/r11u873repro/cases/N/n10
+elabImplicitNetAnchor873 | B | of a gate terminal and an instance connection the first in source order anchors | tests/probe/r11u873repro/cases/N/n18 | tests/probe/r11u873repro/cases/N/n19
+elabImplicitNetAnchor873 | B | a name inside an operation of a connection keeps nothing and the later whole name anchors, against a whole name only | tests/probe/r11u873repro/cases/N/n04 | tests/probe/r11u873repro/cases/N/n20
+elabImplicitNetAnchor873 | B | a terminal of an enable gate anchors | tests/probe/r11u873repro/cases/N/n23 | tests/probe/r11u873repro/cases/N/n02
+elabImplicitNetAnchor873 | B | the implicit nets are listed in the order of their places | tests/probe/r11u873repro/cases/N/n33 | tests/probe/r11u873repro/cases/N/n01
+elabImplicitNetAnchor873 | A | a body with an instance of a module no file defines (golden anchors at the stub's connection, the territory of law 858) | tools/probe/r11u873repro/cases/A/a01
+defImplicitNetBinders873 | B | a terminal of a MOS switch binds nothing in the definition view, against a terminal of a logic gate | tests/probe/r11u873repro/cases/N/n12 | tests/probe/r11u873repro/cases/N/n07
+defImplicitNetBinders873 | B | a terminal of an enable gate binds nothing, against a logic gate's beside it | tests/probe/r11u873repro/cases/N/n13 | tests/probe/r11u873repro/cases/N/n29
+defImplicitNetBinders873 | B | a terminal of a pull gate binds nothing | tests/probe/r11u873repro/cases/N/n27 | tests/probe/r11u873repro/cases/N/n06
+defImplicitNetBinders873 | B | a terminal of a bidirectional switch binds nothing | tests/probe/r11u873repro/cases/N/n28 | tests/probe/r11u873repro/cases/N/n06
+defImplicitNetBinders873 | B | the UDP form under one ordered override value binds nothing as without one, against a named override | tests/probe/r11u873repro/cases/N/n09 | tests/probe/r11u873repro/cases/N/n25
+defImplicitNetBinders873 | B | the UDP form under three ordered override values binds | tests/probe/r11u873repro/cases/N/n26 | tests/probe/r11u873repro/cases/N/n08
+defImplicitNetBinders873 | B | the member name of a hierarchical reference binds nothing, against the same reference beside a named connection that binds | tests/probe/r11u873repro/cases/N/n15 | tests/probe/r11u873repro/cases/N/n30
+defImplicitNetBinders873 | B | law 404 reads a terminal of an elaborated-only primitive as no materializing reference and moves the net to the later procedural read, against a named logic gate which keeps it | tests/probe/r11u873repro/cases/N/n31 | tests/probe/r11u873repro/cases/N/n06
+defImplicitNetBinders873 | B | the switch's terminal then a procedural read puts the net at the read | tests/probe/r11u873repro/cases/N/n14 | tests/probe/r11u873repro/cases/N/n06
+defImplicitNetBinders873 | B | law 404 reads an ordered connection of a module instantiation that is not the UDP form as materializing, against the UDP form | tests/probe/r11u873repro/cases/N/n32 | tests/probe/r11u873repro/cases/N/n10
+defImplicitNetBinders873 | B | law 422 mints a strength-dropped net at a terminal of a named gate the definition view writes, against an unnamed gate's output terminal which leaves it at the procedural read | tests/probe/r11u873repro/cases/N/n35 | tests/probe/r11u873repro/cases/N/n36

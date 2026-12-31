@@ -5993,6 +5993,93 @@ inline bool isNetLvalueSyntax(const syntax::ExpressionSyntax& e) {
 // `Example #("FOO") e2(a,b,c,d)` are all UDPs.  Three or more values, or any
 // NAMED override, exceed delay2 and leave a module_instantiation (measured).
 inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn);
+// § defImplicitNetBinders873 (law text at collectDefBoundNames,
+// src/ModuleEmit.cpp) — THE primitives only the elaborated view writes (the
+// enable gates, the bidirectional switches, the MOS switches and the pull
+// gates): emitGates writes none of them in the definition view
+// (§ elabMosPullPrims402's elabOnly402 asks this list by the primitive's
+// name) and their terminals bind no name there (the binder, law 404's
+// creates404 and law 422's strNetRefs422 ask it by the keyword's text).
+// One list (the verifier merged the second list the pass wrote as token
+// kinds into it; emitGates' four map key sets are the same eighteen names,
+// byte-identical on tests/probe/r11u402repro and v11u402repro).
+inline bool elabOnlyPrimitive873(std::string_view name) {
+    static const std::array<std::string_view, 18> names = {
+        "bufif0", "bufif1", "notif0", "notif1",                    // enable gates
+        "tran", "tranif0", "tranif1", "rtran", "rtranif0", "rtranif1",  // switches
+        "nmos", "pmos", "cmos", "rnmos", "rpmos", "rcmos",         // MOS switches
+        "pullup", "pulldown"};                                     // pull gates
+    for (auto n : names)
+        if (n == name)
+            return true;
+    return false;
+}
+inline bool defBind873On() {
+    static const bool on = lawOn(873, "R11U873_DEFBIND_OFF");
+    return on;
+}
+// § defImplicitNetBinders873 — does a terminal `q` of a logic gate (one the
+// DEFINITION view writes) materialize its name there: every terminal of a
+// NAMED gate, the input terminals of an unnamed one (`buf` and `not`: every
+// terminal but the last is an output; the others: the first).  One reader,
+// asked by law 404's creates404 (src/UhdmExporter.cpp) and by law 422's
+// strNetRefs422 (src/ModuleEmit.cpp); the verifier folded the copy the pass
+// wrote in strNetRefs422 into it (byte-identical).
+inline bool defGateTermBinds873(parsing::TokenKind tk,
+                                const syntax::HierarchicalInstanceSyntax* hi,
+                                const syntax::SyntaxNode* q) {
+    if (!hi || hi->decl)
+        return true;
+    size_t idx = 0, n = hi->connections.size();
+    for (size_t i = 0; i < n; i++)
+        if (hi->connections[i] == q) {
+            idx = i;
+            break;
+        }
+    bool multiOut = tk == parsing::TokenKind::BufKeyword || tk == parsing::TokenKind::NotKeyword;
+    bool output = multiOut ? (idx + 1 < n) : (idx == 0);
+    return !output;
+}
+// § defScopedNameBinds873v (v11u873, R11V873_SCOPED_OFF; cases
+// tests/probe/v11u873repro/cases/B, CLAUSES) — the part of a ScopedName that
+// can name a net of the module in the definition view: the LEFT of a
+// hierarchical `u.n` (the member `n` is the child's), NOTHING of a `::` name
+// (`pk::x`, `C::m`, `$unit::x`: a package, a class or the unit is no net of
+// the module, and neither is its member).  Golden B b02 `rnmos s(pk, ..);
+// $display(pk::x)` writes no work@m.pk (the pass's reader minted it at the
+// `pk` of `pk::x`), b16 the same beside `and g(z2, pk, a)` puts it at the
+// gate, b15 `$display(pk::n)` before `and g(z2, n, a)` at the gate, b14 the
+// member of `u.n` before the gate at the gate.  Asked by the binder
+// (collectDefBoundNames) and by law 404's place reader (walk404).
+inline const syntax::SyntaxNode* scopedNameNetPart873(const syntax::ScopedNameSyntax& sn) {
+    if (sn.separator.kind == parsing::TokenKind::DoubleColon)
+        return nullptr;
+    return sn.left;
+}
+inline bool scopedName873vOn() {
+    static const bool on = defBind873On() && fixOn(873, "R11V873_SCOPED_OFF");
+    return on;
+}
+// § delay2OverrideOneRule873v (v11u873, R11V873_DELAY2_OFF; cases
+// tests/probe/v11u873repro/cases/U, CLAUSES) -- the one test of a `#(...)`
+// override that still reads as a UDP instance's delay2: one or two ORDERED
+// values.  Read by the definition view's ref_module listing (below) and by
+// the binder's UDP form (ModuleEmit.cpp udpFormDelay2_873), which wrote it
+// twice: the listing let an EMPTY `#()` pass, the binder did not, and golden
+// sides with the binder: U u28 `c #() u(n, a)` lists the ref_module and binds
+// work@m.n like u04 `c #(1, 2, 3) u(n, a)`, where u02 `c #(1) u(n, a)` and
+// u01 `c u(n, a)` do neither.
+inline bool delay2Override873(const syntax::ParameterValueAssignmentSyntax& pva) {
+    static const bool on = fixOn(873, "R11V873_DELAY2_OFF");
+    if (pva.parameters.empty())
+        return !on;
+    if (pva.parameters.size() > 2)
+        return false;
+    for (auto pa : pva.parameters)
+        if (pa->kind != syntax::SyntaxKind::OrderedParamAssignment)
+            return false;
+    return true;
+}
 inline bool udpShapedInstantiation(const InstanceSymbol& inst) {
     return udpShapedInstanceSyntax(inst.getSyntax());
 }
@@ -6030,13 +6117,8 @@ inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn) {
     for (auto p = syn->parent; p; p = p->parent) {
         if (p->kind == syntax::SyntaxKind::HierarchyInstantiation) {
             auto* pva = p->as<syntax::HierarchyInstantiationSyntax>().parameters;
-            if (pva) {
-                if (pva->parameters.size() > 2)
-                    return false;
-                for (auto pa : pva->parameters)
-                    if (pa->kind != syntax::SyntaxKind::OrderedParamAssignment)
-                        return false;
-            }
+            if (pva && !delay2Override873(*pva))
+                return false;
             break;
         }
         if (p->kind == syntax::SyntaxKind::ModuleDeclaration)

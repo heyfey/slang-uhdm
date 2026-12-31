@@ -3429,8 +3429,8 @@ Icarus/ivltests/dotinid.v,default,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/dotinid.v,testflags,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/drive_strength.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/drive_strength1.v,default,STRICT_NOTEQUAL,differ:line(36),,differ:line(36)
-Icarus/ivltests/drive_strength1.v,testflags,STRICT_NOTEQUAL,differ:line(36),,differ:line(36)
+Icarus/ivltests/drive_strength1.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/drive_strength1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength3.v,default,CMP_EQUAL,,,equal
@@ -4153,8 +4153,8 @@ Icarus/ivltests/signed8.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/signed8.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/signed9.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/signed9.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/sp2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/sp2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/sp2.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/sp2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/specify1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/specify1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/specify_01.v,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -4245,8 +4245,8 @@ Icarus/ivltests/test_dispwided.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/test_dispwided.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/test_extended.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/test_extended.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/test_mos_strength_reduction.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/test_mos_strength_reduction.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/test_mos_strength_reduction.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/test_mos_strength_reduction.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/test_nmos.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/test_nmos.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/test_notif0.v,default,CMP_EQUAL,,,equal
@@ -4367,8 +4367,8 @@ Icarus/ivltests/varrshft1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/varrshft1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/varrshft2.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/varrshft2.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/vcd-dup.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/vcd-dup.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/vcd-dup.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/vcd-dup.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/vcd1.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/vcd1.v:25:16: error: port 'out' has no I/O member declaration,,
 Icarus/ivltests/vcd1.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Icarus/ivltests/vcd1.v:25:16: error: port 'out' has no I/O member declaration,,
 Icarus/ivltests/vector.v,default,CMP_EQUAL,,,equal
@@ -7619,7 +7619,7 @@ Verilator/t_gate_elim.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_elim.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gate_fdup.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_fdup.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_gate_implicit.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_gate_implicit.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_implicit.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gate_unsup.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_unsup.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7895,7 +7895,7 @@ Verilator/t_lint_defparam.v,default,CMP_EQUAL,,,equal
 Verilator/t_lint_defparam.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_lint_ifdepth_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_lint_ifdepth_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_lint_implicit.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_lint_implicit.v,default,CMP_EQUAL,,,equal
 Verilator/t_lint_implicit.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_lint_implicit_def_bad.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_lint_implicit_def_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8415,7 +8415,7 @@ Verilator/t_string_type_methods.v,default,CMP_EQUAL,,,equal
 Verilator/t_string_type_methods.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_struct_anon.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_struct_anon.v:22:16: error: cannot assign to a net within a procedural context,,
 Verilator/t_struct_anon.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_struct_array.v,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+Verilator/t_struct_array.v,default,CMP_EQUAL,,,equal
 Verilator/t_struct_array.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_struct_init.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_struct_init.v:47:14: error: 'b4_t' is not a valid type for a net; only 4-state integral ty,,
 Verilator/t_struct_init.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8435,7 +8435,7 @@ Verilator/t_struct_pat_width.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_struct_pat_width.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_struct_port.v,default,CMP_EQUAL,,,equal
 Verilator/t_struct_port.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_struct_portsel.v,default,STRICT_NOTEQUAL,differ:line(4),,differ:line(4)
+Verilator/t_struct_portsel.v,default,CMP_EQUAL,,,equal
 Verilator/t_struct_portsel.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_struct_unaligned.v,default,CMP_EQUAL,,,equal
 Verilator/t_struct_unaligned.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -12623,8 +12623,8 @@ Zachjs/basic/part_select.sv,default,CMP_EQUAL,,,equal
 Zachjs/basic/part_select.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/basic/part_select.v,default,CMP_EQUAL,,,equal
 Zachjs/basic/part_select.v,testflags,CMP_EQUAL,,,equal
-Zachjs/basic/struct_array.sv,default,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
-Zachjs/basic/struct_array.sv,testflags,STRICT_NOTEQUAL,differ:line(2),,differ:line(2)
+Zachjs/basic/struct_array.sv,default,CMP_EQUAL,,,equal
+Zachjs/basic/struct_array.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/basic/struct_array.v,default,CMP_EQUAL,,,equal
 Zachjs/basic/struct_array.v,testflags,CMP_EQUAL,,,equal
 Zachjs/basic/struct_array_param.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Zachjs/basic/struct_array_param.sv:8:5: error: assignment pattern target type cannot be deduced in thi,,

@@ -28,19 +28,19 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-352 tests that both tools compile are not EQUAL in the default mode: 307
-of the Surelog suite (S), 34 of uhdm2rtlil (U), 11 of sv-tests (V). They
+342 tests that both tools compile are not EQUAL in the default mode: 298
+of the Surelog suite (S), 33 of uhdm2rtlil (U), 11 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
-test's flags they are not equal either, except 128 commands of the batch
+test's flags they are not equal either, except 124 commands of the batch
 tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary`, which slang rejects
 there.
 
-320 of them are open rows, targets for the exporter:
+310 of them are open rows, targets for the exporter:
 
-- 94 tests that slang compiles only with the options under which it
+- 93 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
-  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 87 (69 commands
+  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 86 (68 commands
   of the batch tests and 18 single tests), U 5 (1 of them a nested test),
   V 2. The gate passes those options since this measurement, and 78
   more such tests were equal at once. In most of the commands the first
@@ -56,10 +56,10 @@ there.
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- S: 209 commands of the batch tests of the Surelog suite (Verilator
-  104, Unisim 31, Icarus 27, YosysTests 20, YosysTestSuite 5, Yosys 5,
-  Zachjs 12, the six GoogleSet tests 5). The gate read a batch test as
-  one row without a source before: of the 5404 commands 4530 are equal,
+- S: 201 commands of the batch tests of the Surelog suite (Verilator
+  100, Unisim 31, Icarus 24, YosysTests 20, YosysTestSuite 5, Yosys 5,
+  Zachjs 11, the six GoogleSet tests 5). The gate read a batch test as
+  one row without a source before: of the 5404 commands 4539 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
@@ -75,11 +75,11 @@ there.
 - S: `Sv2023SoftUnionTolerance`, and U: `lrm_inside_tolerance`. Their
   sources use a construct of 1800-2023 that Surelog reads. slang-uhdm
   compiles them at 1800-2023 now, and the databases are not equal yet.
-- U: 9 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
-  4, `yosys_issues` 2, `sv_elab_issues` 2, `sv_tests` 1). The gate
-  did not discover these corpora before: of their 924 tests 883 are
+- U: 8 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
+  4, `yosys_issues` 2, `sv_elab_issues` 1, `sv_tests` 1). The gate
+  did not discover these corpora before: of their 924 tests 884 are
   equal, slang rejects 24, 7 are in the table below and 1 is among
-  the tests of the first bullet. The 9 are small single-file tests. `opened_by_gate_coverage.txt` names them.
+  the tests of the first bullet. The 8 are small single-file tests. `opened_by_gate_coverage.txt` names them.
 - V: one test of the hdlconvertor collection. slang compiles it with the
   options of the first bullet, and slang-uhdm writes its database with
   exit status 4: it names a construct it left out, a cycle delay `##`
@@ -88,7 +88,7 @@ there.
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 352:
+the 342:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).

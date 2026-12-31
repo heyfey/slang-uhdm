@@ -27180,6 +27180,25 @@ UHDM::design* UhdmExporter::exportDesign() {
                                             DefinitionKind::Module &&
                                         fixOn(404, "R11V404_IFPRGCONN_OFF"))
                                         return true;
+                                    // § defImplicitNetBinders873 — only the
+                                    // UDP FORM's ordered connection (the
+                                    // shape Surelog's parser reads as a
+                                    // udp_instantiation) mentions without
+                                    // materializing: a module instantiation
+                                    // whose first terminal is no net_lvalue
+                                    // materializes it (golden N n32 `c2 u(a
+                                    // & a, n); assign z = n;` at the
+                                    // connection, n10 `c u(n, a)` at the
+                                    // assign; Icarus vcd-dup submod c1 60:21)
+                                    if (lk.definition && defBind873On() &&
+                                        lk.definition->kind == SymbolKind::Definition &&
+                                        lk.definition->as<DefinitionSymbol>().definitionKind ==
+                                            DefinitionKind::Module) {
+                                        for (const syntax::SyntaxNode* h = q->parent; h && h != g;
+                                             h = h->parent)
+                                            if (h->kind == syntax::SyntaxKind::HierarchicalInstance)
+                                                return !udpShapedInstanceSyntax(h);
+                                    }
                                     if (!lk.definition || lk.definition->kind != SymbolKind::Primitive)
                                         return false;
                                     const syntax::HierarchicalInstanceSyntax* uhi = nullptr;
@@ -27198,25 +27217,20 @@ UHDM::design* UhdmExporter::exportDesign() {
                                     if (tk == parsing::TokenKind::PullUpKeyword ||
                                         tk == parsing::TokenKind::PullDownKeyword)
                                         return false;
+                                    // § defImplicitNetBinders873 — no terminal
+                                    // of an elaborated-view-only primitive
+                                    // (golden N n31: rnmos, then $display)
+                                    if (defBind873On() && elabOnlyPrimitive873(pi.type.valueText()))
+                                        return false;
                                     const syntax::HierarchicalInstanceSyntax* hi = nullptr;
                                     for (const syntax::SyntaxNode* h = q->parent; h && h != g; h = h->parent)
                                         if (h->kind == syntax::SyntaxKind::HierarchicalInstance) {
                                             hi = &h->as<syntax::HierarchicalInstanceSyntax>();
                                             break;
                                         }
-                                    if (!hi || hi->decl)
-                                        return true;
-                                    // unnamed: is this terminal an output?
-                                    size_t idx = 0, n = hi->connections.size();
-                                    for (size_t i = 0; i < n; i++)
-                                        if (hi->connections[i] == q) {
-                                            idx = i;
-                                            break;
-                                        }
-                                    bool multiOut = tk == parsing::TokenKind::BufKeyword ||
-                                                    tk == parsing::TokenKind::NotKeyword;
-                                    bool output = multiOut ? (idx + 1 < n) : (idx == 0);
-                                    return !output;
+                                    // a named gate's terminal, an unnamed
+                                    // one's input (src/EmitHelpers.h)
+                                    return defGateTermBinds873(tk, hi, q);
                                 }
                             }
                             return true;
@@ -27253,6 +27267,13 @@ UHDM::design* UhdmExporter::exportDesign() {
                 parsing::Token make404;
                 std::function<void(const syntax::SyntaxNode&)> walk404 =
                     [&](const syntax::SyntaxNode& n) {
+                        // § defScopedNameBinds873v — the member of `u.n` and
+                        // every part of `pk::x` name no net of the module.
+                        if (n.kind == syntax::SyntaxKind::ScopedName && scopedName873vOn()) {
+                            if (auto* l873 = scopedNameNetPart873(n.as<syntax::ScopedNameSyntax>()))
+                                walk404(*l873);
+                            return;
+                        }
                         if (n.kind == syntax::SyntaxKind::IdentifierName ||
                             n.kind == syntax::SyntaxKind::IdentifierSelectName) {
                             parsing::Token t = n.kind == syntax::SyntaxKind::IdentifierName
