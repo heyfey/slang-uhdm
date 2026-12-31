@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5677. Cases in the gate: 76655, tied to one law 70862, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4955;
+Laws with a commit on this branch: 4959;
 laws with cases in the gate: 4532.
 
 ## 1. Laws
@@ -14594,7 +14594,7 @@ laws with cases in the gate: 4532.
 - also mentioned by: r10uvm113repro r11u213verify v11u207repro
 
 ### `externProtoNoBodyListed874`
-- commits: none on this branch
+- commits: 53fad0fa1
 - pass: r11u874repro (verified by v11u874repro)
 - switches: R11U874_NOBODYPROTO_OFF R11U874_OFF
 - source: src/TaskFuncEmit.cpp(3)
@@ -38144,7 +38144,7 @@ laws with cases in the gate: 4532.
 - also mentioned by: r10rggen6repro r11u433repro r11u516repro v11u433repro
 
 ### `retVarAtWrittenType874v`
-- commits: none on this branch
+- commits: 53fad0fa1
 - pass: - (verified by v11u874repro)
 - switches: R11V874_RETVARWRITTEN_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -44934,7 +44934,7 @@ laws with cases in the gate: 4532.
 - cases in the evidence (tools/probe/): r10rgg15repro/cells/g1/g1.sv r10rgg15repro/cells/g2/g2.sv r10rgg15repro/cells/g3/g3.sv r10rgg15repro/cells/g4/g4.sv r10rgg15repro/cells/g5/g5.sv r10vrgg15repro/cells/v1/v1.sv r10vrgg15repro/cells/v2/v2.sv r10vrgg15repro/cells/v3/v3.sv r10vrgg15repro/cells/v6/v6.sv r10vrgg15repro/cells/v7/v7.sv r10vrgg15repro/cells/v8/a_decl.sv? r10vrgg15repro/cells/v8/b_use.sv? r10vrgg15repro/cells/v9/v9.sv
 
 ### `unboundBaseNoExtends874`
-- commits: none on this branch
+- commits: 53fad0fa1
 - pass: r11u874repro (verified by v11u874repro)
 - switches: R11U874_UNBOUNDBASE_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -48020,7 +48020,7 @@ laws with cases in the gate: 4532.
 - cases in the evidence (tools/probe/): v11u402repro/cases/VV/vv01_vif_arr/dut.sv
 
 ### `virtIfaceRetVarAtWrittenType874`
-- commits: none on this branch
+- commits: 53fad0fa1
 - pass: r11u874repro (verified by v11u874repro)
 - switches: R11U874_VIFRETSPAN_OFF
 - source: src/TaskFuncEmit.cpp(4)
