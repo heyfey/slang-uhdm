@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5661. Cases in the gate: 76338, tied to one law 70545, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4938;
+Laws with a commit on this branch: 4944;
 laws with cases in the gate: 4519.
 
 ## 1. Laws
@@ -4920,7 +4920,7 @@ laws with cases in the gate: 4519.
 - also mentioned by: r10uvm218repro v11u594repro
 
 ### `castOperandNeverEmpty872v`
-- commits: none on this branch
+- commits: 6c1de5500
 - pass: - (verified by v11u872repro)
 - switches: R11V872_CASTNOOPND_OFF R11V872_CASTSEL_OFF R11V872_EXTERNMETA_OFF
 - source: src/ExprEmit.cpp(2)
@@ -5096,7 +5096,7 @@ laws with cases in the gate: 4519.
 - also mentioned by: r10earl57repro r10earl_repro
 
 ### `castSelectParens872v`
-- commits: none on this branch
+- commits: 6c1de5500
 - pass: - (verified by v11u872repro)
 - switches: R11U872_OFF R11V872_CASTNOOPND_OFF R11V872_CASTSEL_OFF R11V872_EXTERNMETA_OFF
 - source: src/ExprEmit.cpp(1)
@@ -14482,7 +14482,7 @@ laws with cases in the gate: 4519.
 - cases in the evidence (tools/probe/): none
 
 ### `externKeepsDirectives872v`
-- commits: none on this branch
+- commits: 6c1de5500
 - pass: - (verified by v11u872repro)
 - switches: R11U872_OFF R11V872_CASTNOOPND_OFF R11V872_CASTSEL_OFF R11V872_EXTERNMETA_OFF
 - source: uhdm_main.cpp(3)
@@ -14687,7 +14687,7 @@ laws with cases in the gate: 4519.
 - cases in the evidence (tools/probe/): r11u120repro/grid/gB/b02_twomember_B/dut.sv? r11u120repro/grid/gB/b03_generic_port/dut.sv? r11u120repro/grid/gB/b04_genfor_arr/dut.sv? r11u120repro/grid/gB/b05_scalar_and_agg/dut.sv? r11u120repro/grid/gB/b06_single_default/dut.sv? r11v120repro/grid/D/d01_typedef_chain/dut.sv? r11v120repro/grid/D/d03_int_control/dut.sv? r11v120repro/grid/I/i02_generic_iface_port/dut.sv? r11v120repro/grid/I/i03_array_pattern_param/dut.sv? r11v120repro/grid/M/m01_genif_else_diff_lits/dut.sv? r11v120repro/grid/M/m03_casegen_lits/dut.sv? r11v120repro/grid/M/m06_hex_and_neg/dut.sv?
 
 ### `firstDeclDefines872`
-- commits: none on this branch
+- commits: 6c1de5500
 - pass: r11u872repro (verified by v11u872repro)
 - switches: R11U872_FIRSTDECL_OFF
 - source: src/ExprEmit.cpp(1) uhdm_main.cpp(4)
@@ -23461,7 +23461,7 @@ laws with cases in the gate: 4519.
 - also mentioned by: r11u141verify
 
 ### `includeTextOrder872`
-- commits: none on this branch
+- commits: 6c1de5500
 - pass: r11u872repro (verified by v11u872repro)
 - switches: R11U872_INCLUDEORDER_OFF R11U872_OFF R11V872_CASTNOOPND_OFF R11V872_CASTSEL_OFF R11V872_EXTERNMETA_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -36202,7 +36202,7 @@ laws with cases in the gate: 4519.
 - cases in the evidence (tools/probe/): r11u113repro/grid/b/b07_typedef_ius/dut.sv? r11u113repro/grid/b/b14_qual_ius/dut.sv? r11u113repro/grid/b/b20_based_ius/dut.sv? r11u113repro/grid/c/c01_arb/dut.sv? r11u113repro/grid/e/e04_modtd_intenum/dut.sv? r11u113repro/grid/e/e09_modtd_use/dut.sv? r11u113repro/grid/e/e10_union/dut.sv? r11u113repro/grid/q/q10_star_inf0/dut.sv? r11u113repro/grid/q/q11_starplain/dut.sv? r11u113repro/grid/v/v05_genfor_untyped/dut.sv?
 
 ### `propFormalCastOperand872`
-- commits: none on this branch
+- commits: 6c1de5500
 - pass: r11u872repro (verified by v11u872repro)
 - switches: R11U872_PROPCASTOP_OFF
 - source: src/ExprEmit.cpp(3)
