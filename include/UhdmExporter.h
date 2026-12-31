@@ -3949,6 +3949,9 @@ private:
     bool paramConstTrusted863v(const slang::ast::ParameterSymbol& ps,
                                const slang::ast::Scope* scope, int& litSize);
     void drainBoundReadsParamConst863();
+    // § realParamVarInitConst875 — design-final: the real variable's
+    // initializer constant takes its parameter's elaborated value.
+    void drainRealVarInit875();
     /// § dimMemberSelBinFold38 — the member slice a size-form unpacked
     /// dimension written `[<struct param>.<member>]` folds to: the member's
     /// own bits (MSB-first, nesting simply adds the offsets), its width, THE

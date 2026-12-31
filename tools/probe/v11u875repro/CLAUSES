@@ -1,0 +1,10 @@
+primTermBareNameRead875v | B | a gate terminal that IS a parameter's name reads it, a parenthesized name does not | tools/probe/v11u875repro/cases/T/q_rng | tools/probe/v11u875repro/cases/Q/q_paren
+primTermBareNameRead875v | B | an operation as a gate terminal is no read | tools/probe/v11u875repro/cases/T/q_rng | tools/probe/v11u875repro/cases/Q/q_op
+primTermBareNameRead875v | B | a UDP terminal reads like a gate terminal, a parenthesized name does not | tools/probe/v11u875repro/cases/Q/u_bare | tools/probe/v11u875repro/cases/Q/u_paren
+primTermBareNameRead875v | B | a gate in an instantiated generate block reads, one in an untaken branch does not | tools/probe/v11u875repro/cases/Q/q_genif | tools/probe/v11u875repro/cases/Q/q_untaken
+primTermBareNameRead875v | B | the parameter's type decides as at a module port: a ranged parameter takes the bare typespec, an integer one keeps its own | tools/probe/v11u875repro/cases/T/q_rng | tools/probe/v11u875repro/cases/T/q_integer
+realVarInitWholeSize875v | B | a whole value of a real parameter is sized at the variable (int 32), a fraction stays 64 | tests/probe/v11u875repro/cases/E/v_int_whole | tests/probe/v11u875repro/cases/E/v_int
+realVarInitWholeSize875v | B | the same for a narrow vector variable (logic [7:0] 8) | tests/probe/v11u875repro/cases/E/v_logic8_whole | tests/probe/v11u875repro/cases/E/v_logic8
+realVarInitValueAgree875v | B | a defparam'd parameter (our param_assign holds the declared value) keeps the base's empty initializer, an overridden one is copied | tools/probe/v11u875repro/cases/E/i_defparam_two | tests/probe/v11u875repro/cases/E/i_override2
+realVarInitNoTimeVar875v | B | a time variable: golden writes no time variable (a net with a continuous assignment), nothing is minted under ours; an int variable takes the constant | tools/probe/v11u875repro/cases/E/v_time | tests/probe/v11u875repro/cases/E/v_int
+realVarInitRealtimeParam875v | B | a realtime parameter (golden time_typespec, the base real_typespec at the parameter itself) mints no copy of the base's kind; a real parameter does | tools/probe/v11u875repro/cases/E/p_realtime | tests/probe/v11u875repro/cases/E/p_real

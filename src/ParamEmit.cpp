@@ -55721,6 +55721,96 @@ void UhdmExporter::drainPaNameCopySrc38() {
     // § boundReadsParamConst863 — design-final: every param_assign Rhs is
     // settled (the law is at its record in TypeEmit.cpp).
     drainBoundReadsParamConst863();
+    // § realParamVarInitConst875 — the same moment (the law is at its record
+    // in ModuleEmit.cpp).
+    drainRealVarInit875();
+}
+
+// § realParamVarInitConst875 (r11u875, R11U875_REALVARINIT_OFF) — the value of
+// the variable's initializer constant is the parameter's elaborated
+// param_assign constant's (value, decompile, size, constant type), copied
+// once every param_assign Rhs is settled.  Without one (the Rhs is no
+// constant, or the parameter has no elaborated param_assign) the variable
+// keeps the base's empty initializer.
+void UhdmExporter::drainRealVarInit875() {
+    for (auto& [c0, v0, p0] : realVarInit875()) {
+        auto* c = (UHDM::constant*)c0;
+        auto* v = (UHDM::variables*)v0;
+        const UHDM::constant* pc = nullptr;
+        auto it = elabParamPa.find((const Symbol*)p0);
+        if (it != elabParamPa.end() && it->second && it->second->Rhs() &&
+            it->second->Rhs()->UhdmType() == UHDM::uhdmconstant)
+            pc = (const UHDM::constant*)it->second->Rhs();
+        if (!pc) {
+            auto ic = elabParamConst.find((const Symbol*)p0);
+            if (ic != elabParamConst.end())
+                pc = ic->second;
+        }
+        // A REAL constant whose value is whole is one § elabWholeRealParamInt582
+        // abstained on (outside the 64-bit range, E/e06 `1.0e30`: golden
+        // UINT:0 on both): its encoding is not golden's, so the variable
+        // keeps the base's empty initializer.
+        bool wholeReal875 = false;
+        if (pc && pc->VpiConstType() == vpiRealConst) {
+            std::string_view pv875 = pc->VpiValue();
+            if (pv875.rfind("REAL:", 0) == 0) {
+                double d875 = std::strtod(std::string(pv875.substr(5)).c_str(), nullptr);
+                wholeReal875 = std::isfinite(d875) && std::trunc(d875) == d875;
+            }
+        }
+        // § realVarInitValueAgree875v (v11u875, R11V875_VALAGREE_OFF; grid
+        // tools/probe/v11u875repro/cases/E) — the copy is golden's only when
+        // our param_assign holds the instance's value: a defparam'd
+        // parameter (E/i_defparam `defparam u1.P = 4.5`: golden REAL:4.5 at
+        // the variable, our param_assign the declared REAL:2.5) keeps the
+        // base's empty initializer instead of a value golden does not write
+        // (against E/i_override2, an override, whose param_assign holds it).
+        bool disagree875v = false;
+        static const bool on875va = fixOn(875, "R11V875_VALAGREE_OFF");
+        if (on875va && pc && pc != c) {
+            auto& pv875v = ((const ParameterSymbol*)p0)->getValue();
+            std::string_view s875v = pc->VpiValue();
+            double want875v = pv875v.isReal() ? double(pv875v.real()) : NAN;
+            double got875v = NAN;
+            if (s875v.rfind("REAL:", 0) == 0)
+                got875v = std::strtod(std::string(s875v.substr(5)).c_str(), nullptr);
+            else if (s875v.rfind("UINT:", 0) == 0 || s875v.rfind("INT:", 0) == 0)
+                got875v = std::strtod(
+                    std::string(s875v.substr(s875v.find(':') + 1)).c_str(), nullptr);
+            disagree875v = !(std::isfinite(want875v) && std::isfinite(got875v) &&
+                             std::fabs(got875v - want875v) <=
+                                 5e-7 * std::max(1.0, std::fabs(want875v)));
+        }
+        if (!pc || pc == c || wholeReal875 || disagree875v) {
+            if (v && v->Expr() == c)
+                v->Expr(nullptr);
+            lawTrace(875, "§ realParamVarInitConst875",
+                     disagree875v  ? "abstain valuedisagree"
+                     : wholeReal875 ? "abstain wholereal"
+                                    : "abstain noconst");
+            continue;
+        }
+        c->VpiValue(std::string(pc->VpiValue()));
+        c->VpiDecompile(std::string(pc->VpiDecompile()));
+        // § realVarInitWholeSize875v (v11u875, R11V875_WHOLESIZE_OFF; grid
+        // tools/probe/v11u875repro/cases/E) — a WHOLE value (UINT / INT) is
+        // sized at the variable, as the integral arm sizes it: golden
+        // `int r = P` with `parameter real P = 3.0` (E/v_int_whole) size 32,
+        // `logic [7:0] r` (v_logic8_whole) 8, `bit r` (v_bit_whole) 1; a
+        // fraction stays 64 whatever the variable (E/v_int, v_logic8, v_bit
+        // with 2.5: REAL size 64).  The variable's width was written on the
+        // constant when it was minted.
+        static const bool on875ws = fixOn(875, "R11V875_WHOLESIZE_OFF");
+        if (!(on875ws && pc->VpiConstType() != vpiRealConst))
+            c->VpiSize(pc->VpiSize());
+        c->VpiConstType(pc->VpiConstType());
+        // golden: the typespec copy's parent is the reference (E/e01
+        // `\_real_typespec` under `ref_typespec (work@top.r)`).
+        if (auto* rt = c->Typespec())
+            if (auto* its = rt->Actual_typespec(); its && !its->VpiParent())
+                const_cast<UHDM::typespec*>(its)->VpiParent(rt);
+    }
+    realVarInit875().clear();
 }
 
 // § importCopyTsInstByRole469 (r11u469, R11U469_IMPTSINST_OFF; grid
@@ -59312,6 +59402,44 @@ const Scope* srlgOwningBody49(const Symbol& sym) {
     return nullptr;
 }
 
+// § portBareNameRead875 / § bitSelIndexNameRead875 — the parameter of THIS
+// instance body that `e0` names as a whole, unparenthesized expression, or
+// null.  Surelog compiles such a name with reduction on
+// (CompileExpression.cpp:4127-4140, the primary-name arm: a constant from the
+// instance's Value), and the getValue that finds the Value runs
+// CompileHelper::setRange on the parameter's elaborated value constant
+// (CompileExpression.cpp:1265-1283, CompileHelper.cpp:6492-6517).  A
+// parenthesized name `(P)` is a sub-expression, not the primary: golden keeps
+// the declaration typespec (cases/D s28 against s06).  A genvar is not a
+// parameter of the body.
+const ParameterSymbol* srlgBareBodyParam875(const Expression& e0,
+                                            const Scope* body) {
+    const Expression& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::NamedValue || e.isParenthesized())
+        return nullptr;
+    // An unknown module's actual is bound as an assertion expression: its
+    // parentheses are sequence / property nodes above the name's syntax
+    // (D/s44 `xsub u(.a((P)))`: golden keeps the declaration typespec).
+    if (e.syntax)
+        for (const syntax::SyntaxNode* q = e.syntax->parent.get(); q;
+             q = q->parent.get()) {
+            auto k = q->kind;
+            if (k == syntax::SyntaxKind::ParenthesizedExpression ||
+                k == syntax::SyntaxKind::ParenthesizedSequenceExpr ||
+                k == syntax::SyntaxKind::ParenthesizedPropertyExpr)
+                return nullptr;
+            if (k != syntax::SyntaxKind::SimpleSequenceExpr &&
+                k != syntax::SyntaxKind::SimplePropertyExpr)
+                break;
+        }
+    auto& sym = e.as<NamedValueExpression>().symbol;
+    if (sym.kind != SymbolKind::Parameter ||
+        sym.as<ParameterSymbol>().isFromGenvar() ||
+        srlgOwningBody49(sym) != body)
+        return nullptr;
+    return &sym.as<ParameterSymbol>();
+}
+
 // § selectReadNeedsReduce50 — the base of a SELECT, when that select is one
 // the reducer reaches.  `n1[IA[2:0]]` resolves IA (the index is reduced first),
 // `{24'b0, HE[7:0]}` in an instance override resolves HE.  A BARE name is NOT
@@ -59472,12 +59600,40 @@ void srlgCaOperandScan49(const Expression& e0,
     static const bool v779idx = on779 && fixOn(779, "R11V779_IDXFLAG_OFF");
     static const bool v779call = on779 && fixOn(779, "R11V779_CALLRAISE_OFF");
     static const bool v779stop = lawFixOn(779, "R11V779_CONCATSTOP_OFF");
+    // § bitSelIndexNameRead875 (r11u875, R11U875_IDXREAD_OFF; grid
+    // tools/probe/r11u875repro/cases/D and T) — a BIT-SELECT the reducer
+    // reduces reduces its INDEX as an expression of its own before it looks
+    // at the base (UHDM templates/ExprEval.cpp, the bit_select arm:
+    // `get_value(invalidValue, reduceExpr(index, ...))`), so a parameter
+    // NAMED by the index reaches getValue and CompileHelper::setRange
+    // (CompileExpression.cpp:1265-1283, CompileHelper.cpp:6492-6517): its
+    // elaborated value constant takes the loc-less bare typespec.  Before,
+    // only the bases of selects inside the index were read.  Golden, module
+    // body: `assign o = v[P]` (D/s01, pr542.v), `v[P] & 1'b1` (s04), `v[P+1]`
+    // (s25: the index's own pre-scan reads P), `v[P[2:0]]` (s35), `((w & w)
+    // & 1'b0) & v[P]` (s34: the index is reduced with the flag up) type P,
+    // against `v[P] & w` and `w & v[P]` (s02, s03: the pre-scan stops at the
+    // net, nothing is reduced), `1'b1 ? v[P] : w` (s26), `v[P+:2]` (s05, a
+    // part-select stops the walk), a procedural `v[P]` (s14) and an output's
+    // select `o[P]` (s27, s31) which keep the declaration typespec.  The
+    // WHOLE right side of a continuous assignment that is a bit-select is
+    // reduced like an operand the walk reached (s01, s35).  Inside a
+    // generate scope a bare name is not read (s19, s33: the base's
+    // genScope rule), a select in the index still is.  The types: a ranged
+    // untyped, signed, logic, bit, typedef'd parameter and a localparam
+    // take the bare typespec (T/i_*), integer, int, untyped and [0:0] keep
+    // theirs (the readFold arm's own gates).
+    static const bool on875i = lawOn(875, "R11U875_IDXREAD_OFF");
     bool own779 = false;
     bool& inv779 = inval779 ? *inval779 : own779;
     const Expression& e = stripImplicitConv(e0);
     std::vector<const Expression*> opnds;
-    if (!srlgOperandsOf49(e, opnds))
-        return;
+    bool topSel875 = false;
+    if (!srlgOperandsOf49(e, opnds)) {
+        if (!(on875i && depth == 0 && e.kind == ExpressionKind::ElementSelect))
+            return;
+        topSel875 = true;
+    }
     bool constantOperands = true;
     for (auto* op : opnds) {
         if (!op) {
@@ -59608,6 +59764,20 @@ void srlgCaOperandScan49(const Expression& e0,
                     }));
             } else
                 srlgHarvestSelBases50(es.selector(), names, body);
+            // § bitSelIndexNameRead875: the index is reduced: a name it IS
+            // is read (module body only), an operation runs the pre-scan.
+            if (on875i) {
+                auto& sel875 = stripImplicitConv(es.selector());
+                if (srlgIsOp49(sel875)) {
+                    srlgCaOperandScan49(sel875, names, body, ctx, depth + 1,
+                                        genScope, &inv779);
+                } else if (!genScope) {
+                    if (auto* p875 = srlgBareBodyParam875(sel875, body))
+                        if (names.insert(p875->name).second)
+                            lawTrace(875, "§ bitSelIndexNameRead875",
+                                     std::string(p875->name));
+                }
+            }
             if (tryEval557(ctx, es.selector())) {
                 // § reduceInvalidStopsLaterSelects779: getObject only
                 // `if (invalidValue == false)`.
@@ -59622,6 +59792,11 @@ void srlgCaOperandScan49(const Expression& e0,
             }
         }
     };
+    // § bitSelIndexNameRead875: a right side that IS a bit-select.
+    if (topSel875) {
+        reduceOpnd50(&e);
+        return;
+    }
     if (e.kind == ExpressionKind::ConditionalOp) {
         reduceOpnd50(opnds[0]);
         auto cv = tryEval557(ctx, *opnds[0]);
@@ -59927,6 +60102,36 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
         // UNINSTANTIATED branch is skipped outright — its body resolves
         // nothing at all (h1.H7, h2.IE, h3.J6/J7/J9, and the two Earlgrey
         // `prim_lfsr` CustomCoeffs cells this pass exists for).
+        // § portBareNameRead875 (r11u875, R11U875_PORTREAD_OFF; grid
+        // tools/probe/r11u875repro/cases/D and T) — an instance's PORT
+        // CONNECTION whose actual IS a parameter's name reads it: Surelog's
+        // netlist elaboration compiles the high conn with reduction
+        // (CompileExpression.cpp:4127-4140, the primary-name arm), whose
+        // getValue runs CompileHelper::setRange on the parameter's elaborated
+        // value constant (CompileExpression.cpp:1265-1283, CompileHelper.cpp:
+        // 6492-6517): the loc-less bare typespec.  Golden: `sub u(.a(P))`
+        // (D/s06), ordered `sub u(P, o)` (s29), an instance array (s30), two
+        // instances of the module (s21), in an if-generate (s09) and a
+        // for-generate (s22) block, and an instance of an unknown module in
+        // the body (s07) and in a generate block (s10) type P; `.a((P))`
+        // (s28), `.a(P + 1)` (s08), `.a({w, P})` (s23), an override `#(.S(P))`
+        // (s11, the base's), an untaken generate branch (s24, not scanned)
+        // keep the declaration typespec.  The parameter's type decides as at
+        // every read (T/p_*: ranged, signed, logic, bit, typedef'd, ascending,
+        // string-valued, a localparam take it; integer, int, untyped, [0:0],
+        // an untyped sized literal keep theirs).  Before, a port actual read
+        // only the bases of its selects.
+        static const bool on875p = lawOn(875, "R11U875_PORTREAD_OFF");
+        auto portBare875 = [&](const Expression& pe875) {
+            if (!on875p)
+                return;
+            if (auto* p875 = srlgBareBodyParam875(pe875, body)) {
+                names.insert(p875->name);
+                portBareReads875()[(const void*)body].insert(
+                    std::string(p875->name));
+                lawTrace(875, "§ portBareNameRead875", std::string(p875->name));
+            }
+        };
         std::function<void(const Scope&, bool)> scan50 = [&](const Scope& sc,
                                                              bool genScope) {
             for (auto& m : sc.members()) {
@@ -59959,7 +60164,8 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                 // Measured: golden BARE, pristine BARE, the first cut LOCATED,
                 // in the module body (Q1/Q2) and inside a generate block (Q7).
                 if (m.kind == SymbolKind::Instance ||
-                    m.kind == SymbolKind::InstanceArray) {
+                    m.kind == SymbolKind::InstanceArray ||
+                    m.kind == SymbolKind::PrimitiveInstance) {
                     std::function<void(const Symbol&)> doInst =
                         [&](const Symbol& im) {
                             if (im.kind == SymbolKind::InstanceArray) {
@@ -59967,6 +60173,33 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                                      im.as<InstanceArraySymbol>().elements)
                                     if (el)
                                         doInst(*el);
+                                return;
+                            }
+                            // § primTermBareNameRead875v (v11u875,
+                            // R11V875_PRIMREAD_OFF; grid tools/probe/
+                            // v11u875repro/cases/Q and T/q_*) — a gate's or
+                            // a UDP's TERMINAL is a port connection like a
+                            // module's: golden `buf g(o[0], P)` (Q/... T/q_rng),
+                            // `and g(o[0], P, w)`, `pu g(o[0], P)` (a UDP), a
+                            // select `P[3]`, an arrayed gate, in an if- and a
+                            // for-generate block type P with the bare
+                            // typespec, by the same type rule as a module
+                            // port (T/q_*: integer, int, untyped, [0:0] keep
+                            // theirs); `(P)`, `P + 1` (Q/q_paren, q_op, u_paren,
+                            // u_op) and an untaken branch (q_untaken) keep
+                            // the declaration typespec.
+                            if (im.kind == SymbolKind::PrimitiveInstance) {
+                                static const bool on875q =
+                                    on875p && fixOn(875, "R11V875_PRIMREAD_OFF");
+                                if (on875q)
+                                    for (auto* te875 :
+                                         im.as<PrimitiveInstanceSymbol>()
+                                             .getPortConnections())
+                                        if (te875) {
+                                            srlgHarvestSelBases50(*te875, names,
+                                                                  body);
+                                            portBare875(*te875);
+                                        }
                                 return;
                             }
                             if (im.kind != SymbolKind::Instance)
@@ -59984,11 +60217,36 @@ bool UhdmExporter::paramCaFoldRead(const ParameterSymbol& ps) {
                             if (ci.getParentScope())
                                 for (auto* pc : ci.getPortConnections())
                                     if (pc)
-                                        if (auto* pe = pc->getExpression())
+                                        if (auto* pe = pc->getExpression()) {
                                             srlgHarvestSelBases50(*pe, names,
                                                                   body);
+                                            portBare875(*pe);
+                                        }
                         };
                     doInst(m);
+                    continue;
+                }
+                // § portBareNameRead875 — an instance of a module no file
+                // defines (slang's UninstantiatedDef under
+                // --ignore-unknown-modules) is elaborated by Surelog like any
+                // other instance: its port actuals are compiled with
+                // reduction, so a select in one resolves its base (D/s32
+                // `xsub u(.a(P[2:0]))`, the known instance's h1.HF) and a
+                // bare name is read (s07, s10; the Unisim SIP_* instances).
+                // Its parameter overrides are not measured: not read here.
+                if (m.kind == SymbolKind::UninstantiatedDef && on875p) {
+                    auto& ud875 = m.as<UninstantiatedDefSymbol>();
+                    if (!ud875.isChecker())
+                        for (auto* ae875 : ud875.getPortConnections())
+                            if (ae875 &&
+                                ae875->kind == AssertionExprKind::Simple) {
+                                auto& sx875 =
+                                    ae875->as<SimpleAssertionExpr>();
+                                if (sx875.repetition)
+                                    continue;
+                                srlgHarvestSelBases50(sx875.expr, names, body);
+                                portBare875(sx875.expr);
+                            }
                     continue;
                 }
                 if (m.kind != SymbolKind::ContinuousAssign)
@@ -64511,6 +64769,16 @@ void UhdmExporter::patchParamTypespecs(size_t lo, size_t hi,
                         v9.visitDefault(nv9);
                     }));
                 if (reads9)
+                    return true;
+            }
+            // § portBareNameRead875: a port connection that names the
+            // parameter is a read through a real high conn (T/p_td: the
+            // typedef'd parameter read only as `.a(P)` takes the bare
+            // typespec in golden).
+            if (lawOn(875, "R11U875_PORTREAD_OFF")) {
+                auto pit875 = portBareReads875().find((const void*)body9);
+                if (pit875 != portBareReads875().end() &&
+                    pit875->second.count(std::string(ps->name)))
                     return true;
             }
             return false;

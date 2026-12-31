@@ -4646,4 +4646,25 @@ inline std::unordered_map<const void*, const void*>& protoStub874() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 875
+// § portBareNameRead875 (r11u875, R11U875_PORTREAD_OFF): per instance body
+// (a slang::ast::Scope*), the names of the body's parameters that an
+// instance's port connection reads as its whole actual (a bare name), filled
+// by paramCaFoldRead: the readFold arm's named-typedef gate
+// (caReadThroughRealLhs) counts such a read as a read.
+inline std::map<const void*, std::set<std::string>>& portBareReads875() {
+    static std::map<const void*, std::set<std::string>> v;
+    return v;
+}
+// § realParamVarInitConst875 (r11u875, R11U875_REALVARINIT_OFF): the
+// initializer constants (a UHDM::constant*) written under an elaborated
+// variable (a UHDM::variables*) for a read of a real parameter (a
+// slang::ast::ParameterSymbol*), in emission order; their value is copied
+// design-final from the parameter's elaborated param_assign
+// (drainRealVarInit875).
+inline std::vector<std::tuple<void*, void*, const void*>>& realVarInit875() {
+    static std::vector<std::tuple<void*, void*, const void*>> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

@@ -1,0 +1,7 @@
+module sub(input [7:0] a, output o);
+  assign o = a[0];
+endmodule
+
+module top #(parameter int N = 8, parameter logic [N-1:0] P = '0)(output o);
+  sub u(.a(P), .o(o));
+endmodule

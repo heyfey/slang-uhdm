@@ -34802,6 +34802,134 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                 }
                             v->Expr((UHDM::expr*)c);
                         }
+                        // § realParamVarInitConst875 (r11u875,
+                        // R11U875_REALVARINIT_OFF; grid tools/probe/
+                        // r11u875repro/cases/E) — a parameter whose value
+                        // is REAL folds too: Surelog's elaborated variable
+                        // takes the parameter's elaborated value constant
+                        // (its value, decompile, size and constant type: an
+                        // integral real is `UINT:100` / `INT:-2`, a fraction
+                        // `REAL:100.500000`, 64 bits whatever the variable's
+                        // width) located at the reference, with a typespec
+                        // reference named after the variable to a copy of the
+                        // parameter's typespec.  Golden E/e01, e02, e05, e07,
+                        // e08, e13 (`real`), e04 (`realtime`), e11 (`integer`
+                        // from a real parameter), e14 (two instances, one
+                        // overridden), e18 (a localparam chain), against the
+                        // integral arm above (e10, the base's).  The constant
+                        // is the one the parameter's own elaborated
+                        // param_assign writes (elabParamConst): no encoder of
+                        // its own.  Abstains: a `shortreal` variable (golden
+                        // keeps the param_assign as the constant's parent and
+                        // names the reference after the module, e03), a
+                        // package parameter (golden writes no typespec, e16),
+                        // and no elaborated constant of the parameter at
+                        // the end of the design (the value is copied there,
+                        // drainRealVarInit875: the parameter's own
+                        // param_assign is written after the variables).
+                        else if (pcv.isReal() &&
+                                 !(dt->getType().getCanonicalType().kind ==
+                                       SymbolKind::FloatingType &&
+                                   dt->getType().getCanonicalType()
+                                           .as<FloatingType>()
+                                           .floatKind == FloatingType::ShortReal) &&
+                                 !(psym.getParentScope() &&
+                                   psym.getParentScope()->asSymbol().kind ==
+                                       SymbolKind::Package) &&
+                                 [&]() {
+                                     // The parameter's elaborated
+                                     // param_assign is a constant only when
+                                     // its value is written as a literal (or
+                                     // a negated one) or comes from an
+                                     // override (§ ovRealParamValue582); a
+                                     // chain (`localparam real Q = P`, E/e18)
+                                     // or an expression stays an operation /
+                                     // a reference in ours, and a whole value
+                                     // outside the 64-bit range keeps
+                                     // § elabWholeRealParamInt582's REAL
+                                     // (E/e06, golden UINT:0): abstain there
+                                     // before minting anything (the base's
+                                     // bytes).
+                                     double d875 = double(pcv.real());
+                                     if (std::isfinite(d875) &&
+                                         std::trunc(d875) == d875 &&
+                                         !(d875 > -9.2e18 && d875 < 1.8e19))
+                                         return false;
+                                     if (isOverriddenParam(psym) ||
+                                         psym.isOverridden())
+                                         return true;
+                                     auto* de875 = psym.getDeclaredType()
+                                                       ? psym.getDeclaredType()
+                                                             ->getInitializer()
+                                                       : nullptr;
+                                     if (!de875)
+                                         return false;
+                                     const Expression* l875 =
+                                         &stripImplicitConv(*de875);
+                                     if (l875->kind == ExpressionKind::UnaryOp &&
+                                         l875->as<UnaryExpression>().op ==
+                                             UnaryOperator::Minus)
+                                         l875 = &stripImplicitConv(
+                                             l875->as<UnaryExpression>().operand());
+                                     return l875->kind ==
+                                                ExpressionKind::RealLiteral ||
+                                            l875->kind ==
+                                                ExpressionKind::IntegerLiteral;
+                                 }() &&
+                                 // § realVarInitNoTimeVar875v (v11u875,
+                                 // R11V875_TIMEVAR_OFF) — golden writes no
+                                 // `time` variable initialised from a real
+                                 // parameter (E/v_time: a logic_net `r`
+                                 // with a cont_assign; the base's time_var
+                                 // is another writer's): nothing is minted
+                                 // under it (against E/v_int).
+                                 !(fixOn(875, "R11V875_TIMEVAR_OFF") &&
+                                   dt->getType().getCanonicalType().kind ==
+                                       SymbolKind::PredefinedIntegerType &&
+                                   dt->getType().getCanonicalType()
+                                           .as<PredefinedIntegerType>()
+                                           .integerKind ==
+                                       PredefinedIntegerType::Time) &&
+                                 // § realVarInitRealtimeParam875v (v11u875,
+                                 // R11V875_RTPARAM_OFF) — a `realtime`
+                                 // parameter's typespec is golden's
+                                 // time_typespec where the base writes a
+                                 // real_typespec (E/p_realtime, the
+                                 // parameter's own reference too): no copy
+                                 // of the base's kind is minted (against
+                                 // E/p_real).
+                                 !(fixOn(875, "R11V875_RTPARAM_OFF") &&
+                                   psym.getType().getCanonicalType().kind ==
+                                       SymbolKind::FloatingType &&
+                                   psym.getType().getCanonicalType()
+                                           .as<FloatingType>()
+                                           .floatKind == FloatingType::RealTime) &&
+                                 lawOn(875, "R11U875_REALVARINIT_OFF")) {
+                            auto* c = s.MakeConstant();
+                            c->VpiParent(v);
+                            // § realVarInitWholeSize875v: the variable's
+                            // width, kept for a whole value (the drain
+                            // writes 64 for a fraction).
+                            if (fixOn(875, "R11V875_WHOLESIZE_OFF"))
+                                c->VpiSize((int32_t)dt->getType().getBitWidth());
+                            setLoc(c, ic.sourceRange);
+                            bool tP875 = false;
+                            if (auto d875 = psym.getDeclaredType())
+                                if (auto t875 = d875->getTypeSyntax())
+                                    tP875 = t875->kind !=
+                                            syntax::SyntaxKind::ImplicitType;
+                            if (auto* its = makeParamTs(psym, tP875)) {
+                                auto* rt = s.MakeRef_typespec();
+                                rt->VpiFullName(fullName);
+                                rt->VpiParent(c);
+                                rt->Actual_typespec(its);
+                                c->Typespec(rt);
+                            }
+                            v->Expr((UHDM::expr*)c);
+                            realVarInit875().emplace_back((void*)c, (void*)v,
+                                                          (const void*)&psym);
+                            lawTrace(875, "§ realParamVarInitConst875", fullName);
+                        }
                     }
                     else if (ic.kind == ExpressionKind::NamedValue && !enumRef) {
                         // A VAR-ref init (int8_t y = int4): a ref_obj scoped

@@ -28,7 +28,7 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-328 tests that both tools compile are not EQUAL in the default mode: 284
+320 tests that both tools compile are not EQUAL in the default mode: 276
 of the Surelog suite (S), 33 of uhdm2rtlil (U), 11 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
 test's flags they are not equal either, except 110 commands of the batch
@@ -36,11 +36,11 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary`, which slang rejects
 there.
 
-296 of them are open rows, targets for the exporter:
+288 of them are open rows, targets for the exporter:
 
-- 84 tests that slang compiles only with the options under which it
+- 77 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
-  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 77 (59 commands
+  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 70 (52 commands
   of the batch tests and 18 single tests), U 5 (1 of them a nested test),
   V 2. The gate passes those options since this measurement, and 78
   more such tests were equal at once. In most of the commands the first
@@ -56,10 +56,10 @@ there.
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- S: 196 commands of the batch tests of the Surelog suite (Verilator
-  100, Unisim 31, Icarus 24, YosysTests 20, YosysTestSuite 5, Yosys 5,
+- S: 195 commands of the batch tests of the Surelog suite (Verilator
+  100, Unisim 31, Icarus 23, YosysTests 20, YosysTestSuite 5, Yosys 5,
   Zachjs 11, the six GoogleSet tests 0). The gate read a batch test as
-  one row without a source before: of the 5404 commands 4553 are equal,
+  one row without a source before: of the 5404 commands 4561 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
@@ -88,7 +88,7 @@ there.
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 328:
+the 320:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).
