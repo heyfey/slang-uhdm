@@ -839,7 +839,7 @@ GoogleSet1Of6/chapter-18/18.17.2--if-else-production-statements_0.sv,default,SLA
 GoogleSet1Of6/chapter-18/18.17.2--if-else-production-statements_0.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/chapter-18/18.17.4--repeat-production-statements_0.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/chapter-18/18.17.4--repeat-production-statements_0.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet1Of6/chapter-18/18.17.6--aborting-productions-break-and-return_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet1Of6/chapter-18/18.17.6--aborting-productions-break-and-return_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/chapter-18/18.17.6--aborting-productions-break-and-return_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet1Of6/chapter-18/18.4.1--rand-modifier.sv,default,CMP_EQUAL,,,equal
 GoogleSet1Of6/chapter-18/18.4.1--rand-modifier.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1209,13 +1209,13 @@ GoogleSet2Of6/chapter-18/18.14--random-stability_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/chapter-18/18.14--random-stability_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet2Of6/chapter-18/18.16--random-weighted-case-randcase_3.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/chapter-18/18.16--random-weighted-case-randcase_3.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet2Of6/chapter-18/18.17--random-sequence-generation-randsequence_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet2Of6/chapter-18/18.17--random-sequence-generation-randsequence_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/chapter-18/18.17--random-sequence-generation-randsequence_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet2Of6/chapter-18/18.17--random-sequence-generation-randsequence_2.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/chapter-18/18.17--random-sequence-generation-randsequence_2.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet2Of6/chapter-18/18.17.2--if-else-production-statements_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet2Of6/chapter-18/18.17.2--if-else-production-statements_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/chapter-18/18.17.2--if-else-production-statements_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet2Of6/chapter-18/18.17.5--interleaving-productions-rand-join_3.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet2Of6/chapter-18/18.17.5--interleaving-productions-rand-join_3.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/chapter-18/18.17.5--interleaving-productions-rand-join_3.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet2Of6/chapter-18/18.17.7--value-passing-between-productions_0.sv,default,CMP_EQUAL,,,equal
 GoogleSet2Of6/chapter-18/18.17.7--value-passing-between-productions_0.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1585,19 +1585,19 @@ GoogleSet3Of6/chapter-18/18.14.3--object-stability_1.sv,default,CMP_EQUAL,,,equa
 GoogleSet3Of6/chapter-18/18.14.3--object-stability_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/chapter-18/18.15--manually-seeding-randomize_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.15--manually-seeding-randomize_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/chapter-18/18.17--random-sequence-generation-randsequence_3.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet3Of6/chapter-18/18.17--random-sequence-generation-randsequence_3.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.17--random-sequence-generation-randsequence_3.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/chapter-18/18.17.1--random-production-weights_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet3Of6/chapter-18/18.17.1--random-production-weights_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.17.1--random-production-weights_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/chapter-18/18.17.3--case-production-statements_0.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/chapter-18/18.17.3--case-production-statements_0.sv:19:20: error: use of undeclared identifier ,,
 GoogleSet3Of6/chapter-18/18.17.3--case-production-statements_0.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/chapter-18/18.17.4--repeat-production-statements_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet3Of6/chapter-18/18.17.4--repeat-production-statements_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.17.4--repeat-production-statements_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/chapter-18/18.17.5--interleaving-productions-rand-join_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet3Of6/chapter-18/18.17.5--interleaving-productions-rand-join_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.17.5--interleaving-productions-rand-join_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/chapter-18/18.17.6--aborting-productions-break-and-return_0.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.17.6--aborting-productions-break-and-return_0.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet3Of6/chapter-18/18.17.7--value-passing-between-productions_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet3Of6/chapter-18/18.17.7--value-passing-between-productions_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.17.7--value-passing-between-productions_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet3Of6/chapter-18/18.5.1--explicit-external-constraint_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet3Of6/chapter-18/18.5.1--explicit-external-constraint_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -1967,7 +1967,7 @@ GoogleSet4Of6/chapter-18/18.17.1--random-production-weights_0.sv,default,CMP_EQU
 GoogleSet4Of6/chapter-18/18.17.1--random-production-weights_0.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet4Of6/chapter-18/18.17.2--if-else-production-statements_2.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/chapter-18/18.17.2--if-else-production-statements_2.sv:20:18: error: use of undeclared identifi,,
 GoogleSet4Of6/chapter-18/18.17.2--if-else-production-statements_2.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet4Of6/chapter-18/18.17.2--if-else-production-statements_3.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet4Of6/chapter-18/18.17.2--if-else-production-statements_3.sv,default,CMP_EQUAL,,,equal
 GoogleSet4Of6/chapter-18/18.17.2--if-else-production-statements_3.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet4Of6/chapter-18/18.17.5--interleaving-productions-rand-join_2.sv,default,CMP_EQUAL,,,equal
 GoogleSet4Of6/chapter-18/18.17.5--interleaving-productions-rand-join_2.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
@@ -2357,11 +2357,11 @@ GoogleSet5Of6/chapter-18/18.14.2--thread-stability_1.sv,default,CMP_EQUAL,,,equa
 GoogleSet5Of6/chapter-18/18.14.2--thread-stability_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet5Of6/chapter-18/18.16--random-weighted-case-randcase_0.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/chapter-18/18.16--random-weighted-case-randcase_0.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet5Of6/chapter-18/18.17.3--case-production-statements_1.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet5Of6/chapter-18/18.17.3--case-production-statements_1.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/chapter-18/18.17.3--case-production-statements_1.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet5Of6/chapter-18/18.17.6--aborting-productions-break-and-return_2.sv,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Google/chapter-18/18.17.6--aborting-productions-break-and-return_2.sv:20:20: error: use of undeclared ,,
 GoogleSet5Of6/chapter-18/18.17.6--aborting-productions-break-and-return_2.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
-GoogleSet5Of6/chapter-18/18.17.6--aborting-productions-break-and-return_3.sv,default,CMP_NOTEQUAL,decompile:,,
+GoogleSet5Of6/chapter-18/18.17.6--aborting-productions-break-and-return_3.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/chapter-18/18.17.6--aborting-productions-break-and-return_3.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,
 GoogleSet5Of6/chapter-18/18.4.2--randc-modifier.sv,default,CMP_EQUAL,,,equal
 GoogleSet5Of6/chapter-18/18.4.2--randc-modifier.sv,testflags,NO_DATABASE,test suppresses UHDM output,-nouhdm,

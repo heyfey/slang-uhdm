@@ -13235,6 +13235,7 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 int n = 0;
                 const UHDM::any* tf = nullptr;
                 bool names = true, args = true;
+                bool seq870v = false;  // § randSeqOobBodyChainName870v
                 int na = 0;
                 bool inside(const UHDM::any* o, const UHDM::any* r) const {
                     for (int k = 0; o && k < 512; ++k, o = o->VpiParent())
@@ -13299,6 +13300,20 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                         const_cast<UHDM::ref_typespec*>(rt)->VpiFullName(dotted(rt->VpiFullName()));
                         ++n;
                     }
+                    // § randSeqOobBodyChainName870v (v11u870,
+                    // R11V870_RSOOBNAME_OFF; golden
+                    // tests/probe/v11u870repro/cases/V b08 `K::t.go`, against
+                    // b04's in-class `pk::K::t::go`) — the sequence_decl a written begin
+                    // files (§ randSeqBeginScopeDecl870) is a declared
+                    // object of the body like the block's variable
+                    // (`K::t.k`, X x01): the same dotted chain.
+                    else if (seq870v && o->UhdmType() == UHDM::uhdmsequence_decl &&
+                             under(((const UHDM::sequence_decl*)o)->VpiFullName())) {
+                        auto* sd870 = const_cast<UHDM::sequence_decl*>(
+                            (const UHDM::sequence_decl*)o);
+                        sd870->VpiFullName(dotted(sd870->VpiFullName()));
+                        ++n;
+                    }
                 }
                 void enterRef_obj(const UHDM::ref_obj* const o) override {
                     if (!inside(o, root))
@@ -13324,6 +13339,8 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             w432.tf = tf;
             w432.names = oobRef432;
             w432.args = oobArg432;
+            w432.seq870v = lawOn(870, "R11U870_RSBEGINDECL_OFF") &&
+                           fixOn(870, "R11V870_RSOOBNAME_OFF");
             w432.listenAny(body);
             if (oobRef432)
                 lawTrace(432, "unitOobBodyRefChainName432",

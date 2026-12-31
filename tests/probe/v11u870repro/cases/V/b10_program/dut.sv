@@ -1,0 +1,8 @@
+program pg;
+  int q, w;
+  initial begin
+    w = 1;
+    randsequence(go) go : { q = 4; }; endsequence
+    w = 2;
+  end
+endprogram

@@ -20,10 +20,10 @@ several laws and nothing says which one a case exercises, the case is listed und
 each of them with a trailing `?` until its author writes its LAW file. A
 verification pass owns the laws of the pass it verifies.
 
-Laws: 5644. Cases in the gate: 76068, tied to one law 70275, listed with `?`
+Laws: 5648. Cases in the gate: 76161, tied to one law 70368, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
 Laws with a commit on this branch: 4927;
-laws with cases in the gate: 4503.
+laws with cases in the gate: 4507.
 
 ## 1. Laws
 
@@ -36978,6 +36978,30 @@ laws with cases in the gate: 4503.
 - cases in the gate (tests/probe/): none
 - cases in the evidence (tools/probe/): none
 
+### `randSeqBeginScopeDecl870`
+- commits: none on this branch
+- pass: r11u870repro (verified by v11u870repro)
+- switches: R11U870_OFF R11U870_RSBEGINDECL_OFF R11U870_RSFORKLOST_OFF
+- source: src/StmtEmit.cpp(5) src/TaskFuncEmit.cpp(1)
+- cases in the gate (tests/probe/): r11u870repro/cases/SQ/a01_init_mid r11u870repro/cases/SQ/a02_init_inner_only r11u870repro/cases/SQ/a03_init_named r11u870repro/cases/SQ/a04_class_task_nested r11u870repro/cases/SQ/a05_class_ext_task_nested r11u870repro/cases/SQ/a06_func_nested r11u870repro/cases/SQ/a07_fork r11u870repro/cases/SQ/a08_if_arm_block r11u870repro/cases/SQ/a10_loop_block r11u870repro/cases/SQ/a11_two_rs r11u870repro/cases/SQ/a12_decl_block r11u870repro/cases/SQ/a13_noname r11u870repro/cases/SQ/a14_class_task_direct r11u870repro/cases/SQ/a15_mod_task_nested r11u870repro/cases/SQ/a16_always_block r11u870repro/cases/SQ/a17_gen_for r11u870repro/cases/SQ/a18_rs_last r11u870repro/cases/SQ/a19_ctor_nested r11u870repro/cases/SQ/a22_fork_begin r11u870repro/cases/SQ/a24_labeled_rs r11u870repro/cases/SQ/a25_pkg_task_nested r11u870repro/cases/SQ/a26_mod_task_direct r11u870repro/cases/SQ/a27_if_arm_block_only r11u870repro/cases/SQ/a29_iface_initial r11u870repro/cases/SQ/a31_init_inner_two v11u870repro/cases/RS/vs01_explicit_block v11u870repro/cases/RS/vs02_middle v11u870repro/cases/RS/vs03_named_block v11u870repro/cases/RS/vs08_init_twoprod v11u870repro/cases/V/b01_second_prod_named v11u870repro/cases/V/b02_escaped v11u870repro/cases/V/b03_named_fork_named_begin v11u870repro/cases/V/b04_pkg_class_task v11u870repro/cases/V/b05_param_class v11u870repro/cases/V/b06_nested_class v11u870repro/cases/V/b07_static_method v11u870repro/cases/V/b08_extern_method v11u870repro/cases/V/b09_mod_func v11u870repro/cases/V/b10_program v11u870repro/cases/V/b11_gen_for_two v11u870repro/cases/V/b12_gen_if v11u870repro/cases/V/b13_two_instances v11u870repro/cases/V/b14_two_rs_with_decls v11u870repro/cases/V/b15_same_name_twice v11u870repro/cases/V/b16_interface_task v11u870repro/cases/V/b17_automatic_func v11u870repro/cases/V/f10_fork_both v11u870repro/cases/V/n01_call_in_prod v11u870repro/cases/V/n02_local_in_prod v11u870repro/cases/V/n03_break_return v11u870repro/cases/V/n04_weights_join v11u870repro/cases/V/o01_decl_init_before v11u870repro/cases/V/o02_ctor_super_new v11u870repro/cases/V/o03_this_new_beside v11u870repro/cases/V/o04_decl_only_and_rs v11u870repro/cases/V/o05_two_rs_only v11u870repro/cases/V/r01_func_direct v11u870repro/cases/V/r02_cls_func_direct v11u870repro/cases/V/r19_prod_codeblock v11u870repro/cases/V/r21_fork_in_begin_single v11u870repro/cases/V/r22_task_single_begin v11u870repro/cases/V/r23_begin_begin_single v11u870repro/cases/V/r25_attr_rs v11u870repro/cases/V/r27_task_named_begin_single v11u870repro/cases/V/s01_multiline v11u870repro/cases/V/s02_comment_before_end v11u870repro/cases/V/s03_end_label v11u870repro/cases/V/s04_macro_keyword v11u870repro/cases/V/s05_macro_whole v11u870repro/cases/X/x12_inclass_twin v11u870repro/cases/X/x13_pkg_extern
+- cases in the evidence (tools/probe/): r11u870repro/cases/SQ/a09_if_arm_direct/dut.sv? v11u870repro/cases/V/f09_fork_named_begin_disable/dut.sv? v11u870repro/cases/V/r03_ctor_direct/dut.sv? v11u870repro/cases/V/r04_initial_slot/dut.sv? v11u870repro/cases/V/r05_always_slot/dut.sv? v11u870repro/cases/V/r06_final_slot/dut.sv? v11u870repro/cases/V/r07_else_arm/dut.sv? v11u870repro/cases/V/r08_case_item/dut.sv? v11u870repro/cases/V/r09_for_body/dut.sv? v11u870repro/cases/V/r10_while_body/dut.sv? v11u870repro/cases/V/r11_repeat_body/dut.sv? v11u870repro/cases/V/r12_foreach_body/dut.sv? v11u870repro/cases/V/r13_do_body/dut.sv? v11u870repro/cases/V/r14_forever_body/dut.sv? v11u870repro/cases/V/r15_wait_stmt/dut.sv? v11u870repro/cases/V/r16_event_stmt/dut.sv? v11u870repro/cases/V/r17_delay_stmt/dut.sv? v11u870repro/cases/V/r18_randcase_item/dut.sv? v11u870repro/cases/V/r20_gen_initial_direct/dut.sv? v11u870repro/cases/V/r26_labeled_slot/dut.sv? v11u870repro/cases/X/x05_fork_disable_after/dut.sv? v11u870repro/cases/X/x07_fork_disable_nested/dut.sv? v11u870repro/cases/X/x08_task_body_disable/dut.sv? v11u870repro/cases/X/x10_fork_disable_task/dut.sv? v11u870repro/cases/X/x11_fork_disable_outer_twice/dut.sv?
+
+### `randSeqForkDisableAbstain870v`
+- commits: none on this branch
+- pass: - (verified by v11u870repro)
+- switches: R11U870_OFF R11V870_FORKDISABLE_OFF R11V870_RSOOBNAME_OFF
+- source: src/StmtEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u870repro/cases/X/x03_fork_after_named v11u870repro/cases/X/x06_fork_disable_norand v11u870repro/cases/X/x09_fork_disable_sibling
+- cases in the evidence (tools/probe/): v11u870repro/cases/V/f09_fork_named_begin_disable/dut.sv? v11u870repro/cases/V/r03_ctor_direct/dut.sv? v11u870repro/cases/V/r04_initial_slot/dut.sv? v11u870repro/cases/V/r05_always_slot/dut.sv? v11u870repro/cases/V/r06_final_slot/dut.sv? v11u870repro/cases/V/r07_else_arm/dut.sv? v11u870repro/cases/V/r08_case_item/dut.sv? v11u870repro/cases/V/r09_for_body/dut.sv? v11u870repro/cases/V/r10_while_body/dut.sv? v11u870repro/cases/V/r11_repeat_body/dut.sv? v11u870repro/cases/V/r12_foreach_body/dut.sv? v11u870repro/cases/V/r13_do_body/dut.sv? v11u870repro/cases/V/r14_forever_body/dut.sv? v11u870repro/cases/V/r15_wait_stmt/dut.sv? v11u870repro/cases/V/r16_event_stmt/dut.sv? v11u870repro/cases/V/r17_delay_stmt/dut.sv? v11u870repro/cases/V/r18_randcase_item/dut.sv? v11u870repro/cases/V/r20_gen_initial_direct/dut.sv? v11u870repro/cases/V/r26_labeled_slot/dut.sv? v11u870repro/cases/X/x05_fork_disable_after/dut.sv? v11u870repro/cases/X/x07_fork_disable_nested/dut.sv? v11u870repro/cases/X/x08_task_body_disable/dut.sv? v11u870repro/cases/X/x10_fork_disable_task/dut.sv? v11u870repro/cases/X/x11_fork_disable_outer_twice/dut.sv? v11u870repro/landing/z01/dut.sv v11u870repro/landing/z02/dut.sv v11u870repro/landing/z03/dut.sv v11u870repro/landing/z04/dut.sv
+
+### `randSeqForkListLost870`
+- commits: none on this branch
+- pass: r11u870repro (verified by v11u870repro)
+- switches: R11U870_OFF R11U870_RSBEGINDECL_OFF R11U870_RSFORKLOST_OFF
+- source: src/StmtEmit.cpp(4)
+- cases in the gate (tests/probe/): r11u870repro/cases/SQ/a01_init_mid r11u870repro/cases/SQ/a07_fork r11u870repro/cases/SQ/a20_fork_decl r11u870repro/cases/SQ/a21_named_fork r11u870repro/cases/SQ/a22_fork_begin r11u870repro/cases/SQ/a23_fork_only r11u870repro/cases/SQ/a30_gen_if_fork v11u870repro/cases/V/f01_named_fork_endlabel v11u870repro/cases/V/f02_fork_attr v11u870repro/cases/V/f03_fork_var_typedef v11u870repro/cases/V/f04_join_any v11u870repro/cases/V/f05_class_task_fork v11u870repro/cases/V/f06_gen_fork v11u870repro/cases/V/f07_nested_fork v11u870repro/cases/V/f08_disable_wait_fork v11u870repro/cases/V/f10_fork_both v11u870repro/cases/V/f11_func_fork_none v11u870repro/cases/V/f12_fork_call v11u870repro/cases/V/f13_fork_two_inst v11u870repro/cases/V/r24_fork_labeled v11u870repro/cases/X/x02_fork_after v11u870repro/cases/X/x03_fork_after_named v11u870repro/cases/X/x04_fork_nb_after v11u870repro/cases/X/x09_fork_disable_sibling
+- cases in the evidence (tools/probe/): r11u870repro/cases/SQ/a09_if_arm_direct/dut.sv? v11u870repro/cases/V/f09_fork_named_begin_disable/dut.sv? v11u870repro/cases/V/r03_ctor_direct/dut.sv? v11u870repro/cases/V/r04_initial_slot/dut.sv? v11u870repro/cases/V/r05_always_slot/dut.sv? v11u870repro/cases/V/r06_final_slot/dut.sv? v11u870repro/cases/V/r07_else_arm/dut.sv? v11u870repro/cases/V/r08_case_item/dut.sv? v11u870repro/cases/V/r09_for_body/dut.sv? v11u870repro/cases/V/r10_while_body/dut.sv? v11u870repro/cases/V/r11_repeat_body/dut.sv? v11u870repro/cases/V/r12_foreach_body/dut.sv? v11u870repro/cases/V/r13_do_body/dut.sv? v11u870repro/cases/V/r14_forever_body/dut.sv? v11u870repro/cases/V/r15_wait_stmt/dut.sv? v11u870repro/cases/V/r16_event_stmt/dut.sv? v11u870repro/cases/V/r17_delay_stmt/dut.sv? v11u870repro/cases/V/r18_randcase_item/dut.sv? v11u870repro/cases/V/r20_gen_initial_direct/dut.sv? v11u870repro/cases/V/r26_labeled_slot/dut.sv? v11u870repro/cases/X/x05_fork_disable_after/dut.sv? v11u870repro/cases/X/x07_fork_disable_nested/dut.sv? v11u870repro/cases/X/x08_task_body_disable/dut.sv? v11u870repro/cases/X/x10_fork_disable_task/dut.sv? v11u870repro/cases/X/x11_fork_disable_outer_twice/dut.sv?
+
 ### `randSeqListRule401v`
 - commits: c51d5b5f4
 - pass: - (verified by v11u401repro)
@@ -36986,6 +37010,14 @@ laws with cases in the gate: 4503.
 - corpus tests: BlackBePipeInt BuildUVMPkg Earlgrey_0_1 FuncStructVal LogicTypespec MiniAmiq Rggen Scoreboard Scr1SvTests SeqDriver SimpleUVM Tnoc TypeParam stamped_gen_param
 - cases in the gate (tests/probe/): v11u401repro/cases/RS/vs06_task_after v11u401repro/cases/RS/vs07_class
 - cases in the evidence (tools/probe/): none
+
+### `randSeqOobBodyChainName870v`
+- commits: none on this branch
+- pass: - (verified by v11u870repro)
+- switches: R11U870_OFF R11V870_FORKDISABLE_OFF R11V870_RSOOBNAME_OFF
+- source: src/TaskFuncEmit.cpp(2)
+- cases in the gate (tests/probe/): v11u870repro/cases/V/b08_extern_method v11u870repro/cases/X/x01_extern_var v11u870repro/cases/X/x12_inclass_twin v11u870repro/cases/X/x13_pkg_extern
+- cases in the evidence (tools/probe/): v11u870repro/cases/V/f09_fork_named_begin_disable/dut.sv? v11u870repro/cases/V/r03_ctor_direct/dut.sv? v11u870repro/cases/V/r04_initial_slot/dut.sv? v11u870repro/cases/V/r05_always_slot/dut.sv? v11u870repro/cases/V/r06_final_slot/dut.sv? v11u870repro/cases/V/r07_else_arm/dut.sv? v11u870repro/cases/V/r08_case_item/dut.sv? v11u870repro/cases/V/r09_for_body/dut.sv? v11u870repro/cases/V/r10_while_body/dut.sv? v11u870repro/cases/V/r11_repeat_body/dut.sv? v11u870repro/cases/V/r12_foreach_body/dut.sv? v11u870repro/cases/V/r13_do_body/dut.sv? v11u870repro/cases/V/r14_forever_body/dut.sv? v11u870repro/cases/V/r15_wait_stmt/dut.sv? v11u870repro/cases/V/r16_event_stmt/dut.sv? v11u870repro/cases/V/r17_delay_stmt/dut.sv? v11u870repro/cases/V/r18_randcase_item/dut.sv? v11u870repro/cases/V/r20_gen_initial_direct/dut.sv? v11u870repro/cases/V/r26_labeled_slot/dut.sv? v11u870repro/cases/X/x05_fork_disable_after/dut.sv? v11u870repro/cases/X/x07_fork_disable_nested/dut.sv? v11u870repro/cases/X/x08_task_body_disable/dut.sv? v11u870repro/cases/X/x10_fork_disable_task/dut.sv? v11u870repro/cases/X/x11_fork_disable_outer_twice/dut.sv?
 
 ### `randSequenceDropped401`
 - commits: c51d5b5f4
@@ -49672,6 +49704,7 @@ lists it under the law).
 | r11u868repro |  | `enumMemberSelFold868` `keptCallOpArgReduces868` `modArrBoundBitsTypeFolds868` `selLhsLitOpReducerEnc868` | 50 | 13 |
 | r11u869repro |  | `constVarRegElabVar869` `toleranceRangeBounds869` `wholePatternConstExpr869` | 50 | 19 |
 | r11u86repro |  | `modPatHopValueStoreEnc86` | 0 | 8 |
+| r11u870repro |  | `randSeqBeginScopeDecl870` `randSeqForkListLost870` | 29 | 1 |
 | r11u87repro |  | `modHopSignedStoreTs87` `modHopStoreSizeIsTheLiteral87` | 0 | 8 |
 | r11u88repro |  | `caIfaceElabNetDeclAssignListing88` `caIfaceNdaNameFoldsToParamValue88` `caStrengthAndDelayDeclined88` | 36 | 37 |
 | r11u89repro |  | `modHopSignedStoreChain89` `modOvrStoreSizeIsTheOverride89` `modWideModuleStoreEnc89` | 0 | 5 |
@@ -50361,6 +50394,7 @@ lists it under the law).
 | v11u866repro | r11u866repro | `stubActualConnWindow866` `stubConstOperandAbstains866v` `stubOverrideBinValue866` `stubOverrideParamRead866` `stubParamConstTrusted866v` `stubReducedActualWritten866` `stubUdpTailOpAbstains866v` | 71 | 62 |
 | v11u868repro | r11u868repro | `bitsTypeNameScope868v` `enumMemberSelFold868` `ifaceArrBoundBitsFolds868v` `keptCallOpArgReduces868` `keptOpArgOwnSize868v` `modArrBoundBitsTypeFolds868` `selLhsLitOpReducerEnc868` | 104 | 84 |
 | v11u869repro | r11u869repro | `constVarRegElabVar869` `toleranceRangeBounds869` `wholePatternConstExpr869` | 77 | 20 |
+| v11u870repro | r11u870repro | `randSeqBeginScopeDecl870` `randSeqForkDisableAbstain870v` `randSeqForkListLost870` `randSeqOobBodyChainName870v` | 64 | 28 |
 | v11u93b107repro | r11u107repro | `anonPackedAggDimTs107` `tpElemRebindDefView107` `typeParamAnonAggDefault107` | 36 | 11 |
 | v11u93repro | r11u101repro | `caNestedModDefKeyScoped101` `caNestedModPortedDefShell101` | 31 | 14 |
 | v11u94repro | r11u106repro | `structPatternOpTsBoundFold106` `typedefArrayVarElabFold106` | 1 | 7 |

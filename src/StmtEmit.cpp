@@ -20,6 +20,35 @@
 #include <uhdm/clone_tree.h>
 
 namespace slang_uhdm {
+// randSeqItem870 (§ randSeqBeginScopeDecl870) — THE one question every statement list asks of an
+// element: is it a `randsequence`?  slang binds every randsequence inside an
+// implicit block of its own (Statement.cpp, `StatementBlockSymbol::fromSyntax`
+// for a RandSequenceStatementSyntax), so the element is that block whose body
+// is the RandSequence statement, or (no block) the bare statement.  Returns the
+// statement's syntax, or nullptr.  Surelog's rule for the element is ONE step,
+// CompileStmt.cpp:903 (`paRandsequence_statement` -> a `sequence_decl` named
+// by the production identifier in its parentheses), and the RECEIVER decides
+// what becomes of it: a written `begin` files it in its scope's
+// Sequence_decls (CompileStmt.cpp:370-377, § randSeqBeginScopeDecl870); every
+// other receiver takes it as a statement, which UHDM's stmt group refuses:
+// a slot holds nothing (randSequenceDropped401), a subroutine body
+// (randSeqListRule401v) and a fork (§ randSeqForkListLost870) list nothing.
+// `syn` receives the statement's syntax when slang kept it.
+static bool randSeqItem870(const slang::ast::Statement& st,
+                           const slang::syntax::RandSequenceStatementSyntax** syn = nullptr) {
+    using namespace slang::ast;
+    const Statement* rs = &st;
+    if (st.kind == StatementKind::Block)
+        rs = &st.as<BlockStatement>().body;
+    if (rs->kind != StatementKind::RandSequence)
+        return false;
+    if (syn)
+        *syn = rs->syntax && rs->syntax->kind == slang::syntax::SyntaxKind::RandSequenceStatement
+                   ? &rs->syntax->as<slang::syntax::RandSequenceStatementSyntax>()
+                   : nullptr;
+    return true;
+}
+
 // § blockTdThroughPortRefVar754v (v11u754, R11V754_BLKTDPORT_OFF; golden
 // tests/probe/v11u754repro/cases/U u7 u8, tools/probe/v11u754repro/cases/U)
 // — a BLOCK-ITEM local (a `begin` of a subroutine body or of a process)
@@ -5087,6 +5116,119 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             std::optional<BlockAnc19> ba19b;
             if (body.kind == StatementKind::List)
                 ba19b.emplace(blockAnc19, body.as<StatementList>());
+            // § randSeqBeginScopeDecl870 (r11u870, R11U870_RSBEGINDECL_OFF;
+            // grid tools/probe/r11u870repro/cases/SQ, rows Google 18.17*_1/_3)
+            // — a `randsequence` that is an item of a WRITTEN `begin` /
+            // `begin : n` is golden's `sequence_decl` in that block's
+            // vpiSequenceDecl: Surelog's paSeq_block arm (CompileStmt.cpp:
+            // 370-377) files the object CompileStmt.cpp:903 made for the
+            // statement as a scope declaration, and the block's statement list
+            // keeps every other item.  The object carries the production
+            // identifier written in the parentheses as its name (none written:
+            // no name, a13), the block's prefix joined with it as its full name
+            // (`work@top.main`, `work@top.nb.main`, `work@C::t::main`,
+            // `p::t::main`, `F.main`, `work@top.gb[1].main`), the block as its
+            // parent and the span from the `randsequence` keyword (a label
+            // before it excluded, a24) to the end of `endsequence`; nothing
+            // else.  Every site a written begin stands at shows it, both views:
+            // an initial (a01, a02, a03, a11, a12, a18), an always (a16), an if
+            // arm (a08), a loop body (a10), a fork arm (a22), a generate block
+            // (a17), a module task (a15), a class task (a04, a05), a class
+            // constructor (a19), a package task (a25), a file-level function
+            // (a06).  The receivers that are NOT a written begin keep their
+            // own rule (randSeqItem870): a fork below, a subroutine body
+            // (randSeqListRule401v), a single-statement slot (a09 if arm,
+            // a23 fork holding only it: nothing).
+            static const bool on870d = lawOn(870, "R11U870_RSBEGINDECL_OFF");
+            auto fileRandSeq870 = [&](const Statement& st) -> bool {
+                const syntax::RandSequenceStatementSyntax* rsy = nullptr;
+                if (isFork || !on870d || !randSeqItem870(st, &rsy))
+                    return false;
+                auto* sd = s.MakeSequence_decl();
+                std::string nm870;
+                if (rsy && rsy->firstProduction && !rsy->firstProduction.isMissing())
+                    nm870 = std::string(rsy->firstProduction.valueText());
+                if (!nm870.empty())
+                    sd->VpiName(nm870);
+                sd->VpiFullName(nm870.empty() ? innerPrefix : joinRef(innerPrefix, nm870));
+                sd->VpiParent(b);
+                if (rsy)
+                    setLoc(sd, SourceRange(rsy->randsequence.location(),
+                                           rsy->endsequence.range().end()));
+                else
+                    setLoc(sd, st.sourceRange);
+                auto* sdv = b->Sequence_decls();
+                if (!sdv) {
+                    sdv = s.MakeSequence_declVec();
+                    b->Sequence_decls(sdv);
+                }
+                sdv->push_back(sd);
+                lawTrace(870, "§ randSeqBeginScopeDecl870", nm870);
+                return true;
+            };
+            // § randSeqForkListLost870 (r11u870, R11U870_RSFORKLOST_OFF; grid
+            // cases/SQ a07, a20, a21 against a22) — a WRITTEN fork / named
+            // fork (paPar_block, CompileStmt.cpp:447-470) has no such filing:
+            // it pushes the sequence_decl into its statement vector, and UHDM's
+            // stmt group refuses that vector WHOLE, so golden's fork lists no
+            // statement at all (those before and after the randsequence and the
+            // declaration initializers' assignments included, a20) and keeps
+            // its variables, name and join type.  A randsequence inside a begin
+            // inside the fork is the begin's (a22: the fork keeps its list);
+            // a fork whose only item is the randsequence holds nothing either
+            // way (a23).  The items are still emitted (golden mints them) and
+            // left unlisted.
+            bool forkLost870 = false;
+            if (isFork && body.kind == StatementKind::List &&
+                lawOn(870, "R11U870_RSFORKLOST_OFF"))
+                for (auto st : body.as<StatementList>().list)
+                    if (randSeqItem870(*st)) {
+                        forkLost870 = true;
+                        lawTrace(870, "§ randSeqForkListLost870", "fork");
+                        break;
+                    }
+            // § randSeqForkDisableAbstain870v (v11u870, R11V870_FORKDISABLE_OFF;
+            // residues tools/probe/v11u870repro/cases/X x05, x07, x10, x11
+            // against x03 and x09, elaborated view) — ABSTENTION.  Golden's
+            // fork loses its list on READING (UHDM's stmt group refuses the
+            // vector that holds the sequence_decl); in memory Surelog's fork
+            // lists every item, and the elaborator walks them.  A `disable`
+            // inside the fork whose target encloses the fork (a named block
+            // around it, the task holding it; bound by
+            // disableTargetScopeChain405) makes that walk bind the target's
+            // other references to the elaborated instance's variable (golden
+            // x05 `w = 4` after the fork: int_var work@top.w; x03 without
+            // the disable: logic_net).  Ours elaborates the list it was
+            // given: with the list hidden the references kept the logic_net
+            // (a binding neither golden nor the base writes).  Where such a
+            // disable stands in the fork, in the elaborated view, the law
+            // abstains and the fork keeps the base's list (wrong in its list,
+            // right in the binding); a sibling block's disable (x09, not
+            // bound) and the definition view keep the law.
+            if (forkLost870 && elabUhdmView121 &&
+                fixOn(870, "R11V870_FORKDISABLE_OFF")) {
+                bool encl870v = false;
+                body.visit(makeVisitor([&](auto&, const DisableStatement& ds870v) {
+                    auto& t870v = stripImplicitConv(ds870v.target);
+                    const Symbol* tg870v = nullptr;
+                    if (t870v.kind == ExpressionKind::NamedValue)
+                        tg870v = &t870v.as<NamedValueExpression>().symbol;
+                    else if (t870v.kind == ExpressionKind::ArbitrarySymbol)
+                        tg870v = t870v.as<ArbitrarySymbolExpression>().symbol;
+                    const syntax::SyntaxNode* ts870v = tg870v ? tg870v->getSyntax() : nullptr;
+                    if (ts870v && bs.syntax)
+                        for (const syntax::SyntaxNode* up = bs.syntax->parent; up;
+                             up = up->parent)
+                            if (up == ts870v) {
+                                encl870v = true;
+                                break;
+                            }
+                }));
+                if (encl870v) {
+                    forkLost870 = false;
+                    lawTrace(870, "§ randSeqForkDisableAbstain870v", "fork");
+                }
+            }
             if (body.kind == StatementKind::List) {
                 for (auto st : body.as<StatementList>().list) {
                     if (st->kind == StatementKind::VariableDeclaration) {
@@ -5098,6 +5240,8 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                     // itself is built either way, so an all-dropped block comes
                     // out EMPTY, which is what golden does (a3 p9, a4 q8).
                     if (thisSuperNewAssignNoStmt3(*st))
+                        continue;
+                    if (fileRandSeq870(*st))
                         continue;
                     if (auto* u = emitStmt(*st, b, innerPrefix, blockMap))
                         stmts->push_back(u);
@@ -5117,9 +5261,17 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
             else if (thisSuperNewAssignNoStmt3(body)) {
                 // no element
             }
+            // § randSeqBeginScopeDecl870 — a written begin whose ONLY item is
+            // the randsequence (slang: no StatementList, a02).
+            else if (fileRandSeq870(body)) {
+                // filed in Sequence_decls
+            }
             else if (auto* u = emitStmt(body, b, innerPrefix, blockMap)) {
                 stmts->push_back(u);
             }
+            // § randSeqForkListLost870 — the refused vector: no statement.
+            if (forkLost870)
+                return b;
             if (b->UhdmType() == UHDM::uhdmnamed_begin)
                 ((UHDM::named_begin*)b)->Stmts(stmts);
             else if (b->UhdmType() == UHDM::uhdmnamed_fork)
@@ -13144,11 +13296,7 @@ UHDM::any* UhdmExporter::emitStmt(const Statement& stmt, UHDM::BaseClass* parent
                 if (randSeqCut401 && !rsList401v)
                     continue;
                 real.push_back(st);
-                if (lawOn(401, "R11U401_RANDSEQ_OFF") &&
-                    (st->kind == StatementKind::RandSequence ||
-                     (st->kind == StatementKind::Block &&
-                      st->as<BlockStatement>().body.kind ==
-                          StatementKind::RandSequence))) {
+                if (lawOn(401, "R11U401_RANDSEQ_OFF") && randSeqItem870(*st)) {
                     lawTrace(401, "randSequenceDropped401", "cut");
                     randSeqCut401 = true;
                 }
