@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5673. Cases in the gate: 76535, tied to one law 70742, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4944;
+Laws with a commit on this branch: 4955;
 laws with cases in the gate: 4528.
 
 ## 1. Laws
@@ -586,7 +586,7 @@ laws with cases in the gate: 4528.
 - also mentioned by: r11u562repro
 
 ### `ansiExplicitPort873`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: r11u873repro (verified by v11u873repro)
 - switches: R11U873_ANSIEXPL_OFF R11U873_DEFBIND_OFF R11U873_ELABIMPANCHOR_OFF R11U873_NAPORTHDR_OFF
 - source: src/ModuleEmit.cpp(15)
@@ -10499,7 +10499,7 @@ laws with cases in the gate: 4528.
 - also mentioned by: r11u418repro
 
 ### `defImplicitNetBinders873`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: r11u873repro (verified by v11u873repro)
 - switches: R11U873_ANSIEXPL_OFF R11U873_DEFBIND_OFF R11U873_ELABIMPANCHOR_OFF R11U873_NAPORTHDR_OFF
 - source: src/EmitHelpers.h(2) src/ModuleEmit.cpp(3) src/UhdmExporter.cpp(2)
@@ -10834,7 +10834,7 @@ laws with cases in the gate: 4528.
 - cases in the evidence (tools/probe/): r10earl_repro/d.sv? r10earl_repro/k.sv? r10earl_repro/qb28.sv? r10earl_repro/qc25.sv? r10earl_repro/qc28.sv? r10earl_repro/qe22.sv? r10earl_repro/qf26.sv? r10earl_repro/qh27.sv? r10earl_repro/qi27.sv?
 
 ### `defScopedNameBinds873v`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: - (verified by v11u873repro)
 - switches: R11U873_OFF R11V873_CHILDCONN_OFF R11V873_DELAY2_OFF R11V873_INOUT_OFF R11V873_KEEPER_OFF R11V873_OFF R11V873_SCOPED_OFF R11V873_TSPARENT_OFF R11V873_UDPTERM_OFF
 - source: src/EmitHelpers.h(1) src/ModuleEmit.cpp(1) src/UhdmExporter.cpp(1)
@@ -11062,7 +11062,7 @@ laws with cases in the gate: 4528.
 - cases in the evidence (tools/probe/): r11u538repro/cases/uar/u04_struct_elem/dut.sv? r11u538repro/cases/uar/u05_ibex_shape/dut.sv? r11u538repro/cases/uar/u07_default_key/dut.sv? r11u538repro/cases/uar/u08_import_bare/dut.sv? r11u538repro/cases/uar/u10_two_level/dut.sv? v11u538repro/cases/dp/e10_neg_int_unsigned/dut.sv? v11u538repro/cases/dp/e11_neg_logic8/dut.sv? v11u538repro/cases/dp/e22_neg_width/dut.sv? v11u538repro/cases/dp/e24_neg_unsigned_sized/dut.sv? v11u538repro/cases/dp/e29_neg_big/dut.sv? v11u538repro/cases/dp/e30_neg_untyped_big/dut.sv? v11u538repro/cases/dp/e31_double_neg/dut.sv? v11u538repro/cases/dp/e33_neg_hex/dut.sv? v11u538repro/cases/dp/e36_dp_and_ov/dut.sv? v11u538repro/cases/dp/e39_neg_top_param/dut.sv? v11u538repro/cases/pk/a02_arr_struct_named/dut.sv? v11u538repro/cases/pk/a04_packed_elem/dut.sv? v11u538repro/cases/pk/a05_unp2d/dut.sv? v11u538repro/cases/pk/a06_index_keys/dut.sv? v11u538repro/cases/pk/a07_int_elems/dut.sv? v11u538repro/cases/pk/a11_pkg_alias/dut.sv? v11u538repro/cases/pk/a12_pkg_expr_elems/dut.sv? v11u538repro/cases/pk/a18_struct_nested/dut.sv? v11u538repro/cases/pk/a23_enum_arr/dut.sv? v11u538repro/cases/pk/a24_two_modules/dut.sv? v11u538repro/cases/pk/a25_direct_and_param/dut.sv? v11u538repro/cases/pk/a28_unsized_elems/dut.sv? v11u538repro/cases/pk/a29_ov_pkgref_arr_struct/dut.sv? v11u538repro/cases/pk/a30_iface_param/dut.sv? v11u538repro/cases/pk/a32_gen_shadow/dut.sv?
 
 ### `delay2OverrideOneRule873v`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: - (verified by v11u873repro)
 - switches: R11U873_OFF R11V873_CHILDCONN_OFF R11V873_DELAY2_OFF R11V873_INOUT_OFF R11V873_KEEPER_OFF R11V873_OFF R11V873_SCOPED_OFF R11V873_TSPARENT_OFF R11V873_UDPTERM_OFF
 - source: src/EmitHelpers.h(1)
@@ -12446,7 +12446,7 @@ laws with cases in the gate: 4528.
 - cases in the evidence (tools/probe/): r11u302repro/cases/GF/f02_fnsel/dut.sv r11u302repro/cases/GF/f05_iface/dut.sv r11u302repro/cases/GF/f08_qualsel_ctl/dut.sv v11u302repro/cases/VG/vg01_lp_sel/dut.sv v11u302repro/cases/VG/vg03_nested_sel/dut.sv v11u302repro/cases/VG/vg04_iface_imp/dut.sv v11u302repro/cases/VG/vg05_export_chain/dut.sv v11u302repro/cases/VG/vg06_fn_sel/dut.sv
 
 ### `elabImplicitNetAnchor873`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: r11u873repro (verified by v11u873repro)
 - switches: R11U873_ANSIEXPL_OFF R11U873_DEFBIND_OFF R11U873_ELABIMPANCHOR_OFF R11U873_NAPORTHDR_OFF
 - source: src/ModuleEmit.cpp(6)
@@ -12493,7 +12493,7 @@ laws with cases in the gate: 4528.
 - also mentioned by: r11u607repro
 
 ### `elabKeeperOneWalk873v`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: - (verified by v11u873repro)
 - switches: R11U873_OFF R11V873_CHILDCONN_OFF R11V873_DELAY2_OFF R11V873_INOUT_OFF R11V873_KEEPER_OFF R11V873_OFF R11V873_SCOPED_OFF R11V873_TSPARENT_OFF R11V873_UDPTERM_OFF
 - source: src/ModuleEmit.cpp(4)
@@ -14434,7 +14434,7 @@ laws with cases in the gate: 4528.
 - cases in the evidence (tools/probe/): v11u836repro/cases/M/m17_default_omitted/dut.sv? v11u836repro/cases/M/m18_default_given/dut.sv? v11u836repro/cases/M/m19_child_in_macro_too/dut.sv? v11u836repro/cases/M/m21_gen_for_arg/dut.sv? v11u836repro/cases/M/m27_default_expr_arg/dut.sv? v11u836repro/cases/M/m30_default_given_nomacro/dut.sv? v11u836repro/cases/M/m31_default_omitted_nomacro/dut.sv? v11u836repro/cases/M/m38_param_override_arg_expr/dut.sv? v11u836repro/cases/Q/q12_explicit_port_expr/dut.sv? v11u836repro/cases/Q/q12b_explicit_same_name/dut.sv? v11u836repro/cases/Q/q12c_explicit_implicit/dut.sv? v11u836repro/cases/Q/q12d_explicit_noattr/dut.sv? v11u836repro/cases/Q/q19_concat_port/dut.sv? v11u836repro/cases/Q/q27_ansi_iface_port_attr/dut.sv? v11u836repro/cases/S/s11_stmt/dut.sv? v11u836repro/cases/S/s25_iface_attr_val/dut.sv? v11u836repro/cases/T/t08_program_attr/dut.sv? v11u836repro/cases/T/t09_package_attr/dut.sv? v11u836repro/cases/T/t15_default_clocking_attr/dut.sv? v11u836repro/cases/T/t20_udp_two_insts/dut.sv?
 
 ### `explicitChildConn873v`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: - (verified by v11u873repro)
 - switches: R11U873_OFF R11V873_CHILDCONN_OFF R11V873_DELAY2_OFF R11V873_INOUT_OFF R11V873_KEEPER_OFF R11V873_OFF R11V873_SCOPED_OFF R11V873_TSPARENT_OFF R11V873_UDPTERM_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -14460,7 +14460,7 @@ laws with cases in the gate: 4528.
 - also mentioned by: r11u810repro r11u817repro
 
 ### `explicitInoutAbstains873v`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: - (verified by v11u873repro)
 - switches: R11U873_OFF R11V873_CHILDCONN_OFF R11V873_DELAY2_OFF R11V873_INOUT_OFF R11V873_KEEPER_OFF R11V873_OFF R11V873_SCOPED_OFF R11V873_TSPARENT_OFF R11V873_UDPTERM_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -14477,7 +14477,7 @@ laws with cases in the gate: 4528.
 - cases in the evidence (tools/probe/): r11u810repro/cases/W/w09_second_pkg/dut.sv r11u810repro/cases/W/w16_pkg_explicit_reexported/dut.sv r11u810repro/cases/W/w17_pkg_explicit_home/dut.sv v11u810repro/cases/A/a05_function/dut.sv? v11u810repro/cases/A/a06_task/dut.sv? v11u810repro/cases/A/a07_nettype/dut.sv? v11u810repro/cases/A/a09_type_param/dut.sv? v11u810repro/cases/B/b03_if_header/dut.sv? v11u810repro/cases/B/b04_if_body/dut.sv? v11u810repro/cases/B/b06_genblk/dut.sv? v11u810repro/cases/B/b08_function/dut.sv? v11u810repro/cases/B/b09_class_in_pkg/dut.sv? v11u810repro/cases/B/b10_header_and_body/dut.sv? v11u810repro/cases/B/b12_header_and_body_noexport/dut.sv? v11u810repro/cases/C/c15_two_wild_same/dut.sv? v11u810repro/cases/D/d01_chain_export_each/dut.sv? v11u810repro/cases/D/d02_chain_star/dut.sv? v11u810repro/cases/D/d03_chain_mid_export_only/dut.sv? v11u810repro/cases/E/e04_func_call/dut.sv? v11u810repro/cases/F/f11_no_importer/dut.sv? v11u810repro/cases/F/f14_export_reexported_name/dut.sv? v11u810repro/cases/F/f16_export_func_before/dut.sv? v11u810repro/cases/G/g03_interface/dut.sv? v11u810repro/cases/G/g07_not_exported/dut.sv? v11u810repro/cases/G/g09_function/dut.sv? v11u810repro/cases/G/g11_genblk/dut.sv? v11u810repro/cases/R/r01n_header_body/dut.sv? v11u810repro/cases/R/r01x_header_body/dut.sv? v11u810repro/cases/R/r02n_body_body/dut.sv? v11u810repro/cases/R/r02x_body_body/dut.sv? v11u810repro/cases/R/r03n_one_decl_two/dut.sv? v11u810repro/cases/R/r03x_one_decl_two/dut.sv? v11u810repro/cases/R/r05n_program/dut.sv? v11u810repro/cases/R/r05x_program/dut.sv? v11u810repro/landing/z01/dut.sv v11u810repro/landing/z02/dut.sv
 
 ### `explicitNetTsUnparented873v`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: - (verified by v11u873repro)
 - switches: R11U873_OFF R11V873_CHILDCONN_OFF R11V873_DELAY2_OFF R11V873_INOUT_OFF R11V873_KEEPER_OFF R11V873_OFF R11V873_SCOPED_OFF R11V873_TSPARENT_OFF R11V873_UDPTERM_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -29039,7 +29039,7 @@ laws with cases in the gate: 4528.
 - cases in the evidence (tools/probe/): r11u609repro/cases/A/a16_task_old_param/dut.sv? r11u609repro/cases/A/a18_task_old_param_used/dut.sv? r11u609repro/cases/W/w03_stmtcall/dut.sv? r11u609repro/cases/W/w13_stmtcallop/dut.sv? r11u609repro/cases/W/w19_formal_cond/dut.sv? r11u609repro/cases/W/w20_formal_asg/dut.sv? r11u609repro/cases/W/w28_formal_part/dut.sv? v11u609repro/cases/C/F_concat1_voidfn/dut.sv? v11u609repro/cases/G/YG_case_item/dut.sv? v11u609repro/cases/G/YG_if/dut.sv? v11u609repro/cases/G/YG_taskcall/dut.sv? v11u609repro/cases/N/N_fn_typedef/dut.sv? v11u609repro/cases/N/N_task_typedef/dut.sv? v11u609repro/cases/P/F_postinc_rhs/dut.sv? v11u609repro/cases/V/K_struct_asg/dut.sv? v11u609repro/cases/V/K_struct_if/dut.sv? v11u609repro/cases/V/K_structsel_asg/dut.sv? v11u609repro/cases/V/K_structsel_if/dut.sv? v11u609repro/cases/landing/v11_function_in_interface/dut.sv? v11u609repro/cases/landing/v16_struct_member_then_whole/dut.sv? v11u609repro/cases/landing/v17_array_element_then_call/dut.sv? v11u609repro/cases/landing/y01_pkg_function_slices_then_return/dut.sv?
 
 ### `nonAnsiPortSignalAtHeader873`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: r11u873repro (verified by v11u873repro)
 - switches: R11U873_ANSIEXPL_OFF R11U873_DEFBIND_OFF R11U873_ELABIMPANCHOR_OFF R11U873_NAPORTHDR_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -44686,7 +44686,7 @@ laws with cases in the gate: 4528.
 - also mentioned by: r11u185verify r11u305repro r11u311repro r11u805repro
 
 ### `udpFormTermBinds873v`
-- commits: none on this branch
+- commits: 41ae3bd34
 - pass: - (verified by v11u873repro)
 - switches: R11U873_OFF R11V873_CHILDCONN_OFF R11V873_DELAY2_OFF R11V873_INOUT_OFF R11V873_KEEPER_OFF R11V873_OFF R11V873_SCOPED_OFF R11V873_TSPARENT_OFF R11V873_UDPTERM_OFF
 - source: src/ModuleEmit.cpp(3)
