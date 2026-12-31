@@ -10035,17 +10035,8 @@ static const slang::ast::Symbol* delayParamSym90(
 }
 
 // § gateDelayValueAsWritten857 / § assignDelayValueAsWritten857v — the REAL
-// constant of a real literal delay value, written once for both builders
-// (emitGates' buildDelay, emitAssignDelay): the spelling as decompile, 64 bits,
-// `REAL:%f` of the number, vpiRealConst.  The caller places it.
-static UHDM::constant* realDelayConst857(UHDM::Serializer& s, const std::string& tx) {
-    auto* c = s.MakeConstant();
-    c->VpiDecompile(tx);
-    c->VpiSize(64);
-    c->VpiValue("REAL:" + realLitValueBare514(tx));
-    c->VpiConstType(vpiRealConst);
-    return c;
-}
+// constant of a real literal delay value: realDelayConst857 (EmitHelpers.h,
+// the one encoder of a real literal's constant from its spelling).
 
 UHDM::expr* UhdmExporter::emitAssignDelay(const slang::syntax::TimingControlSyntax* dsyn,
                                           UHDM::BaseClass* parent,
@@ -53791,7 +53782,29 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             break;
                         }
                     }
-                    if (untyped && strLitInit && outerParam) {
+                    // § genFoldParamTs867v (v11u867, R11V867_GENFOLDTS_OFF;
+                    // cells tools/probe/v11u867repro/cases/G, CLAUSES) — the
+                    // fold is golden's whatever the parameter's type: a
+                    // STRING constant from the string initializer (G
+                    // a33_genscope_ov, a34_genfor_use, g_sz, y12: STRING
+                    // value, where asking § shapedStrParamIntTs867 here made
+                    // the base's right STRING value a UINT one or a ref_obj),
+                    // and only its TYPESPEC is the parameter's: a copy of
+                    // what makeParamTs writes for the parameter, the one
+                    // decision (§ untypedParamTsFromDefault837,
+                    // § overrideStrNotStrParam867, § shapedStrParamIntTs867):
+                    // golden g_str string_typespec against g_sz int_typespec
+                    // with the default's range, g_dec int_typespec, s09 /
+                    // y09 / y11 int_typespec with the declared range.
+                    const bool fold867v =
+                        lawFixOn(867, "R11V867_GENFOLDTS_OFF");
+                    // (Switched off: the implementer's test, both clauses.)
+                    if (untyped &&
+                        (fold867v ? strLitInit
+                                  : stringParamTs867(psS, strLitInit) &&
+                                        !(sizedBasedDefault867(psS) &&
+                                          lawOn(867, "R11U867_OVSTRDEFAULT_OFF"))) &&
+                        outerParam) {
                         std::string txt(stripImplicitConv(*ini)
                                             .as<StringLiteral>()
                                             .getValue());
@@ -53804,11 +53817,25 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         setLoc(c, rcpS.sourceRange);
                         // FRESH bare string_typespec under a ref_typespec
                         // scoped to THIS gen scope (work@<gen>).
-                        auto* st = s.MakeString_typespec();
+                        // § genFoldParamTs867v: a fresh copy of the
+                        // parameter's own typespec, parented at the
+                        // ref_typespec when it is not the bare string one,
+                        // its implied range's bounds parented at the range
+                        // (golden G g_sz).
+                        UHDM::typespec* st =
+                            fold867v ? makeParamTs(psS, false, true) : nullptr;
+                        if (st && st->UhdmType() != UHDM::uhdmstring_typespec)
+                            lawTrace(867, "§ genFoldParamTs867v",
+                                     std::string(psS.name));
+                        if (!st)
+                            st = s.MakeString_typespec();
                         auto* rt = s.MakeRef_typespec();
                         rt->VpiFullName(fullName);
                         rt->VpiParent(c);
                         rt->Actual_typespec(st);
+                        if (fold867v &&
+                            st->UhdmType() != UHDM::uhdmstring_typespec)
+                            st->VpiParent(rt);
                         c->Typespec(rt);
                         rhs = c;
                     }

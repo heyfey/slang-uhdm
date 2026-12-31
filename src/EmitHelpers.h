@@ -2860,6 +2860,22 @@ inline std::string realLitValueBare514(std::string t) {
     return t;
 }
 
+// § gateDelayValueAsWritten857 / § assignDelayValueAsWritten857v — the REAL
+// constant of a real literal written from its spelling: the spelling as
+// decompile, 64 bits, `REAL:` + the spelling without `_`, vpiRealConst.  The
+// caller places and parents it.  One encoder for every writer that builds the
+// constant from the literal's text (emitGates' buildDelay, emitAssignDelay,
+// and § synRealLitConst867's arm of emitSyntaxExpr: the same object in
+// golden on both roads, tools/probe/v11u867repro README, table L).
+inline UHDM::constant* realDelayConst857(UHDM::Serializer& s, const std::string& tx) {
+    auto* c = s.MakeConstant();
+    c->VpiDecompile(tx);
+    c->VpiSize(64);
+    c->VpiValue("REAL:" + realLitValueBare514(tx));
+    c->VpiConstType(vpiRealConst);
+    return c;
+}
+
 // The ImplicitAnsiPort this port's internal symbol was declared in, or null.
 inline const syntax::ImplicitAnsiPortSyntax* ansiPortSyntaxOf(const Symbol& internal) {
     for (auto p = internal.getSyntax(); p; p = p->parent) {
@@ -5399,6 +5415,27 @@ inline const syntax::ExpressionSyntax* paramDefaultSyn(const ParameterSymbol& ps
 // override, base right).  A parameter written without a default (`parameter
 // Q`, p11) has no declaration to read: the bound initializer decides, as
 // before.  Returns 1 (string), 0 (not a string), -1 (no written default).
+// implicitTypeShaped867: an untyped parameter's implicit type writes a
+// signing or a packed range (§ shapedStrParamIntTs867 below; the predicate
+// § untypedParamPlainStrDefault837v wrote on its own, merged by v11u867).
+inline bool implicitTypeShaped867(const ParameterSymbol& ps) {
+    const syntax::DataTypeSyntax* t = ps.getDeclaredType()->getTypeSyntax();
+    if (!t || t->kind != syntax::SyntaxKind::ImplicitType)
+        return false;
+    auto& it = t->as<syntax::ImplicitTypeSyntax>();
+    return it.signing.valid() || !it.dimensions.empty();
+}
+// The written default (parentheses stripped) is a SIZED based literal
+// (`1'b0`, `8'hFF`): § overrideStrNotStrParam867's predicate.
+inline bool sizedBasedDefault867(const ParameterSymbol& ps) {
+    auto* e = paramDefaultSyn(ps);
+    if (!e)
+        return false;
+    while (e->kind == syntax::SyntaxKind::ParenthesizedExpression)
+        e = e->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+    return e->kind == syntax::SyntaxKind::IntegerVectorExpression &&
+           e->as<syntax::IntegerVectorExpressionSyntax>().size.valid();
+}
 inline int declaredDefaultIsString837(const ParameterSymbol& ps) {
     auto* e = paramDefaultSyn(ps);
     if (!e)
@@ -5414,12 +5451,8 @@ inline int declaredDefaultIsString837(const ParameterSymbol& ps) {
     // (and `parameter [15:0] Q = "AB"` (rng_si) an int_typespec with the
     // range), where the law gave the elaborated copy a string_typespec.
     // The law abstains there (the base's bytes).
-    if (str && fixOn(837, "R11V837_PLAINSTR_OFF"))
-        if (auto* t = ps.getDeclaredType()->getTypeSyntax();
-            t && t->kind == syntax::SyntaxKind::ImplicitType &&
-            (t->as<syntax::ImplicitTypeSyntax>().signing.valid() ||
-             !t->as<syntax::ImplicitTypeSyntax>().dimensions.empty()))
-            return -1;
+    if (str && fixOn(837, "R11V837_PLAINSTR_OFF") && implicitTypeShaped867(ps))
+        return -1;
     // § untypedParamDecimalDefault837v (v11u837, R11V837_DECDEFAULT_OFF;
     // pairs tools/probe/v11u837repro/cases/PD dec_str / real_str, dec_str
     // / ub_str) — of the defaults that are not a string, golden types only
@@ -5429,10 +5462,58 @@ inline int declaredDefaultIsString837(const ParameterSymbol& ps) {
     // law's int arm wrote a located int_typespec neither golden nor the
     // base has.  Any other non-string default abstains (-1: the base's
     // bytes).
+    // § overrideStrNotStrParam867 (r11u867, R11U867_OVSTRDEFAULT_OFF; cells
+    // tools/probe/r11u867repro/cases/C, tools/probe/v11u867repro/cases/C,
+    // CLAUSES) — a SIZED based default (`1'b0`, `8'hFF`, `(1'b0)`, a macro
+    // that expands to one) is a default that is not a string, as an unsized
+    // decimal one: the parameter is no string parameter whatever string
+    // reaches it as an override, from the command line (`-P`/`-G`, which
+    // slang folds into the top instance's initializer) or from an
+    // instantiation (`#(.p("AB"))`).  Golden ParamLine (`parameter p = 1'b0`,
+    // `-Pp="BLAH"`): int_typespec at the declaration with the default's
+    // range [0:0]; pairs C c01 (`p = 1'b0`, `-Gp="AB"`) / c02 (`p = "x"`, the
+    // same override) and v11u867 C i_sz1b0 / i_str (the same at an
+    // instance).  Merged here by the verifier (it was a second test of the
+    // default's form in stringParamTs867): this function says what the
+    // written default makes of the parameter.
+    if (!str && sizedBasedDefault867(ps) && lawOn(867, "R11U867_OVSTRDEFAULT_OFF")) {
+        lawTrace(867, "§ overrideStrNotStrParam867", std::string(ps.name));
+        return 0;
+    }
     if (!str && e->kind != syntax::SyntaxKind::IntegerLiteralExpression &&
         fixOn(837, "R11V837_DECDEFAULT_OFF"))
         return -1;
     return str ? 1 : 0;
+}
+// § shapedStrParamIntTs867 (r11u867, R11U867_SHAPEDSTRTS_OFF; grid
+// tools/probe/r11u867repro/cases/S, CLAUSES) — the ONE decision "this
+// parameter's typespec is a string_typespec", asked by every writer that
+// types a parameter from a string value (makeParamTs' string arm, the
+// generate-scope cont_assign fold of a string parameter).  Surelog compiles
+// an untyped parameter's IMPLICIT TYPE (CompileHelper::
+// compileParameterDeclaration -> compileTypespec over the `[r]` / `signed`
+// of the declaration: an int_typespec carrying the range and the signing);
+// only an implicit type that writes NEITHER takes its kind from the value,
+// so a string value makes a string_typespec there alone.  Golden: S s01
+// (`parameter [3*8-1:0] p = "abc"`) int_typespec with the range against s07
+// (`parameter p = "abc"`) string_typespec; s05 (`parameter signed p =
+// "abc"`) int_typespec, signed, against s07; the same in both views, at an
+// instance override (s02, s06), a localparam (s08), a package (s14), a
+// defparam (s15), a generate block (s16).  `strValue` is the caller's own
+// reading of the value (an initializer or a written default that is a
+// string literal); the law only takes the string kind away where the
+// implicit type is shaped.  The predicate implicitTypeShaped867 stands above
+// declaredDefaultIsString837 (§ untypedParamPlainStrDefault837v reads it).
+// The default's form (§ overrideStrNotStrParam867, a sized based default) is
+// read by declaredDefaultIsString837, which makeParamTs asks first; the
+// generate-scope fold copies makeParamTs' typespec (§ genFoldParamTs867v).
+inline bool stringParamTs867(const ParameterSymbol& ps, bool strValue) {
+    if (strValue && implicitTypeShaped867(ps) &&
+        lawOn(867, "R11U867_SHAPEDSTRTS_OFF")) {
+        lawTrace(867, "§ shapedStrParamIntTs867", std::string(ps.name));
+        return false;
+    }
+    return strValue;
 }
 // True for a parameter-port-list entry written WITHOUT the `parameter` /
 // `localparam` keyword — the grammar's `data_type list_of_param_assignments`

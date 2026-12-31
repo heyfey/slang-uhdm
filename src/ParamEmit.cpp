@@ -61991,7 +61991,9 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
                          std::string(ps.name) + (dd837 ? " string" : " int"));
             strLit = dd837 == 1;
         }
-        if (strLit) {
+        // § shapedStrParamIntTs867 (EmitHelpers.h, the law text): a ranged
+        // or signed implicit type is an int_typespec whatever the value.
+        if (stringParamTs867(ps, strLit)) {
             its = s.MakeString_typespec();
             stringParam = true;
         }
@@ -62353,7 +62355,28 @@ UHDM::typespec* UhdmExporter::makeParamTs(const ParameterSymbol& ps, bool typedP
     }
     // Untyped params with based-literal inits gain a bare [w-1:0] range
     // (loc-less, value-only INT constants).
-    if (!typedParam && !explicitRange) {
+    // § sgnNoImpliedRange867v (v11u867, R11V867_SGNNORANGE_OFF; cells
+    // tools/probe/v11u867repro/cases/N, CLAUSES) — the implied range is the
+    // bare implicit type's: an implicit type that writes a SIGNING
+    // (`parameter signed p = 1'b0`, `unsigned`) is compiled as its own
+    // int_typespec, signed or not, and takes no range from a based default
+    // (golden N x01 / y03 / y04 / y05 / y07 no range against y02 `parameter p
+    // = 1'b0` [0:0]); where § shapedStrParamIntTs867 sent a signed parameter
+    // with a string override to this int arm (C i_xsgn, c_xsgn) the base's
+    // range [0:0] was written there too.  Measured on a SIZED based-literal
+    // default (parenthesized or not, overridden or not); the other implied
+    // ranges (an unsized based default, a wildcard cast, a package
+    // parameter's based value) abstain.
+    bool sgnNoRange867v = false;
+    if (!typedParam && !explicitRange && intTs)
+        if (auto* t867v = ps.getDeclaredType()->getTypeSyntax();
+            t867v && t867v->kind == syntax::SyntaxKind::ImplicitType &&
+            t867v->as<syntax::ImplicitTypeSyntax>().signing.valid() &&
+            sizedBasedDefault867(ps) && lawFixOn(867, "R11V867_SGNNORANGE_OFF")) {
+            sgnNoRange867v = true;
+            lawTrace(867, "§ sgnNoImpliedRange867v", std::string(ps.name));
+        }
+    if (!typedParam && !explicitRange && !sgnNoRange867v) {
         int64_t litW9 = -1;
         bool wildRange659 = false;  // § wildCastTsImpliedRange659
         // § ovUntypedTsDeclWidth427 (r11u427, R11U427_OVTSDECLW_OFF) — an

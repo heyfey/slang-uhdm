@@ -37465,6 +37465,33 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
             setLoc(c, syn.sourceRange());
             return c;
         }
+        case syntax::SyntaxKind::RealLiteralExpression: {
+            // § synRealLitConst867 (r11u867, R11U867_SYNREALLIT_OFF; grid
+            // tools/probe/r11u867repro/cases/R, CLAUSES) — a real literal in
+            // an expression this function rebuilds from syntax (the
+            // definition view's generate if / case / for condition) had no
+            // arm, so the operand was dropped.  Golden writes it in every
+            // such site (R r01 gen-if, r09 gen-for, r10 gen-case, r13 a
+            // nested operation, r14 a ternary arm, r15 two instances, r16
+            // inside a generate loop): decompile the spelling as written
+            // (r12 `1_2.1_2` keeps its `_`s), 64 bits, the value `REAL:` +
+            // the spelling without `_` (compileConst's slRealConst arm,
+            // CompileExpression.cpp:650-665: strict comparator r01
+            // REAL:12.12, r12 REAL:12.12), vpiRealConst, located at the literal and
+            // parented at its operation; a DIRECT operand of a unary
+            // operator is unparented, as the integer arms below (r11).
+            if (!lawOn(867, "R11U867_SYNREALLIT_OFF"))
+                return nullptr;
+            // The one encoder of a real literal's constant from its spelling
+            // (EmitHelpers.h realDelayConst857; the verifier merged the copy
+            // written here: golden writes the same object on the AST road).
+            const std::string tx867(rawText(syn.sourceRange()));
+            auto* c = realDelayConst857(s, tx867);
+            c->VpiParent(parent);
+            setLoc(c, syn.sourceRange());
+            lawTrace(867, "§ synRealLitConst867", std::string(rawText(syn.sourceRange())));
+            return c;
+        }
         case syntax::SyntaxKind::StringLiteralExpression: {
             // A string literal re-emitted from SYNTAX (gen-if / gen-case
             // condition, call argument): raw decompile WITH the quotes, size
@@ -41970,11 +41997,27 @@ UHDM::any* UhdmExporter::emitSyntaxExpr(const syntax::SyntaxNode& syn, UHDM::Bas
                     // A DIRECT literal operand of a UNARY op is built with
                     // compileConst and stays UNPARENTED (Surelog); binary
                     // operands and nested expressions keep the normal rules.
+                    // § synRealLitConst867: a real literal is one of them.
+                    // § unaryParenOperandDirect867v (v11u867,
+                    // R11V867_UNARYPAREN_OFF; cells tools/probe/v11u867repro/
+                    // cases/U) — parentheses are no operation: a literal
+                    // written in parentheses under the unary operator is
+                    // its direct operand (golden `-(5)`, `-(4'd5)`,
+                    // `-((1.5))`, `!(1.5)` unparented; `p == (1.5)`, a
+                    // binary operand in parentheses, parented).
+                    const syntax::ExpressionSyntax* uo867 = ue.operand.get();
+                    if (lawFixOn(867, "R11V867_UNARYPAREN_OFF"))
+                        while (uo867->kind ==
+                               syntax::SyntaxKind::ParenthesizedExpression)
+                            uo867 = uo867->as<syntax::ParenthesizedExpressionSyntax>()
+                                        .expression.get();
                     if (e->UhdmType() == UHDM::uhdmconstant &&
-                        (ue.operand->kind ==
+                        (uo867->kind ==
                              syntax::SyntaxKind::IntegerLiteralExpression ||
-                         ue.operand->kind ==
-                             syntax::SyntaxKind::IntegerVectorExpression))
+                         uo867->kind ==
+                             syntax::SyntaxKind::IntegerVectorExpression ||
+                         uo867->kind ==
+                             syntax::SyntaxKind::RealLiteralExpression))
                         ((UHDM::any*)e)->VpiParent(nullptr);
                     operands->push_back(e);
                 }

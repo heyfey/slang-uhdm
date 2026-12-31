@@ -768,6 +768,17 @@ static int realMain(int argc, char** argv) {
         {
             size_t i = (val[0] == '-' || val[0] == '+') ? 1 : 0;
             bool sawDigit = false, sawTick = false;
+            // § cliBasedLetterDigits867v (v11u867, R11V867_CLIHEXDIGIT_OFF;
+            // row ParamLine dut.sv@4 testflags, `-Pp='hFF`) — the digits
+            // after a based literal's base letter are digits whatever their
+            // spelling: `'hFF` (no decimal digit) was read as no number and
+            // handed to slang as the STRING "'hFF" (32 bits), so `p ==
+            // 'hFF` was false where golden (HEX:FF) instantiates genblk4;
+            // `'h0FF` was a number.  A hex letter, `x`, `z` after the base
+            // letter counts as a digit.
+            const bool hex867v =
+                slang_uhdm::lawFixOn(867, "R11V867_CLIHEXDIGIT_OFF");
+            bool baseSeen867v = false;
             for (; i < val.size() && numeric; i++) {
                 char c = val[i];
                 if (c == '\'') {
@@ -778,8 +789,14 @@ static int realMain(int argc, char** argv) {
                 else if (isalnum((unsigned char)c) || c == '_' || c == '.') {
                     if (isdigit((unsigned char)c))
                         sawDigit = true;
+                    else if (hex867v && sawTick && baseSeen867v &&
+                             (isxdigit((unsigned char)c) || c == 'x' || c == 'X' ||
+                              c == 'z' || c == 'Z'))
+                        sawDigit = true;
                     else if (!sawTick && c != '.')
                         numeric = false;  // a bare identifier is not a number
+                    if (sawTick && !baseSeen867v && c != 's' && c != 'S')
+                        baseSeen867v = true;  // the base letter itself
                 }
                 else
                     numeric = false;
