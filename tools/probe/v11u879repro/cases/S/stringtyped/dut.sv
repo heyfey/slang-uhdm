@@ -1,0 +1,5 @@
+module top;
+  localparam string S = "ab";
+  localparam RU = S;
+  localparam [8*6:1] RW = S;
+endmodule

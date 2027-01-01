@@ -4609,6 +4609,23 @@ inline std::vector<std::pair<void*, const void*>>& boundParamReads863() {
     static std::vector<std::pair<void*, const void*>> v;
     return v;
 }
+// § rangedStrLitElabWidth879, § readerAdjustSize879 (r11u879): the elaborated
+// param_assign constants (a UHDM::constant*) whose size is settled
+// design-final (drainPaNameCopySrc38): `want` (the range's width), or with
+// `srcPa` (a UHDM::param_assign*) the size the source's constant settled at
+// when that is -1; written only where the constant still has the size it
+// had when queued (`queued`: an arm that resized it since, a continuous
+// assignment sharing it, decides).
+struct SettledSize879 {
+    void* c;
+    const void* srcPa;
+    int32_t queued;
+    int32_t want;
+};
+inline std::vector<SettledSize879>& settledSize879() {
+    static std::vector<SettledSize879> v;
+    return v;
+}
 // § boundLitSize863v (v11u863, R11V863_LITSIZE_OFF): bound constant
 // (UHDM::constant*) -> the width of the sized decimal literal that sets the
 // typed parameter it reads, where that width is not the type's.

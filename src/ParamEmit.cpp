@@ -3955,6 +3955,12 @@ static char surelogArm584(slang::ast::Compilation& comp,
     }
 }
 
+// § realCaArm879 (ModuleEmit.cpp): the arm golden shows for a whole
+// real-parameter expression, the same question the param_assign asks.
+char surelogArm879(slang::ast::Compilation& comp, const slang::ast::Expression& e) {
+    return surelogArm584(comp, e, true, 0);
+}
+
 // ExprBuilder::fromString + UhdmWriter, reproduced from a measured 12-value
 // pair matrix (Surelog alone, one `parameter A = 1;` top, -PA=<value>):
 //
@@ -4175,6 +4181,37 @@ static const ParameterSymbol* bareParamRef(const Expression& e) {
     if (!sym || sym->kind != SymbolKind::Parameter)
         return nullptr;
     return &sym->as<ParameterSymbol>();
+}
+
+// § realChainReadConst879 (r11u879, R11U879_REALCHAIN_OFF; grid
+// tools/probe/r11u879repro/cases/X, CLAUSES there) — the source parameter of
+// a reader whose whole initializer is a bare, unqualified read of a
+// REAL-valued parameter of a module, an interface or a generate block (not a
+// package or `$unit` one: golden's typespec there is the package's, X/x08 K),
+// or null.  Golden writes such a reader's elaborated param_assign as the
+// source's settled constant, resized at the reader's declared type (grid
+// X and the verifier's A / F, tools/probe/v11u879repro): asked at the
+// param_assign (emitParameters) and by the variable initializer of
+// § realParamVarInitConst875 (ModuleEmit.cpp), one predicate for both.
+const ParameterSymbol* realChainSrc879(const ParameterSymbol& ps) {
+    auto* in = ps.getInitializer();
+    if (!in)
+        return nullptr;
+    const Expression& se = stripImplicitConv(*in);
+    if (se.kind != ExpressionKind::NamedValue ||
+        (se.syntax && se.syntax->kind == syntax::SyntaxKind::ScopedName))
+        return nullptr;
+    auto* src = bareParamRef(se);
+    if (!src || src == &ps)
+        return nullptr;
+    auto* sc = src->getParentScope();
+    if (!sc || sc->asSymbol().kind == SymbolKind::Package ||
+        sc->asSymbol().kind == SymbolKind::CompilationUnit)
+        return nullptr;
+    auto& v = src->getValue();
+    if (!v.isReal() && !v.isShortReal())
+        return nullptr;
+    return src;
 }
 
 // § elabParamRefSignedTsUnlocated264 (r11u264, R11U264_REFSIGNTS_OFF) — the
@@ -34436,6 +34473,8 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         rhs->UhdmType() == UHDM::uhdmconstant) {
                         const UHDM::constant* sub9 = nullptr;
                         bool ref871 = false;
+                        const UHDM::param_assign* refPa879 = nullptr;
+                        const ParameterSymbol* refSrc879 = nullptr;
                         if (scv.kind == ExpressionKind::ConditionalOp) {
                             if (const Expression* lf9 =
                                     srlgLitFormSrc(comp, scv))
@@ -34452,14 +34491,79 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     br9 &&
                                     br9->UhdmType() == UHDM::uhdmconstant) {
                                     sub9 = (const UHDM::constant*)br9;
+                                    refPa879 = bit9->second;
+                                    refSrc879 = bp9;
                                     ref871 = !isOverriddenParam(*bp9) &&
                                              !hopSetByDefparam755v(*bp9) &&
                                              lawOn(871, "R11U871_REFSIZE_OFF");
                                 }
                         }
+                        // § readerAdjustSize879 (r11u879,
+                        // R11U879_READERSIZE_OFF; grid tools/probe/
+                        // r11u879repro/cases/M, CLAUSES there) — the reader
+                        // of a bare parameter read takes the source's SETTLED
+                        // Value constant, adjustSize'd at its own typespec.
+                        // Its first clause: a RANGED or
+                        // TYPED integral reader of a bare parameter read is
+                        // resized at its own declared type (golden over the
+                        // source's constant, the statement 871v measured): its width stands, a HEX
+                        // decompile is re-rendered at it, a BIN source
+                        // narrower than it keeps its own width and decompile.
+                        // Golden M/m01 and m07: `[63:0] R = PB` (8 bits) 64,
+                        // `[63:0] R = PN` (untyped, 32) 64, `[63:0] R = PH`
+                        // (`8'hA5`) `64'hA5` 64, `[31:0] R = PH` `32'hA5`,
+                        // `bit [63:0] R = PH` `64'hA5`, `[7:0] R = PBIN`
+                        // (`4'b1010`) 4, `[63:0] R = (PH)`; M/m06 `[64:1] T =
+                        // S` (a 40-bit string) 64.  Ours read a ranged
+                        // reader whose width is 64 as the untyped one below
+                        // (the source's size) and copied the source's HEX
+                        // decompile.  Abstains: a reader NARROWER than a HEX
+                        // or BIN source (golden keeps the value and re-renders
+                        // the decompile at the reader, `[3:0] R = PH` HEX:A5
+                        // `4'hA5`: a value IEEE 1800-2017 11.8.3 truncates;
+                        // residue m07 R2, R4), an octal or unsized-based
+                        // source, an overridden or defparam'd source (ref871's
+                        // gate).
+                        int32_t rdrSz879 = 0;          // the size the law writes (0: none)
+                        std::string rdrDec879;          // the decompile it writes ("": the source's)
+                        if (ref871 && sub9 && rhs && !sub9->VpiDecompile().empty() &&
+                            (typedParam || isRangedUntypedParam(ps)) &&
+                            ps.getType().getCanonicalType().isIntegral() &&
+                            lawOn(879, "R11U879_READERSIZE_OFF")) {
+                            const int32_t w879 = (int32_t)ps.getType().getBitWidth();
+                            const int32_t ss879 = sub9->VpiSize();
+                            const std::string sd879(sub9->VpiDecompile());
+                            const auto q879 = sd879.find('\'');
+                            const bool sized879 =
+                                q879 != std::string::npos && q879 > 0 &&
+                                sd879.find_first_not_of("0123456789") == q879 &&
+                                q879 + 1 < sd879.size() && sd879[q879 + 1] != 's' &&
+                                sd879[q879 + 1] != 'S';
+                            switch (sub9->VpiConstType()) {
+                                case vpiBinaryConst:
+                                    if (sized879 && ss879 > 0 && ss879 <= w879)
+                                        rdrSz879 = ss879;
+                                    break;
+                                case vpiHexConst:
+                                    if (sized879 && ss879 > 0 && ss879 <= w879) {
+                                        rdrSz879 = w879;
+                                        rdrDec879 = std::to_string(w879) + sd879.substr(q879);
+                                    }
+                                    break;
+                                case vpiUIntConst:
+                                case vpiIntConst:
+                                case vpiStringConst:
+                                    rdrSz879 = w879;
+                                    break;
+                                default:
+                                    break;
+                            }
+                            if (rdrSz879 <= 0)
+                                rdrSz879 = 0;
+                        }
                         if (sub9 && !sub9->VpiDecompile().empty()) {
                             auto* rc9 = (UHDM::constant*)rhs;
-                            if (!typedParam && rc9->VpiSize() == 64)
+                            if (!typedParam && rc9->VpiSize() == 64 && !rdrSz879)
                                 rc9->VpiSize(sub9->VpiSize());
                             else if (ref871 && !typedParam && !isRangedUntypedParam(ps) &&
                                      rc9->VpiSize() != sub9->VpiSize()) {
@@ -34472,6 +34576,74 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             rc9->VpiConstType(sub9->VpiConstType());
                             rc9->VpiValue(std::string(sub9->VpiValue()));
                             rc9->VpiDecompile(std::string(sub9->VpiDecompile()));
+                            if (rdrSz879 && (rc9->VpiSize() != rdrSz879 || !rdrDec879.empty())) {
+                                lawTrace(879, "§ readerAdjustSize879",
+                                         prefix + std::string(ps.name) + " " +
+                                             std::to_string(rc9->VpiSize()) + " -> " +
+                                             std::to_string(rdrSz879) + " " + rdrDec879);
+                                rc9->VpiSize(rdrSz879);
+                                if (!rdrDec879.empty())
+                                    rc9->VpiDecompile(rdrDec879);
+                            }
+                            // § readerAdjustSize879, its second clause (grid
+                            // M m09, u01 to u04) — the untyped
+                            // reader of § untypedRefTakesSourceSize871 takes
+                            // the source's SETTLED constant: a source written
+                            // as an unsized based literal (`parameter D =
+                            // 'h1f`) takes its size -1 only design-final (the
+                            // shaping § boundReadsParamConst863 reads), so the
+                            // copy made here still read 32 (golden M/m09 RD
+                            // -1; RA `8'h3c`, RB `16'd500`, RC `5` and the
+                            // second hop LA are equal on the base).  The
+                            // reader's size is settled design-final
+                            // (settledSize879, drained in drainPaNameCopySrc38):
+                            // -1 where the source's constant settled at -1 and
+                            // the reader's constant was not resized since (a
+                            // continuous assignment that reads the reader
+                            // shares and resizes it: golden its LHS width,
+                            // tests/probe/r11u487repro BR/br12; case M u05).
+                            // Other sources are settled when the reader is
+                            // written (no entry).
+                            // The source may itself be such a reader (`localparam
+                            // LD = RD`, RD = D: golden M/u03 -1 at both hops):
+                            // the chain of bare reads is followed to its literal.
+                            const Expression* sl879 = nullptr;
+                            // A reader the body READS (a continuous assignment,
+                            // a port, a select: paramNameIsRead /
+                            // paramCaFoldRead) abstains: golden shares the
+                            // reader's constant with that read, which sizes it
+                            // (tests/probe/r11u423repro UD/ud10 `assign y = U`
+                            // and v11u475repro VH/vh03 `assign z = HD`: golden
+                            // 32, the LHS's width; r11u487repro BR/br12: 8).
+                            if (ref871 && refPa879 && refSrc879 && !typedParam &&
+                                !isRangedUntypedParam(ps) &&
+                                lawOn(879, "R11U879_READERSIZE_OFF") &&
+                                !paramNameIsRead(ps) && !paramCaFoldRead(ps)) {
+                                const ParameterSymbol* h879 = refSrc879;
+                                for (int n879 = 0; h879 && n879 < 8; n879++) {
+                                    auto* si879 = h879->getInitializer();
+                                    if (!si879)
+                                        break;
+                                    auto& st879 = stripImplicitConv(*si879);
+                                    if (st879.kind == ExpressionKind::IntegerLiteral) {
+                                        sl879 = &st879;
+                                        break;
+                                    }
+                                    auto* nx879 = bareParamRef(st879);
+                                    if (!nx879 || nx879 == h879 || isOverriddenParam(*nx879) ||
+                                        nx879->isOverridden() || hopSetByDefparam755v(*nx879))
+                                        break;
+                                    h879 = nx879;
+                                }
+                            }
+                            if (sl879)
+                                if (rawTextLit(*sl879).rfind('\'', 0) == 0) {
+                                        lawTrace(879, "§ readerAdjustSize879 settled",
+                                                 prefix + std::string(ps.name));
+                                        settledSize879().push_back(
+                                            {(void*)rc9, (const void*)refPa879,
+                                             rc9->VpiSize(), 0});
+                                    }
                         }
                     }
                     // ELAB-pkg computed BinaryOp init folds at the LEFT
@@ -41785,6 +41957,147 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         }
                     }
                 }
+                // § realChainReadConst879 (r11u879, R11U879_REALCHAIN_OFF;
+                // grid tools/probe/r11u879repro/cases/X, CLAUSES there) — the
+                // elaborated param_assign Rhs of a parameter whose initializer
+                // is a bare read of a REAL-valued parameter (`localparam real
+                // X_REG = X`, realChainSrc879) is, in golden, the
+                // SOURCE's settled constant (its value, decompile and constant
+                // type, as this listing already wrote it: elabParamPa), then
+                // resized at the reader's declared type: a whole value (UINT / INT) at the typespec's
+                // Bits (real 64, integer 32, wholeRealBits582), masked when
+                // unsigned; a fraction stays REAL size 64 whatever the reader
+                // (`integer I = P5`, `int N = P5`: REAL:2.500000 64).  The span
+                // is the written initializer (parentheses included: X/x04
+                // `(P)`), a typed reader carries the typespec reference of
+                // § elabRealExprParamValue584, an untyped one none.  The same
+                // statement as § elabRealExprParamValue584 (a real
+                // operation) and § elabWholeRealParamInt582 (a literal): one
+                // Value road, this arm its bare-read form.  Golden X/x01 (real,
+                // untyped real sources, 2.0 2.5 0.000), x04 (`(P)`, a chain Q
+                // then F7 = Q), x05 (untyped, integer, int, real readers; real,
+                // realtime, shortreal and integer-literal sources), x06 (an
+                // overridden source: the instance's value), x07 (two hops, a
+                // for- and an if-generate block), x08 (an interface, a
+                // defparam'd source).  Abstains (the base's reference): a
+                // package or `$unit` source (realChainSrc879), an overridden
+                // or defparam'd READER (the override road), a ranged or signed
+                // untyped reader (golden's bare setRange typespec: X/x05 B1,
+                // residue), a source whose param_assign is not a constant here
+                // (not settled, or written after the reader), a REAL source
+                // constant whose value is whole (§ elabWholeRealParamInt582
+                // abstained: outside 64 bits, golden UINT:0, IEEE 1800-2017
+                // 6.12 says otherwise).
+                if (!rhs && topView && !inPackage && !isImported && !overridden &&
+                    init && !hopSetByDefparam755v(ps) &&
+                    lawOn(879, "R11U879_REALCHAIN_OFF"))
+                    if (auto* src879 = realChainSrc879(ps)) {
+                        bool plain879 = false;
+                        if (!typedParam)
+                            if (auto d879 = ps.getDeclaredType())
+                                if (auto t879 = d879->getTypeSyntax();
+                                    t879 &&
+                                    t879->kind == syntax::SyntaxKind::ImplicitType) {
+                                    auto& im879 =
+                                        t879->as<syntax::ImplicitTypeSyntax>();
+                                    plain879 = !im879.signing.valid() &&
+                                               im879.dimensions.empty();
+                                }
+                        // A typed reader of another floating kind (shortreal,
+                        // realtime) abstains: golden's typespec is its own kind
+                        // (short_real_typespec, time_typespec), ours a
+                        // real_typespec (X/a06, residue); a reader in an
+                        // interface abstains: golden SHARES the constant with
+                        // the reading continuous assignment (X/x08 ifc, residue).
+                        bool kind879 = true;
+                        if (typedParam) {
+                            auto& ct879 = ps.getType().getCanonicalType();
+                            if (ct879.isFloating())
+                                kind879 = ct879.as<FloatingType>().floatKind ==
+                                          FloatingType::Real;
+                            else
+                                kind879 = ct879.isIntegral();
+                        }
+                        for (const Scope* sc879 = ps.getParentScope(); sc879 && kind879;
+                             sc879 = sc879->asSymbol().getParentScope()) {
+                            auto& sy879 = sc879->asSymbol();
+                            if (sy879.kind == SymbolKind::InstanceBody) {
+                                kind879 = sy879.as<InstanceBodySymbol>()
+                                              .getDefinition()
+                                              .definitionKind != DefinitionKind::Interface;
+                                break;
+                            }
+                        }
+                        const int32_t bits879 =
+                            !kind879 ? 0
+                            : typedParam ? wholeRealBits582(ps.getType())
+                                         : (plain879 ? 64 : 0);
+                        const UHDM::constant* sc879 = nullptr;
+                        if (auto it879 = elabParamPa.find(src879);
+                            it879 != elabParamPa.end() && it879->second &&
+                            it879->second->Rhs() &&
+                            it879->second->Rhs()->UhdmType() == UHDM::uhdmconstant)
+                            sc879 = (const UHDM::constant*)it879->second->Rhs();
+                        std::string v879, d879;
+                        int32_t ct879 = 0, sz879 = 0;
+                        if (sc879 && bits879 > 0) {
+                            std::string_view sv879 = sc879->VpiValue();
+                            ct879 = sc879->VpiConstType();
+                            if (ct879 == vpiRealConst && sv879.rfind("REAL:", 0) == 0) {
+                                double r879 = std::strtod(
+                                    std::string(sv879.substr(5)).c_str(), nullptr);
+                                if (std::isfinite(r879) && std::trunc(r879) != r879) {
+                                    v879 = std::string(sv879);
+                                    d879 = std::string(sc879->VpiDecompile());
+                                    sz879 = 64;
+                                }
+                            }
+                            else if (ct879 == vpiUIntConst &&
+                                     sv879.rfind("UINT:", 0) == 0) {
+                                uint64_t u879 = std::strtoull(
+                                    std::string(sv879.substr(5)).c_str(), nullptr, 10);
+                                if (bits879 < 64)
+                                    u879 &= (1ull << bits879) - 1;
+                                d879 = std::to_string(u879);
+                                v879 = "UINT:" + d879;
+                                sz879 = bits879;
+                            }
+                            else if (ct879 == vpiIntConst &&
+                                     sv879.rfind("INT:", 0) == 0) {
+                                d879 = std::string(sv879.substr(4));
+                                v879 = std::string(sv879);
+                                sz879 = bits879;
+                            }
+                        }
+                        if (!v879.empty()) {
+                            auto* c879 = s.MakeConstant();
+                            c879->VpiValue(v879);
+                            c879->VpiDecompile(d879);
+                            c879->VpiConstType(ct879);
+                            c879->VpiSize(sz879);
+                            c879->VpiParent(pa);
+                            const syntax::ExpressionSyntax* ds879 = paramDefaultSyn(ps);
+                            setLoc(c879, ds879 ? ds879->sourceRange() : init->sourceRange);
+                            if (typedParam) {
+                                auto* rt879 = s.MakeRef_typespec();
+                                std::string tsPfx879 = prefix;
+                                if (tsPfx879.size() >= 2 &&
+                                    tsPfx879.compare(tsPfx879.size() - 2, 2, "::") == 0)
+                                    tsPfx879.resize(tsPfx879.size() - 2);
+                                rt879->VpiFullName(tsPfx879);
+                                rt879->VpiParent(c879);
+                                c879->Typespec(rt879);
+                                rhsRt = rt879;
+                            }
+                            rhs = c879;
+                            lawTrace(879, "§ realChainReadConst879",
+                                     prefix + std::string(ps.name) + " " + v879 +
+                                         " size " + std::to_string(sz879));
+                        }
+                        else
+                            lawTrace(879, "§ realChainReadConst879 abstains",
+                                     prefix + std::string(ps.name));
+                    }
                 if (!rhs) {
                     bool savedPSE9 = patSubstElab;
                     bool savedPRD9 = paramRhsDefView;
@@ -45017,6 +45330,41 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                         dt52.getBitWidth() > 0)
                         ((UHDM::constant*)rhs)
                             ->VpiSize((int32_t)dt52.getBitWidth());
+                }
+                // § rangedStrLitElabWidth879 (r11u879, R11U879_RANGEDSTR_OFF;
+                // grid tools/probe/r11u879repro/cases/M s01, s02, CLAUSES) —
+                // the same adjustSize walk for an IMPLICITLY typed parameter
+                // with a written range (`localparam [40:1] R = "TRUE"`, the
+                // Unisim `_REG` form): golden's elaborated constant is sized at
+                // the range's width, wider (`[40:1]` "TRUE" 40, `[64:1]` "T"
+                // 64, `[152:1]` "ULTRASCALE" 152, `[39:0]` 40) or narrower
+                // (`[8:1]` "AB" 8), the STRING encoding kept; a range of the
+                // literal's own width (`[32:1]` "ABCD") and a plain untyped
+                // parameter (no range) are unchanged.  Not overridden (the
+                // override road writes the actual's constant).
+                else if (topView && !typedParam && !overridden && rhs && init &&
+                         isRangedUntypedParam(ps) &&
+                         rhs->UhdmType() == UHDM::uhdmconstant &&
+                         ((UHDM::constant*)rhs)->VpiConstType() == vpiStringConst &&
+                         stripImplicitConv(*init).kind == ExpressionKind::StringLiteral &&
+                         lawOn(879, "R11U879_RANGEDSTR_OFF")) {
+                    const Type& dt879 = ps.getType().getCanonicalType();
+                    auto* c879 = (UHDM::constant*)rhs;
+                    // Design-final (settledSize879, drained in
+                    // drainPaNameCopySrc38): a reader that copies the
+                    // parameter's constant keeps the literal's own width
+                    // (golden Unisim OSERDESE3 242:17, the port actual
+                    // `.TBYTE_CTL (TBYTE_CTL_REG)` of `[64:1] TBYTE_CTL_REG =
+                    // "T"`: STRING:T 8 under a param_assign at 64; case M s03).
+                    if (dt879.isIntegral() && dt879.getBitWidth() > 0 &&
+                        c879->VpiSize() != (int32_t)dt879.getBitWidth()) {
+                        lawTrace(879, "§ rangedStrLitElabWidth879",
+                                 prefix + std::string(ps.name) + " " +
+                                     std::to_string(c879->VpiSize()) + " -> " +
+                                     std::to_string(dt879.getBitWidth()));
+                        settledSize879().push_back({(void*)c879, nullptr, c879->VpiSize(),
+                                                    (int32_t)dt879.getBitWidth()});
+                    }
                 }
                 // § unpackedStructArrPatElabTs (r11u10) — the ELABORATED copy
                 // of an unpacked-array-of-packed-struct parameter carries a
@@ -55970,6 +56318,28 @@ void UhdmExporter::drainPaNameCopySrc38() {
         lawTrace(485, "ifaceValNoneBindsInst485", std::string(it->second->VpiFullName()));
     }
     ifaceNoneBind485().clear();
+    // § rangedStrLitElabWidth879, § readerAdjustSize879 — the settled sizes,
+    // once every reader copied the constant it read (the laws are at their
+    // records in emitParameters).
+    for (auto& e879 : settledSize879()) {
+        auto* c879 = (UHDM::constant*)e879.c;
+        if (!c879 || c879->VpiSize() != e879.queued) {
+            lawTrace(879, "settled size", "abstain: resized since");
+            continue;
+        }
+        int32_t w879 = e879.want;
+        if (e879.srcPa) {
+            auto* r879 = ((const UHDM::param_assign*)e879.srcPa)->Rhs();
+            if (!r879 || r879->UhdmType() != UHDM::uhdmconstant ||
+                ((const UHDM::constant*)r879)->VpiSize() != -1) {
+                lawTrace(879, "settled size", "abstain: source not -1");
+                continue;
+            }
+            w879 = -1;
+        }
+        c879->VpiSize(w879);
+    }
+    settledSize879().clear();
     // § boundReadsParamConst863 — design-final: every param_assign Rhs is
     // settled (the law is at its record in TypeEmit.cpp).
     drainBoundReadsParamConst863();

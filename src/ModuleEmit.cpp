@@ -31,6 +31,11 @@
 #include "law/LawState.h"
 
 namespace slang_uhdm {
+// § realChainReadConst879 (src/ParamEmit.cpp): the source of a bare read of a
+// REAL-valued parameter, and the defparam hop of pass 755.
+const slang::ast::ParameterSymbol* realChainSrc879(const slang::ast::ParameterSymbol& ps);
+char surelogArm879(slang::ast::Compilation& comp, const slang::ast::Expression& e);
+bool hopSetByDefparam755v(const slang::ast::ParameterSymbol& pp);
 // § keptTagCloneChainName806: a reference's STORED full name, read without
 // the generated getter (which computes and freezes one); the explicit
 // instantiation r11u308 uses in ExprEmit.
@@ -34957,8 +34962,30 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                                      if (isOverriddenParam(psym) ||
                                          psym.isOverridden())
                                          return true;
-                                     auto* de875 = psym.getDeclaredType()
-                                                       ? psym.getDeclaredType()
+                                     // § realChainReadConst879 (r11u879,
+                                     // R11U879_REALCHAIN_OFF): a chain
+                                     // (`localparam real Q = P`, E/e18) is
+                                     // a constant now: the parameter whose
+                                     // value the chain reads decides, by
+                                     // the same rule (realChainSrc879, the
+                                     // predicate the param_assign asks).
+                                     const ParameterSymbol* ch879 = &psym;
+                                     if (lawOn(879, "R11U879_REALCHAIN_OFF"))
+                                         for (int n879 = 0; n879 < 16; n879++) {
+                                             if (isOverriddenParam(*ch879) ||
+                                                 ch879->isOverridden() ||
+                                                 hopSetByDefparam755v(*ch879))
+                                                 break;
+                                             auto* nx879 = realChainSrc879(*ch879);
+                                             if (!nx879)
+                                                 break;
+                                             ch879 = nx879;
+                                             if (isOverriddenParam(*ch879) ||
+                                                 ch879->isOverridden())
+                                                 return true;
+                                         }
+                                     auto* de875 = ch879->getDeclaredType()
+                                                       ? ch879->getDeclaredType()
                                                              ->getInitializer()
                                                        : nullptr;
                                      if (!de875)
@@ -80736,6 +80763,79 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                     c->VpiValue(std::string("REAL:") + buf);
                     c->VpiConstType(vpiRealConst);
                     rhs = c;
+                    // § realCaArm879 (r11u879, R11U879_CAARM_OFF; grid
+                    // tools/probe/r11u879repro/cases/X c01, c02, CLAUSES) —
+                    // the reduced right side takes the arm golden shows for the
+                    // same operand forms, the arm § elabRealExprParamValue584 measured at
+                    // the param_assign (surelogArm584): a real parameter whose
+                    // value is whole is substituted by its integer Value
+                    // constant (UINT:2 for `real P = 2.0`), so an operation
+                    // of it with integer literals is integer arithmetic
+                    // (golden `Q * 1000` INT:2000, `P - 5` INT:-3, `-P`
+                    // INT:-2, `Q + 1` UINT:3, `P * 3` INT:12 into a real
+                    // net), and a fraction anywhere keeps the real arm
+                    // (`P5 * 2` REAL:5.000000, `P * 1.5` REAL:3.000000).
+                    // Abstains (the base's REAL): an integer `/` or `**`
+                    // (truncation: `P / 2`, golden INT:2, residue c02), a
+                    // parameter operand that is overridden or defparam'd, or
+                    // whose chain of bare reads (realChainSrc879) does not
+                    // end at a REAL LITERAL (golden's size there follows the
+                    // operands' constants: 584's residue a13).
+                    if (lawOn(879, "R11U879_CAARM_OFF")) {
+                        bool ok879 = true;
+                        rcR.visit(makeVisitor([&](auto& v, const NamedValueExpression& nv) {
+                            if (nv.symbol.kind != SymbolKind::Parameter) {
+                                ok879 = false;
+                                return;
+                            }
+                            const ParameterSymbol* h879 = &nv.symbol.as<ParameterSymbol>();
+                            for (int n879 = 0; h879 && n879 < 16; n879++) {
+                                if (isOverriddenParam(*h879) || h879->isOverridden() ||
+                                    hopSetByDefparam755v(*h879)) {
+                                    ok879 = false;
+                                    return;
+                                }
+                                auto* nx879 = realChainSrc879(*h879);
+                                if (!nx879)
+                                    break;
+                                h879 = nx879;
+                            }
+                            auto* in879 = h879 ? h879->getInitializer() : nullptr;
+                            if (!in879 ||
+                                stripImplicitConv(*in879).kind != ExpressionKind::RealLiteral)
+                                ok879 = false;
+                            v.visitDefault(nv);
+                        }));
+                        const char arm879 = ok879 ? surelogArm879(comp, ae.right()) : 0;
+                        if ((arm879 == 'U' || arm879 == 'I') && std::trunc(*dv) == *dv &&
+                            std::fabs(*dv) < 2147483648.0 && (arm879 == 'I' || *dv >= 0)) {
+                            const std::string d879 = std::to_string((long long)*dv);
+                            lawTrace(879, "§ realCaArm879",
+                                     std::string(1, arm879) + " " + d879);
+                            c->VpiDecompile(d879);
+                            c->VpiValue((arm879 == 'U' ? "UINT:" : "INT:") + d879);
+                            c->VpiConstType(arm879 == 'U' ? vpiUIntConst : vpiIntConst);
+                            // § realCaArmLhsWidth879v (v11u879,
+                            // R11V879_CALHSWIDTH_OFF; grid tools/probe/
+                            // v11u879repro/cases/C2) — the integer constant
+                            // takes the width of an INTEGRAL left side, as the
+                            // base already sizes an integer operation's fold
+                            // there (golden `K * 1000` INT:2000 at 8, 16, 32,
+                            // 1): golden `P * 1000` INT:2000 size 8 into
+                            // `logic [7:0]`, 32 into `int` / `integer`, 1 into
+                            // `logic`, 64 into `[63:0]`; a real left side
+                            // keeps 64 (C2 rl_*).  The value is not touched.
+                            if (ae.left().type && ae.left().type->isIntegral() &&
+                                fixOn(879, "R11V879_CALHSWIDTH_OFF")) {
+                                const int32_t w879v = (int32_t)ae.left().type->getBitWidth();
+                                if (w879v > 0 && w879v != c->VpiSize()) {
+                                    lawTrace(879, "§ realCaArmLhsWidth879v",
+                                             std::to_string(w879v));
+                                    c->VpiSize(w879v);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

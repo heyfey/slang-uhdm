@@ -1,0 +1,17 @@
+7 37 e01_lit_lit 1 + 2
+8 37 e02_par_lit A + 1
+9 37 e03_par_par A + B
+10 37 e04_unary -A
+11 37 e05_cond A > 1 ? 4 : 5
+12 37 e06_concat {A[1:0], 2'b01}
+13 37 e07_repl {2{2'b10}}
+14 37 e08_shift A << 2
+15 37 e09_cmp A == 3
+16 37 e10_clog2 $clog2(A)
+17 39 e11_bits $bits(A)
+18 39 e12_signed $signed(A)
+19 39 e13_countones $countones(A)
+20 39 e14_userfn f(A)
+21 39 e15_select A[1:0]
+22 39 e16_cast int'(A)
+23 39 e17_bare A
