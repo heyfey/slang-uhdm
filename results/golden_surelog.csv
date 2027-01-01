@@ -7533,7 +7533,7 @@ Verilator/t_func_default_warn.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_default_warn.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_defaults.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_defaults.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_func_dotted.v,default,STRICT_NOTEQUAL,differ:col(4),,differ:col(4)
+Verilator/t_func_dotted.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_dotted.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_endian.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_func_endian.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8093,7 +8093,7 @@ Verilator/t_mem_iforder.v,default,CMP_EQUAL,,,equal
 Verilator/t_mem_iforder.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_mem_multi_io.v,default,CMP_EQUAL,,,equal
 Verilator/t_mem_multi_io.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_mem_multi_io2.v,default,STRICT_NOTEQUAL,differ:col(4),,differ:col(4)
+Verilator/t_mem_multi_io2.v,default,CMP_EQUAL,,,equal
 Verilator/t_mem_multi_io2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_mem_multi_io3.v,default,CMP_EQUAL,,,equal
 Verilator/t_mem_multi_io3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8315,7 +8315,7 @@ Verilator/t_preproc.v,default,SURELOG_FAIL,[   NOTE] : 1,,
 Verilator/t_preproc.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_preproc_def09.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_preproc_def09.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_preproc_ifdef.v,default,STRICT_NOTEQUAL,differ:col(42),,differ:col(42)
+Verilator/t_preproc_ifdef.v,default,CMP_EQUAL,,,equal
 Verilator/t_preproc_ifdef.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_preproc_inc_bad.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_preproc_inc_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8359,7 +8359,7 @@ Verilator/t_select_bad_range.v,default,CMP_EQUAL,,,equal
 Verilator/t_select_bad_range.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_select_bad_range2.v,default,CMP_EQUAL,,,equal
 Verilator/t_select_bad_range2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_select_bad_range3.v,default,STRICT_NOTEQUAL,differ:col(1),,differ:col(1)
+Verilator/t_select_bad_range3.v,default,CMP_EQUAL,,,equal
 Verilator/t_select_bad_range3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_select_bad_tri.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_select_bad_tri.v:10:19: error: cannot refer to element 1'bx of 'reg[72:1]',,
 Verilator/t_select_bad_tri.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -11137,8 +11137,8 @@ YosysTests/regression/issue_00655/verilog/config_minimal/lm32_config.v,default,C
 YosysTests/regression/issue_00655/verilog/config_minimal/lm32_config.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00655/verilog/submodule/rtl/jtag_cores.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00655/verilog/submodule/rtl/jtag_cores.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_00655/verilog/submodule/rtl/jtag_tap_spartan6.v,default,STRICT_NOTEQUAL,differ:line(7),,differ:line(7)
-YosysTests/regression/issue_00655/verilog/submodule/rtl/jtag_tap_spartan6.v,testflags,STRICT_NOTEQUAL,differ:line(7),,differ:line(7)
+YosysTests/regression/issue_00655/verilog/submodule/rtl/jtag_tap_spartan6.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00655/verilog/submodule/rtl/jtag_tap_spartan6.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00655/verilog/submodule/rtl/lm32_adder.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00655/verilog/submodule/rtl/lm32_include.v:61:10: error: 'lm32_config.v': ,,
 YosysTests/regression/issue_00655/verilog/submodule/rtl/lm32_adder.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00655/verilog/submodule/rtl/lm32_include.v:61:10: error: 'lm32_config.v': ,,
 YosysTests/regression/issue_00655/verilog/submodule/rtl/lm32_addsub.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00655/verilog/submodule/rtl/lm32_include.v:61:10: error: 'lm32_config.v': ,,
@@ -12633,8 +12633,8 @@ Zachjs/basic/struct_array_param.v,default,CMP_EQUAL,,,equal
 Zachjs/basic/struct_array_param.v,testflags,CMP_EQUAL,,,equal
 Zachjs/basic/struct_array_tb.v,default,CMP_EQUAL,,,equal
 Zachjs/basic/struct_array_tb.v,testflags,CMP_EQUAL,,,equal
-Zachjs/basic/struct_shadow.sv,default,STRICT_NOTEQUAL,differ:line(84),,differ:line(84)
-Zachjs/basic/struct_shadow.sv,testflags,STRICT_NOTEQUAL,differ:line(84),,differ:line(84)
+Zachjs/basic/struct_shadow.sv,default,CMP_EQUAL,,,equal
+Zachjs/basic/struct_shadow.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/basic/struct_shadow.v,default,CMP_EQUAL,,,equal
 Zachjs/basic/struct_shadow.v,testflags,CMP_EQUAL,,,equal
 Zachjs/basic/tf_block.sv,default,CMP_EQUAL,,,equal

@@ -14634,6 +14634,80 @@ static void tpFormalSharesDefaultTs754(const slang::ast::Scope& body, UHDM::inst
     }
 }
 
+// § implicitNetAtFirstRef880 (r11u880, R11U880_IMPNETFIRSTREF_OFF; grid
+// tools/probe/r11u880repro/cases/L, cases tests/probe/r11u880repro/cases/L)
+// — THE DEFINITION VIEW'S IMPLICIT NET STANDS AT ITS FIRST REFERENCE IN THE
+// MODULE'S OWN ITEMS.  slang declares an implicit net where a port connection
+// (or a primitive's terminal) first names it, and a continuous assignment or
+// a procedural block written BEFORE that connection binds to it (the option
+// allow-use-before-declare); Surelog's module compile meets the names in the
+// order of the module items and writes the net at the first one it meets:
+// YosysTests jtag_tap_spartan6 `assign shift = g_shift & sel;` (43:26) before
+// `.SEL(sel)` (53:7): golden's logic_net at 43:26, ours at 53:7.  Measured
+// on L: a continuous assignment (l01, l06 two of them, l08 inside a
+// concatenation), an always block (l03) and an initial block (l11) before the
+// connection: golden at the reference; the connection first (l02, l09), an
+// earlier connection or terminal (l04 a gate, l05 another instance, l12
+// inside an operation): golden at slang's place already.  A reference inside
+// a GENERATE block does not count (l07 a generate-for, l10 a generate-if
+// against l01: golden at the connection), so only the module's own
+// continuous assignments and procedural blocks are read.  The elaborated
+// view's net has its own law (pass 873's elabImplicitNetAnchor873) and is not moved.
+// Abstains (slang's place) when a reference is a macro location or in
+// another buffer.
+static SourceLocation implicitNetFirstRef880(const Symbol& sym,
+                                             const InstanceBodySymbol& body) {
+    if (sym.kind != SymbolKind::Net || !sym.as<NetSymbol>().isImplicit ||
+        sym.location == SourceLocation::NoLocation ||
+        (helperSM && helperSM->isMacroLoc(sym.location)))
+        return SourceLocation::NoLocation;
+    SourceLocation best = sym.location;
+    bool bad = false;
+    bool anyTf880v = false;  // § implicitNetTfBodyFirst880v: a later reference counts
+    auto v = makeVisitor([&](auto& self, const NamedValueExpression& nv) {
+        if (&nv.symbol == &sym) {
+            auto l = nv.sourceRange.start();
+            if (l == SourceLocation::NoLocation || (helperSM && helperSM->isMacroLoc(l)) ||
+                l.buffer() != sym.location.buffer())
+                bad = true;
+            else if (anyTf880v ? (best == sym.location || l.offset() < best.offset())
+                               : l.offset() < best.offset())
+                best = l;
+        }
+        self.visitDefault(nv);
+    });
+    // § implicitNetTfBodyFirst880v (v11u880, R11V880_IMPNETTF_OFF; grid
+    // tools/probe/v11u880repro/cases/VL, cases tests/probe/v11u880repro/cases/VL)
+    // — A REFERENCE IN ONE OF THE MODULE'S OWN SUBROUTINE BODIES COMES FIRST,
+    // wherever the subroutine is written: golden VL/vl24 (an assignment, then
+    // a function, then the connection) at the function's 6:28, where the law
+    // without it wrote the assignment's 5:18; vl28 (the connection, an
+    // assignment, then the function) at the function's 7:32; vl26 a task
+    // after both; vl25 two functions: the first that names it (8:30).  Only
+    // without such a reference do the continuous assignments and procedural
+    // blocks decide (vl29 = vl28 without the function: at the connection).
+    static const bool tf880v = fixOn(880, "R11V880_IMPNETTF_OFF");
+    if (tf880v) {
+        anyTf880v = true;
+        for (auto& mb : body.members())
+            if (mb.kind == SymbolKind::Subroutine)
+                mb.visit(v);
+        anyTf880v = false;
+        if (bad)
+            return SourceLocation::NoLocation;
+        if (best != sym.location) {
+            lawTrace(880, "§ implicitNetTfBodyFirst880v", std::string(sym.name));
+            return best;
+        }
+    }
+    for (auto& mb : body.members())
+        if (mb.kind == SymbolKind::ContinuousAssign || mb.kind == SymbolKind::ProceduralBlock)
+            mb.visit(v);
+    if (bad || best == sym.location)
+        return SourceLocation::NoLocation;
+    return best;
+}
+
 UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool topDef) {
     auto& body = inst.body;
     auto& def = inst.getDefinition();
@@ -15143,6 +15217,14 @@ UHDM::instance* UhdmExporter::emitModuleDef(const InstanceSymbol& inst, bool top
             setLocNamed(n, *it.port);
         else if (auto ilit = implicitLocs.find(it.sym); ilit != implicitLocs.end())
             setLoc(n, ilit->second);
+        else if (auto f880 = lawOn(880, "R11U880_IMPNETFIRSTREF_OFF")
+                                 ? implicitNetFirstRef880(*it.sym, body)
+                                 : SourceLocation::NoLocation;
+                 f880 != SourceLocation::NoLocation) {
+            // § implicitNetAtFirstRef880
+            setLoc(n, nameSpan(f880, it.sym->name));
+            lawTrace(880, "§ implicitNetAtFirstRef880", prefix + "." + name);
+        }
         else
             setLoc(n, nameSpan(it.sym->location, it.sym->name));
         // § implicitNetNoFile119 — the definition's implicit net has no file.
@@ -61345,6 +61427,47 @@ static bool unbindRangeRefs589(UHDM::any* o) {
     }
 }
 
+// § portArrTsAtNetKeyword880 (r11u880, R11U880_PORTARRKW_OFF; grid
+// tools/probe/r11u880repro/cases/A, cases tests/probe/r11u880repro/cases/A)
+// — THE START OF A PORT'S ARRAY TYPESPEC.  The array_typespec of an
+// unpacked-array port spans the port's type from its first token: Surelog
+// compiles the port's net_port_type, whose first token is the NET TYPE
+// KEYWORD when the declaration writes one over an implicit data type
+// (Verilator t_mem_multi_io2 `output wire [15:0] o34 [3:0];` golden 29:11 at
+// `wire`, ours 29:16 at the packed range; A/a01 non-ANSI, a04 ANSI, a06 an
+// input, a10 `wire signed`, a13 `tri`, a14 no packed range, a18 two
+// unpacked dimensions).  A declaration that writes a data type keyword
+// starts at it (A/a12 `wire logic`: golden at `logic`, the base's), one
+// without a net type keyword starts at its type as before (A/a03).  Only
+// the port's own header counts: a non-ANSI port whose net is declared again
+// in the body keeps the base's place (A/a15: golden at the port
+// declaration, ours at the body's, a residue of another cause).  The three
+// writers of such an array_typespec (emitPorts' inline arm, the deferred
+// arm of materializeDefNetTs, the write-phase arm) read the start here.
+static SourceLocation portArrTsStart880(const Symbol& internal, SourceLocation dflt) {
+    static const bool on880 = lawOn(880, "R11U880_PORTARRKW_OFF");
+    if (!on880)
+        return dflt;
+    auto* d = internal.getSyntax();
+    if (!d || d->kind != syntax::SyntaxKind::Declarator)
+        return dflt;
+    const syntax::PortHeaderSyntax* hdr = nullptr;
+    const syntax::SyntaxNode* q = d->parent;
+    if (q && q->kind == syntax::SyntaxKind::PortDeclaration)
+        hdr = q->as<syntax::PortDeclarationSyntax>().header;
+    else if (q && q->kind == syntax::SyntaxKind::ImplicitAnsiPort)
+        hdr = q->as<syntax::ImplicitAnsiPortSyntax>().header;
+    if (!hdr || hdr->kind != syntax::SyntaxKind::NetPortHeader)
+        return dflt;
+    auto& nh = hdr->as<syntax::NetPortHeaderSyntax>();
+    if (!nh.netType || nh.dataType->kind != syntax::SyntaxKind::ImplicitType ||
+        nh.netType.location() == SourceLocation::NoLocation)
+        return dflt;
+    if (nh.netType.location() != dflt)
+        lawTrace(880, "§ portArrTsAtNetKeyword880", std::string(internal.name));
+    return nh.netType.location();
+}
+
 void UhdmExporter::materializeDefNetTs(PendingNetTs& pn) {
     // § unitAliasTdAtBaseClone719 — the definition net of a $unit nettype
     // binds the nettype's listing (the elaborated twin is in emitInstance).
@@ -63201,6 +63324,7 @@ noShare648:;
         SourceLocation aStart = pn.sym->location, aEnd = pn.sym->location;
         if (auto tsn = pn.sym->getDeclaredType()->getTypeSyntax())
             aStart = tsn->sourceRange().start();
+        aStart = portArrTsStart880(*pn.sym, aStart);  // § portArrTsAtNetKeyword880
         if (auto dsyn = pn.sym->getSyntax();
             dsyn && dsyn->kind == syntax::SyntaxKind::Declarator)
             for (auto dim : dsyn->as<syntax::DeclaratorSyntax>().dimensions) {
@@ -63751,6 +63875,7 @@ void UhdmExporter::emitTopPorts(TopPending& tp) {
             SourceLocation aStart = internal->location, aEnd = internal->location;
             if (auto tsn = internal->getDeclaredType()->getTypeSyntax())
                 aStart = tsn->sourceRange().start();
+            aStart = portArrTsStart880(*internal, aStart);  // § portArrTsAtNetKeyword880
             if (auto dsyn = internal->getSyntax();
                 dsyn && dsyn->kind == syntax::SyntaxKind::Declarator)
                 for (auto dim : dsyn->as<syntax::DeclaratorSyntax>().dimensions) {
@@ -66872,6 +66997,7 @@ void UhdmExporter::emitPorts(const InstanceBodySymbol& body, UHDM::instance* m,
                                    aEnd = internal->location;
                     if (auto tsn = internal->getDeclaredType()->getTypeSyntax())
                         aStart = tsn->sourceRange().start();
+                    aStart = portArrTsStart880(*internal, aStart);  // § portArrTsAtNetKeyword880
                     if (auto dsyn = internal->getSyntax();
                         dsyn && dsyn->kind == syntax::SyntaxKind::Declarator)
                         for (auto dim :

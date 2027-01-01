@@ -4197,6 +4197,16 @@ private:
     // substitutions and nested macro expansions) that precede it within its
     // macro body line (0 for non-macro tokens).
     int32_t macroArgShift(slang::SourceLocation loc);
+    // ppLineTextShift (pass 880's refactor, no law) — THE one reader of the two tables above: the
+    // column shift of a position in Surelog's text of its line (what the
+    // preprocessor cut from the written line or pasted into it before the
+    // position).  A file position reads `lineShifts` at (buffer, line) for
+    // the records anchored before column `pos`; a body position reads
+    // `macroRepls` at its body buffer for the replacements of definition
+    // line `line` that end at or before offset `pos` (and start at or after
+    // `from`).
+    int32_t ppLineTextShift(slang::SourceLocation loc, uint32_t line, uint32_t pos,
+                            uint32_t from = 0);
     // vpiDirection for a modport interface port (Surelog rule).
     int32_t interfacePortDirection(
         const slang::ast::InterfacePortSymbol& ip);

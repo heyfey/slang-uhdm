@@ -7635,6 +7635,18 @@ static SourceLocation pasteRun803End(const SourceManager* sm,
     return pasteRun803End(e);
 }
 
+// ppReplShift880 (pass 880's refactor, no law) — the body-line half of the one reader
+// UhdmExporter::ppLineTextShift: the replacements of definition line `line`
+// in `[from, pos)` of a body buffer (macroRepls' records, sorted by start).
+template <class V>
+static int32_t ppReplShift880(const V& v, uint32_t line, uint32_t pos, uint32_t from) {
+    int32_t s = 0;
+    for (auto& r : v)
+        if (r.start >= from && r.end <= pos && r.defLine == line)
+            s += r.delta;
+    return s;
+}
+
 // § ppMacroBodyLines160 (law above buildMacroExpansions) — the line and
 // column corrections of a BODY token of a multi-line macro body.
 template <class SM, class COMP, class REPLS>
@@ -7826,9 +7838,7 @@ static void ppBodyLineCol160(SM* sm, COMP& comp, const REPLS& macroRepls,
             int32_t c = (int32_t)sameLineFormal->lastLen + 1 +
                         ((int32_t)sm->getColumnNumber(d) -
                          (int32_t)sm->getColumnNumber(fe));
-            for (auto& r : rit->second)
-                if (r.start >= sameLineFormalEnd && r.end <= off && r.defLine == Ld)
-                    c += r.delta;
+            c += ppReplShift880(rit->second, Ld, off, sameLineFormalEnd);
             C = (uint32_t)std::max(c, 1);
         }
     }
@@ -23974,6 +23984,40 @@ UHDM::design* UhdmExporter::exportDesign() {
             for (auto* a155 : sub.getArguments()) {
                 if (&tfArgWriterCanon548(*a155) != ct155)
                     continue;
+                // § tfNonAnsiFormalNoWrite880 (r11u880, R11U880_NONANSIFORMAL_OFF;
+                // grid tools/probe/r11u880repro/cases/T, cases
+                // tests/probe/r11u880repro/cases/T) — A FORMAL DECLARED BY A
+                // PORT DECLARATION IN THE SUBROUTINE'S BODY (`task t; input T
+                // e;`) IS NO WRITER: compileTfPortList's populateCoreMembers
+                // runs on the ANSI port list only, the body's tf_item port
+                // declarations compile their type without moving the
+                // typedef's aggregate (golden T/t01 `input T e;`: the $unit
+                // struct typedef stays at 1:9, ours moved to the formal's
+                // 5:11; t12: an ANSI formal before a body one keeps the ANSI
+                // one's place 4:16, ours took the later body one's 8:11;
+                // t14 a union, t15 a $unit function; Zachjs struct_shadow:
+                // six typedefs named only by body formals stay at their
+                // typedefs, 84 objects).  The ANSI writers are pass 155's
+                // (t13: an ANSI formal after a body one, right on the base).
+                static const bool on880T = lawOn(880, "R11U880_NONANSIFORMAL_OFF");
+                if (on880T) {
+                    bool body880 = false;
+                    int up880 = 0;
+                    for (auto* q880 = a155->getSyntax(); q880 && up880 < 4;
+                         q880 = q880->parent, up880++) {
+                        if (q880->kind == syntax::SyntaxKind::FunctionPort)
+                            break;
+                        if (q880->kind == syntax::SyntaxKind::PortDeclaration) {
+                            body880 = true;
+                            break;
+                        }
+                    }
+                    if (body880) {
+                        lawTrace(880, "§ tfNonAnsiFormalNoWrite880",
+                                 std::string(sub.name) + "." + std::string(a155->name));
+                        continue;
+                    }
+                }
                 auto* dt155 = static_cast<const Symbol*>(a155)->getDeclaredType();
                 auto* ts155 = dt155 ? dt155->getTypeSyntax() : nullptr;
                 if (!ts155 || ts155->kind != syntax::SyntaxKind::NamedType) {
@@ -46424,6 +46468,157 @@ void UhdmExporter::buildMacroExpansions() {
             continue;
         lineShifts[key].push_back({(uint32_t)sm->getColumnNumber(us), delta});
     }
+    // § condDirectiveCutFromLine880 (r11u880, R11U880_CONDDIRCUT_OFF; grids
+    // tools/probe/r11u876repro/cases/B (pass 876's implementer, who measured
+    // the rule and handed it on) and tools/probe/r11u880repro/cases/B, cases
+    // tests/probe/r11u880repro/cases/B) — A DIRECTIVE THAT SURELOG'S
+    // PREPROCESSOR DOES NOT FORWARD TO THE PARSER IS CUT OUT OF ITS LINE: the
+    // text written after `` `ifdef A ``, `` `ifndef A ``, `` `elsif A ``,
+    // `` `else ``, `` `endif ``, `` `undef A `` or `` `undefineall `` on the
+    // same line moves left by the directive's length (the blank after it
+    // stays).  SV3_1aPpTreeShapeListener.cpp: enterIfdef_directive,
+    // enterElse_directive, enterEndif_directive, enterUndef_directive and
+    // enterUndefineall_directive write nothing of the directive into the
+    // output line, where enterTimescale_directive, enterResetall_directive,
+    // enterBegin_keywords_directive (and every other `forwardToParser(ctx)`)
+    // keep it: `` `timescale ``, `` `resetall `` and `` `begin_keywords ``
+    // keep their place (876 B/b09, B/b10, 880 B/b41, right on the base).
+    // Verilator t_preproc_ifdef `` `ifdef A<tab>$display("1A"); `` reads
+    // `<tab>$display` (golden 17:2, ours 17:10), t_func_dotted `` `ifndef
+    // verilator #1; `endif `` reads ` #1;` (golden 104:2, ours 104:19).  Two
+    // directives on a line add up (876 B/b06, 880 B/b22), text before the
+    // directive keeps its place (876 B/b03).  A directive that ENDS AN
+    // INACTIVE BRANCH takes the inactive text of its line with it: `` `else
+    // `` after an untaken branch reads from the line's start or from the end
+    // of the directive that opened the branch (876 B/b15 against B/b17, B/b16,
+    // 880 B/b32 with a nested conditional inside the inactive text).  The
+    // directives are slang's own trivia (an inactive branch is one whose
+    // directive holds disabled tokens), so a `define body holds none: a
+    // directive inside a one-line or multi-line body keeps the base's place,
+    // which is golden's (880 B/b25, B/b26, B/b38: abstention by
+    // construction).  Records are keyed by slang's line and column, as the
+    // reader reads them (ppLineTextShift880), so a directive after a lone
+    // carriage return is cut on Surelog's line too (880 B/b39: the lone CR
+    // correction of pass 876's loneCrNotLineEnd876 is applied after the reader).
+    static const bool on880B = lawOn(880, "R11U880_CONDDIRCUT_OFF");
+    if (on880B) {
+        static const bool esc880v = fixOn(880, "R11V880_CONDDIRESC_OFF");
+        std::set<std::pair<uint32_t, uint32_t>> escLines880v;
+        std::vector<std::pair<std::pair<uint32_t, uint32_t>, std::pair<uint32_t, int32_t>>>
+            recs880v;
+        auto lineOff880 = [&](SourceLocation x) {
+            return (uint32_t)x.offset() + 1 - (uint32_t)sm->getColumnNumber(x);
+        };
+        auto onTrivia880 = [&](std::span<const slang::parsing::Trivia> tv) {
+            bool prevInactive = false;
+            SourceLocation prevEnd;
+            for (auto& tr : tv) {
+                if (tr.kind != slang::parsing::TriviaKind::Directive)
+                    continue;
+                auto* ds = tr.syntax();
+                if (!ds)
+                    continue;
+                SourceLocation s0, e0;
+                bool inactive = false;
+                switch (ds->kind) {
+                    case slang::syntax::SyntaxKind::IfDefDirective:
+                    case slang::syntax::SyntaxKind::IfNDefDirective:
+                    case slang::syntax::SyntaxKind::ElsIfDirective: {
+                        auto& c = ds->as<slang::syntax::ConditionalBranchDirectiveSyntax>();
+                        s0 = c.directive.location();
+                        e0 = c.expr ? c.expr->sourceRange().end() : SourceLocation::NoLocation;
+                        inactive = !c.disabledTokens.empty();
+                        break;
+                    }
+                    case slang::syntax::SyntaxKind::ElseDirective:
+                    case slang::syntax::SyntaxKind::EndIfDirective: {
+                        auto& u = ds->as<slang::syntax::UnconditionalBranchDirectiveSyntax>();
+                        s0 = u.directive.location();
+                        e0 = u.directive.range().end();
+                        inactive = !u.disabledTokens.empty();
+                        break;
+                    }
+                    case slang::syntax::SyntaxKind::UndefDirective: {
+                        auto& u = ds->as<slang::syntax::UndefDirectiveSyntax>();
+                        s0 = u.directive.location();
+                        e0 = u.name ? u.name.range().end() : SourceLocation::NoLocation;
+                        break;
+                    }
+                    case slang::syntax::SyntaxKind::UndefineAllDirective: {
+                        auto& u = ds->as<slang::syntax::SimpleDirectiveSyntax>();
+                        s0 = u.directive.location();
+                        e0 = u.directive.range().end();
+                        break;
+                    }
+                    default:
+                        prevInactive = false;
+                        continue;
+                }
+                const bool after = prevInactive;
+                const SourceLocation pe = prevEnd;
+                prevInactive = inactive;
+                prevEnd = e0;
+                if (s0 == SourceLocation::NoLocation || e0 == SourceLocation::NoLocation ||
+                    sm->isMacroLoc(s0) || sm->isMacroLoc(e0) || s0.buffer() != e0.buffer())
+                    continue;
+                // § condDirectiveEscNameAbstain880v (v11u880, R11V880_CONDDIRESC_OFF;
+                // cases tools/probe/v11u880repro/cases/VB) — a directive whose
+                // macro name is an ESCAPED identifier (`` `ifdef \A+ ``, ``
+                // `undef \Q+ ``): golden cuts another width there (VB/vb09 b
+                // at 3:8, the plain name of vb20 reads the directive's full
+                // width), so no record is written on that line: the line keeps
+                // the base's bytes (a residue, not a guess).
+                if (esc880v) {
+                    auto tx = sm->getSourceText(s0.buffer());
+                    size_t k = (size_t)s0.offset() + 1;
+                    while (k < tx.size() && k < (size_t)e0.offset() && tx[k] != ' ' &&
+                           tx[k] != '\t')
+                        k++;
+                    while (k < tx.size() && k < (size_t)e0.offset() &&
+                           (tx[k] == ' ' || tx[k] == '\t'))
+                        k++;
+                    if (k < tx.size() && k < (size_t)e0.offset() && tx[k] == '\\') {
+                        escLines880v.insert(
+                            {s0.buffer().getId(), (uint32_t)sm->getLineNumber(s0)});
+                        continue;
+                    }
+                }
+                uint32_t cut = (uint32_t)s0.offset();
+                if (after && pe != SourceLocation::NoLocation && pe.buffer() == s0.buffer() &&
+                    !sm->isMacroLoc(pe))
+                    cut = std::max(lineOff880(s0), std::min(cut, (uint32_t)pe.offset()));
+                // only when written text follows on the same line
+                auto t = sm->getSourceText(s0.buffer());
+                size_t k = e0.offset();
+                while (k < t.size() && (t[k] == ' ' || t[k] == '\t' || t[k] == '\r'))
+                    k++;
+                if (k >= t.size() || t[k] == '\n')
+                    continue;
+                const uint32_t cE = (uint32_t)sm->getColumnNumber(e0);
+                const int32_t len = (int32_t)((uint32_t)e0.offset() - cut);
+                recs880v.push_back(
+                    {{s0.buffer().getId(), (uint32_t)sm->getLineNumber(s0)}, {cE - 1, -len}});
+                lawTrace(880, "§ condDirectiveCutFromLine880",
+                         std::to_string(sm->getLineNumber(s0)) + ":" + std::to_string(cE) + " -" +
+                             std::to_string(len));
+            }
+        };
+        std::function<void(const slang::syntax::SyntaxNode&)> walk880 =
+            [&](const slang::syntax::SyntaxNode& n) {
+                for (size_t i = 0, c = n.getChildCount(); i < c; i++) {
+                    if (auto* ch = n.childNode(i))
+                        walk880(*ch);
+                    else if (auto tok = n.childToken(i); tok)
+                        if (!tok.trivia().empty())
+                            onTrivia880(tok.trivia());
+                }
+            };
+        for (auto& tree : comp.getSyntaxTrees())
+            walk880(tree->root());
+        for (auto& [key880, rec880] : recs880v)
+            if (!escLines880v.count(key880))
+                lineShifts[key880].push_back(rec880);
+    }
     for (auto& [k, v] : lineShifts)
         std::sort(v.begin(), v.end());
 }
@@ -46447,14 +46642,44 @@ int32_t UhdmExporter::macroArgShift(SourceLocation loc) {
     if (fdef == SourceLocation::NoLocation || sm->isMacroLoc(fdef))
         return 0;
     uint32_t defLine = (uint32_t)sm->getLineNumber(fdef);
-    auto it = macroRepls.find(bodyLoc.buffer().getId());
+    return ppLineTextShift(bodyLoc, defLine, (uint32_t)bodyLoc.offset());
+}
+
+// ppLineTextShift (r11u880, a refactor and no law: no switch, the same bytes
+// as the three loops it replaced, measured by v11u880 with every law of the
+// pass off on 2972 neighbour cells in both views and by the gate) — THE
+// COLUMN OF A POSITION IN SURELOG'S TEXT OF ITS LINE.  Surelog reports a
+// place in its preprocessed text: the written line minus what the
+// preprocessor cut from it (a pasted `` ``, a conditional directive with the
+// inactive text it ends, an `undef), plus what it pasted in (a macro call's
+// expansion, an actual over its formal).  The exporter keeps those records
+// in two tables, one per kind of line: `lineShifts` for a file line (keyed
+// by buffer and slang's line, anchored at a column) and `macroRepls` for a
+// line of a macro body (keyed by the body buffer, anchored at body offsets,
+// tagged by definition line).  This is their one reader: fileLineCol reads a
+// file position here, macroArgShift (and through it macroInvLineCol) a body
+// position, ppBodyLineCol160 the window after a multi-line actual through
+// ppReplShift880.  A law that cuts text from a line adds a record to the
+// table of its line's kind and nothing else (pass 876's ppLeadPasteDropped876 to
+// macroRepls, § condDirectiveCutFromLine880 to lineShifts).
+int32_t UhdmExporter::ppLineTextShift(SourceLocation loc, uint32_t line, uint32_t pos,
+                                      uint32_t from) {
+    if (!macroExpBuilt)
+        buildMacroExpansions();
+    if (!sm->isMacroLoc(loc)) {
+        auto it = lineShifts.find(std::make_pair(loc.buffer().getId(), line));
+        if (it == lineShifts.end())
+            return 0;
+        int32_t shift = 0;
+        for (auto& [ucol, d] : it->second)
+            if (ucol < pos && ucol >= from)
+                shift += d;
+        return shift;
+    }
+    auto it = macroRepls.find(loc.buffer().getId());
     if (it == macroRepls.end())
         return 0;
-    int32_t shift = 0;
-    for (auto& r : it->second)
-        if (r.end <= bodyLoc.offset() && r.defLine == defLine)
-            shift += r.delta;
-    return shift;
+    return ppReplShift880(it->second, line, pos, from);
 }
 
 // Whitespace runs that TRAIL a based number literal on `line` (Surelog's
@@ -47308,12 +47533,10 @@ void UhdmExporter::fileLineCol(SourceLocation lc, uint32_t& line,
                 col += ic - 1;
         }
     }
-    auto it = lineShifts.find(std::make_pair(lc.buffer().getId(), line));
-    if (it == lineShifts.end())
-        return;
-    for (auto& [ucol, d] : it->second)
-        if (ucol < c0)
-            col = (uint32_t)((int32_t)col + d);
+    // ppLineTextShift (pass 880's refactor) — the file half of the one reader (a macro
+    // position has no file line: no record).
+    if (lc.buffer().valid() && !sm->isMacroLoc(lc))
+        col = (uint32_t)((int32_t)col + ppLineTextShift(lc, line, c0));
 }
 
 // For a token from a SINGLE-LINE macro body: the Surelog-style virtual
