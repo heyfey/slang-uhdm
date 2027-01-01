@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5698. Cases in the gate: 76859, tied to one law 71066, listed with `?`
 under several 5096, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4974;
+Laws with a commit on this branch: 4980;
 laws with cases in the gate: 4549.
 
 ## 1. Laws
@@ -11135,7 +11135,7 @@ laws with cases in the gate: 4549.
 - also mentioned by: r11u159verify r11u857repro
 
 ### `delayMacroValueAtHash876`
-- commits: none on this branch
+- commits: 68b8097cc
 - pass: r11u876repro (verified by v11u876repro)
 - switches: R11U876_DLYMACROHASH_OFF R11U876_GATEUNARYOP_OFF R11U876_LEADPASTE_OFF R11U876_LONECR_OFF R11U876_OFF
 - source: src/StmtEmit.cpp(2)
@@ -15850,7 +15850,7 @@ laws with cases in the gate: 4549.
 - cases in the evidence (tools/probe/): r11u841repro/cases/GA/g12_sized_param/dut.sv? r11u841repro/cases/HC/h38_pkg_param/dut.sv? r11u841repro/cases/HC/h40_cond_int_param_arm/dut.sv? r11u841repro/cases/IX/x05_op_index/dut.sv? r11u841repro/cases/IX/x09_sized_lp/dut.sv? r11u841repro/cases/IX/x10_overridden/dut.sv? v11u841repro/cases/A/a05_caseeq/dut.sv? v11u841repro/cases/A/a06_uplus/dut.sv? v11u841repro/cases/A/a10_clog2/dut.sv? v11u841repro/cases/A/a11_bitsel/dut.sv? v11u841repro/cases/A/a13_x_lit/dut.sv? v11u841repro/cases/A/a14_z_lit/dut.sv? v11u841repro/cases/A/a15_signed_lit/dut.sv? v11u841repro/cases/A/a29_div_zero/dut.sv? v11u841repro/cases/A/a30_mod_zero/dut.sv? v11u841repro/cases/A/a36_x_param/dut.sv? v11u841repro/cases/A/a42_gate_terminal/dut.sv? v11u841repro/cases/A/a44_positional_paren/dut.sv? v11u841repro/cases/A/a46_neq_case/dut.sv? v11u841repro/cases/A/a48_xnor/dut.sv? v11u841repro/cases/A/a66_bitsel_idx/dut.sv? v11u841repro/cases/B/b02_enum/dut.sv? v11u841repro/cases/B/b03_pkg_import/dut.sv? v11u841repro/cases/B/b04_pkg_scoped/dut.sv? v11u841repro/cases/B/b05_lp_expr_value/dut.sv? v11u841repro/cases/B/b07_int_unsigned/dut.sv? v11u841repro/cases/B/b12_modport_sel/dut.sv? v11u841repro/cases/B/b13_param_integer/dut.sv? v11u841repro/cases/B/b15_paren_idx/dut.sv? v11u841repro/cases/B/b19_2d/dut.sv? v11u841repro/cases/B/b20_int_op_default/dut.sv? v11u841repro/cases/B/b21_sized_lit_default/dut.sv? v11u841repro/cases/C/c01_localparam/dut.sv? v11u841repro/cases/C/c03_clog2/dut.sv? v11u841repro/cases/C/c06_typed_logic/dut.sv? v11u841repro/cases/C/c07_enum/dut.sv? v11u841repro/cases/C/c08_pkg/dut.sv? v11u841repro/cases/C/c10_lp_derived/dut.sv? v11u841repro/cases/C/c14_ashr/dut.sv? v11u841repro/cases/C/c16_sized_lit_op/dut.sv? v11u841repro/cases/C/c18_genfor/dut.sv? v11u841repro/cases/C/c20_child_overridden/dut.sv? v11u841repro/cases/C/c21_child_default/dut.sv? v11u841repro/cases/C/c24_udp_array/dut.sv? v11u841repro/cases/C/c25_pkg_import/dut.sv? v11u841repro/cases/C/c26_pkg_explicit_import/dut.sv? v11u841repro/cases/C/c27_unit_param/dut.sv? v11u841repro/cases/C/c28_redor_bound/dut.sv? v11u841repro/cases/C/c29_lp_op_bare/dut.sv? v11u841repro/cases/D/d05_typedef_bit/dut.sv? v11u841repro/cases/D/d06_enum_bit/dut.sv? v11u841repro/cases/D/d07_struct_bit/dut.sv? v11u841repro/cases/D/d12_typedef_vec/dut.sv? v11u841repro/cases/D/d19_interface/dut.sv? v11u841repro/landing/z01/dut.sv? v11u841repro/landing/z02/dut.sv? v11u841repro/landing/z03/dut.sv?
 
 ### `gateDefUnaryTermOpSpan876`
-- commits: none on this branch
+- commits: 68b8097cc
 - pass: r11u876repro (verified by v11u876repro)
 - switches: R11U876_DLYMACROHASH_OFF R11U876_GATEUNARYOP_OFF R11U876_LEADPASTE_OFF R11U876_LONECR_OFF R11U876_OFF R11V876_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -25242,7 +25242,7 @@ laws with cases in the gate: 4549.
 - cases in the evidence (tools/probe/): r11u755repro/cases/A/b6_int/dut.sv? r11u755repro/cases/A/b7_bit4/dut.sv? r11u755repro/cases/A/b9_untyped/dut.sv? r11u755repro/cases/D/d07_bit2int/dut.sv? r11u755repro/cases/D/d08_bit2logic4/dut.sv? r11u755repro/cases/D/d09_bit2untyped/dut.sv? r11u755repro/cases/D/d13_x/dut.sv? r11u755repro/cases/G/g01_pkg_and/dut.sv? r11u755repro/cases/G/g04_vec_and/dut.sv? r11u755repro/cases/G/g08_int_and/dut.sv? r11u755repro/cases/G/g13_x_and/dut.sv? r11u755repro/cases/H/h01_genvar2/dut.sv? r11u755repro/cases/H/h02_const2/dut.sv? r11u755repro/cases/H/h03_genvar1/dut.sv? r11u755repro/cases/H/h04_genvar2_hex/dut.sv? v11u755repro/cases/H/h01_logic_fillx/dut.sv? v11u755repro/cases/H/h02_logic_fillz/dut.sv? v11u755repro/cases/H/h11_defparam_fill/dut.sv? v11u755repro/cases/H/h18_defparam_zero/dut.sv? v11u755repro/cases/H/h23_iface_leaf/dut.sv? v11u755repro/cases/L/l14_func/dut.sv? v11u755repro/cases/L/l16_x_false/dut.sv? v11u755repro/cases/L/l17_z_true/dut.sv? v11u755repro/cases/L/l18_real/dut.sv? v11u755repro/cases/S/s03_genfor/dut.sv? v11u755repro/cases/S/s08_genfor_or_unsized/dut.sv? v11u755repro/cases/X/x01_xparam_and0/dut.sv? v11u755repro/cases/X/x02_xvec_true/dut.sv? v11u755repro/cases/X/x03_realparam/dut.sv? v11u755repro/cases/X/x04_realcmp/dut.sv? v11u755repro/cases/X/x05_nested_x/dut.sv? v11u755repro/cases/X/x06_x_or_true/dut.sv? v11u755repro/cases/X/x07_fillx_or/dut.sv? v11u755repro/cases/X/x08_real_lit_both/dut.sv? v11u755repro/cases/X/x09_int_and_x_lit0/dut.sv? v11u755repro/cases/X/x10_real_cast/dut.sv? v11u755repro/cases/X/x11_xparam_or1/dut.sv? v11u755repro/cases/X/x17_z_param/dut.sv? v11u755repro/landing/z02/dut.sv?
 
 ### `loneCrLookupLine876v`
-- commits: none on this branch
+- commits: 68b8097cc
 - pass: - (verified by v11u876repro)
 - switches: R11U166_LINE_OFF R11U876_OFF R11V876_CRLOOKUP_OFF R11V876_OFF R11V876_PASTERUN_OFF
 - source: src/UhdmExporter.cpp(4)
@@ -25250,7 +25250,7 @@ laws with cases in the gate: 4549.
 - cases in the evidence (tools/probe/): v11u876repro/cases/A/r1_via_macro/dut.sv? v11u876repro/cases/A/r2_nest_arg/dut.sv? v11u876repro/cases/C/r1_macro_after/dut.sv? v11u876repro/cases/C/r2_macro_ml_after/dut.sv? v11u876repro/cases/C/r3_include_after/dut.sv? v11u876repro/cases/C/r4_define_after/dut.sv? v11u876repro/cases/C/r5_two_mod/dut.sv? v11u876repro/cases/D/r1_hash_from_macro/dut.sv? v11u876repro/cases/D/r2_ca_mac_decompile/dut.sv? v11u876repro/cases/D/r3_g_spmac_decompile/dut.sv? v11u876repro/cases/O/r1_or_first_and/dut.sv? v11u876repro/cases/O/r2_or_first_cond/dut.sv? v11u876repro/cases/O/r3_or_first_parnot/dut.sv? v11u876repro/landing/z01/dut.sv? v11u876repro/landing/z02/dut.sv? v11u876repro/landing/z03/dut.sv? v11u876repro/landing/z04/dut.sv?
 
 ### `loneCrNotLineEnd876`
-- commits: none on this branch
+- commits: 68b8097cc
 - pass: r11u876repro (verified by v11u876repro)
 - switches: R11U166_LINE_OFF R11U876_DLYMACROHASH_OFF R11U876_GATEUNARYOP_OFF R11U876_LEADPASTE_OFF R11U876_LONECR_OFF R11U876_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -35918,7 +35918,7 @@ laws with cases in the gate: 4549.
 - also mentioned by: r11u160repro
 
 ### `ppLeadPasteDropped876`
-- commits: none on this branch
+- commits: 68b8097cc
 - pass: r11u876repro (verified by v11u876repro)
 - switches: R11U876_DLYMACROHASH_OFF R11U876_GATEUNARYOP_OFF R11U876_LEADPASTE_OFF R11U876_LONECR_OFF R11U876_OFF
 - source: src/UhdmExporter.cpp(2)
@@ -35926,7 +35926,7 @@ laws with cases in the gate: 4549.
 - cases in the evidence (tools/probe/): r11u876repro/cases/A/a19_string/dut.sv? r11u876repro/cases/B/b01_ifdef_after/dut.sv? r11u876repro/cases/B/b02_ifndef_endif/dut.sv? r11u876repro/cases/B/b03_text_before/dut.sv? r11u876repro/cases/B/b04_else_after/dut.sv? r11u876repro/cases/B/b05_elsif_after/dut.sv? r11u876repro/cases/B/b06_nested_line/dut.sv? r11u876repro/cases/B/b07_endif_after/dut.sv? r11u876repro/cases/B/b09_resetall/dut.sv? r11u876repro/cases/B/b10_timescale/dut.sv? r11u876repro/cases/B/b11_ifdef_stmt/dut.sv? r11u876repro/cases/B/b12_own_line/dut.sv? r11u876repro/cases/B/b13_ifndef_module/dut.sv? r11u876repro/cases/B/b14_define_body/dut.sv? r11u876repro/cases/B/b15_else_after_inactive/dut.sv? r11u876repro/cases/B/b16_one_line_else/dut.sv? r11u876repro/cases/B/b17_endif_after_active/dut.sv? r11u876repro/cases/C/c07_macro_crcrlf/dut.sv? r11u876repro/cases/D/d05_cont_macro/dut.sv? r11u876repro/cases/D/d08_macro_expr/dut.sv? r11u876repro/cases/M/m01_define_in_body/dut.sv? r11u876repro/cases/M/m02_no_define_in_body/dut.sv? r11u876repro/cases/O/o02_and_bin/dut.sv? r11u876repro/cases/O/o14_or_paren_outer/dut.sv? r11u876repro/cases/O/o15_or_not_gen/dut.sv? v11u876repro/cases/A/r1_via_macro/dut.sv? v11u876repro/cases/A/r2_nest_arg/dut.sv? v11u876repro/cases/C/r1_macro_after/dut.sv? v11u876repro/cases/C/r2_macro_ml_after/dut.sv? v11u876repro/cases/C/r3_include_after/dut.sv? v11u876repro/cases/C/r4_define_after/dut.sv? v11u876repro/cases/C/r5_two_mod/dut.sv? v11u876repro/cases/D/r1_hash_from_macro/dut.sv? v11u876repro/cases/D/r2_ca_mac_decompile/dut.sv? v11u876repro/cases/D/r3_g_spmac_decompile/dut.sv? v11u876repro/cases/O/r1_or_first_and/dut.sv? v11u876repro/cases/O/r2_or_first_cond/dut.sv? v11u876repro/cases/O/r3_or_first_parnot/dut.sv? v11u876repro/landing/z01/dut.sv? v11u876repro/landing/z02/dut.sv? v11u876repro/landing/z03/dut.sv? v11u876repro/landing/z04/dut.sv?
 
 ### `ppLeadPasteRun876v`
-- commits: none on this branch
+- commits: 68b8097cc
 - pass: - (verified by v11u876repro)
 - switches: R11U876_OFF R11V876_CRLOOKUP_OFF R11V876_OFF R11V876_PASTERUN_OFF
 - source: src/UhdmExporter.cpp(2)
