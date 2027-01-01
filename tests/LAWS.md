@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5711. Cases in the gate: 76939, tied to one law 71145, listed with `?`
 under several 5097, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 4980;
+Laws with a commit on this branch: 4993;
 laws with cases in the gate: 4562.
 
 ## 1. Laws
@@ -15989,7 +15989,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): v11u697repro/cases/VA/va01_proc_whole_read/dut.sv? v11u697repro/cases/VA/va03_cast_rhs/dut.sv? v11u697repro/cases/VA/va05_pkg_struct_net/dut.sv? v11u697repro/cases/VA/va06_enum_net/dut.sv? v11u697repro/cases/VA/va18_tern_cond_net/dut.sv? v11u697repro/cases/VA/va21_wire_enum_arr/dut.sv? v11u697repro/cases/VA/va22_wire_vec_arr/dut.sv? v11u697repro/cases/VB/vb08_func_in_idx/dut.sv? v11u697repro/cases/VB/vb09_genfor3_param/dut.sv? v11u697repro/cases/VB/vb22_sysfunc_idx/dut.sv? v11u697repro/cases/VC/vc06_interface/dut.sv? v11u697repro/cases/VC/vc11_block_localparam_type/dut.sv? v11u697repro/cases/VC/vc19_proc_local/dut.sv? v11u697repro/cases/VC/vc21_unsized_dim/dut.sv? v11u697repro/cases/VC/vc23_ident_bound/dut.sv? v11u697repro/cases/VC/vc25_sized_lit_bound/dut.sv? v11u697repro/cases/VC/vc26_scoped_bound/dut.sv? v11u697repro/cases/VC/vc27_ident_right_default/dut.sv? v11u697repro/landing/g02_select_indices_in_child_generate/dut.sv? v11u697repro/landing/g03_type_parameter_packed_vars/dut.sv?
 
 ### `genBlkBareInstName877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -15997,7 +15997,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): v11u877repro/cases/GV/gv02_username/dut.sv? v11u877repro/cases/GV/gv03_bareafter/dut.sv? v11u877repro/cases/GV/gv04_barefirst/dut.sv? v11u877repro/cases/GV/gv05_baretwo/dut.sv? v11u877repro/cases/GV/gv09_elseifnested/dut.sv? v11u877repro/cases/GV/gv11_ifnotbare/dut.sv? v11u877repro/cases/GV/gv12_directnone/dut.sv? v11u877repro/cases/HV/hv04_midop/dut.sv? v11u877repro/cases/UV/uv01_leafsel/dut.sv? v11u877repro/cases/UV/uv02_taskenable/dut.sv? v11u877repro/cases/UV/uv04_genhead/dut.sv? v11u877repro/cases/UV/uv05_knownhead/dut.sv? v11u877repro/landing/z01/dut.sv? v11u877repro/landing/z02/dut.sv? v11u877repro/landing/z03/dut.sv? v11u877repro/landing/z04/dut.sv?
 
 ### `genBlkBareSpan877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -16005,7 +16005,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): v11u877repro/cases/GV/gv02_username/dut.sv? v11u877repro/cases/GV/gv03_bareafter/dut.sv? v11u877repro/cases/GV/gv04_barefirst/dut.sv? v11u877repro/cases/GV/gv05_baretwo/dut.sv? v11u877repro/cases/GV/gv09_elseifnested/dut.sv? v11u877repro/cases/GV/gv11_ifnotbare/dut.sv? v11u877repro/cases/GV/gv12_directnone/dut.sv? v11u877repro/cases/HV/hv04_midop/dut.sv? v11u877repro/cases/UV/uv01_leafsel/dut.sv? v11u877repro/cases/UV/uv02_taskenable/dut.sv? v11u877repro/cases/UV/uv04_genhead/dut.sv? v11u877repro/cases/UV/uv05_knownhead/dut.sv? v11u877repro/landing/z01/dut.sv? v11u877repro/landing/z02/dut.sv? v11u877repro/landing/z03/dut.sv? v11u877repro/landing/z04/dut.sv?
 
 ### `genBlkBareUnnamed877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -16043,7 +16043,7 @@ laws with cases in the gate: 4562.
 - also mentioned by: r11u603repro
 
 ### `genBlkLabelCounts877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -16061,7 +16061,7 @@ laws with cases in the gate: 4562.
 - also mentioned by: r11u877repro v11u877repro
 
 ### `genBlkSurelogCount877`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: r11u877repro (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11U877_GENBLKCOUNT_OFF R11U877_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -16069,7 +16069,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): r11u877repro/cases/M/m5_emptycase/dut.sv r11u877repro/cases/M/m6_genarr_lhs/dut.sv r11u877repro/cases/M/m7_const_inst/dut.sv r11u877repro/cases/X/x03_uarr/dut.sv r11u877repro/cases/X/x09_gelseif/dut.sv r11u877repro/cases/X/x12_gdirect/dut.sv r11u877repro/cases/X/x14_escsel/dut.sv r11u877repro/cases/X/x16_rootesc/dut.sv r11u877repro/cases/X/x18_bareunnamed/dut.sv v11u877repro/cases/GV/gv02_username/dut.sv? v11u877repro/cases/GV/gv03_bareafter/dut.sv? v11u877repro/cases/GV/gv04_barefirst/dut.sv? v11u877repro/cases/GV/gv05_baretwo/dut.sv? v11u877repro/cases/GV/gv09_elseifnested/dut.sv? v11u877repro/cases/GV/gv11_ifnotbare/dut.sv? v11u877repro/cases/GV/gv12_directnone/dut.sv? v11u877repro/cases/HV/hv04_midop/dut.sv? v11u877repro/cases/UV/uv01_leafsel/dut.sv? v11u877repro/cases/UV/uv02_taskenable/dut.sv? v11u877repro/cases/UV/uv04_genhead/dut.sv? v11u877repro/cases/UV/uv05_knownhead/dut.sv? v11u877repro/landing/z01/dut.sv? v11u877repro/landing/z02/dut.sv? v11u877repro/landing/z03/dut.sv? v11u877repro/landing/z04/dut.sv?
 
 ### `genBlkUserName877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ModuleEmit.cpp(1)
@@ -17324,7 +17324,7 @@ laws with cases in the gate: 4562.
 - also mentioned by: r11u180repro r11u185verify r11u543repro r11u603repro
 
 ### `genElseIfArmWrap877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -19562,7 +19562,7 @@ laws with cases in the gate: 4562.
 - also mentioned by: r10uvm179repro r10uvm56repro r11u476repro v11u777repro
 
 ### `hierPathHeadIndexExpr877`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: r11u877repro (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11U877_HEADIDX_OFF R11U877_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ExprEmit.cpp(1)
@@ -19570,7 +19570,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): v11u877repro/cases/GV/gv02_username/dut.sv? v11u877repro/cases/GV/gv03_bareafter/dut.sv? v11u877repro/cases/GV/gv04_barefirst/dut.sv? v11u877repro/cases/GV/gv05_baretwo/dut.sv? v11u877repro/cases/GV/gv09_elseifnested/dut.sv? v11u877repro/cases/GV/gv11_ifnotbare/dut.sv? v11u877repro/cases/GV/gv12_directnone/dut.sv? v11u877repro/cases/HV/hv04_midop/dut.sv? v11u877repro/cases/UV/uv01_leafsel/dut.sv? v11u877repro/cases/UV/uv02_taskenable/dut.sv? v11u877repro/cases/UV/uv04_genhead/dut.sv? v11u877repro/cases/UV/uv05_knownhead/dut.sv? v11u877repro/landing/z01/dut.sv? v11u877repro/landing/z02/dut.sv? v11u877repro/landing/z03/dut.sv? v11u877repro/landing/z04/dut.sv?
 
 ### `hierPathRootHead877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ExprEmit.cpp(1)
@@ -19598,7 +19598,7 @@ laws with cases in the gate: 4562.
 - also mentioned by: r11u185verify r11u290repro r11u577repro r11u611repro
 
 ### `hierPathTokenText877`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: r11u877repro (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11U877_HPTOKTEXT_OFF R11U877_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ExprEmit.cpp(5)
@@ -47048,7 +47048,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): v11u858repro/cases/B/bind_unknown/dut.sv? v11u858repro/cases/E/extern_mod/dut.sv? v11u858repro/cases/I/known_concat/dut.sv? v11u858repro/cases/I/unk_concat_two_stub/dut.sv? v11u858repro/cases/L/n_neg/dut.sv? v11u858repro/cases/U/noname/dut.sv? v11u858repro/cases/V/n_int_init/dut.sv? v11u858repro/landing/z01/dut.sv? v11u858repro/landing/z02/dut.sv? v11u858repro/landing/z03/dut.sv? v11u858repro/landing/z04/dut.sv?
 
 ### `unknownInstPathLeafSel877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ExprEmit.cpp(1)
@@ -47056,7 +47056,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): v11u877repro/cases/GV/gv02_username/dut.sv? v11u877repro/cases/GV/gv03_bareafter/dut.sv? v11u877repro/cases/GV/gv04_barefirst/dut.sv? v11u877repro/cases/GV/gv05_baretwo/dut.sv? v11u877repro/cases/GV/gv09_elseifnested/dut.sv? v11u877repro/cases/GV/gv11_ifnotbare/dut.sv? v11u877repro/cases/GV/gv12_directnone/dut.sv? v11u877repro/cases/HV/hv04_midop/dut.sv? v11u877repro/cases/UV/uv01_leafsel/dut.sv? v11u877repro/cases/UV/uv02_taskenable/dut.sv? v11u877repro/cases/UV/uv04_genhead/dut.sv? v11u877repro/cases/UV/uv05_knownhead/dut.sv? v11u877repro/landing/z01/dut.sv? v11u877repro/landing/z02/dut.sv? v11u877repro/landing/z03/dut.sv? v11u877repro/landing/z04/dut.sv?
 
 ### `unknownInstPathRead877`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: r11u877repro (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11U877_OFF R11U877_UNKPATH_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_USERNAME_OFF
 - source: src/ExprEmit.cpp(4)
@@ -47064,7 +47064,7 @@ laws with cases in the gate: 4562.
 - cases in the evidence (tools/probe/): v11u877repro/cases/GV/gv02_username/dut.sv? v11u877repro/cases/GV/gv03_bareafter/dut.sv? v11u877repro/cases/GV/gv04_barefirst/dut.sv? v11u877repro/cases/GV/gv05_baretwo/dut.sv? v11u877repro/cases/GV/gv09_elseifnested/dut.sv? v11u877repro/cases/GV/gv11_ifnotbare/dut.sv? v11u877repro/cases/GV/gv12_directnone/dut.sv? v11u877repro/cases/HV/hv04_midop/dut.sv? v11u877repro/cases/UV/uv01_leafsel/dut.sv? v11u877repro/cases/UV/uv02_taskenable/dut.sv? v11u877repro/cases/UV/uv04_genhead/dut.sv? v11u877repro/cases/UV/uv05_knownhead/dut.sv? v11u877repro/landing/z01/dut.sv? v11u877repro/landing/z02/dut.sv? v11u877repro/landing/z03/dut.sv? v11u877repro/landing/z04/dut.sv?
 
 ### `unknownInstPathTaskEnable877v`
-- commits: none on this branch
+- commits: 6edfcac35
 - pass: - (verified by v11u877repro)
 - switches: R11U848_ESCPATHNAME_OFF R11V877_ARMWRAP_OFF R11V877_BAREBLK_OFF R11V877_BAREINST_OFF R11V877_BARESPAN_OFF R11V877_LABEL_OFF R11V877_LEAFSEL_OFF R11V877_OFF R11V877_ROOT_OFF R11V877_TASKEN_OFF R11V877_USERNAME_OFF
 - source: src/ExprEmit.cpp(1)
