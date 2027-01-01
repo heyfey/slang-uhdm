@@ -5711,8 +5711,8 @@ StructTypedef,default,CMP_EQUAL,,,equal
 StructTypedef,testflags,CMP_EQUAL,,,equal
 StructUnsizedVal,default,CMP_EQUAL,,,equal
 StructUnsizedVal,testflags,CMP_EQUAL,,,equal
-StructVar,default,CMP_NOTEQUAL,decompile:,,
-StructVar,testflags,CMP_NOTEQUAL,decompile:,,
+StructVar,default,CMP_EQUAL,,,equal
+StructVar,testflags,CMP_EQUAL,,,equal
 StructVarImp,default,SLANG_REJECT,third_party/Surelog/tests/StructVarImp/dut.sv:36:43: error: use of undeclared identifier 'MpRegions'; did you mean 'NumRegions'?,,
 StructVarImp,testflags,SLANG_REJECT,third_party/Surelog/tests/StructVarImp/dut.sv:36:43: error: use of undeclared identifier 'MpRegions'; did you mean 'NumRegions'?,,
 SuperRandomizeCallbacks,default,CMP_EQUAL,,,equal
@@ -8043,7 +8043,7 @@ Verilator/t_math_sign_extend.v,default,CMP_EQUAL,,,equal
 Verilator/t_math_sign_extend.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_math_signed.v,default,CMP_EQUAL,,,equal
 Verilator/t_math_signed.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_math_signed2.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_math_signed2.v,default,STRICT_NOTEQUAL,differ:endcol(2),,differ:endcol(2)
 Verilator/t_math_signed2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_math_signed3.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_math_signed3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8539,7 +8539,7 @@ Verilator/t_trace_ena.v,default,CMP_EQUAL,,,equal
 Verilator/t_trace_ena.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_trace_fst.v,default,CMP_EQUAL,,,equal
 Verilator/t_trace_fst.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_trace_packed_struct.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_trace_packed_struct.v,default,CMP_EQUAL,,,equal
 Verilator/t_trace_packed_struct.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_trace_param.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_trace_param.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9543,8 +9543,8 @@ YosysTests/architecture/synth_xilinx_dsp/mul_32_32_keepB_.v,default,CMP_EQUAL,,,
 YosysTests/architecture/synth_xilinx_dsp/mul_32_32_keepB_.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_dsp/ug901a.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_dsp/ug901a.v,testflags,CMP_EQUAL,,,equal
-YosysTests/architecture/synth_xilinx_dsp/ug901b.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/architecture/synth_xilinx_dsp/ug901b.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/architecture/synth_xilinx_dsp/ug901b.v,default,CMP_EQUAL,,,equal
+YosysTests/architecture/synth_xilinx_dsp/ug901b.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_error/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_error/testbench.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_xilinx_error/top.v,default,CMP_EQUAL,,,equal

@@ -36511,7 +36511,8 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     it.sym->getDeclaredType()->getType().isSigned())
                     n->VpiSigned(true);
             }
-            // § pkgStructAliasNoWire525 (src/EmitHelpers.h) fences both arms.
+            // § pkgStructAliasNoWire525 (src/EmitHelpers.h) fences both arms
+            // and the body arm of § structNetKeywordType883 below.
             else if (it.port && n->UhdmType() == UHDM::uhdmlogic_net &&
                      isPkgStructType(*it.sym) &&
                      isExplicitPkgQualified(*it.sym) &&
@@ -36522,8 +36523,144 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
             else if (isStruct && isPkgStructType(*it.sym) &&
                      isExplicitPkgQualified(*it.sym) &&
                      !pkgStructAliasNoWire525(*it.sym) &&
-                     !hasStructFieldMember(*it.sym))
-                ((UHDM::struct_net*)n)->VpiNetType(vpiWire);
+                     !hasStructFieldMember(*it.sym)) {
+                // § pkgStructNetKeyword883v (v11u883, R11V883_PKGKWTYPE_OFF)
+                // — bindStructInPackage's wire is the Signal's TYPE; a
+                // written net keyword is its sub-net type, which elabSignal
+                // reads first (NetlistElaboration.cpp:2570-2573, `netKeyword
+                // != slNoType ? netKeyword : sig->getType()`): `tri p::u_t w`
+                // is 4 (golden tools/probe/v11u883repro/cases/N k11 against
+                // k13 `wire p::u_t w` 1 and k12 `p::u_t w` 1), the same
+                // reading as § structNetKeywordType883's arm below.
+                int32_t kw883v = 0;
+                if (hasExplicitNetKeyword(*it.sym) &&
+                    lawFixOn(883, "R11V883_PKGKWTYPE_OFF")) {
+                    kw883v = netTypeFor(*it.sym);
+                    if (!kw883v)
+                        kw883v = netKindExtra402(*it.sym);
+                    if (kw883v)
+                        lawTrace(883, "§ pkgStructNetKeyword883v", fullName);
+                }
+                ((UHDM::struct_net*)n)->VpiNetType(kw883v ? kw883v : vpiWire);
+            }
+            // § structNetKeywordType883 — every other elaborated struct_net
+            // of an explicit NET declaration (`wire u_t w;`, `tri`, `wor`)
+            // carries its keyword's net type: Surelog's elabSignal stamps
+            // getVpiNetType of the Signal's net keyword on the struct_net
+            // as on a logic_net (NetlistElaboration.cpp, UhdmWriter.cpp:583
+            // getVpiNetType), whatever the typedef's home, packing or
+            // members.  Golden tests/probe/r11u883repro/cases/N: n01 (local
+            // unpacked), n02 (packed), n03 (a child instance), n04 `tri` 4,
+            // n17 `wor` 3, n10 (the first of two declarators), n12 and n18
+            // (a struct member: the arm above declines it), n13 (imported),
+            // n15 (`$unit`) all write it; n06,
+            // the same declaration without the net keyword, writes none.
+            // Golden writes none either for an ANONYMOUS struct type (n07
+            // against n01: the type is written by a typedef's name), for a
+            // package typedef written over another type name (n20 against
+            // n09: § pkgStructAliasNoWire525's shape) and for a later
+            // declarator of the declaration (n10: § laterNetDeclarator525v's
+            // rule, the first declarator only).  The alias shape is wider than
+            // the package's: a typedef written over another type name
+            // (`typedef u_t v_t;`) writes none when the ALIAS is declared
+            // outside the instance's own module (n23 package, imported; n25
+            // `$unit`; n20) or names its target through an interface port
+            // (n22 `typedef p.pkt_t pkt_t;`, tests/probe/v11u633repro SH
+            // s17, s40, s41), and writes it when the alias is the module's
+            // own over a local or package name (n21, n26, n24 `typedef
+            // p::u_t v_t;`).  A typedef declared in a CLASS (`wire C::sa_t
+            // sn;`) writes none (n27, tools/probe/v11u305repro VW
+            // vw16_class_scope: § wireScopedTdPkgOnly305v's other road).  A
+            // PORT (the arms above)
+            // abstains.  netTypeFor answers the keyword (0 for a keyword it
+            // does not map: nothing written).  Switch R11U883_STRUCTNETKW_OFF.
+            else if (isStruct && !it.port && n->UhdmType() == UHDM::uhdmstruct_net &&
+                     hasExplicitNetKeyword(*it.sym) && it.sym->getDeclaredType() &&
+                     it.sym->getDeclaredType()->getTypeSyntax() &&
+                     it.sym->getDeclaredType()->getTypeSyntax()->kind ==
+                         syntax::SyntaxKind::NamedType &&
+                     !pkgStructAliasNoWire525(*it.sym) && !laterNetDeclarator525v(*it.sym) &&
+                     [&]() {
+                         // true unless the named typedef is an alias that
+                         // golden leaves bare (above).
+                         const Type* t883 = &it.sym->getDeclaredType()->getType();
+                         if (t883->kind != SymbolKind::TypeAlias)
+                             return true;
+                         auto& ta883 = t883->as<TypeAliasType>();
+                         if (auto* ps883 = ta883.getParentScope();
+                             ps883 && ps883->asSymbol().kind == SymbolKind::ClassType)
+                             return false;
+                         // § aliasChainRebound883v (v11u883,
+                         // R11V883_ALIASWALK_OFF) — the alias clauses below
+                         // are one rule, Surelog's bindTypedefs_ rebind
+                         // (ElaborationStep.cpp:195-330): a TypeDef whose
+                         // chain stops at a never-rebound DummyType (a
+                         // package or `$unit` alias written over a name: its
+                         // typespec is compiled at its declaration,
+                         // CompileHelper.cpp:1060-1075; an alias through an
+                         // interface port; an alias of a type parameter)
+                         // leaves the Signal's DataType a DummyType, and
+                         // elabSignal's DummyType arm (NetlistElaboration.cpp
+                         // 2517-2533) writes the struct_net without a net
+                         // type; a rebound chain reaches the Struct arm,
+                         // which writes it.  The walk is
+                         // § aliasBindSimpleType67's (aliasWalk67, every
+                         // hop).  Golden tools/probe/v11u883repro/cases/N:
+                         // a01, a02, a18 (a module alias of a package alias:
+                         // none; the one-level clause below wrote 1), a13 (of
+                         // an unqualified `$unit` alias), a15 (of a type
+                         // parameter) none, against a16 and n24 (of a
+                         // package struct) 1; a11 (a `$unit` alias over a
+                         // scoped name, bound) 1 where the clause below
+                         // wrote none.
+                         if (lawFixOn(883, "R11V883_ALIASWALK_OFF")) {
+                             auto r883v = aliasWalk67(t883, *it.sym);
+                             lawTrace(883, "§ aliasChainRebound883v",
+                                      std::string(it.sym->name) +
+                                          (r883v == AliasBind67::Dummy ? " dummy" : " bound"));
+                             return r883v != AliasBind67::Dummy &&
+                                    r883v != AliasBind67::Unknown;
+                         }
+                         auto* tsy883 = ta883.getSyntax();
+                         if (!tsy883 ||
+                             tsy883->kind != syntax::SyntaxKind::TypedefDeclaration)
+                             return true;
+                         auto& tty883 =
+                             *tsy883->as<syntax::TypedefDeclarationSyntax>().type;
+                         if (tty883.kind != syntax::SyntaxKind::NamedType)
+                             return true;
+                         auto& nm883 = *tty883.as<syntax::NamedTypeSyntax>().name;
+                         if (nm883.kind == syntax::SyntaxKind::ScopedName &&
+                             nm883.as<syntax::ScopedNameSyntax>().separator.kind ==
+                                 parsing::TokenKind::Dot)
+                             return false;
+                         auto bodyOf883 = [](const Scope* sc) -> const Symbol* {
+                             while (sc && sc->asSymbol().kind != SymbolKind::InstanceBody)
+                                 sc = sc->asSymbol().getParentScope();
+                             return sc ? &sc->asSymbol() : nullptr;
+                         };
+                         auto* own883 = bodyOf883(it.sym->getParentScope());
+                         return own883 && bodyOf883(ta883.getParentScope()) == own883;
+                     }() &&
+                     lawOn(883, "R11U883_STRUCTNETKW_OFF")) {
+                if (int32_t nt883 = netTypeFor(*it.sym)) {
+                    ((UHDM::struct_net*)n)->VpiNetType(nt883);
+                    lawTrace(883, "§ structNetKeywordType883", fullName);
+                }
+                // § structNetKeywordMap883v (v11u883, R11V883_EXTRAKW_OFF) —
+                // the keywords netTypeFor leaves unmapped (tri0, tri1,
+                // triand, trior, trireg, supply0, supply1, uwire) are read
+                // through § netKindTypeAll402's map, as the logic_net arm
+                // above does: getVpiNetType maps every keyword (golden
+                // tools/probe/v11u883repro/cases/N k01 `tri0 u_t` 5, k02 6,
+                // k04 8, k05 9, k06 13, k07 10, k08 11, k09 7).
+                else if (lawFixOn(883, "R11V883_EXTRAKW_OFF")) {
+                    if (int32_t nx883 = netKindExtra402(*it.sym)) {
+                        ((UHDM::struct_net*)n)->VpiNetType(nx883);
+                        lawTrace(883, "§ structNetKeywordMap883v", fullName);
+                    }
+                }
+            }
             // § typedefDimNetDropsDims267 — A NET WRITTEN `<logic typedef>
             // [packed dims] name` ELABORATES WITH THE TYPEDEF'S OWN TYPESPEC:
             // the dimensions are dropped.  Surelog's

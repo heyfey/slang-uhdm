@@ -2592,6 +2592,17 @@ inline bool hasExplicitNetKeyword(const Symbol& sym) {
     return false;
 }
 
+// § unpackedElemSign883's leaf clause, one text for both of its sites
+// (makeTypespec in src/TypeEmit.cpp, the element typespec of a subroutine
+// local's array in src/TaskFuncEmit.cpp): an unpacked array's element takes
+// the written `signed` of a written vector leaf (a scalar or packed array
+// type; an enum leaf is not one: r11u883 S s37).
+inline bool unpackedElemSigned883(const Type& leafCanon) {
+    return (leafCanon.kind == SymbolKind::ScalarType ||
+            leafCanon.kind == SymbolKind::PackedArrayType) &&
+           leafCanon.isSigned();
+}
+
 // True when a BODY data declaration spells the `var` keyword
 // ("var pkg::S [3:0] c;"). Surelog's elaborated signal takes the VAR shape
 // then, while the same declaration written bare takes the net shape.
@@ -4261,6 +4272,7 @@ inline const Type* stripPacked67(const Type* t) {
     return t;
 }
 
+inline AliasBind67 aliasWalk67(const Type* w, const Symbol& internal);
 inline AliasBind67 aliasBind67(const Symbol& internal) {
     auto* dt = internal.getDeclaredType();
     if (!dt)
@@ -4288,6 +4300,15 @@ inline AliasBind67 aliasBind67(const Symbol& internal) {
     if (auto* syn = w->getSyntax();
         syn && syn->kind == syntax::SyntaxKind::TypeAssignment)
         return AliasBind67::NotApplicable;
+    return aliasWalk67(w, internal);
+}
+
+// The rebind walk of § aliasBindSimpleType67 from the alias `w`, whatever
+// the alias's leaf: Dummy when Surelog's bindTypedefs_ leaves the chain at a
+// never-rebound DummyType.  § aliasChainRebound883v (src/ModuleEmit.cpp,
+// the body arm of § structNetKeywordType883) reads the same walk for a
+// struct net.  `internal` names the signal in the traces only.
+inline AliasBind67 aliasWalk67(const Type* w, const Symbol& internal) {
     // r11v67 FENCE -- the rebind is a WALK, not two levels.  `bindTypedefs_`
     // rebinds A to T's OWN DataType, and T may itself have been rebound; the
     // shipped two-level form answered `Unknown` from the third hop on, which

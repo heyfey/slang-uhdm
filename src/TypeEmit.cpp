@@ -9382,9 +9382,33 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
         if (sgn857 && !netKeywordAnchor)
             ts->VpiSigned(true);
     }
-    // Net-keyword-anchored typespecs omit the signed flag.
+    // Net-keyword-anchored typespecs omit the signed flag.  The signing of
+    // an unpacked array's element is § unpackedElemSign883 below.
     else if (declared && declared->getType().isSigned() && !netKeywordAnchor)
         ts->VpiSigned(true);
+    // § unpackedElemSign883 — the typespec of an UNPACKED ARRAY declaration
+    // (fixed, dynamic, queue, associative dimension) is its ELEMENT's, and
+    // Surelog compiles that element through compileTypespec ->
+    // compileBuiltinTypespec (third_party/Surelog/src/DesignCompile/
+    // CompileType.cpp:1214-1226, 1266-1274), which sets vpiSigned from the
+    // written `signed` of `reg` / `logic` / `bit`: golden `reg signed [7:0]
+    // m [3:0]` carries vpiSigned on both typespecs as the scalar `reg signed
+    // [7:0] m` does (tools/probe/r11u883repro/cases/S s1 against s2, s5 the
+    // unsigned array), in every place (port, package, interface, function
+    // local and formal, class property, generate; s09 to s35).  The arm
+    // above asked the declared type, the unpacked array, which is never
+    // signed.  A net-keyword anchored typespec keeps no sign (s3, as the
+    // scalar).  The leaf is a written vector (a scalar or packed array
+    // type): an ENUM leaf, whose fallback typespec here is a stand-in, keeps
+    // golden's unsigned one (s37 `enum {LO, HI} m [2]` against s1).  Switch
+    // R11U883_UNPELEMSIGN_OFF.
+    else if (declared && !netKeywordAnchor && fsLeaf0 &&
+             fsLeaf0 != &declared->getType().getCanonicalType() &&
+             unpackedElemSigned883(*fsLeaf0) &&
+             lawOn(883, "R11U883_UNPELEMSIGN_OFF")) {
+        ts->VpiSigned(true);
+        lawTrace(883, "§ unpackedElemSign883", std::string(declSymbol.name));
+    }
     setLoc(ts, range);
     // § implicitTsEndCrossesLineBreak200 (r11u200, SVSwitch's endline face) —
     // an IMPLICIT data type (`input  \n     read_0;`) is an empty parse node

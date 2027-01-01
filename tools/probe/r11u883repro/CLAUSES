@@ -1,0 +1,16 @@
+unpackedElemSign883 | A | the declaration has an unpacked dimension (the leaf is not the declared type): a declaration without one is signed by the arm above, golden signs both (s2), so the clause routes and bounds nothing | tests/probe/r11u883repro/cases/S/s2_reg_signed_scalar
+unpackedElemSign883 | B | the leaf element type is signed | tests/probe/r11u883repro/cases/S/s1_reg_signed_arr | tests/probe/r11u883repro/cases/S/s5_reg_arr_unsigned
+unpackedElemSign883 | B | the leaf element type is signed, at site 2 (a subroutine local's fixed-size array) | tests/probe/r11u883repro/cases/S/s14_func_local_arr | tests/probe/r11u883repro/cases/S/s40_func_local_unsigned_arr
+unpackedElemSign883 | B | the typespec is not anchored at a net keyword (an implicit-typed net declaration) | tests/probe/r11u883repro/cases/S/s1_reg_signed_arr | tests/probe/r11u883repro/cases/S/s3_wire_signed_arr
+unpackedElemSign883 | B | the leaf is a written vector (scalar or packed array type), not an enum | tests/probe/r11u883repro/cases/S/s1_reg_signed_arr | tools/probe/r11u883repro/cases/S/s37_enum_arr
+structNetKeywordType883 | B | the declaration writes a net keyword | tests/probe/r11u883repro/cases/N/n01_wire_ustruct | tests/probe/r11u883repro/cases/N/n06_var_ustruct
+structNetKeywordType883 | B | the type is written by a typedef's name (not an anonymous struct) | tests/probe/r11u883repro/cases/N/n01_wire_ustruct | tools/probe/r11u883repro/cases/N/n07_wire_ustruct_anon
+structNetKeywordType883 | B | not a package typedef written over another type name (§ pkgStructAliasNoWire525) | tests/probe/r11u883repro/cases/N/n09_wire_ustruct_pkg | tools/probe/r11u883repro/cases/N/n20_wire_pkg_alias
+structNetKeywordType883 | B | a typedef written over another type name is declared in the instance's own module (an alias from a package or `$unit` writes none) | tests/probe/r11u883repro/cases/N/n21_wire_local_alias | tools/probe/r11u883repro/cases/N/n23_wire_imported_alias
+structNetKeywordType883 | B | a module's own alias does not name its target through an interface port | tests/probe/r11u883repro/cases/N/n24_wire_local_alias_of_pkg | tests/probe/v11u633repro/cases/SH/s40_struct_wire_net
+structNetKeywordType883 | B | the named typedef is not declared in a class (§ wireScopedTdPkgOnly305v's other road) | tests/probe/r11u883repro/cases/N/n01_wire_ustruct | tools/probe/r11u883repro/cases/N/n27_wire_class_td
+structNetKeywordType883 | B | the first declarator of the declaration (§ laterNetDeclarator525v) | tests/probe/r11u883repro/cases/N/n01_wire_ustruct | tools/probe/r11u883repro/cases/N/n10_wire_ustruct_two
+structNetKeywordType883 | A | a port (not a body net declaration) | tools/probe/r11u883repro/cases/N/n19_port_wire_ustruct
+uarrParamPackedLevelKept883 | B | the outermost pattern's type is an unpacked array | tests/probe/r11u883repro/cases/R/r01_uarr_struct_member_pat | tests/probe/r11u883repro/cases/R/r02_struct_member_pat
+uarrParamPackedLevelKept883 | B | this pattern's type is not an unpacked array | tools/probe/r11u883repro/cases/R/r03_uarr_packed_pat | tests/probe/r11u883repro/cases/R/r07_uarr2_pat
+uarrParamPackedLevelKept883 | A | a parameter with packed ranges only | tools/probe/r11u883repro/cases/R/r04_parr_struct_member_pat

@@ -11882,6 +11882,23 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                                     bts->Ranges(rvec3);
                             }
                         }
+                        // § unpackedElemSign883, SITE 2 of 2 (makeTypespec
+                        // is site 1) — a subroutine local's element typespec
+                        // minted here takes the element's written signing as
+                        // well (compileBuiltinTypespec, CompileType.cpp
+                        // 1214-1226): golden S/s14 `logic signed [7:0] m [4]`
+                        // in a function, s39 in a task, s41 `bit signed`, s43
+                        // a scalar element, against s40 unsigned.  Switch
+                        // R11U883_UNPELEMSIGN_OFF.
+                        if (unpackedElemSigned883(lct) &&
+                            lawOn(883, "R11U883_UNPELEMSIGN_OFF")) {
+                            if (lts)
+                                lts->VpiSigned(true);
+                            else
+                                bts->VpiSigned(true);
+                            lawTrace(883, "§ unpackedElemSign883",
+                                     std::string(fmv.name));
+                        }
                         elemTs = ets;
                     }
                     // A PACKAGE-scope function's locals resolve in the

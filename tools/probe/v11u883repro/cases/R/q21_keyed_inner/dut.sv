@@ -1,0 +1,4 @@
+module t(output logic [7:0] y);
+  localparam logic [1:0][3:0] P [2] = '{'{1: 4'h1, 0: 4'h2}, '{4'h3, 4'h4}};
+  assign y = P[0];
+endmodule

@@ -74314,6 +74314,12 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // values (golden folds them exactly like the keyed ones: arm g1
             // c2, `'{ tl_h_i[i].a_valid, … }` -> `tl_h_i[0].a_valid`).
             PatValGuard112 patVal112(patValDepth112);
+            // § uarrParamPackedLevelKept883 (the decision below): the
+            // outermost pattern of an elaborated parameter initializer whose
+            // type is an unpacked array marks its operands' emission.
+            UarrParamPatGuard883 uarr883(
+                inParamInit && !paramInitDef && !wasInPattern && expr.type &&
+                expr.type->getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType);
             // § patOpSizeRun544 — true while every operand before this one
             // reduced (Surelog's walk has not stopped yet).
             bool run544 = true;
@@ -74703,7 +74709,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 // DESCENDING range at that level.  A struct or union level has
                 // no range, so its pattern keeps source order; and the level
                 // of a packed array of structs or unions reverses only when
-                // its range descends (golden s01 against s02, s07).
+                // its range descends (golden s01 against s02, s07).  Under an
+                // UNPACKED-array parameter the levels below its unpacked
+                // dimensions keep order: § uarrParamPackedLevelKept883 below.
                 bool keep721 = false;
                 if (!paramInitPkg && lawOn(721, "R11U721_STRUCTLEVELORDER_OFF")) {
                     auto& ct721 = expr.type->getCanonicalType();
@@ -74724,8 +74732,30 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     if (keep721)
                         lawTrace(721, "§ structLevelOrder721", rawText(expr.sourceRange));
                 }
+                // § uarrParamPackedLevelKept883 (r11u883,
+                // R11U883_UARRPATLEVEL_OFF): reorderAssignmentPattern
+                // (third_party/Surelog/src/DesignCompile/
+                // CompileExpression.cpp:8233-8312) reverses nesting level k
+                // only when k is below the count of the PARAMETER's ranges,
+                // and the ranges of a parameter with an unpacked dimension
+                // are its unpacked ones (`p->Ranges()`): every pattern level
+                // under them (a packed vector's, a struct member's) keeps
+                // source order and no vpiReordered mark.  Golden
+                // tools/probe/r11u883repro/cases/R r03 (`logic [2:0][7:0] v
+                // [1:0]`: the outer level reversed, the rows not) and r01,
+                // r05, r06 (a struct member's packed pattern, localparam and
+                // parameter) against r02 (the scalar struct parameter, equal
+                // on the base).  A parameter with packed ranges only (r04, a
+                // packed array of structs) abstains: its levels are the
+                // written packed ranges, not decided here.
+                bool keep883 = false;
+                if (!isUnpackedArr && uarrParamPat883() && operands->size() > 1 &&
+                    lawOn(883, "R11U883_UARRPATLEVEL_OFF")) {
+                    keep883 = true;
+                    lawTrace(883, "§ uarrParamPackedLevelKept883", rawText(expr.sourceRange));
+                }
                 if ((!isUnpackedArr || descUnpacked) &&
-                    operands->size() > 1 && !pkgConstHeaded9 && !keep721) {
+                    operands->size() > 1 && !pkgConstHeaded9 && !keep721 && !keep883) {
                     std::reverse(operands->begin(), operands->end());
                     op->VpiReordered(1);
                 }

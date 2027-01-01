@@ -4719,4 +4719,24 @@ inline std::vector<DupParam881>& dupParam881() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 883
+// § uarrParamPackedLevelKept883 (r11u883, R11U883_UARRPATLEVEL_OFF): true
+// while the operands of a parameter initializer's outermost positional
+// pattern whose type is an UNPACKED array are emitted; the guard restores the
+// outer value when the pattern's emission ends.
+inline bool& uarrParamPat883() {
+    static bool v = false;
+    return v;
+}
+struct UarrParamPatGuard883 {
+    bool saved;
+    explicit UarrParamPatGuard883(bool set) : saved(uarrParamPat883()) {
+        if (set)
+            uarrParamPat883() = true;
+    }
+    ~UarrParamPatGuard883() { uarrParamPat883() = saved; }
+    UarrParamPatGuard883(const UarrParamPatGuard883&) = delete;
+    UarrParamPatGuard883& operator=(const UarrParamPatGuard883&) = delete;
+};
+
 }  // namespace slang_uhdm
