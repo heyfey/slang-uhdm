@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5760. Cases in the gate: 77899, tied to one law 72105, listed with `?`
 under several 5097, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 5034;
+Laws with a commit on this branch: 5040;
 laws with cases in the gate: 4600.
 
 ## 1. Laws
@@ -176,7 +176,7 @@ laws with cases in the gate: 4600.
 - also mentioned by: v11u883repro
 
 ### `aliasChainRebound883v`
-- commits: none on this branch
+- commits: 994877a4f
 - pass: - (verified by v11u883repro)
 - switches: R11V883_ALIASWALK_OFF R11V883_EXTRAKW_OFF R11V883_PKGKWTYPE_OFF
 - source: src/EmitHelpers.h(1) src/ModuleEmit.cpp(2)
@@ -35251,7 +35251,7 @@ laws with cases in the gate: 4600.
 - cases in the evidence (tools/probe/): v11u404repro/cases/VP/vp01/dut.sv v11u404repro/cases/VP/vp02/dut.sv
 
 ### `pkgStructNetKeyword883v`
-- commits: none on this branch
+- commits: 994877a4f
 - pass: - (verified by v11u883repro)
 - switches: R11U883_OFF R11V883_ALIASWALK_OFF R11V883_EXTRAKW_OFF R11V883_OFF R11V883_PKGKWTYPE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -40927,7 +40927,7 @@ laws with cases in the gate: 4600.
 - also mentioned by: r11u271repro
 
 ### `structNetKeywordMap883v`
-- commits: none on this branch
+- commits: 994877a4f
 - pass: - (verified by v11u883repro)
 - switches: R11U883_OFF R11V883_ALIASWALK_OFF R11V883_EXTRAKW_OFF R11V883_OFF R11V883_PKGKWTYPE_OFF
 - source: src/ModuleEmit.cpp(2)
@@ -40935,7 +40935,7 @@ laws with cases in the gate: 4600.
 - cases in the evidence (tools/probe/): v11u883repro/cases/N/a01_mod_alias_of_pkg_alias/dut.sv? v11u883repro/cases/N/a02_mod_alias_of_imported_alias/dut.sv? v11u883repro/cases/N/a04_mod_alias_of_unit_struct/dut.sv? v11u883repro/cases/N/a06_pkg_alias_two_levels_imported/dut.sv? v11u883repro/cases/N/a07_pkg_alias_explicit_import/dut.sv? v11u883repro/cases/N/a08_type_param_default/dut.sv? v11u883repro/cases/N/a09_type_param_override/dut.sv? v11u883repro/cases/N/a10_type_param_struct_default/dut.sv? v11u883repro/cases/N/a11_unit_alias_scoped_target/dut.sv? v11u883repro/cases/N/a13_mod_alias_of_unit_alias/dut.sv? v11u883repro/cases/N/a14_mod_alias_of_unit_scoped_alias/dut.sv? v11u883repro/cases/N/a15_mod_alias_of_type_param/dut.sv? v11u883repro/cases/N/a17_pkg_alias_of_pkg_scoped/dut.sv? v11u883repro/cases/N/a18_mod_alias_of_pkg_scoped_alias/dut.sv? v11u883repro/cases/N/a19_unit_alias_imported_target/dut.sv? v11u883repro/cases/N/c01_mod_alias_of_class_td/dut.sv? v11u883repro/cases/N/d02_wire_init/dut.sv? v11u883repro/cases/N/d04_three_declarators/dut.sv? v11u883repro/cases/N/e01_enum_wire/dut.sv? v11u883repro/cases/N/g02_alias_in_gen_net_in_gen/dut.sv? v11u883repro/cases/N/k11_tri_pkg_scoped_flat/dut.sv? v11u883repro/cases/N/k17_tri_pkg_scoped_nested/dut.sv? v11u883repro/cases/N/p01_interface_body_wire/dut.sv? v11u883repro/cases/N/u01_union_packed_wire/dut.sv? v11u883repro/cases/N/u02_alias_union_packed_wire/dut.sv? v11u883repro/cases/R/q04_mixed_1p1u/dut.sv? v11u883repro/cases/R/q05_mixed_2p2u/dut.sv? v11u883repro/cases/R/q07_uarr_of_struct/dut.sv? v11u883repro/cases/R/q10_parameter_mixed/dut.sv? v11u883repro/cases/R/q11_pkg_param_mixed/dut.sv? v11u883repro/cases/R/q12_override_mixed/dut.sv? v11u883repro/cases/R/q14_default_inner/dut.sv? v11u883repro/cases/R/q15_replication_inner/dut.sv? v11u883repro/cases/R/q16_concat_inner/dut.sv? v11u883repro/cases/R/q17_param_name_inner/dut.sv? v11u883repro/cases/R/q18_mixed_asc_unpacked/dut.sv? v11u883repro/cases/R/q19_mixed_asc_packed/dut.sv? v11u883repro/cases/R/q21_keyed_inner/dut.sv? v11u883repro/cases/R/q22_nested_param_ref_pattern/dut.sv? v11u883repro/cases/R/q23_gen_local_mixed/dut.sv? v11u883repro/cases/R/q25_packed_of_struct_uarr/dut.sv? v11u883repro/cases/S/v09_time_arr/dut.sv? v11u883repro/cases/S/v14_enum_arr/dut.sv? v11u883repro/cases/S/v15_enum_signed_base_arr/dut.sv? v11u883repro/cases/S/v18_param_signed_uarr/dut.sv? v11u883repro/cases/S/v24_class_method_local/dut.sv? v11u883repro/cases/S/v27_func_local_typedef_signed_leaf/dut.sv? v11u883repro/cases/S/v29_func_local_packed2_signed/dut.sv? v11u883repro/cases/S/v35_pkg_typedef_signed_leaf/dut.sv? v11u883repro/cases/T/t06_var_port_v_file/dut.v? v11u883repro/cases/T/t07_var_port_sv_file/dut.sv? v11u883repro/cases/T/t08_ref_port_direction/dut.sv? v11u883repro/cases/T/t09_ordered_override_localparam/dut.sv?
 
 ### `structNetKeywordType883`
-- commits: none on this branch
+- commits: 994877a4f
 - pass: r11u883repro (verified by v11u883repro)
 - switches: R11U883_OFF R11U883_STRUCTNETKW_OFF R11V883_OFF
 - source: src/EmitHelpers.h(1) src/ModuleEmit.cpp(4)
@@ -45219,7 +45219,7 @@ laws with cases in the gate: 4600.
 - cases in the evidence (tools/probe/): r11u740repro/cases/A/a05_arr_cast_unbased1/dut.sv? r11u740repro/cases/A/a07_arr_cast_positional/dut.sv? r11u740repro/cases/A/a10_enum_arr_cast/dut.sv? r11u740repro/cases/A/a16_gen_localparam_arr_cast/dut.sv? r11u740repro/cases/A/a22_struct_cast_unbased0_qualonly/dut.sv? r11u740repro/cases/A/a23_arr_cast_trunc/dut.sv? r11u740repro/cases/A/a24_iface_arr_cast/dut.sv? r11u740repro/cases/A/a25_unpacked_struct_arr_cast/dut.sv? r11u740repro/cases/A/a26_cast_contassign_pattern/dut.sv? r11u740repro/cases/C/c03/dut.sv? r11u740repro/cases/C/c06/dut.sv? r11u740repro/cases/C/c11/dut.sv? r11u740repro/cases/C/c20/dut.sv? r11u740repro/cases/M/m09_enum_param/dut.sv? r11u740repro/cases/M/m10_other_pkg_param/dut.sv? r11u740repro/cases/M/m11_qual_member_read/dut.sv? r11u740repro/cases/M/m13_explicit_import/dut.sv? r11u740repro/cases/M/m15_genif_reads_elem/dut.sv? r11u740repro/cases/M/m16_override_genif_reads_elem/dut.sv? r11u740repro/cases/S/s03_pkg_int_const/dut.sv? r11u740repro/cases/S/s04_pkg_int_var/dut.sv? r11u740repro/cases/S/s05_pkg_pat_const_qual/dut.sv? r11u740repro/cases/S/s08_mod_int_var/dut.sv? r11u740repro/cases/S/s10_pkg_pat_const_gen3/dut.sv? r11u740repro/cases/S/s12_pkg_lit_const/dut.sv? r11u740repro/cases/S/s17_pkg_lit_const_two_inst/dut.sv? r11u740repro/cases/S/s20_pkg_int_const_two_inst/dut.sv? r11u740repro/cases/S/s26_mod_2d_var_two_inst/dut.sv? r11u740repro/cases/S/s29_pkg_int_const_qual_two_inst/dut.sv? r11u740repro/cases/S/s30_pkg_int_const_explicit/dut.sv? r11u740repro/cases/S/s31_pkg_int_const_narrow_lhs/dut.sv? r11u740repro/cases/S/s32_iface_pkg_int_var_two_inst/dut.sv? r11u740repro/cases/T/t21_gen_var_named_elem_td/dut.sv? r11u740repro/cases/T/t22_gen_var_signed_td/dut.sv? v11u740repro/cases/B/b01_three_deep/dut.sv? v11u740repro/cases/B/b02_multidim/dut.sv? v11u740repro/cases/B/b04_string_bracket/dut.sv? v11u740repro/cases/B/b05_escaped_ident/dut.sv? v11u740repro/cases/B/b06_concat_nested/dut.sv? v11u740repro/cases/B/b07_output_nested/dut.sv? v11u740repro/cases/B/b08_comment_bracket/dut.sv? v11u740repro/cases/B/b10_index_of_select_two_groups/dut.sv? v11u740repro/cases/G/g03_nested_block/dut.sv? v11u740repro/cases/G/g04_always_named_block/dut.sv? v11u740repro/cases/G/g07_net_local/dut.sv? v11u740repro/cases/G/g11_interface/dut.sv? v11u740repro/cases/G/g12_signed_td/dut.sv? v11u740repro/cases/G/g13_signed_pkg_td/dut.sv? v11u740repro/cases/G/g14_pkg_barename_bound/dut.sv? v11u740repro/cases/G/g20_bit_pkg_td_param/dut.sv? v11u740repro/cases/N/n02_genif_member_cmp/dut.sv? v11u740repro/cases/N/n04_genfor_genif_whole_cmp/dut.sv? v11u740repro/cases/N/n07_localparam_whole_cmp/dut.sv? v11u740repro/cases/N/n09_genfor_genif_member/dut.sv? v11u740repro/cases/N/n10_genif_in_genif_whole_cmp/dut.sv? v11u740repro/cases/N/n11_genfor_genif_genvar_idx/dut.sv? v11u740repro/cases/N/n12_genfor_genif_whole_cmp_elem1/dut.sv? v11u740repro/cases/N/n13_genfor_gencase_whole_cmp/dut.sv? v11u740repro/cases/N/n14_genfor_assign_whole_cmp/dut.sv? v11u740repro/cases/N/n15_genfor_one_iter_genif/dut.sv? v11u740repro/cases/N/n16_genfor_genif_no_local/dut.sv? v11u740repro/cases/N/n19_genfor_genif_qualified/dut.sv? v11u740repro/cases/N/n20_genfor_genif_computed_idx/dut.sv? v11u740repro/cases/N/n21_genfor_genif_desc_range/dut.sv? v11u740repro/cases/N/n22_genfor_genif_partial_loop/dut.sv? v11u740repro/cases/N/n23_genfor_genif_two_reads/dut.sv? v11u740repro/cases/X/x13_pkg_qual_scalar/dut.sv? v11u740repro/landing/w01/dut.sv
 
 ### `uarrParamPackedLevelKept883`
-- commits: none on this branch
+- commits: 994877a4f
 - pass: r11u883repro (verified by v11u883repro)
 - switches: R11U883_OFF R11U883_UARRPATLEVEL_OFF R11V883_OFF
 - source: src/ExprEmit.cpp(4)
@@ -47762,7 +47762,7 @@ laws with cases in the gate: 4600.
 - cases in the evidence (tools/probe/): none
 
 ### `unpackedElemSign883`
-- commits: none on this branch
+- commits: 994877a4f
 - pass: r11u883repro (verified by v11u883repro)
 - switches: R11U883_OFF R11U883_UNPELEMSIGN_OFF R11V883_EXTRAKW_OFF R11V883_OFF R11V883_PKGKWTYPE_OFF
 - source: src/EmitHelpers.h(1) src/TaskFuncEmit.cpp(2) src/TypeEmit.cpp(3)
