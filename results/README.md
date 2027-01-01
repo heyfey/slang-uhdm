@@ -28,19 +28,19 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-268 tests that both tools compile are not EQUAL in the default mode: 227
+264 tests that both tools compile are not EQUAL in the default mode: 223
 of the Surelog suite (S), 30 of uhdm2rtlil (U), 11 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
-test's flags they are not equal either, except 97 commands of the batch
+test's flags they are not equal either, except 94 commands of the batch
 tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary`, which slang rejects
 there.
 
-231 of them are open rows, targets for the exporter:
+227 of them are open rows, targets for the exporter:
 
-- 61 tests that slang compiles only with the options under which it
+- 60 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
-  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 56 (38 commands
+  scripts/verify_golden.py, GOLDEN_EQUIVALENCE.md 2.12): S 55 (37 commands
   of the batch tests and 18 single tests), U 3 (1 of them a nested test),
   V 2. The gate passes those options since this measurement, and 78
   more such tests were equal at once. In most of the commands the first
@@ -56,15 +56,15 @@ there.
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- S: 157 commands of the batch tests of the Surelog suite (Verilator
-  86, Unisim 23, Icarus 14, YosysTests 16, YosysTestSuite 4, Yosys 4,
+- S: 154 commands of the batch tests of the Surelog suite (Verilator
+  83, Unisim 23, Icarus 14, YosysTests 16, YosysTestSuite 4, Yosys 4,
   Zachjs 10, the six GoogleSet tests 0). The gate read a batch test as
-  one row without a source before: of the 5404 commands 4610 are equal,
+  one row without a source before: of the 5404 commands 4614 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
   differences are a constant where the exporter keeps an operation
-  (14 tests), a constant's decompiled text (8) and a constant's
+  (14 tests), a constant's decompiled text (7) and a constant's
   size (7).
 - S: `Keywords1364` and `YosysOpenSparc`, and U: `port_sign_extend` and
   `various_port_sign_extend`. Their Verilog files use a SystemVerilog
@@ -88,7 +88,7 @@ there.
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 268:
+the 264:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).

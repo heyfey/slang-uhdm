@@ -19755,11 +19755,14 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
         // written operation (ia11 `.a(~a[1:0])`, ia06 `(~a[1:0], y)`, ia15
         // `a[1:0] & b[1:0]`; ours dropped the port, its actual naming no
         // symbol).  Module arrays only.
-        const syntax::SyntaxNode* wa662 = nullptr;
-        if (!ifaceArr && lawOn(662, "R11U662_MODARRLIST_OFF")) {
+        // The WRITTEN actual of this port (named, or the ordered list's entry
+        // at the port's position): one lookup, read by pass 662's
+        // modArrListWrittenActual662 and by § arrPortLitActual884 (merged by
+        // v11u884: the two laws carried the same lookup twice).
+        auto writtenActualA = [&]() -> const syntax::SyntaxNode* {
             if (npcA)
-                wa662 = connActualSyntax(npcA->expr);
-            else if (orderedA)
+                return connActualSyntax(npcA->expr);
+            if (orderedA)
                 if (auto* isy662 = rep->getSyntax();
                     isy662 && isy662->kind == syntax::SyntaxKind::HierarchicalInstance) {
                     auto pcs662 = rep->getPortConnections();
@@ -19769,10 +19772,14 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
                     auto& cl662 = isy662->as<syntax::HierarchicalInstanceSyntax>().connections;
                     if (k662 < cl662.size() &&
                         cl662[k662]->kind == syntax::SyntaxKind::OrderedPortConnection)
-                        wa662 = connActualSyntax(
+                        return connActualSyntax(
                             cl662[k662]->as<syntax::OrderedPortConnectionSyntax>().expr);
                 }
-        }
+            return nullptr;
+        };
+        const syntax::SyntaxNode* wa662 = nullptr;
+        if (!ifaceArr && lawOn(662, "R11U662_MODARRLIST_OFF"))
+            wa662 = writtenActualA();
         const bool listOp662 =
             wa662 && (syntax::PrefixUnaryExpressionSyntax::isKind(wa662->kind) ||
                       syntax::BinaryExpressionSyntax::isKind(wa662->kind));
@@ -19780,7 +19787,36 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
             wa662 && !npcA && orderedA &&
             (wa662->kind == syntax::SyntaxKind::ElementSelectExpression ||
              wa662->kind == syntax::SyntaxKind::IdentifierSelectName);
-        if (!rsym && !concat420 && !listOp662)
+        // § arrPortLitActual884 (r11u884, R11U884_ARRLITCONN_OFF; grid
+        // tools/probe/r11u884repro/cases/A) — a module or interface array's
+        // broadcast port whose WRITTEN actual is a numeric LITERAL is listed
+        // like every other written actual: Surelog's compileHighConn
+        // (CompileHelper.cpp:3263-3322) compiles each connection from the
+        // syntax, and the literal is a constant with no parent (golden a01
+        // `.x(1'b1)`, a03 an interface array, a04 ordered, a05 `'1`, a06 `5`,
+        // a08 `[1:0]`, a09 beside a net, a11 `8'hA5`, a12 `1.5`; Verilator
+        // t_interface_array_nocolon `foo1 [N] (.x(1'b1))`).  Ours dropped the
+        // port: the literal names no symbol.  The pair is a02 (a net actual,
+        // the base's listing).  A time literal abstains (not measured; slang
+        // rejects a string literal on an array of string ports).
+        const syntax::SyntaxNode* lit884 = nullptr;
+        if (!rsym && lawOn(884, "R11U884_ARRLITCONN_OFF")) {
+            const syntax::SyntaxNode* w884 = writtenActualA();
+            // § arrPortLitParen884v (v11u884, R11V884_ARRLITPAREN_OFF; pair
+            // tests/probe/v11u884repro/A/va29_paren_lit against
+            // va03p_array_lit): a parenthesized literal is the literal
+            // (golden `.x((1'b1))`: the port listed, its HighConn the constant
+            // 5:18-5:22 inside the parentheses).
+            while (w884 && w884->kind == syntax::SyntaxKind::ParenthesizedExpression &&
+                   fixOn(884, "R11V884_ARRLITPAREN_OFF"))
+                w884 = w884->as<syntax::ParenthesizedExpressionSyntax>().expression;
+            if (w884 && (w884->kind == syntax::SyntaxKind::IntegerLiteralExpression ||
+                         w884->kind == syntax::SyntaxKind::IntegerVectorExpression ||
+                         w884->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression ||
+                         w884->kind == syntax::SyntaxKind::RealLiteralExpression))
+                lit884 = w884;
+        }
+        if (!rsym && !concat420 && !listOp662 && !lit884)
             continue;
         auto* p = s.MakePort();
         // § arrayBcastPortPositionalNoFormal12: nameless for a POSITIONAL
@@ -19917,6 +19953,17 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
                 };
                 bindB(hcA);
                 lawTrace(422, "arrayBcastConcatBound422",
+                         prefix + "." + std::string(arr.name) + "." +
+                             std::string(conn->port.name));
+            }
+        }
+        // § arrPortLitActual884: the literal, compiled from its syntax, with
+        // no parent.
+        if (!hcA && lit884) {
+            hcA = emitSyntaxExpr(*lit884, p);
+            if (hcA) {
+                hcA->VpiParent(nullptr);
+                lawTrace(884, "§ arrPortLitActual884",
                          prefix + "." + std::string(arr.name) + "." +
                              std::string(conn->port.name));
             }
@@ -49888,6 +49935,48 @@ static const syntax::SyntaxNode* armWrapIf877v(const syntax::SyntaxNode* arm) {
         return p->parent;
     return nullptr;
 }
+// § emptyArmDirectNest884v (v11u884, R11V884_NESTARM_OFF; cases
+// tools/probe/v11u884repro/cases/EN) — the conditional generate that holds an
+// arm is itself DIRECTLY NESTED in the arm of another conditional (IEEE
+// 1800-2017 27.5): it is a case item's body (`1 : if (1) begin end`), a case
+// written as an if's or an else's body (`if (1) case (P) ...`), or the one
+// member of an unnamed `begin ... end` arm or bare block (`if (P) begin if (1)
+// begin end end`, `1 : begin if ... end`, `if (1) begin case ... end`,
+// `generate begin if ... end endgenerate`).  Golden writes
+// a scope at the nested construct there whatever its arm holds (ve07 golden
+// `genblk1` 3:21-3:42 at the inner if, ve21 3:16-3:32, ve38, ve39, ve22); the
+// base writes it at the arm.  Returns true for such an arm (the empty-arm
+// law abstains: the base's bytes).  Not a nested construct: a NAMED outer
+// arm (ve41), an outer arm with a second member (ve12), a loop body (ve42).
+static bool armDirectNest884v(const syntax::SyntaxNode* blk) {
+    using SK = syntax::SyntaxKind;
+    if (!blk || !blk->parent)
+        return false;
+    const syntax::SyntaxNode* arm = blk->parent;
+    const syntax::SyntaxNode* c = nullptr;
+    if (arm->kind == SK::IfGenerate)
+        c = arm;
+    else if (arm->kind == SK::ElseClause && arm->parent && arm->parent->kind == SK::IfGenerate)
+        c = arm->parent;
+    else if ((arm->kind == SK::StandardCaseItem || arm->kind == SK::DefaultCaseItem) &&
+             arm->parent && arm->parent->kind == SK::CaseGenerate)
+        c = arm->parent;
+    if (!c || !c->parent)
+        return false;
+    const syntax::SyntaxNode* p = c->parent;
+    if (p->kind == SK::StandardCaseItem || p->kind == SK::DefaultCaseItem)
+        return true;
+    if (c->kind == SK::CaseGenerate && (p->kind == SK::IfGenerate || p->kind == SK::ElseClause))
+        return true;
+    // The unnamed block is an arm or a bare block (ve43 `generate begin if
+    // (P == 1) begin end end endgenerate`: golden `genblk1` 3:12-3:43 at the
+    // bare block); a loop body is not (ve42).
+    if (p->kind == SK::GenerateBlock && p->parent && p->parent->kind != SK::LoopGenerate) {
+        auto& gb = p->as<syntax::GenerateBlockSyntax>();
+        return !gb.label && !gb.beginName && gb.members.size() == 1;
+    }
+    return false;
+}
 static bool bareHoldsInst877v(const syntax::SyntaxNode& n) {
     if (n.kind == syntax::SyntaxKind::HierarchyInstantiation)
         return true;
@@ -50508,6 +50597,40 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
         emitBlock = [&](const GenerateBlockSymbol& blk, const std::string& name,
                         const std::string& parentFull,
                         UHDM::BaseClass* parentObj) -> UHDM::gen_scope_array* {
+        // § emptyGenArmNoScope884 (r11u884, R11U884_EMPTYARM_OFF; grid
+        // tools/probe/r11u884repro/cases/E) — the taken arm of a conditional
+        // generate that is an UNNAMED `begin end` with no member writes no
+        // scope: Surelog (DesignElaboration.cpp:1646-1660) steps from the
+        // arm's Generate_begin_end_block to its first child, which an empty
+        // unnamed block does not have, and elaborates nothing from it.
+        // Golden: no gen_scope_array for the if arm (e03), the else arm
+        // (e07), a case item (e01; YosysTests read_verilog_generate `0 :
+        // begin end`), the default (e11), inside a loop iteration (e12), a
+        // named block (e17) and an interface (e19); a NAMED empty arm keeps
+        // its scope (e05 `begin : n end`, e09; pair e03/e05, e01/e09), and
+        // so does an arm with a member (e04, e02), a loop body (e13) and a
+        // bare block (e16), which are no conditional arm.  The arm still
+        // counts for the next unnamed block's number (e10: golden `genblk2`).
+        // An arm golden wraps (an else-if's, an if written as another if's
+        // body: armWrapIf877v) abstains: golden writes the wrapper at the if
+        // (e18, a residue).
+        if (auto* es884 = blk.getSyntax();
+            es884 && blk.isUnnamed && es884->kind == syntax::SyntaxKind::GenerateBlock &&
+            es884->parent &&
+            (es884->parent->kind == syntax::SyntaxKind::IfGenerate ||
+             es884->parent->kind == syntax::SyntaxKind::ElseClause ||
+             es884->parent->kind == syntax::SyntaxKind::StandardCaseItem ||
+             es884->parent->kind == syntax::SyntaxKind::DefaultCaseItem) &&
+            [&] {
+                auto& gb884 = es884->as<syntax::GenerateBlockSyntax>();
+                return gb884.members.empty() && !gb884.label && !gb884.beginName;
+            }() &&
+            !armWrapIf877v(es884) &&
+            !(armDirectNest884v(es884) && fixOn(884, "R11V884_NESTARM_OFF")) &&
+            lawOn(884, "R11U884_EMPTYARM_OFF")) {
+            lawTrace(884, "§ emptyGenArmNoScope884", parentFull + "." + name);
+            return nullptr;
+        }
         // § genCaParamFoldOneHopPool95 — this block IS an emitted gen_scope
         // (every level `pushGenBlk9` splices out returns before reaching
         // here), so push it for the duration.  RAII, because the lambda has

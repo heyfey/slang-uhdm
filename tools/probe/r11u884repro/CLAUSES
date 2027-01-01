@@ -1,0 +1,23 @@
+emptyGenArmNoScope884 | B | the taken arm is an unnamed begin end with no member: no scope is written | tests/probe/r11u884repro/E/e03_if_empty | tests/probe/r11u884repro/E/e04_if_full
+emptyGenArmNoScope884 | B | the arm is unnamed (a block name keeps the scope) | tests/probe/r11u884repro/E/e03_if_empty | tests/probe/r11u884repro/E/e05_if_empty_named
+emptyGenArmNoScope884 | B | the block is the arm of a conditional generate (an if arm, an else arm, a case item, a default): an empty loop body keeps its scope | tests/probe/r11u884repro/E/e03_if_empty | tests/probe/r11u884repro/E/e13_for_empty_unnamed
+emptyGenArmNoScope884 | B | a case item arm, named or not | tests/probe/r11u884repro/E/e01_case_empty_sel | tests/probe/r11u884repro/E/e09_case_empty_named
+emptyGenArmNoScope884 | B | a bare generate block is no arm and keeps its scope | tests/probe/r11u884repro/E/e16_bare_empty | tests/probe/r11u884repro/E/e03_if_empty
+emptyGenArmNoScope884 | B | the arm has no member (a localparam is a member) | tests/probe/r11u884repro/E/e03_if_empty | tests/probe/r11u884repro/E/e15_if_localparam_only
+emptyGenArmNoScope884 | A | an arm written with a label before begin: golden differs from ours elsewhere in the cell, the law abstains | tools/probe/r11u884repro/cases/E/e14_if_empty_labeled
+emptyGenArmNoScope884 | A | an arm golden wraps (the arm of an else-if, an if written as another if's body): golden writes the wrapper at the if, the law abstains | tools/probe/r11u884repro/cases/E/e18_elseif_empty
+arrPortLitActual884 | B | the written actual of a module array's broadcast port is an integer literal: the port is listed with the constant, unparented | tests/probe/r11u884repro/A/a01_mod_named_lit | tests/probe/r11u884repro/A/a02_mod_named_net
+arrPortLitActual884 | B | an interface array lists it too | tests/probe/r11u884repro/A/a03_ifc_named_lit | tests/probe/r11u884repro/A/a01_mod_named_lit
+arrPortLitActual884 | B | an ordered connection lists it nameless at the actual | tests/probe/r11u884repro/A/a04_mod_ord_lit | tests/probe/r11u884repro/A/a01_mod_named_lit
+arrPortLitActual884 | B | every integer literal form: sized based, unbased unsized, unsized decimal | tests/probe/r11u884repro/A/a05_mod_named_unsz | tests/probe/r11u884repro/A/a06_mod_named_dec
+arrPortLitActual884 | B | a real literal too | tests/probe/r11u884repro/A/a12_mod_named_real | tests/probe/r11u884repro/A/a07_mod_named_param
+arrPortLitActual884 | B | a parameter actual names a symbol and keeps the base's ref_obj | tests/probe/r11u884repro/A/a07_mod_named_param | tests/probe/r11u884repro/A/a01_mod_named_lit
+arrPortLitActual884 | A | a time literal actual: golden lists it too but its constant (UINT 2 of 2ns, no decompile) is another writer's form; the law abstains | tools/probe/r11u884repro/cases/A/a13_mod_named_time
+lvPathMidIdxElem884 | B | on a left side an element after the head with a literal index has no stored name, spans through its bracket, its constant under it | tests/probe/r11u884repro/M/m01_ca_lhs_gen | tests/probe/r11u884repro/M/m02_ca_rhs_gen
+lvPathMidIdxElem884 | B | a procedural left side too | tests/probe/r11u884repro/M/m03_proc_lhs_gen | tests/probe/r11u884repro/M/m04_proc_rhs_gen
+lvPathMidIdxElem884 | B | the element-select builder (a path ending in a select) too | tests/probe/r11u884repro/M/m05_ca_lhs_gen_sel | tests/probe/r11u884repro/M/m13_ca_rhs_sel
+lvPathMidIdxElem884 | B | only an element after the head: an indexed head keeps the base's form | tests/probe/r11u884repro/M/m08_ca_lhs_head_gen | tests/probe/r11u884repro/M/m01_ca_lhs_gen
+lvPathMidIdxElem884 | B | a procedural path with an indexed head keeps the base's form, a plain head takes the law | tests/probe/r11u884repro/M/m16_proc_lhs_head_plain | tests/probe/r11u884repro/M/m15_proc_lhs_head_idx
+lvPathMidIdxElem884 | B | a process of a generate block takes the law too | tests/probe/r11u884repro/M/m14_genproc_lhs | tests/probe/r11u884repro/M/m04_proc_rhs_gen
+lvPathMidIdxElem884 | B | the head of such a path spans the next element's name, not its select | tests/probe/r11u884repro/M/m01_ca_lhs_gen | tests/probe/r11u884repro/M/m02_ca_rhs_gen
+lvPathMidIdxElem884 | A | an indexed head of an interface array on a left side (pass 518's residue) keeps the base's bytes | tools/probe/r11u518repro/cases/iab/loc_lv_bit_ca

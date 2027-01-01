@@ -68694,11 +68694,23 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     lawTrace(518, "§ hpLitIdxElemBitSel518", soFar518);
                                     auto* bsm518 = s.MakeBit_select();
                                     bsm518->VpiName(bn518);
-                                    bsm518->VpiFullName(hpElemSelName154(cn, soFar518));
+                                    // § lvPathMidIdxElem884 — SITE 2 (the
+                                    // element-select builder): on a left side an
+                                    // element after the head is the trailing
+                                    // select's form (t_var_xref_gen, m05, m10),
+                                    // where the head is not indexed.
+                                    const bool mid884 = ci > 0 && inLhs && !lvIdxParent154(parent) &&
+                                                        comps[0].first.find('[') == std::string::npos &&
+                                                        !(comps[0].first == "$root" &&
+                                                          fixOn(884, "R11V884_LVMIDROOT2D_OFF")) &&
+                                                        lawOn(884, "R11U884_LVMIDIDX_OFF");
+                                    if (!mid884)
+                                        bsm518->VpiFullName(hpElemSelName154(cn, soFar518));
                                     bsm518->VpiParent(hp);
                                     setLoc(bsm518, SourceRange(exprStart + co,
                                                                exprStart + co +
-                                                                   bn518.size()));
+                                                                   (mid884 ? cn.size()
+                                                                           : bn518.size())));
                                     auto* c518 = s.MakeConstant();
                                     std::string d518 = std::to_string(
                                         strtoull(ix518.c_str(), nullptr, 10));
@@ -68710,6 +68722,10 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                     setLoc(c518, SourceRange(exprStart + dOff518,
                                                              exprStart + dOff518 +
                                                                  ix518.size()));
+                                    if (mid884) {
+                                        c518->VpiParent(bsm518);
+                                        lawTrace(884, "§ lvPathMidIdxElem884", soFar518);
+                                    }
                                     bsm518->VpiIndex(c518);
                                     elems->push_back(bsm518);
                                     dottedSoFar2 += "[" + ix518 + "]";
@@ -79063,13 +79079,43 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     auto* bs = s.MakeBit_select();
                     bs->VpiName(base);
                     bs->VpiParent(hp);
-                    bs->VpiFullName(dottedSoFar);
-                    setLoc(bs, SourceRange(cStart, cStart + base.size()));
+                    // § lvPathMidIdxElem884 (r11u884, R11U884_LVMIDIDX_OFF;
+                    // grid tools/probe/r11u884repro/cases/M) — on a LEFT side,
+                    // a literal-index element after the head is built as the
+                    // path's trailing select is: no stored name (UHDM's chain
+                    // name, golden `work@top.i_mem.row[0].v.row`), spanning
+                    // its name through the `]`, the index constant under it.
+                    // A process of a generate block is no exception (m14:
+                    // golden `work@top.gg[0].i_mem.row[0].v.row`).  A path
+                    // whose HEAD is indexed keeps the base's form for every
+                    // element (golden `g[0 + 1].h[1]` 22:14-22:15 in
+                    // v11u877 HV/hv03_procidx, `o[1].in[0]` in v11u518
+                    // vb/nested_iface; pair m08 / m01).
+                    // § lvPathMidIdxRoot2D884v (v11u884, R11V884_LVMIDROOT2D_OFF;
+                    // cases tools/probe/v11u884repro/cases/MN): the law
+                    // abstains on a `$root.` path (golden writes another form:
+                    // a bit_select named `0` and the path `$root.top.i_mem.row0.v`,
+                    // vm17 against vm18 `top.` that takes the law) and on an
+                    // element with two selects (golden a var_select `u` with
+                    // both constants, vm27 `m.u[0][1].v` against vm27p `m.u[1].v`).
+                    const bool nest884v = (raw.rfind("$root.", 0) == 0 ||
+                                           rb + 1 != pname.size()) &&
+                                          fixOn(884, "R11V884_LVMIDROOT2D_OFF");
+                    const bool mid884 = i > 0 && inLhs && selName157 && !baseIndexed9 &&
+                                        !nest884v && lawOn(884, "R11U884_LVMIDIDX_OFF");
+                    if (!mid884)
+                        bs->VpiFullName(dottedSoFar);
+                    setLoc(bs, SourceRange(cStart, cStart + (mid884 ? srcParts[i].first.size()
+                                                                     : base.size())));
                     auto* c = s.MakeConstant();
                     c->VpiDecompile(idx);
                     c->VpiSize(64);
                     c->VpiValue("UINT:" + idx);
                     c->VpiConstType(vpiUIntConst);
+                    if (mid884) {
+                        c->VpiParent(bs);
+                        lawTrace(884, "§ lvPathMidIdxElem884", raw + " " + base);
+                    }
                     size_t digitOff = lb + 1;
                     setLoc(c, SourceRange(cStart + digitOff, cStart + digitOff + idx.size()));
                     // § hierPathTokenText877: the index's own token (an
@@ -79308,6 +79354,21 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 auto& lname = srcParts[locIdx].first;
                 auto lStart = partStart(locIdx);
                 setLoc(r, SourceRange(lStart, lStart + lname.size()));
+                // § lvPathMidIdxElem884: the head of such a left side spans
+                // the next element's NAME, not its select (golden `i_mem`
+                // 8:16-8:19 on `row` of `row[0]`, m01, m03, m06, m11).
+                if (locIdx == 1 && i == 0 && inLhs && selName157 && !baseIndexed9 &&
+                    parts[1].first.find('[') != std::string::npos &&
+                    lname.find('[') != std::string::npos) {
+                    const std::string& p1 = parts[1].first;
+                    const size_t lb1 = p1.find('['), rb1 = p1.find(']');
+                    if (rb1 != std::string::npos && rb1 > lb1 + 1 &&
+                        p1.find_first_not_of("0123456789", lb1 + 1) == rb1 &&
+                        !((raw.rfind("$root.", 0) == 0 || rb1 + 1 != p1.size()) &&
+                          fixOn(884, "R11V884_LVMIDROOT2D_OFF")) &&
+                        lawOn(884, "R11U884_LVMIDIDX_OFF"))
+                        setLoc(r, SourceRange(lStart, lStart + lname.find('[')));
+                }
                 // § hierPathTokenText877: an escaped element spans as every
                 // escaped name does (nameSpan: Surelog's name + 6 width;
                 // golden `c` 9:9-9:16 for `\c `, H3 esc0).

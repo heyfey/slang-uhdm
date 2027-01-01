@@ -7783,7 +7783,7 @@ Verilator/t_interface_array_bad.v,default,SLANG_REJECT,third_party/Surelog/third
 Verilator/t_interface_array_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_array_modport.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_array_modport.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_interface_array_nocolon.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_interface_array_nocolon.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_array_nocolon.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_array_nocolon_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_array_nocolon_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7803,7 +7803,7 @@ Verilator/t_interface_gen10.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_gen10.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_gen11.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_interface_gen11.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_interface_gen12.v,default,STRICT_NOTEQUAL,differ:fullname(2),,differ:fullname(2)
+Verilator/t_interface_gen12.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_gen12.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_interface_gen2.v,default,CMP_EQUAL,,,equal
 Verilator/t_interface_gen2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8727,7 +8727,7 @@ Verilator/t_var_types_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party
 Verilator/t_var_types_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_var_vec_sel.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_vec_sel.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_var_xref_gen.v,default,STRICT_NOTEQUAL,differ:fullname(2),,differ:fullname(2)
+Verilator/t_var_xref_gen.v,default,CMP_EQUAL,,,equal
 Verilator/t_var_xref_gen.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_verilated_all.v,default,CMP_EQUAL,,,equal
 Verilator/t_verilated_all.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -10425,8 +10425,8 @@ YosysTests/frontends/read_verilog_fsm/top.v,default,CMP_EQUAL,,,equal
 YosysTests/frontends/read_verilog_fsm/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/frontends/read_verilog_generate/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/frontends/read_verilog_generate/testbench.v,testflags,CMP_EQUAL,,,equal
-YosysTests/frontends/read_verilog_generate/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/frontends/read_verilog_generate/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/frontends/read_verilog_generate/top.v,default,CMP_EQUAL,,,equal
+YosysTests/frontends/read_verilog_generate/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/frontends/read_verilog_logic/testbench.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/frontends/read_verilog_logic/testbench.v:40:40: error: expected ';',,
 YosysTests/frontends/read_verilog_logic/testbench.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/frontends/read_verilog_logic/testbench.v:40:40: error: expected ';',,
 YosysTests/frontends/read_verilog_logic/top.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/frontends/read_verilog_logic/top.v:34:19: error: expected ';',,
