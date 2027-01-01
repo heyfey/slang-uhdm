@@ -6083,10 +6083,103 @@ inline bool delay2Override873(const syntax::ParameterValueAssignmentSyntax& pva)
 inline bool udpShapedInstantiation(const InstanceSymbol& inst) {
     return udpShapedInstanceSyntax(inst.getSyntax());
 }
+// § udpStmtGrammar878 (r11u878, R11U878_UDPSTMT_OFF; cases
+// tests/probe/r11u878repro/cases/R, clauses tools/probe/r11u878repro/CLAUSES)
+// -- THE PARSE OF AN INSTANTIATION STATEMENT IS ONE DECISION OF THE WHOLE
+// STATEMENT.  Surelog's grammar (SV3_1aParser.g4:2281 udp_instantiation,
+// :2287 udp_instance `name_of_instance? ( net_lvalue , expression {,
+// expression} )`, against :1946 module_instantiation and :1984
+// ordered_port_connection `attribute_instance* expression?`) takes the
+// statement for a udp_instantiation only when EVERY instance of it is a
+// udp_instance, and a udp_instance's terminal carries no attribute_instance.
+// So the udp reading (no ref_module in the definition view; every
+// instance's elaborated ports read the first instance's connections,
+// elabConnDonor) holds for no instance of a statement that has one
+// instance of another shape, and for no instance with an attribute on a
+// terminal.  Golden cases/R: r18 `e a1 (k0, k1, 8'h1), a2 (k1, , 8'h2);`
+// lists both ref_modules with their own connections, against r01 (both
+// udp-shaped: neither listed); r17 (the second's first terminal a literal),
+// r09 (the second named), r10 (the second one terminal), r08 (the FIRST
+// instance not udp-shaped), r02 / YosysTests issue_00111 (the last);
+// r03 `e a1 ((* keep *) k0, k1, 8'h1)` lists the ref_module, against r04
+// (no attribute: none), r06 (the attribute on a later terminal), r15 (in the
+// second instance only), Yosys attrib05_port_conn; an attribute on the
+// STATEMENT keeps the udp reading (r07: none, as r04).  The base read each
+// instance alone and no attribute.  The readers that already read the
+// statement (udpGrammarStmt307, udpFormInstantiation: the module no file
+// defines, the binder, the arrays) take the attribute clause from the same
+// helper, udpTermAttr878.
+inline bool udpStmt878On() {
+    static const bool on = lawOn(878, "R11U878_UDPSTMT_OFF");
+    return on;
+}
+inline bool udpTermAttr878(const syntax::HierarchicalInstanceSyntax& hi) {
+    if (!udpStmt878On())
+        return false;
+    for (auto* c : hi.connections)
+        if (c && !c->attributes.empty())
+            return true;
+    return false;
+}
+// § hashValueStmt878 (r11u878, R11U878_HASHVALUE_OFF; cases
+// tests/probe/r11u878repro/cases/H, clauses tools/probe/r11u878repro/CLAUSES)
+// -- `foo #16 u (...)`, A `#` WITH A VALUE AND NO PARENTHESES, IS THE SAME
+// STATEMENT AS `foo #(16) u (...)` TO SURELOG.  Its grammar reads the token
+// as a parameter_value_assignment (SV3_1aParser.g4:1952 `Pound_delay |
+// POUND Simple_identifier`) of a module_instantiation, or as the delay2 of a
+// udp_instantiation (:1054 pound_delay_value), exactly as it reads `#(16)`;
+// slang parses it as a PrimitiveInstantiation (Parser_members.cpp: an
+// identifier followed by a `#` that opens no parenthesis), whose instance of
+// a name no file defines is an UninstantiatedDefSymbol under that
+// statement.  Golden cases/H: h01 `foo #4 u1 (.din(a), ...)` writes the
+// stub (elaborated view) of h02 `foo #(4)`; h03 `foo #4 u1 (q, a, c)` the
+// udp (definition view) of h04; h05 `#P` of h14 `#(P)`; h08 `#1.5` of h15;
+// h06 two instances of h12; h10 an empty terminal of h11; h09 / h18 in a
+// generate block of h13 / h19.  The base abstained (UNKELAB_ABSTAIN_STMT; the
+// ref_module where golden has the udp).  The statement is this form when
+// slang's PrimitiveInstantiation names an identifier, no strength, and a
+// delay control: the readers of an instantiation statement of a module no
+// file defines take it through stmtInstances878.  (A DEFINED module written
+// `e #4 u (...)` is an InstanceSymbol already equal: h16 against h17.)
+inline bool hashValueStmt878(const syntax::SyntaxNode* stmt) {
+    static const bool on = lawOn(878, "R11U878_HASHVALUE_OFF");
+    if (!on || !stmt || stmt->kind != syntax::SyntaxKind::PrimitiveInstantiation)
+        return false;
+    auto& pi = stmt->as<syntax::PrimitiveInstantiationSyntax>();
+    return pi.type.kind == parsing::TokenKind::Identifier && !pi.strength && pi.delay &&
+           pi.delay->kind == syntax::SyntaxKind::DelayControl;
+}
+// The instances of an instantiation statement: a HierarchyInstantiation's,
+// or (§ hashValueStmt878) the `#value` form's; null for anything else.
+inline const syntax::SeparatedSyntaxList<syntax::HierarchicalInstanceSyntax>*
+stmtInstances878(const syntax::SyntaxNode* stmt) {
+    if (!stmt)
+        return nullptr;
+    if (stmt->kind == syntax::SyntaxKind::HierarchyInstantiation)
+        return &stmt->as<syntax::HierarchyInstantiationSyntax>().instances;
+    if (hashValueStmt878(stmt))
+        return &stmt->as<syntax::PrimitiveInstantiationSyntax>().instances;
+    return nullptr;
+}
+inline bool udpShapedOneInstance878(const syntax::SyntaxNode* syn);
 // The same test on the instance's syntax (an instance array's
 // HierarchicalInstance: § modArrUdpShapedNoDefListing662).
 inline bool udpShapedInstanceSyntax(const syntax::SyntaxNode* syn) {
+    if (!udpShapedOneInstance878(syn))
+        return false;
+    // § udpStmtGrammar878 -- every instance of the statement
+    if (udpStmt878On())
+        if (auto* ins = stmtInstances878(syn->parent))
+            for (auto* in : *ins)
+                if (in != syn && !udpShapedOneInstance878(in))
+                    return false;
+    return true;
+}
+inline bool udpShapedOneInstance878(const syntax::SyntaxNode* syn) {
     if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance)
+        return false;
+    // § udpStmtGrammar878 -- an attribute on a terminal
+    if (udpTermAttr878(syn->as<syntax::HierarchicalInstanceSyntax>()))
         return false;
     auto& hi = syn->as<syntax::HierarchicalInstanceSyntax>();
     if (hi.connections.size() < 2)
@@ -6829,6 +6922,40 @@ inline const syntax::ExpressionSyntax* connActualSyntax(
         sn = sn->as<syntax::SimpleSequenceExprSyntax>().expr;
     if (sn && syntax::ExpressionSyntax::isKind(sn->kind))
         return &sn->as<syntax::ExpressionSyntax>();
+    return nullptr;
+}
+
+// § connAttrPort878 (r11u878, R11U878_CONNATTR_OFF; cases
+// tests/probe/r11u878repro/cases/R, clauses tools/probe/r11u878repro/CLAUSES)
+// -- AN ATTRIBUTE ON A PORT CONNECTION IS PART OF THE CONNECTION'S NODE.
+// Surelog's ordered_port_connection is `attribute_instance* expression?`
+// (SV3_1aParser.g4:1984): the definition view's ref_module port of an
+// ORDERED connection spans that node, the attribute included (golden cases/R
+// r29 `e a1 ((* keep *) k0)`: port 4:9-4:22, against the actual's 4:20 the
+// base wrote; r03, r06, the same for a module no file defines r28, r12),
+// where a connection without one spans its actual (r04, equal).  A NAMED
+// connection's port already spans its node (r26, equal).  And the
+// elaborated stub of a module no file defines (§ unknownModElabInst858)
+// carries the connection's attributes on its port as a known instance's
+// port does (Attributes2's writer): golden r28 / r27 `attribute keep` at the
+// attribute's name under the port, which the stub's port lacked.
+inline bool connAttrPort878On() {
+    static const bool on = lawOn(878, "R11U878_CONNATTR_OFF");
+    return on;
+}
+// The ordered connection of `isyn` (a HierarchicalInstance) whose actual
+// starts at `at`, when it carries an attribute; null otherwise.
+inline const syntax::PortConnectionSyntax* orderedConnAttrSpan878(const syntax::SyntaxNode* isyn,
+                                                                  SourceLocation at) {
+    if (!connAttrPort878On() || !isyn || isyn->kind != syntax::SyntaxKind::HierarchicalInstance)
+        return nullptr;
+    for (auto* c : isyn->as<syntax::HierarchicalInstanceSyntax>().connections) {
+        if (!c || c->kind != syntax::SyntaxKind::OrderedPortConnection || c->attributes.empty())
+            continue;
+        auto* a = connActualSyntax(c->as<syntax::OrderedPortConnectionSyntax>().expr);
+        if (a && a->sourceRange().start() == at)
+            return c;
+    }
     return nullptr;
 }
 

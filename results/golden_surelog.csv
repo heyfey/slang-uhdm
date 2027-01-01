@@ -3301,8 +3301,8 @@ Icarus/ivltests/blankport.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/blankport.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/bnot.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/bnot.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/bufif.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/bufif.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/bufif.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/bufif.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/busbug.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/busbug.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/case1.v,default,CMP_EQUAL,,,equal
@@ -3695,8 +3695,8 @@ Icarus/ivltests/negvalue.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/negvalue.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/npmos.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/npmos.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/npmos2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/npmos2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/npmos2.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/npmos2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/p_monta.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/p_monta.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/param_add.v,default,CMP_EQUAL,,,equal
@@ -4043,8 +4043,8 @@ Icarus/ivltests/resolv1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/resolv1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/rnpmos.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/rnpmos.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/rnpmos2.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/rnpmos2.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/rnpmos2.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/rnpmos2.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/rop.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/rop.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/rptconcat.v,default,CMP_EQUAL,,,equal
@@ -6685,8 +6685,8 @@ UtdSV/fpu_in2_gt_in1_3to1.v,default,CMP_EQUAL,,,equal
 UtdSV/fpu_in2_gt_in1_3to1.v,testflags,CMP_EQUAL,,,equal
 UtdSV/fpu_in2_gt_in1_frac.v,default,CMP_EQUAL,,,equal
 UtdSV/fpu_in2_gt_in1_frac.v,testflags,CMP_EQUAL,,,equal
-UtdSV/fpu_in_ctl.v,default,CMP_NOTEQUAL,decompile:,,
-UtdSV/fpu_in_ctl.v,testflags,CMP_NOTEQUAL,decompile:,,
+UtdSV/fpu_in_ctl.v,default,CMP_EQUAL,,,equal
+UtdSV/fpu_in_ctl.v,testflags,CMP_EQUAL,,,equal
 UtdSV/fpu_in_dp.v,default,CMP_EQUAL,,,equal
 UtdSV/fpu_in_dp.v,testflags,CMP_EQUAL,,,equal
 UtdSV/fpu_mul_ctl.v,default,CMP_EQUAL,,,equal
@@ -7609,7 +7609,7 @@ Verilator/t_func_wide.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_wide.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_wide_out_bad.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_wide_out_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_gate_array.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_gate_array.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_array.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gate_basic.v,default,CMP_EQUAL,,,equal
 Verilator/t_gate_basic.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8555,13 +8555,13 @@ Verilator/t_trace_timescale.v,default,CMP_EQUAL,,,equal
 Verilator/t_trace_timescale.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_tri_array.v,default,CMP_EQUAL,,,equal
 Verilator/t_tri_array.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_tri_array_bufif.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_tri_array_bufif.v,default,STRICT_NOTEQUAL,differ:col(4),,differ:col(4)
 Verilator/t_tri_array_bufif.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_tri_array_pull.v,default,CMP_EQUAL,,,equal
 Verilator/t_tri_array_pull.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_tri_dangle.v,default,CMP_EQUAL,,,equal
 Verilator/t_tri_dangle.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_tri_eqcase.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_tri_eqcase.v,default,CMP_EQUAL,,,equal
 Verilator/t_tri_eqcase.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_tri_gate.v,default,SURELOG_FAIL,[   NOTE] : 0,,
 Verilator/t_tri_gate.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9291,8 +9291,8 @@ Yosys/various/abc9.v,default,CMP_EQUAL,,,equal
 Yosys/various/abc9.v,testflags,CMP_EQUAL,,,equal
 Yosys/various/async.v,default,CMP_EQUAL,,,equal
 Yosys/various/async.v,testflags,CMP_EQUAL,,,equal
-Yosys/various/attrib05_port_conn.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/various/attrib05_port_conn.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/various/attrib05_port_conn.v,default,CMP_EQUAL,,,equal
+Yosys/various/attrib05_port_conn.v,testflags,CMP_EQUAL,,,equal
 Yosys/various/attrib07_func_call.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/various/attrib07_func_call.v:17:14: error: cannot assign to a net within a procedural context,,
 Yosys/various/attrib07_func_call.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/various/attrib07_func_call.v:17:14: error: cannot assign to a net within a procedural context,,
 Yosys/various/constmsk_test.v,default,CMP_EQUAL,,,equal
@@ -10901,8 +10901,8 @@ YosysTests/regression/issue_00102/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00102/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00111/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00111/testbench.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_00111/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00111/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00111/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00111/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00114/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00114/testbench.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00114/top.v,default,CMP_EQUAL,,,equal
@@ -12525,8 +12525,8 @@ YosysTestSuite/various/abc9.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/various/abc9.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/various/async.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/various/async.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/various/attrib05_port_conn.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/various/attrib05_port_conn.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/various/attrib05_port_conn.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/various/attrib05_port_conn.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/various/attrib07_func_call.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/various/attrib07_func_call.v:17:14: error: cannot assign to a net within a procedural c,,
 YosysTestSuite/various/attrib07_func_call.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/various/attrib07_func_call.v:17:14: error: cannot assign to a net within a procedural c,,
 YosysTestSuite/various/constmsk_test.v,default,CMP_EQUAL,,,equal

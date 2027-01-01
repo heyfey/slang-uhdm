@@ -1,0 +1,7 @@
+module pk (output y, input p, input q);
+  assign y = p & q;
+endmodule
+module dut_top;
+  wire w1, w2;
+  pk u1 (nz, w1, w2);
+endmodule

@@ -9420,6 +9420,41 @@ static std::set<std::string>& specifyNames422() {
 //     net of the connection.
 // (elabOnlyPrimitive873 / defBind873On / defGateTermBinds873:
 // src/EmitHelpers.h)
+// § udpDefAttrAbstain878v (v11u878, R11V878_UDPDEF_OFF; cases
+// tools/probe/v11u878repro/cases/Z, CLAUSES) -- the attribute clause of
+// § udpStmtGrammar878 is not asked, by the statement readers below, of a
+// statement whose type is a defined UDP.  Golden writes NOTHING for
+// `pk u1 ((* keep *) w0, w1, w2)` of a primitive pk: no udp in either view
+// (Z z_udp_body_attr), no ref_module in a generate block's definition
+// listing (z_udp_gen_attr, equal on the base) and no definition net for an
+// implicit terminal name (z_udp_bind_attr), where the same statement of a
+// module pk lists the ref_module and binds the net (z_mod_gen_attr,
+// z_mod_bind_attr).  The law's module reading wrote that ref_module and
+// that net for the primitive; the base's udp reading writes neither (and
+// the udp golden lacks: the residue z_udp_body_attr).
+static bool udpDefStmt878v(std::string_view defName) {
+    static const bool on = fixOn(878, "R11V878_UDPDEF_OFF");
+    if (!on || !nameComp848v())
+        return false;
+    for (auto* sym : nameComp848v()->getDefinitions())
+        if (sym->kind == SymbolKind::Primitive && sym->name == defName &&
+            sym->as<PrimitiveSymbol>().primitiveKind == PrimitiveSymbol::UserDefined)
+            return true;
+    return false;
+}
+// The attribute clause of § udpStmtGrammar878 as the statement readers ask
+// it: a terminal of `hinst` carries an attribute, and the statement's type
+// is no defined UDP (§ udpDefAttrAbstain878v).
+static bool stmtTermAttr878v(const syntax::HierarchyInstantiationSyntax& hi,
+                             const syntax::HierarchicalInstanceSyntax& hinst) {
+    if (!udpTermAttr878(hinst))
+        return false;
+    if (udpDefStmt878v(hi.type.valueText())) {
+        lawTrace(878, "§ udpDefAttrAbstain878v", std::string(hi.type.valueText()));
+        return false;
+    }
+    return true;
+}
 // The UDP form under a delay2 override: every instance an ordered list of
 // two or more terminals, the override one or two ordered values.
 static bool udpFormDelay2_873(const syntax::SyntaxNode* n) {
@@ -9429,6 +9464,17 @@ static bool udpFormDelay2_873(const syntax::SyntaxNode* n) {
         return false;
     for (auto* hinst : hi.instances) {
         if (hinst->connections.size() < 2)
+            return false;
+        // § delay2TermAttr878v (v11u878, R11V878_D2ATTR_OFF; cases
+        // tools/probe/v11u878repro/cases/BE, BX, CLAUSES) -- the binder's
+        // UDP form under a delay2 override is the statement reader of
+        // § udpStmtGrammar878 too: an attribute on a terminal makes the
+        // statement a module instantiation, whose terminal binds (golden BE
+        // e_b04 `cm #(1) u1 ((* keep *) nz, w1, w2)` writes work@dut_top.nz
+        // in the definition, against e_b05 without the attribute: none; BX
+        // x_b04 / x_b05 the same for a module no file defines).  The pass
+        // asked it of udpFormInstantiation alone.
+        if (fixOn(878, "R11V878_D2ATTR_OFF") && stmtTermAttr878v(hi, *hinst))
             return false;
         for (auto* c : hinst->connections)
             if (c->kind != syntax::SyntaxKind::OrderedPortConnection)
@@ -17478,6 +17524,9 @@ static bool udpFormInstantiation(const syntax::SyntaxNode* from) {
     for (auto* hinst : hi->instances) {
         if (hinst->connections.size() < 2)
             return false;
+        // § udpStmtGrammar878 (src/EmitHelpers.h; § udpDefAttrAbstain878v)
+        if (stmtTermAttr878v(*hi, *hinst))
+            return false;
         for (auto* c : hinst->connections)
             if (c->kind != syntax::SyntaxKind::OrderedPortConnection)
                 return false;
@@ -18628,6 +18677,11 @@ static bool udpGrammarStmt307(const syntax::HierarchyInstantiationSyntax& hi) {
     for (auto* hinst : hi.instances) {
         if (hinst->connections.size() < 2)
             return false;
+        // § udpStmtGrammar878 (src/EmitHelpers.h) -- an attribute on a
+        // terminal (golden cases/R r12, r14: the ref_module, no udp;
+        // § udpDefAttrAbstain878v)
+        if (stmtTermAttr878v(hi, *hinst))
+            return false;
         for (auto* c : hinst->connections)
             if (c->kind != syntax::SyntaxKind::OrderedPortConnection ||
                 !c->as<syntax::OrderedPortConnectionSyntax>().expr)
@@ -18749,12 +18803,21 @@ static bool unkUdpStmt858(const UninstantiatedDefSymbol& ud) {
     if (!lawOn(858, "R11U858_UNKUDP_OFF") || !unknownDef858(ud))
         return false;
     auto* syn = ud.getSyntax();
-    if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance || !syn->parent ||
-        syn->parent->kind != syntax::SyntaxKind::HierarchyInstantiation)
+    if (!syn || syn->kind != syntax::SyntaxKind::HierarchicalInstance || !syn->parent)
+        return false;
+    // § hashValueStmt878 (src/EmitHelpers.h) — `foo #4 u1(b, a)`: the delay2
+    // of the udp_instantiation, as `#(4)` (golden cases/H h03 / h04); every
+    // instance of the statement udp-shaped
+    if (hashValueStmt878(syn->parent)) {
+        for (auto* in878 : *stmtInstances878(syn->parent))
+            if (!udpShapedInstanceSyntax(in878))
+                return false;
+    }
+    else if (syn->parent->kind != syntax::SyntaxKind::HierarchyInstantiation)
         return false;
     // a `#(...)` delay2 is no override: the definition view's udp writes no
     // delay (golden cases/U c20 `foo #(1) u1(b, a)`, the same udp as c04)
-    if (!udpGrammarStmt307(syn->parent->as<syntax::HierarchyInstantiationSyntax>()))
+    else if (!udpGrammarStmt307(syn->parent->as<syntax::HierarchyInstantiationSyntax>()))
         return false;
     auto& hi = syn->as<syntax::HierarchicalInstanceSyntax>();
     // § unknownNamelessAbstain858v, § unknownBindAbstain858v (v11u858;
@@ -19641,8 +19704,12 @@ UHDM::module_array* UhdmExporter::emitModuleArray(const InstanceArraySymbol& arr
         p->VpiParent(ma);
         if (npcA)
             setLoc(p, npcA->sourceRange());
-        else if (orderedA)
+        else if (orderedA) {
             setLoc(p, ax->sourceRange);
+            // § connAttrPort878 (src/EmitHelpers.h; golden cases/R r24)
+            if (auto* oc878 = orderedConnAttrSpan878(rep->getSyntax(), ax->sourceRange.start()))
+                setLoc(p, oc878->sourceRange());
+        }
         // A SELECTED actual keeps its WRITTEN select shape on the broadcast
         // HighConn: because Surelog compiles the connection from syntax (see
         // above), `.dout(wr_addr_gray_sync[AW:0])` stays a part_select whose
@@ -20002,6 +20069,9 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
                                 .expr);
                         if (aexU9)
                             plU9 = aexU9->sourceRange();
+                        // § connAttrPort878 (src/EmitHelpers.h)
+                        if (aexU9 && connAttrPort878On() && !connU9->attributes.empty())
+                            plU9 = connU9->sourceRange();
                     }
                     // § unknownModWildcardConnPort404 — a `.*` on a stub
                     // with no definition is a port with no name spanning
@@ -20463,8 +20533,13 @@ UHDM::instance* UhdmExporter::emitModuleDefPorts(const InstanceSymbol& inst) {
             if (auto npc = findConnSyntax(child, conn->port.name))
                 setLoc(p, npc->sourceRange());
             else if (ordered) {
-                if (auto expr0 = connectionExpr(*conn))
+                if (auto expr0 = connectionExpr(*conn)) {
                     setLoc(p, expr0->sourceRange);
+                    // § connAttrPort878 (src/EmitHelpers.h orderedConnAttrSpan878)
+                    if (auto* oc878 = orderedConnAttrSpan878(child.getSyntax(),
+                                                             expr0->sourceRange.start()))
+                        setLoc(p, oc878->sourceRange());
+                }
             }
             // A `.name` SHORTHAND named conn — and a port left to its
             // declared DEFAULT — carry NO HighConn (Surelog).
@@ -29514,6 +29589,21 @@ void UhdmExporter::stubConnPorts307(const syntax::HierarchicalInstanceSyntax& hi
                 p307->VpiName(fn307);
             p307->VpiParent(m);
             setLoc(p307, pl307);
+            // § connAttrPort878 (src/EmitHelpers.h) — the connection's
+            // attributes on the stub's port, at each attribute's spec
+            if (connAttrPort878On() && !conn307->attributes.empty()) {
+                auto* av878 = s.MakeAttributeVec();
+                for (auto* ai878 : conn307->attributes)
+                    for (auto* sp878 : ai878->specs) {
+                        auto* ua878 = s.MakeAttribute();
+                        ua878->VpiName(sp878->name.valueText());
+                        ua878->VpiParent(p307);
+                        setLoc(ua878, sp878->sourceRange());
+                        av878->push_back(ua878);
+                    }
+                p307->Attributes(av878);
+                lawTrace(878, "§ connAttrPort878", prefix + " stub port attr");
+            }
             if (emptyParen307) {
                 auto* nop307 = s.MakeOperation();
                 nop307->VpiOpType(vpiNullOp);
@@ -30628,10 +30718,19 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
     auto& hi858 = syn858->as<syntax::HierarchicalInstanceSyntax>();
     const syntax::SyntaxNode* stmt858 = syn858->parent;
     auto* psc858 = ud.getParentScope();
-    if (!stmt858 || stmt858->kind != syntax::SyntaxKind::HierarchyInstantiation || !psc858) {
+    // § hashValueStmt878 (src/EmitHelpers.h) — `foo #16 u(...)` is the stub
+    // of `foo #(16) u(...)`: its instances through stmtInstances878, its
+    // value an ORDERED override, dropped as the `#(16)` one is (golden cases/H
+    // h01 / h02, UtdSV fpu_in_ctl `dff_s #16 i_inq_rdaddr_del_dec`)
+    const bool hash878 = hashValueStmt878(stmt858);
+    if (!stmt858 || (stmt858->kind != syntax::SyntaxKind::HierarchyInstantiation && !hash878) ||
+        !psc858) {
         lawTrace(858, "UNKELAB_ABSTAIN_STMT", scopePath + "." + std::string(ud.name));
         return;
     }
+    if (hash878)
+        lawTrace(878, "§ hashValueStmt878", scopePath + "." + std::string(ud.name));
+    auto& insts878 = *stmtInstances878(stmt858);
     // a definition some file holds (unknownDef858), or an actual Surelog
     // reduces to a value (stubActualFolds858): nothing is written
     if (!unknownDef858(ud)) {
@@ -30666,7 +30765,7 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
         // as stubConnPorts307 reads it), for § stubReducedActualWritten866
         bool udp866 = udpShapedInstanceSyntax(&hi858);
         if (udp866 && fixOn(858, "R11V858_STMTUDP_OFF"))
-            for (auto* in866 : stmt858->as<syntax::HierarchyInstantiationSyntax>().instances)
+            for (auto* in866 : insts878)
                 if (!udpShapedInstanceSyntax(in866))
                     udp866 = false;
         // the connections the stub may write: its own and, for a later
@@ -30679,18 +30778,16 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
             pos866v[c858] = chk858.size();
             chk858.push_back(c858);
         }
-        if (auto& st866v = stmt858->as<syntax::HierarchyInstantiationSyntax>();
-            st866v.instances.size() > 1 && st866v.instances[0] != &hi858) {
+        if (insts878.size() > 1 && insts878[0] != &hi858) {
             size_t i866v = 0;
-            for (auto* c858 : st866v.instances[0]->connections)
+            for (auto* c858 : insts878[0]->connections)
                 pos866v.emplace(c858, i866v++);
         }
-        if (auto& st858v = stmt858->as<syntax::HierarchyInstantiationSyntax>();
-            st858v.instances.size() > 1 && st858v.instances[0] != &hi858 &&
+        if (insts878.size() > 1 && insts878[0] != &hi858 &&
             fixOn(858, "R11V858_UDPFIRSTCONN_OFF") &&
-            std::all_of(st858v.instances.begin(), st858v.instances.end(),
+            std::all_of(insts878.begin(), insts878.end(),
                         [](auto* in) { return udpShapedInstanceSyntax(in); }))
-            for (auto* c858 : st858v.instances[0]->connections)
+            for (auto* c858 : insts878[0]->connections)
                 chk858.push_back(c858);
         for (auto* c858 : chk858) {
             const syntax::ExpressionSyntax* a858 = nullptr;
@@ -30810,8 +30907,10 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
         uint32_t line = 0;
     };
     std::vector<Par858> pars858;
-    auto& his858 = stmt858->as<syntax::HierarchyInstantiationSyntax>();
-    if (his858.parameters) {
+    // (§ hashValueStmt878: the `#value` form's one ordered value maps no name)
+    const syntax::ParameterValueAssignmentSyntax* pva858 =
+        hash878 ? nullptr : stmt858->as<syntax::HierarchyInstantiationSyntax>().parameters;
+    if (pva858) {
         // the actual's stored Value: a literal through Surelog's compileConst
         // and ExprBuilder::fromVpiValue (§ unitReadValueRoundTrip835), a
         // reduced integral expression an unsized UINT / INT of 64 bits
@@ -31016,7 +31115,7 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
             return true;
         };
         size_t k858 = 0;
-        for (auto* pa858 : his858.parameters->parameters) {
+        for (auto* pa858 : pva858->parameters) {
             const syntax::ExpressionSyntax* ex858 = nullptr;
             if (pa858->kind == syntax::SyntaxKind::OrderedParamAssignment) {
                 ex858 = pa858->as<syntax::OrderedParamAssignmentSyntax>().expr;
@@ -31064,14 +31163,14 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
     // keeps its own (U two_inst_override; two_inst_noudp).  The law wrote
     // each instance's own actuals.
     const syntax::HierarchicalInstanceSyntax* conns858 = &hi858;
-    if (his858.instances.size() > 1 && his858.instances[0] != &hi858 &&
+    if (insts878.size() > 1 && insts878[0] != &hi858 &&
         fixOn(858, "R11V858_UDPFIRSTCONN_OFF")) {
         bool allUdp858v = true;
-        for (auto* in858v : his858.instances)
+        for (auto* in858v : insts878)
             if (!udpShapedInstanceSyntax(in858v))
                 allUdp858v = false;
         if (allUdp858v) {
-            conns858 = his858.instances[0];
+            conns858 = insts878[0];
             lawTrace(858, "§ udpStmtFirstConns858v",
                      scopePath + "." + std::string(ud.name));
         }
@@ -46745,6 +46844,20 @@ static bool genTernReadsParam626(const Expression& e0) {
     bool found = false;
     e0.visit(makeVisitor([&](auto& v, const NamedValueExpression& n) {
         if (n.symbol.kind == SymbolKind::Parameter ||
+            n.symbol.kind == SymbolKind::EnumValue)
+            found = true;
+        v.visitDefault(n);
+    }));
+    return found;
+}
+// § gateArrayParamTermAbstain878v's reader: a parameter or an enum constant,
+// not a generate loop's genvar (slang's per-iteration parameter: GA
+// ga_genfor_genvar converts with the written terminal).
+static bool termReadsParam878v(const Expression& e0) {
+    bool found = false;
+    e0.visit(makeVisitor([&](auto& v, const NamedValueExpression& n) {
+        if ((n.symbol.kind == SymbolKind::Parameter &&
+             !n.symbol.as<ParameterSymbol>().isFromGenvar()) ||
             n.symbol.kind == SymbolKind::EnumValue)
             found = true;
         v.visitDefault(n);
@@ -67353,7 +67466,68 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             const Expression* te = &stripImplicitConv(*ce);
             if (te->kind == ExpressionKind::Assignment)
                 te = &stripImplicitConv(te->as<AssignmentExpression>().left());
-            if (stripToBase) {
+            // § switchArrayElab878 — a switch array's terminal is the WRITTEN
+            // connection, bound in the instantiating scope (golden cases/S
+            // s11 `ad[3:0]` a part_select, s02 the concatenation whole),
+            // not the element's slice slang gives the representative
+            bool written878 = false;
+            // § gateArrayWrittenTerm878v (v11u878, R11V878_GATEWRITTEN_OFF;
+            // cases tools/probe/v11u878repro/cases/GA, CLAUSES) -- the same
+            // rule holds for EVERY primitive array, the gate_array of the
+            // n-input, n-output, enable and pull gates too: golden GA
+            // ga_partsel `and sw [1:0] (ad[1:0], d[3:2], bd[1:0])` writes the
+            // three part_selects, ga_bitsel_all `bd[0]` the bit_select,
+            // ga_concat_in the concatenation whole, ga_buf_partsel,
+            // ga_bufif_partsel, ga_pull_partsel the same, where the base
+            // stripped them to the nets; whole-vector terminals (ga_whole,
+            // ga_const) are the same objects either way.  The pass read it
+            // for the switch arrays alone.
+            static const bool gateWritten878v =
+                lawOn(878, "R11U878_SWARRAY_OFF") && fixOn(878, "R11V878_GATEWRITTEN_OFF");
+            if ((isSwitch || gateWritten878v) && stripToBase)
+                if (auto* hs878 = pi.getSyntax();
+                    hs878 && hs878->kind == syntax::SyntaxKind::HierarchicalInstance &&
+                    pi.getParentScope()) {
+                    auto& cl878 = hs878->as<syntax::HierarchicalInstanceSyntax>().connections;
+                    if (ci < cl878.size() &&
+                        cl878[ci]->kind == syntax::SyntaxKind::OrderedPortConnection)
+                        if (auto* ax878 = connActualSyntax(
+                                cl878[ci]->as<syntax::OrderedPortConnectionSyntax>().expr)) {
+                            ASTContext ctx878(*pi.getParentScope(), LookupLocation::max);
+                            auto& be878 = Expression::bind(
+                                *const_cast<syntax::ExpressionSyntax*>(ax878), ctx878);
+                            // § gateArrayParamTermAbstain878v (v11u878,
+                            // R11V878_GATEPARAM_OFF; cases
+                            // tools/probe/v11u878repro/cases/GA, CLAUSES) --
+                            // a written terminal that reads a parameter or
+                            // an enum constant is, in the netlist's instance
+                            // of the definition view, written by Surelog
+                            // with the value substituted (a constant with a
+                            // ref_typespec named after the enclosing select:
+                            // golden GA ga_top_param_bound `ad[N-1:N-2]`,
+                            // ga_pmos_param_bound, ga_array_param_bound;
+                            // ga_partsel reads none and converts), which no
+                            // writer here reproduces: the rule abstains
+                            // there and the terminal keeps the base's
+                            // reading, in both views (the `-elabuhdm` view
+                            // folds a bound but not a selected parameter:
+                            // v11u875 Q/q_array `P[1:0]`, golden a constant,
+                            // the written form a part_select).  The
+                            // definition itself keeps the written form
+                            // (golden's definition reads the ref_obj).
+                            bool param878v = !be878.bad() && topView &&
+                                             termReadsParam878v(be878) &&
+                                             fixOn(878, "R11V878_GATEPARAM_OFF");
+                            if (param878v)
+                                lawTrace(878, "§ gateArrayParamTermAbstain878v",
+                                         std::string(pname));
+                            if (!be878.bad() && !param878v) {
+                                te = &stripImplicitConv(be878);
+                                written878 = true;
+                            }
+                        }
+                }
+            if (stripToBase && !written878) {
                 for (bool more = true; more;) {
                     more = false;
                     if (te->kind == ExpressionKind::ElementSelect) {
@@ -67521,6 +67695,28 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                 lawOn(418, "R11U418_UNNAMEDGATETERM_OFF")) {
                 termPfx418 = gateFull + std::string(g->VpiDefName());
                 lawTrace(418, "unnamedGateTermDefName418", termPfx418);
+            }
+            // § gateArrayDefTermName878v (v11u878, R11V878_GATEARRNAME_OFF;
+            // cases tools/probe/v11u878repro/cases/GA, CLAUSES) -- the
+            // written terminal of a gate array that is not a bare name (a
+            // select, a concatenation) names itself and every reference
+            // inside it, in the netlist's elaborated instance, through the
+            // array's doubled path `<array>.<array>`, as Surelog's
+            // writePrimTerms names it in the definition (golden GA
+            // ga_bitsel_all `and sw [3:0] (ad, d, bd[0])`: bit_select
+            // work@dut_top.sw.sw.bd; ga_and_concat_ref and
+            // ga_bufif0_concat_ref `(ad, {w, d[1:0]}, bd)`: ref_obj
+            // work@dut_top.sw.sw.w, in both views, for an n-input and an
+            // enable gate alike; ga_and_concat_ref_sub and
+            // ga_bufif0_concat_ref_sub in a child instance; Icarus
+            // ivltests/bufif.v).  A bare name is the module's net
+            // (ga_concat_in's last terminal); the switches have their own
+            // naming (S s02, ga_pmos_concat_ref).
+            if (written878 && topView && !isSwitch &&
+                se.kind != ExpressionKind::NamedValue &&
+                fixOn(878, "R11V878_GATEARRNAME_OFF")) {
+                termPfx418 = gateFull + "." + gateName;
+                lawTrace(878, "§ gateArrayDefTermName878v", termPfx418);
             }
             if (se.kind == ExpressionKind::NamedValue) {
             }
@@ -68028,7 +68224,10 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             const bool unk858 = member.kind == SymbolKind::UninstantiatedDef;
             auto* isyn = member.getSyntax();
             const syntax::SyntaxNode* stmt = isyn;
-            while (stmt && stmt->kind != syntax::SyntaxKind::HierarchyInstantiation)
+            // § hashValueStmt878 — the `#value` statement is the udp's span
+            // as the `#(value)` one is (golden cases/H h03, h04)
+            while (stmt && stmt->kind != syntax::SyntaxKind::HierarchyInstantiation &&
+                   !(unk858 && hashValueStmt878(stmt)))
                 stmt = stmt->parent;
             const bool arr858 =
                 unk858 && isyn->as<syntax::HierarchicalInstanceSyntax>().decl &&
@@ -68250,15 +68449,50 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                 if (arrPrim402)
                     lawTrace(402, "elabMosPullPrims402", "array " + prefix + "." + pname);
             }
+            // § switchArrayElab878 (r11u878, R11U878_SWARRAY_OFF; cases
+            // tests/probe/r11u878repro/cases/S, clauses
+            // tools/probe/r11u878repro/CLAUSES) — AN ARRAY OF SWITCHES (the
+            // MOS switches and the bidirectional switches) IS A switch_array
+            // IN THE ELABORATED VIEW, the gate_array's shape with a switch:
+            // Surelog's NetlistElaboration writes the primitive array of
+            // every gate kind (NetlistElaboration.cpp elabGateInstantiation's
+            // array arm), typed by the primitive (switch_array for the
+            // switches), with the range folded and ONE switch_tran named by
+            // the instance carrying the whole-vector terminals.  Unlike the
+            // gate_array, the switch_array carries no name and no location:
+            // its full name is the module's (golden cases/S s01 `pmos sw
+            // [3:0] (ad, d, en)`: switch_array `work@top`, range 2:11-2:16,
+            // switch_tran work@pmos `work@top.sw` 2:8-2:28; s03 `nmos` on
+            // [0:3], s04 `tran`, s05 `rtranif1`, s06 `cmos`, s08 in a
+            // generate block, s09 a parameter range, s11 selected terminals,
+            // s12 two arrays; Icarus npmos2 / rnpmos2), against the scalar
+            // switch s07 (equal on the base) and the enable-gate array s10
+            // (a gate_array, equal on the base).  The base wrote nothing.
+            // The definition view writes none (elabOnly402, above).
+            bool sw878 = false;
+            if (!arrPrim402 && topView && lawOn(878, "R11U878_SWARRAY_OFF")) {
+                if (auto m878 = elabMos402.find(pname); gatePrim402 && m878 != elabMos402.end())
+                    arrPrim402 = m878->second;
+                else if (auto w878 = elabSwitchMap.find(pname); w878 != elabSwitchMap.end())
+                    arrPrim402 = w878->second;
+                sw878 = arrPrim402 != 0;
+                if (sw878)
+                    lawTrace(878, "§ switchArrayElab878", prefix + "." + std::string(arr.name));
+            }
             if (!arrPrim402) {
                 noteUnsupported("gate primitive: " + pname);
                 continue;
             }
-            auto* ga = s.MakeGate_array();
+            UHDM::primitive_array* ga = sw878 ? (UHDM::primitive_array*)s.MakeSwitch_array()
+                                              : (UHDM::primitive_array*)s.MakeGate_array();
             ga->VpiParent(m);
-            ga->VpiName(arr.name);
             std::string afull = prefix + "." + std::string(arr.name);
-            ga->VpiFullName(afull);
+            if (sw878)
+                ga->VpiFullName(prefix);
+            else {
+                ga->VpiName(arr.name);
+                ga->VpiFullName(afull);
+            }
             SourceRange stmtLoc(arr.location, arr.location);
             const syntax::SyntaxNode* dimSyn = nullptr;
             const syntax::ExpressionSyntax* leftSyn = nullptr;
@@ -68286,7 +68520,8 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                     }
                 }
             }
-            setLoc(ga, stmtLoc);
+            if (!sw878)
+                setLoc(ga, stmtLoc);
             auto* rng = s.MakeRange();
             rng->VpiParent(ga);
             if (dimSyn)
@@ -68465,7 +68700,7 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                                                   : prefix)
                                            : gfull;
             auto* g = buildGate(rep, pname, arrPrim402, std::string(arr.name),
-                                gfull, refScope, ga, &stmtLoc, true);
+                                gfull, refScope, ga, &stmtLoc, true, sw878);
             auto* gprims = s.MakePrimitiveVec();
             gprims->push_back(g);
             ga->Primitives(gprims);
@@ -101649,11 +101884,38 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
             // (Surelog's doubled form). No LowConn/direction/actual link.
             for (auto* item : items) {
                 mark9(item);
-                if (item->kind != syntax::SyntaxKind::HierarchyInstantiation)
+                // § hashValueStmt878 (src/EmitHelpers.h) — `foo #4 u1 (...)`
+                // of a module no file defines is listed as `foo #(4) u1 (...)`
+                // (golden cases/H h09 / h13, h18 / h19); its udp grammar is
+                // every instance udp-shaped (the `#value` is a delay2)
+                const bool hash878 =
+                    hashValueStmt878(item) && astBlock &&
+                    [&] {
+                        for (auto* in878 : *stmtInstances878(item))
+                            for (auto& mb878 : astBlock->members())
+                                if (mb878.getSyntax() == in878 &&
+                                    mb878.kind == SymbolKind::UninstantiatedDef &&
+                                    unknownDef858(mb878.as<UninstantiatedDefSymbol>()))
+                                    return true;
+                        return false;
+                    }();
+                if (item->kind != syntax::SyntaxKind::HierarchyInstantiation && !hash878)
                     continue;
-                auto& hi = item->as<syntax::HierarchyInstantiationSyntax>();
-                std::string defn(hi.type.valueText());
-                for (auto* hinst : hi.instances) {
+                const parsing::Token hiType878 =
+                    hash878 ? item->as<syntax::PrimitiveInstantiationSyntax>().type
+                            : item->as<syntax::HierarchyInstantiationSyntax>().type;
+                bool udpStmt878 = true;
+                if (hash878) {
+                    for (auto* in878 : *stmtInstances878(item))
+                        if (!udpShapedInstanceSyntax(in878))
+                            udpStmt878 = false;
+                    lawTrace(878, "§ hashValueStmt878", branchPrefix + " gen listing");
+                }
+                else
+                    udpStmt878 =
+                        udpGrammarStmt307(item->as<syntax::HierarchyInstantiationSyntax>());
+                std::string defn(hiType878.valueText());
+                for (auto* hinst : *stmtInstances878(item)) {
                     if (!hinst->decl)
                         continue;
                     std::string iname(hinst->decl->name.valueText());
@@ -101668,7 +101930,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                     // udp grammar admits an instance array and a `#(...)`
                     // of one or two ordered values read as delay2 (NG/g13,
                     // g07).  Switch R11U307_DEFGENUDP_OFF.
-                    if (udpGrammarStmt307(hi) &&
+                    if (udpStmt878 &&
                         lawOn(307, "R11U307_DEFGENUDP_OFF")) {
                         lawTrace(307, "DEFGENUDP", branchPrefix + "." + iname);
                         continue;
@@ -101774,7 +102036,7 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                         auto* mts0 = s.MakeModule_typespec();
                         mts0->VpiName(defn);
                         mts0->VpiParent(ma0);
-                        setLoc(mts0, hi.type.range());
+                        setLoc(mts0, hiType878.range());
                         auto* ert0 = s.MakeRef_typespec();
                         ert0->VpiFullName(branchPrefix + "." + iname);
                         ert0->VpiParent(ma0);
@@ -101840,6 +102102,10 @@ void UhdmExporter::emitDefGenStmts(const InstanceBodySymbol& body, UHDM::instanc
                             auto* po307 = s.MakePort();
                             po307->VpiParent(iobj);
                             setLoc(po307, ox307->sourceRange());
+                            // § connAttrPort878 (src/EmitHelpers.h; golden
+                            // cases/R r22)
+                            if (connAttrPort878On() && !conn->attributes.empty())
+                                setLoc(po307, conn->sourceRange());
                             if (ox307->kind == syntax::SyntaxKind::IdentifierName) {
                                 std::string an307(
                                     ox307->as<syntax::IdentifierNameSyntax>()
