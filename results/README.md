@@ -36,7 +36,7 @@ tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary`, which slang rejects
 there.
 
-240 of them are open rows, targets for the exporter:
+235 of them are open rows, targets for the exporter:
 
 - 64 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
@@ -56,15 +56,15 @@ there.
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- S: 161 commands of the batch tests of the Surelog suite (Verilator
-  90, Unisim 23, Icarus 14, YosysTests 16, YosysTestSuite 4, Yosys 4,
+- S: 158 commands of the batch tests of the Surelog suite (Verilator
+  87, Unisim 23, Icarus 14, YosysTests 16, YosysTestSuite 4, Yosys 4,
   Zachjs 10, the six GoogleSet tests 0). The gate read a batch test as
   one row without a source before: of the 5404 commands 4608 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
   differences are a constant where the exporter keeps an operation
-  (14 tests), a constant's decompiled text (11) and a constant's
+  (14 tests), a constant's decompiled text (8) and a constant's
   size (7).
 - S: `Keywords1364` and `YosysOpenSparc`, and U: `port_sign_extend` and
   `various_port_sign_extend`. Their Verilog files use a SystemVerilog
@@ -75,11 +75,11 @@ there.
 - S: `Sv2023SoftUnionTolerance`, and U: `lrm_inside_tolerance`. Their
   sources use a construct of 1800-2023 that Surelog reads. slang-uhdm
   compiles them at 1800-2023 now, and the databases are not equal yet.
-- U: 7 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
-  3, `yosys_issues` 2, `sv_elab_issues` 1, `sv_tests` 1). The gate
+- U: 5 tests of the four nested corpora of uhdm2rtlil (`slang_issues`
+  3, `yosys_issues` 2, `sv_elab_issues` 0, `sv_tests` 0). The gate
   did not discover these corpora before: of their 924 tests 885 are
-  equal, slang rejects 24, 7 are in the table below and 1 is among
-  the tests of the first bullet. The 7 are small single-file tests. `opened_by_gate_coverage.txt` names them.
+  equal, slang rejects 24, 9 are in the table below and 1 is among
+  the tests of the first bullet. The 5 are small single-file tests. `opened_by_gate_coverage.txt` names them.
 - V: one test of the hdlconvertor collection. slang compiles it with the
   options of the first bullet, and slang-uhdm writes its database with
   exit status 4: it names a construct it left out, a cycle delay `##`
@@ -103,7 +103,7 @@ the 272:
   the three as `DIVERGENT`: the plugin reads both databases and the
   netlists differ.
 
-For the other 32 the cause is known and lies in slang or in Surelog, not
+For the other 37 the cause is known and lies in slang or in Surelog, not
 in the exporter, so no pass takes them as a target, and the baselines keep
 their measured status. "Blocked by" names the tool: Surelog where its
 database contradicts IEEE 1800-2017 (the exporter does not copy a wrong
@@ -119,13 +119,17 @@ the two evaluate differently and the standard decides for neither.
 | Surelog | A `'{default: v}` actual of an unpacked array port is folded to one constant (10.9.1) | U `port_default_pattern_unpacked_array`, `slang_issues/issue_1759_compat_vcs_allow_default_0_in` |
 | Surelog | `T [d] v` drops `[d]` when `T` is a typedef of a named type with a packed dimension (7.4.1) | U `typedef_chain_dims` |
 | Surelog | Compilation-unit scope (3.12.1): a `$unit` struct member typed through a `$unit` import stays unresolved; `$bits` of a `$unit` typedef in another file binds an implicit net; a `$unit` variable takes a module's typedef of the same name | U `unit_struct_member_pkg_type`, `unit_typedef_bits_port_width`, `unit_typedef_var_shadow` |
-| Surelog | A read of an unpacked struct variable's member is folded to the member's default value (7.2.2) | U `unpacked_struct_member_default` |
+| Surelog | A read of an unpacked struct variable's member is folded to the member's default value (7.2.2) | U `unpacked_struct_member_default`, `sv_tests/unpacked-structures-members-default-value` |
 | Surelog | A constant function that writes part selects of its return variable gives the parameter no value: its right side is an empty constant or an unnamed struct variable (13.4.3) | U `slang_issues/issue_1705_concatenation_lhs_assignment_loses_signedness_fl` |
 | Surelog | A macro that pastes its argument behind an escaped identifier names every expansion by the formal, so two instances in one scope have one name (22.5.1) | U `slang_issues/issue_451_sigsegv_for_diagnostics_s1`, `slang_issues/issue_451_sigsegv_for_diagnostics_s2`, `slang_issues/issue_455_macro_argument_does_not_expand_if` |
 | Surelog | A function argument that writes its direction and no data type takes the data type of the argument before it, where it is `logic` (13.3) | U `yosys_issues/issue_6365_gowin_gw2a_byte_masked_memories_mapped` |
 | Surelog | The class-scoped return type of an out-of-block method binds a `$unit` typedef of the same name (8.24) | V `hdlconvertor_std2012_p154_1`, `hdlconvertor_std2017_p190` |
 | Surelog | An assertion in a module binds a clocking block's property of the same name | V `hdlconvertor_std2017_p482` |
 | Surelog | A defparam written in a second top-level module is not applied (23.10.1) | V `hdlconvertor_std2017_p733` |
+| Surelog | A defparam in a generate block that sets a parameter of an instance of the same block is not applied (23.10.1) | S `Verilator/t_gen_defparam.v` |
+| Surelog | A sized decimal literal wider than 64 bits gets the value 0 (5.7.1) | S `Verilator/t_const_overflow_bad.v` |
+| Surelog | An untyped parameter set to `'1` is one bit wide; a 4-bit parameter that reads it gets 15, not 1 (6.20.2) | S `Verilator/t_math_width.v` |
+| Surelog | `$ln` in a constant expression is not evaluated, so the generate loop it bounds has no iteration (20.8.2, 27.4) | U `sv_elab_issues/issue_196_unroll_limit_exhausted_on_constant_function` |
 | slang | A module whose value or type parameter has no default gets no top instance (Surelog elaborates one) | S `TopParam`; U `valueless_param_ref_not_a_signal`; V `hdlconvertor_std2017_p737` |
 | slang | A module that is instantiated only by itself is no top module and gets no instance, so nothing of it can be listed (Surelog lists its definition) | U `yosys_issues/issue_2212_suggestions_to_improve_debug_visualisation_in` |
 | slang | A nested interface port gets no scope, so two modules of the design and the three instantiated under them cannot be listed | S `Tnoc`; V `generated/tnoc/tnoc.sv` |

@@ -49,12 +49,12 @@ its tag.
   per command: 5404 commands of 18 tests, which entered the gate with
   this measurement.
 - 272 tests of the three suites compile in both tools and are not equal.
-  In 32 the cause lies in slang or in Surelog. 240 are gaps of the
+  In 37 the cause lies in slang or in Surelog. 235 are gaps of the
   exporter.
 - 64 of the gaps are tests that slang compiles only with the options the
   gate gives it, 39 of them commands of the batch tests. They entered the
   gate when it began to pass those options.
-- The other gaps: 161 commands of the batch tests, 7 small tests of the four
+- The other gaps: 158 commands of the batch tests, 5 small tests of the four
   nested corpora of uhdm2rtlil (`sv_tests`, `yosys_issues`,
   `sv_elab_issues`, `slang_issues`), 2 designs of the Surelog suite,
   2 tests of a construct of 1800-2023, 4 tests whose Verilog files
@@ -63,7 +63,7 @@ its tag.
 - 3 more tests of uhdm2rtlil compile in slang only with the test's own
   flags, and there they are not equal yet. They are open rows.
 - [results/README.md](results/README.md#tests-that-are-not-equal) lists them, each with its cause.
-- Of the 7 downstream tests that are not equivalent, 3 are among the 32
+- Of the 7 downstream tests that are not equivalent, 3 are among the 37
   with a known cause, 3 are those open rows and 1 is a nested test whose
   databases are equal without the downstream flags.
 - On 2 more sources slang-uhdm writes no database because pinned slang
