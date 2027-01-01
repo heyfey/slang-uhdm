@@ -49285,6 +49285,234 @@ static bool adjustSignedLhs859(const Type& t0) {
         e = &e->as<PackedArrayType>().elementType.getCanonicalType();
     return e->kind == SymbolKind::ScalarType;
 }
+// § genBlkSurelogCount877 (r11u877, R11U877_GENBLKCOUNT_OFF; grid
+// tools/probe/r11u877repro/cases/G, README there) — THE NUMBER of an
+// unnamed generate block.  slang names it by IEEE 1800-2017 27.6: the
+// position of its construct among the generate constructs of its scope (an
+// if, a case, a loop and a bare generate block each count one).  Surelog
+// (DesignElaboration.cpp:1009-1036 `sl_collect_all(nodeId, types,
+// stopPoints)`, 1126-1135, 1195-1209) keeps one counter per parent instance
+// or generate scope and steps it for every conditional or loop generate
+// construct AND for every UNNAMED `begin`/`fork` block it collects from the
+// scope's items without crossing a stop point (a block, named or not, a
+// function or task declaration, a generate construct, a bare generate
+// block); a bare generate block is a stop point and counts nothing.  The
+// base modelled one of those blocks: a process whose statement is an
+// unnamed block, at module scope (`unnamedStmtBlocks9` below).  Golden:
+// blocks under a procedural if or case count (G g08, g18, g20), at every
+// scope (g11 an if-generate block, g12 a named one, g13 a loop iteration),
+// a block nested in a block does not (g03, g17), a function's or task's
+// does not (g14, g19), a named block does not (g16), a fork counts (g15), a
+// bare named generate block does not (Verilator t_gen_intdot2).  Returns the
+// shift (Surelog's count minus slang's) for the construct holding `syn` (a
+// generate block's or a loop's syntax); 0 where the construct is not a
+// member of a module, interface, program or generate block (abstention).
+// A concurrent assertion's action block counts too (g23; the base's model
+// skipped assertion members).
+// § genBlkBareUnnamed877v abstains on a bare block that holds an instance
+// anywhere inside it: golden names such a block by the instance
+// (§ genBlkBareInstName877v below; Verilator t_interface_gen5 `my_intf`,
+// case GV/gv10_bareinst), not by the counter.
+// § genElseIfArmWrap877v — the arm golden wraps in a scope of its own: the
+// taken arm of an if-generate that is itself nested, as the clause of an
+// `else` (x09 `else if (P == 2) begin`, GE q4) or as the direct body of
+// another if (x12, GE q2 a bare statement, GE q3 its else arm).  Only the
+// else arm of an else-if is not wrapped (GE q1: golden `genblk2` at the block).
+// Returns the nested if-generate (the wrapper's span) or null.
+static const syntax::SyntaxNode* armWrapIf877v(const syntax::SyntaxNode* arm) {
+    using SK = syntax::SyntaxKind;
+    if (!arm || !arm->parent)
+        return nullptr;
+    const syntax::SyntaxNode* p = arm->parent;
+    if (p->kind == SK::IfGenerate && p->parent &&
+        (p->parent->kind == SK::ElseClause || p->parent->kind == SK::IfGenerate))
+        return p;
+    if (p->kind == SK::ElseClause && p->parent && p->parent->kind == SK::IfGenerate &&
+        p->parent->parent && p->parent->parent->kind == SK::IfGenerate)
+        return p->parent;
+    return nullptr;
+}
+static bool bareHoldsInst877v(const syntax::SyntaxNode& n) {
+    if (n.kind == syntax::SyntaxKind::HierarchyInstantiation)
+        return true;
+    for (size_t i = 0; i < n.getChildCount(); i++)
+        if (auto* ch = n.childNode(i); ch && bareHoldsInst877v(*ch))
+            return true;
+    return false;
+}
+// § genBlkBareInstName877v (v11u877, R11V877_BAREINST_OFF; case
+// tests/probe/v11u877repro/GV/gv10_bareinst, pair against
+// tools/probe/v11u877repro/cases/GV/gv03_bareafter; Verilator t_interface_gen5)
+// — a BARE unnamed generate block that holds an instance is named by the
+// first instance inside it (depth first): golden gen_scope_array `u` for
+// `generate begin sub u (); end endgenerate` (gv10), `my_intf` for
+// t_interface_gen5's two blocks (one holds it under an if); empty when the
+// block holds none.
+static std::string_view bareInstName877v(const syntax::SyntaxNode& n) {
+    if (n.kind == syntax::SyntaxKind::HierarchyInstantiation) {
+        auto& hi = n.as<syntax::HierarchyInstantiationSyntax>();
+        for (auto* inst : hi.instances)
+            if (inst && inst->decl)
+                return inst->decl->name.valueText();
+        return {};
+    }
+    for (size_t i = 0; i < n.getChildCount(); i++)
+        if (auto* ch = n.childNode(i))
+            if (auto nm = bareInstName877v(*ch); !nm.empty())
+                return nm;
+    return {};
+}
+static bool bareGenBlock877v(const syntax::SyntaxNode* c) {
+    using SK = syntax::SyntaxKind;
+    return c && c->kind == SK::GenerateBlock && c->parent &&
+           (c->parent->kind == SK::GenerateRegion || c->parent->kind == SK::ModuleDeclaration ||
+            c->parent->kind == SK::InterfaceDeclaration ||
+            c->parent->kind == SK::ProgramDeclaration || c->parent->kind == SK::GenerateBlock);
+}
+static int genBlkShift877(const syntax::SyntaxNode* syn, bool isArr) {
+    using SK = syntax::SyntaxKind;
+    if (!syn)
+        return 0;
+    const syntax::SyntaxNode* c = syn;
+    if (!isArr) {
+        // the block of an if (through an else chain) or a case item; the
+        // block may itself be a loop (`if (P) for (...)`, X x17), whose
+        // array is a construct of the block's own scope
+        while (c->parent &&
+               (c->parent->kind == SK::IfGenerate || c->parent->kind == SK::ElseClause ||
+                c->parent->kind == SK::CaseGenerate ||
+                c->parent->kind == SK::StandardCaseItem ||
+                c->parent->kind == SK::DefaultCaseItem))
+            c = c->parent;
+    }
+    // § genBlkBareUnnamed877v (v11u877, R11V877_BAREBLK_OFF; cases
+    // tests/probe/v11u877repro/GV/gv03_bareafter, gv04_barefirst, gv05_baretwo)
+    // — a BARE unnamed generate block (`generate begin ... end endgenerate`)
+    // is numbered by the same counter: golden `genblk2` after a counted
+    // `initial begin` (gv03; the base's module-scope model gave it too), and
+    // it does not step the counter (gv05: two bare blocks and the if after
+    // them are all `genblk2`), so its shift is the construct's.
+    const bool bare877v = !isArr && c == syn && c->kind == SK::GenerateBlock && c->parent &&
+                          (c->parent->kind == SK::GenerateRegion ||
+                           c->parent->kind == SK::ModuleDeclaration ||
+                           c->parent->kind == SK::InterfaceDeclaration ||
+                           c->parent->kind == SK::ProgramDeclaration ||
+                           c->parent->kind == SK::GenerateBlock) &&
+                          !bareHoldsInst877v(*c) && fixOn(877, "R11V877_BAREBLK_OFF");
+    if (c->kind != SK::IfGenerate && c->kind != SK::CaseGenerate && c->kind != SK::LoopGenerate &&
+        !bare877v)
+        return 0;
+    // the member list the construct stands in, generate regions flattened
+    const syntax::SyntaxNode* owner = c->parent;
+    while (owner && owner->kind == SK::GenerateRegion)
+        owner = owner->parent;
+    if (!owner || (owner->kind != SK::ModuleDeclaration && owner->kind != SK::InterfaceDeclaration &&
+                   owner->kind != SK::ProgramDeclaration && owner->kind != SK::GenerateBlock))
+        return 0;
+    // § genElseIfArmWrap877v: inside a generate block the wrapper golden
+    // writes around a shifted else-if arm is not written (the module-scope
+    // writer alone has it); the law abstains there (v11u877 GE n5, residue
+    // tools/probe/v11u877repro/cases/GV/gv09_elseifnested).
+    if (!isArr && owner->kind == SK::GenerateBlock && armWrapIf877v(syn) &&
+        fixOn(877, "R11V877_ARMWRAP_OFF"))
+        return 0;
+    std::function<int(const syntax::SyntaxNode&)> blocks = [&](const syntax::SyntaxNode& n) -> int {
+        if (n.kind == SK::SequentialBlockStatement || n.kind == SK::ParallelBlockStatement) {
+            auto& b = n.as<syntax::BlockStatementSyntax>();
+            // § genBlkLabelCounts877v (v11u877, R11V877_LABEL_OFF; pair
+            // tests/probe/v11u877repro/GV/gv01_label against
+            // tests/probe/r11u877repro/cases/G/g16_namedbeg) — a LABELED block
+            // (`blk: begin ... end`) counts as an unnamed one (golden genblk2,
+            // the base's too); only a block NAME (`begin : blk`) stops it.
+            if (b.label && !b.blockName && fixOn(877, "R11V877_LABEL_OFF"))
+                return 1;
+            return (b.blockName || b.label) ? 0 : 1;
+        }
+        int k = 0;
+        for (size_t i = 0; i < n.getChildCount(); i++)
+            if (auto* ch = n.childNode(i))
+                k += blocks(*ch);
+        return k;
+    };
+    int shift = 0;
+    bool done = false;
+    std::function<void(const syntax::SyntaxList<syntax::MemberSyntax>&)> items =
+        [&](const syntax::SyntaxList<syntax::MemberSyntax>& list) {
+        for (auto* m : list) {
+            if (done)
+                return;
+            if (!m)
+                continue;
+            if (m == c) {
+                done = true;
+                return;
+            }
+            switch (m->kind) {
+                case SK::GenerateRegion:
+                    items(m->as<syntax::GenerateRegionSyntax>().members);
+                    break;
+                case SK::GenerateBlock:  // slang counts a bare block, Surelog does not
+                    shift--;
+                    break;
+                case SK::InitialBlock:
+                case SK::FinalBlock:
+                case SK::AlwaysBlock:
+                case SK::AlwaysCombBlock:
+                case SK::AlwaysFFBlock:
+                case SK::AlwaysLatchBlock:
+                    shift += blocks(*m->as<syntax::ProceduralBlockSyntax>().statement);
+                    break;
+                case SK::ConcurrentAssertionMember:  // an action block (G g23)
+                case SK::ImmediateAssertionMember:
+                    shift += blocks(*m);
+                    break;
+                default:
+                    break;
+            }
+        }
+    };
+    if (owner->kind == SK::GenerateBlock)
+        items(owner->as<syntax::GenerateBlockSyntax>().members);
+    else
+        items(owner->as<syntax::ModuleDeclarationSyntax>().members);
+    return done ? shift : 0;
+}
+// The Surelog name of a generate block or array (§ genBlkSurelogCount877).
+template<typename GenSym>
+static std::string genExtName877(const GenSym& sym) {
+    std::string nm(sym.getExternalName());
+    if (nm.rfind("genblk", 0) != 0 || !lawOn(877, "R11U877_GENBLKCOUNT_OFF"))
+        return nm;
+    // § genBlkUserName877v (v11u877, R11V877_USERNAME_OFF; pair
+    // tests/probe/v11u877repro/GV/gv02_username against
+    // tests/probe/r11u877repro/cases/G/g18_ifonly's shape) — a block the
+    // source NAMES `genblk1` keeps its name (golden `genblk1` after a counted
+    // block); only slang's number of an unnamed block is shifted (slang's
+    // `isUnnamed`: under --allow-genblk-reference an unnamed block's `name`
+    // holds its genblk name too).
+    if (!sym.isUnnamed && fixOn(877, "R11V877_USERNAME_OFF"))
+        return nm;
+    if constexpr (std::is_same_v<GenSym, GenerateBlockSymbol>) {
+        if (auto* bsyn = sym.getSyntax(); bareGenBlock877v(bsyn) &&
+                                          fixOn(877, "R11V877_BAREINST_OFF"))
+            if (auto in = bareInstName877v(*bsyn); !in.empty()) {
+                lawTrace(877, "§ genBlkBareInstName877v", nm + " -> " + std::string(in));
+                return std::string(in);
+            }
+    }
+    size_t e = 6;
+    while (e < nm.size() && isdigit((unsigned char)nm[e]))
+        e++;
+    if (e == 6 || e != nm.size())
+        return nm;
+    int shift = genBlkShift877(sym.getSyntax(),
+                               std::is_same_v<GenSym, GenerateBlockArraySymbol>);
+    if (!shift)
+        return nm;
+    std::string out = "genblk" + std::to_string(atoi(nm.c_str() + 6) + shift);
+    lawTrace(877, "§ genBlkSurelogCount877", nm + " -> " + out);
+    return out;
+}
 void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance* m,
                                  const std::string& prefix, NetMap& netMap) {
     // Verifier fix (v11u525, R11V525_GENINSTBIND_OFF; case
@@ -49624,14 +49852,14 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 for (auto* e9 : arr9.entries)
                     if (!e9->isUninstantiated)
                         any = true;
-                cn = genResetName9(blk, std::string(arr9.getExternalName()));
+                cn = genResetName9(blk, genExtName877(arr9));
             }
             else if (gm.kind == SymbolKind::GenerateBlock) {
                 auto& b9 = gm.as<GenerateBlockSymbol>();
                 if (b9.isUninstantiated)
                     continue;
                 any = true;
-                cn = genResetName9(blk, std::string(b9.getExternalName()));
+                cn = genResetName9(blk, genExtName877(b9));
             }
             else
                 return false;
@@ -49822,6 +50050,20 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
             if (!underCase9 && syn->kind == syntax::SyntaxKind::GenerateBlock &&
                 blk.isUnnamed && !blk.getArrayIndex())
                 unnamedIf9 = true;
+            // § genBlkBareSpan877v (v11u877, R11V877_BARESPAN_OFF; pair
+            // tests/probe/v11u877repro/GV/gv03_bareafter against
+            // tests/probe/v11u877repro/GV/gv06_unnamed) — a BARE unnamed
+            // generate block (`generate begin ... end endgenerate`, no if,
+            // case or loop around it) keeps its begin..end span (golden 7:5-9:8),
+            // where an unnamed if-block spans its first member.
+            if (unnamedIf9 && syn->parent &&
+                (syn->parent->kind == syntax::SyntaxKind::GenerateRegion ||
+                 syn->parent->kind == syntax::SyntaxKind::ModuleDeclaration ||
+                 syn->parent->kind == syntax::SyntaxKind::InterfaceDeclaration ||
+                 syn->parent->kind == syntax::SyntaxKind::ProgramDeclaration ||
+                 syn->parent->kind == syntax::SyntaxKind::GenerateBlock) &&
+                lawFixOn(877, "R11V877_BARESPAN_OFF"))
+                unnamedIf9 = false;
             // A COLLAPSED leaf (hoisted through an empty if-branch level)
             // also anchors at its first content item (Surelog).
             if (!underCase9 && !unnamedIf9 && collapsedGenLeaf9.count(&blk))
@@ -60210,7 +60452,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     if (entry2->arrayIndex)
                         idx2 = entry2->arrayIndex->toString(LiteralBase::Decimal, false);
                     std::string nm2 = genResetName9(
-                        blk, std::string(arr2.getExternalName()) + "[" + idx2 + "]");
+                        blk, genExtName877(arr2) + "[" + idx2 + "]");
                     desc543(blk, name, fullName, instFull543, *entry2, nm2,
                             /*isArr=*/true);
                     pushGenBlk9(*entry2, nm2, fullName, gs, nestedGsas);
@@ -60220,11 +60462,11 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 auto& blk2 = gm.as<GenerateBlockSymbol>();
                 if (!blk2.isUninstantiated) {
                     desc543(blk, name, fullName, instFull543, blk2,
-                            genResetName9(blk, std::string(blk2.getExternalName())),
+                            genResetName9(blk, genExtName877(blk2)),
                             /*isArr=*/false);
                     pushGenBlk9(
                         blk2,
-                        genResetName9(blk, std::string(blk2.getExternalName())),
+                        genResetName9(blk, genExtName877(blk2)),
                         fullName, gs, nestedGsas);
                 }
             }
@@ -60288,7 +60530,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 ssyn48 && ssyn48->parent &&
                 ssyn48->parent->kind == syntax::SyntaxKind::IfGenerate)
                 elseArmLeaf48.insert(surv48);
-            pushGenBlk9(*surv48, std::string(surv48->getExternalName()),
+            pushGenBlk9(*surv48, genExtName877(*surv48),
                         parentFull, parentObj, out);
             return;
         }
@@ -60326,7 +60568,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             idx9 = e9->arrayIndex->toString(LiteralBase::Decimal,
                                                             false);
                         std::string an543 = genResetName9(
-                            blk, std::string(arr9.getExternalName()));
+                            blk, genExtName877(arr9));
                         bool fx543 = lawFixOn(543, "R11V543_SUBSTR_OFF");
                         if (genHoistAny543 &&
                             (fx543 ? !trig543_(an543, name, true)
@@ -60339,11 +60581,11 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                             spliceConnPre603()[e9] =
                                 pre603 + "." +
                                 genResetName9(blk,
-                                              std::string(arr9.getExternalName()) +
+                                              genExtName877(arr9) +
                                                   "[" + idx9 + "]");
                         pushGenBlk9(*e9,
                                     genResetName9(blk,
-                                                  std::string(arr9.getExternalName()) +
+                                                  genExtName877(arr9) +
                                                       "[" + idx9 + "]"),
                                     parentFull, parentObj, out);
                     }
@@ -60361,7 +60603,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     // `<parent>.<child>` (GenerateUnnamed test1
                     // `work@test1.genblk1.genblk2` / `work@test1.genblk2`).
                     std::string bn543 = genResetName9(
-                        blk, std::string(b9.getExternalName()));
+                        blk, genExtName877(b9));
                     bool fx543 = lawFixOn(543, "R11V543_SUBSTR_OFF");
                     if (genHoistAny543 &&
                         (fx543 ? !trig543_(bn543, name, false)
@@ -60379,7 +60621,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         spliceConnPre603()[&b9] = pre603 + "." + bn543;
                     pushGenBlk9(b9,
                                 genResetName9(blk,
-                                              std::string(b9.getExternalName())),
+                                              genExtName877(b9)),
                                 parentFull, parentObj, out);
                 }
             }
@@ -60441,9 +60683,12 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
     // generate constructs, in source order; slang counts only the generate
     // constructs. Track how many precede each block and shift its index.
     // (Inside a generate scope Surelog does NOT count them — see p11.)
+    // § genBlkSurelogCount877 counts these blocks with the others
+    // (genExtName877): the shift below stands only with the law off.
     unsigned unnamedStmtBlocks9 = 0;
-    auto shiftGenName9 = [&](std::string gname) {
-        if (unnamedStmtBlocks9 && gname.rfind("genblk", 0) == 0) {
+    const bool genCount877 = lawOn(877, "R11U877_GENBLKCOUNT_OFF");
+    auto shiftGenName9 = [&, genCount877](std::string gname) {
+        if (unnamedStmtBlocks9 && !genCount877 && gname.rfind("genblk", 0) == 0) {
             size_t br = gname.find('[');
             std::string idxs = gname.substr(6, br == std::string::npos
                                                    ? std::string::npos
@@ -60485,7 +60730,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 if (entry->arrayIndex)
                     idx = entry->arrayIndex->toString(LiteralBase::Decimal, false);
                 std::string name = shiftGenName9(
-                    std::string(arr.getExternalName()) + "[" + idx + "]");
+                    genExtName877(arr) + "[" + idx + "]");
                 if (auto* g = emitBlock(*entry, name, prefix, m))
                     gsas->push_back(g);
             }
@@ -60516,19 +60761,19 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                 // Surelog's evaluator may TAKE a branch slang rejected
                 // (typedef_param): emit its errored gen scope.
                 if (auto* mg = emitSurelogMisevalGenIf(
-                        blk, shiftGenName9(std::string(blk.getExternalName())),
+                        blk, shiftGenName9(genExtName877(blk)),
                         prefix, m))
                     gsas->push_back(mg);
             }
             if (!blk.isUninstantiated || misevalTake9) {
-                std::string gname = shiftGenName9(
-                    std::string(blk.getExternalName()));
+                std::string gname = shiftGenName9(genExtName877(blk));
                 // A taken BARE-STATEMENT else-if branch (unnamed genblkN whose
                 // syntax is a plain statement under IfGenerate < ElseClause)
                 // is WRAPPED: outer genblkN spans the taken IfGenerate's whole
                 // remaining chain, and the content lives in a NESTED
                 // genblkN.genblk1 at the statement span (Surelog re-pass).
                 const syntax::SyntaxNode* elseIfChain9 = nullptr;
+                bool armBlock877v = false;
                 if (gname.rfind("genblk", 0) == 0) {
                     if (auto bs9 = blk.getSyntax();
                         bs9 && bs9->kind != syntax::SyntaxKind::GenerateBlock &&
@@ -60538,6 +60783,30 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                         bs9->parent->parent->kind ==
                             syntax::SyntaxKind::ElseClause)
                         elseIfChain9 = bs9->parent;
+                    // § genElseIfArmWrap877v (v11u877, R11V877_ARMWRAP_OFF;
+                    // cases tools/probe/r11u877repro/cases/X/x09_gelseif,
+                    // x12_gdirect against tests/probe/v11u877repro/GV/gv08_elseifnone)
+                    // — a taken BEGIN..END arm of an else-if, or of an if
+                    // written directly as another if's body, is wrapped the
+                    // same way once § genBlkSurelogCount877 shifts its number:
+                    // golden `genblk2` spanning the arm's if, holding `genblk1`
+                    // at the block (x09, x12); unshifted, the two names are
+                    // equal and Surelog splices the wrapper out (gv08: one
+                    // `genblk1`, the base's bytes).
+                    else if (bs9 && blk.isUnnamed && armWrapIf877v(bs9) &&
+                             gname != std::string(blk.getExternalName()) &&
+                             lawFixOn(877, "R11V877_ARMWRAP_OFF")) {
+                        elseIfChain9 = armWrapIf877v(bs9);
+                        // a begin..end arm keeps its left side bound (golden
+                        // x09 an else-if's arm, gv13 a nested if's else arm:
+                        // `b` -> logic_net b); the unbound left side below is
+                        // a bare statement's and the THEN arm's of an if
+                        // written as another if's body (x12)
+                        armBlock877v = bs9->kind == syntax::SyntaxKind::GenerateBlock &&
+                                       !(bs9->parent->kind == syntax::SyntaxKind::IfGenerate &&
+                                         bs9->parent->parent->kind ==
+                                             syntax::SyntaxKind::IfGenerate);
+                    }
                 }
                 if (elseIfChain9) {
                     std::string outerFull = prefix + "." + gname;
@@ -60556,7 +60825,7 @@ void UhdmExporter::emitGenScopes(const InstanceBodySymbol& body, UHDM::instance*
                     if (auto* ig = emitBlock(blk, "genblk1", outerFull, ogs)) {
                         // The re-pass nested CA leaves its LHS ref UNBOUND
                         // (Surelog).
-                        if (ig->Gen_scopes())
+                        if (ig->Gen_scopes() && !armBlock877v)
                             for (auto* igs9 : *ig->Gen_scopes())
                                 if (auto* cas9 = igs9->Cont_assigns())
                                     for (auto* ca9 : *cas9)
@@ -67546,7 +67815,7 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                     }
             anyDup171 |= dup;
             segs171.insert(segs171.begin(),
-                           {std::string(gb.getExternalName()), dup});
+                           {genExtName877(gb), dup});
             sc = sy.getParentScope();
         }
         // § genElseIfFlatOnly171v (v11u171) — the doubling below assumes our

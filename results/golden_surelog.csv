@@ -3425,8 +3425,8 @@ Icarus/ivltests/disp_parm.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/disp_parm.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/disp_part.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/disp_part.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/dotinid.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/dotinid.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/dotinid.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/dotinid.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/drive_strength1.v,default,CMP_EQUAL,,,equal
@@ -3629,8 +3629,8 @@ Icarus/ivltests/lh_varindx5.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/lh_varindx5.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/mangle.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/mangle.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/mangle_1.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/mangle_1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/mangle_1.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/mangle_1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/many_drivers.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/many_drivers.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/mcl1.v,default,CMP_EQUAL,,,equal
@@ -5923,8 +5923,8 @@ Unisim/verilog/src/unisims/BUFMR.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFMR.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFMRCE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/BUFMRCE.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/BUFR.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/BUFR.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/BUFR.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/BUFR.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/CAPTUREE2.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/CAPTUREE2.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/CARRY4.v,default,CMP_EQUAL,,,equal
@@ -7657,11 +7657,11 @@ Verilator/t_gen_if.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_if.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gen_inc.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_inc.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_gen_index.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_gen_index.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_index.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gen_intdot.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_intdot.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_gen_intdot2.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_gen_intdot2.v,default,CMP_EQUAL,,,equal
 Verilator/t_gen_intdot2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_gen_local.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_gen_local.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -8569,7 +8569,7 @@ Verilator/t_tri_gen.v,default,CMP_EQUAL,,,equal
 Verilator/t_tri_gen.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_tri_graph.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_tri_graph.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_tri_ifbegin.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_tri_ifbegin.v,default,CMP_EQUAL,,,equal
 Verilator/t_tri_ifbegin.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_tri_inout.v,default,CMP_EQUAL,,,equal
 Verilator/t_tri_inout.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9247,8 +9247,8 @@ Yosys/sva/basic03.sv,default,CMP_EQUAL,,,equal
 Yosys/sva/basic03.sv,testflags,CMP_EQUAL,,,equal
 Yosys/sva/basic04.sv,default,CMP_EQUAL,,,equal
 Yosys/sva/basic04.sv,testflags,CMP_EQUAL,,,equal
-Yosys/sva/basic05.sv,default,CMP_NOTEQUAL,decompile:,,
-Yosys/sva/basic05.sv,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/sva/basic05.sv,default,CMP_EQUAL,,,equal
+Yosys/sva/basic05.sv,testflags,CMP_EQUAL,,,equal
 Yosys/sva/counter.sv,default,CMP_EQUAL,,,equal
 Yosys/sva/counter.sv,testflags,CMP_EQUAL,,,equal
 Yosys/sva/extnets.sv,default,CMP_EQUAL,,,equal
@@ -12469,8 +12469,8 @@ YosysTestSuite/sva/basic03.sv,default,CMP_EQUAL,,,equal
 YosysTestSuite/sva/basic03.sv,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/sva/basic04.sv,default,CMP_EQUAL,,,equal
 YosysTestSuite/sva/basic04.sv,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/sva/basic05.sv,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/sva/basic05.sv,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/sva/basic05.sv,default,CMP_EQUAL,,,equal
+YosysTestSuite/sva/basic05.sv,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/sva/counter.sv,default,CMP_EQUAL,,,equal
 YosysTestSuite/sva/counter.sv,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/sva/extnets.sv,default,CMP_EQUAL,,,equal
@@ -12725,8 +12725,8 @@ Zachjs/relong/fsm.sv,default,CMP_EQUAL,,,equal
 Zachjs/relong/fsm.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/fsm.v,default,CMP_EQUAL,,,equal
 Zachjs/relong/fsm.v,testflags,CMP_EQUAL,,,equal
-Zachjs/relong/fsm_tb.v,default,CMP_NOTEQUAL,decompile:,,
-Zachjs/relong/fsm_tb.v,testflags,CMP_NOTEQUAL,decompile:,,
+Zachjs/relong/fsm_tb.v,default,CMP_EQUAL,,,equal
+Zachjs/relong/fsm_tb.v,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/functions.sv,default,CMP_EQUAL,,,equal
 Zachjs/relong/functions.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/functions.v,default,CMP_EQUAL,,,equal
@@ -12761,8 +12761,8 @@ Zachjs/relong/simple_interface.sv,default,CMP_EQUAL,,,equal
 Zachjs/relong/simple_interface.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/simple_interface.v,default,CMP_EQUAL,,,equal
 Zachjs/relong/simple_interface.v,testflags,CMP_EQUAL,,,equal
-Zachjs/relong/simple_interface_tb.v,default,CMP_NOTEQUAL,decompile:,,
-Zachjs/relong/simple_interface_tb.v,testflags,CMP_NOTEQUAL,decompile:,,
+Zachjs/relong/simple_interface_tb.v,default,CMP_EQUAL,,,equal
+Zachjs/relong/simple_interface_tb.v,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/split_ports.sv,default,CMP_EQUAL,,,equal
 Zachjs/relong/split_ports.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/split_ports.v,default,CMP_EQUAL,,,equal
@@ -12779,8 +12779,8 @@ Zachjs/relong/struct.sv,default,CMP_NOTEQUAL,decompile:,,
 Zachjs/relong/struct.sv,testflags,CMP_NOTEQUAL,decompile:,,
 Zachjs/relong/struct.v,default,CMP_EQUAL,,,equal
 Zachjs/relong/struct.v,testflags,CMP_EQUAL,,,equal
-Zachjs/relong/struct_tb.v,default,CMP_NOTEQUAL,decompile:,,
-Zachjs/relong/struct_tb.v,testflags,CMP_NOTEQUAL,decompile:,,
+Zachjs/relong/struct_tb.v,default,CMP_EQUAL,,,equal
+Zachjs/relong/struct_tb.v,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/typedef.sv,default,CMP_EQUAL,,,equal
 Zachjs/relong/typedef.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/typedef.v,default,CMP_EQUAL,,,equal

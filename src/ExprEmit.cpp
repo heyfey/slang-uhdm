@@ -33943,6 +33943,89 @@ bool callArgLitParent861v(const UHDM::BaseClass* parent) {
     lawTrace(861, "§ callArgLitParent861v", "");
     return true;
 }
+
+// § unknownInstPathRead877 — the predicate.  A dotted name (`dut.x`,
+// `dut.c.y`, `\c.d .s`) whose HEAD is an instance, written in the same
+// module declaration, of a definition no file defines: slang leaves the
+// instance an UninstantiatedDefSymbol (`--ignore-unknown-modules`) and
+// gives every read through it an InvalidExpression with no child.  Every
+// separator is `.` and every element a simple or selected identifier.
+bool unknownInstPath877(const slang::syntax::SyntaxNode* syn, slang::ast::Compilation& comp) {
+    namespace sx = slang::syntax;
+    if (!syn || syn->kind != sx::SyntaxKind::ScopedName)
+        return false;
+    const sx::NameSyntax* head = nullptr;
+    std::function<bool(const sx::NameSyntax*)> walk = [&](const sx::NameSyntax* n) -> bool {
+        if (n->kind == sx::SyntaxKind::ScopedName) {
+            auto& sc = n->as<sx::ScopedNameSyntax>();
+            if (sc.separator.kind != slang::parsing::TokenKind::Dot)
+                return false;
+            return walk(sc.left) && walk(sc.right);
+        }
+        if (n->kind != sx::SyntaxKind::IdentifierName &&
+            n->kind != sx::SyntaxKind::IdentifierSelectName)
+            return false;
+        if (!head)
+            head = n;
+        return true;
+    };
+    if (!walk(&syn->as<sx::NameSyntax>()) || !head)
+        return false;
+    // § unknownInstPathLeafSel877v (v11u877, R11V877_LEAFSEL_OFF; residue
+    // tools/probe/v11u877repro/cases/UV/uv01_leafsel against
+    // tests/probe/r11u877repro/cases/H1/u_cont) — a select on the LEAF
+    // (`u.v[3]`, `u.v[3:0]`, `u.m[1][2]`) abstains: golden writes bit_select,
+    // part_select and var_select `v` under the path, the arm a bit_select at
+    // the name's column with an unparented constant and a ref_obj `v[3:0]`.
+    // § unknownInstPathTaskEnable877v (R11V877_TASKEN_OFF; residue
+    // tools/probe/v11u877repro/cases/UV/uv02_taskenable) — a path that is a
+    // statement of its own (`u.t;`) is a task enable: golden method_func_call
+    // `t`, the arm a hier_path; it abstains.
+    if (fixOn(877, "R11V877_LEAFSEL_OFF")) {
+        const sx::NameSyntax* leaf = &syn->as<sx::NameSyntax>();
+        while (leaf->kind == sx::SyntaxKind::ScopedName)
+            leaf = leaf->as<sx::ScopedNameSyntax>().right;
+        if (leaf->kind != sx::SyntaxKind::IdentifierName)
+            return false;
+    }
+    if (syn->parent && syn->parent->kind == sx::SyntaxKind::ExpressionStatement &&
+        fixOn(877, "R11V877_TASKEN_OFF"))
+        return false;
+    std::string_view hn = head->kind == sx::SyntaxKind::IdentifierName
+                              ? head->as<sx::IdentifierNameSyntax>().identifier.valueText()
+                              : head->as<sx::IdentifierSelectNameSyntax>().identifier.valueText();
+    const sx::SyntaxNode* mod = syn->parent;
+    while (mod && mod->kind != sx::SyntaxKind::ModuleDeclaration &&
+           mod->kind != sx::SyntaxKind::InterfaceDeclaration &&
+           mod->kind != sx::SyntaxKind::ProgramDeclaration)
+        mod = mod->parent;
+    if (!mod)
+        return false;
+    bool found = false;
+    std::function<void(const sx::SyntaxNode&)> scan = [&](const sx::SyntaxNode& n) {
+        if (found)
+            return;
+        if (n.kind == sx::SyntaxKind::HierarchyInstantiation) {
+            auto& hi = n.as<sx::HierarchyInstantiationSyntax>();
+            for (auto* inst : hi.instances)
+                if (inst->decl && inst->decl->name.valueText() == hn &&
+                    !comp.tryGetDefinition(hi.type.valueText(), comp.getRoot()).definition &&
+                    !comp.getExternDefinition(hi.type.valueText(), comp.getRoot()))
+                    found = true;
+            return;
+        }
+        for (size_t i = 0; i < n.getChildCount(); i++)
+            if (auto* c = n.childNode(i);
+                c && c->kind != sx::SyntaxKind::ModuleDeclaration &&
+                c->kind != sx::SyntaxKind::InterfaceDeclaration &&
+                c->kind != sx::SyntaxKind::ProgramDeclaration)
+                scan(*c);
+    };
+    for (size_t i = 0; i < mod->getChildCount(); i++)
+        if (auto* c = mod->childNode(i))
+            scan(*c);
+    return found;
+}
 } // namespace
 
 UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* parent,
@@ -78400,9 +78483,19 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             return op;
         }
         case ExpressionKind::HierarchicalValue: {
+        hierValueArm877:
             // Cross-instance references (u1.cnt) share the member-access
             // hier_path shape; elements come from the dotted source text.
-            std::string raw = rawText(expr.sourceRange);
+            // § unknownInstPathRead877: the Invalid arm sends a path through
+            // an unknown module's instance here; it has no target symbol.
+            const Symbol* hvSym877 =
+                expr.kind == ExpressionKind::HierarchicalValue
+                    ? &expr.as<HierarchicalValueExpression>().symbol
+                    : nullptr;
+            // (an InvalidExpression carries no range: the name's syntax does)
+            const SourceRange xr877 =
+                hvSym877 || !expr.syntax ? expr.sourceRange : expr.syntax->sourceRange();
+            std::string raw = rawText(xr877);
             // MACRO-SPLICED path (`assign o = `CORE0.wb_writeback_en;` with
             // `define CORE0 nyuzi.core_gen[0].core`): the head components live
             // in the macro-body buffer and the tail in the file, so there is
@@ -78438,17 +78531,129 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 tokLoc9 = true;
             }
+            // § hierPathTokenText877 (r11u877, R11U877_HPTOKTEXT_OFF; grids
+            // tools/probe/r11u877repro/cases/H2, H3) — an element of a
+            // hierarchical path is its TOKENS, not the source text between
+            // two dots.  Surelog's CompileExpression names each element from
+            // its name node (an escaped identifier by its value: golden
+            // `\c.d . \y.z` is hier_path `c.d.y.z` with ref_obj `c.d` and
+            // `y.z`, Icarus dotinid; `\c . \y` is `c.y`, H3 esc0) and writes
+            // an index from the preprocessed tokens (`u[`IDX].s` is
+            // `u[1].s` with a bit_select and its constant 1, H2 mac_a, mac_d,
+            // genm_a; `u[`IDX + 1]` an operation, macop_a; Verilator
+            // t_gen_index).  The base split the raw text at every dot: an
+            // escaped name kept its backslash and blank and split at a dot
+            // inside it, a macro kept its name.  Where the token text and the
+            // raw text agree but for blanks (every other path: H2 lit_a,
+            // op_a, gen_a) the base's road is the same and is kept.  Only a
+            // path of `.`-separated identifiers, each simple or selected: a
+            // `$root.` head abstains (golden writes its tokens there too,
+            // cases/X x16_rootesc, a residue).
+            std::vector<std::string> tokParts877;
+            if (!tokLoc9 && nameParts9.size() >= 2 && expr.syntax &&
+                lawOn(877, "R11U877_HPTOKTEXT_OFF")) {
+                bool ok877 = true;
+                std::function<void(const syntax::SyntaxNode*)> dots877 =
+                    [&](const syntax::SyntaxNode* n) {
+                        if (n && n->kind == syntax::SyntaxKind::ScopedName) {
+                            auto& sc = n->as<syntax::ScopedNameSyntax>();
+                            if (sc.separator.kind != slang::parsing::TokenKind::Dot)
+                                ok877 = false;
+                            dots877(sc.left);
+                            dots877(sc.right);
+                        }
+                    };
+                dots877(expr.syntax);
+                for (auto* np : nameParts9) {
+                    if (!ok877)
+                        break;
+                    std::string t;
+                    // An escaped name holding a bracket abstains: the element
+                    // builders below read a bracket as a select (golden
+                    // `\a[0] .w` is one ref_obj `a[0]`, r11u848 genblk_br).
+                    auto brk877 = [](const slang::parsing::Token& tk) {
+                        return tk.valueText().find_first_of("[]") != std::string_view::npos;
+                    };
+                    if (np->kind == syntax::SyntaxKind::IdentifierName &&
+                        brk877(np->as<syntax::IdentifierNameSyntax>().identifier))
+                        ok877 = false;
+                    else if (np->kind == syntax::SyntaxKind::IdentifierSelectName &&
+                             brk877(np->as<syntax::IdentifierSelectNameSyntax>().identifier))
+                        ok877 = false;
+                    else if (np->kind == syntax::SyntaxKind::IdentifierName)
+                        t = std::string(np->as<syntax::IdentifierNameSyntax>().identifier.valueText());
+                    else if (np->kind == syntax::SyntaxKind::IdentifierSelectName) {
+                        auto& isn = np->as<syntax::IdentifierSelectNameSyntax>();
+                        t = std::string(isn.identifier.valueText());
+                        for (auto* sel : isn.selectors)
+                            appendTokenText(*sel, t);
+                    }
+                    // § hierPathRootHead877v (v11u877, R11V877_ROOT_OFF; case
+                    // tools/probe/r11u877repro/cases/X/x16_rootesc) — a `$root`
+                    // head is its keyword: golden `$root.top.c.d.s` writes the
+                    // escaped element after it by its value as everywhere.
+                    else if (np->kind == syntax::SyntaxKind::RootScope && np == nameParts9[0] &&
+                             fixOn(877, "R11V877_ROOT_OFF"))
+                        t = "$root";
+                    else
+                        ok877 = false;
+                    if (t.empty())
+                        ok877 = false;
+                    tokParts877.push_back(t);
+                }
+                std::string j877, r877;
+                for (size_t i877 = 0; i877 < tokParts877.size(); i877++)
+                    j877 += (i877 ? "." : "") + tokParts877[i877];
+                for (char ch : raw)
+                    if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r')
+                        r877 += ch;
+                if (ok877 && j877 != r877) {
+                    lawTrace(877, "§ hierPathTokenText877", raw + " -> " + j877);
+                    raw = j877;
+                    tokLoc9 = true;
+                }
+                else
+                    tokParts877.clear();
+            }
             // SYMBOLIC base index (STAGE[i-1].C): SL re-lexes with spaces
             // and emits a bit_select element whose index comes from the
             // selector SYNTAX, refs doubled through the hier display name.
             const syntax::ExpressionSyntax* baseSelSyn = nullptr;
-            if (expr.syntax &&
-                expr.syntax->kind == syntax::SyntaxKind::ScopedName) {
-                auto& scn0 = expr.syntax->as<syntax::ScopedNameSyntax>();
-                if (scn0.left->kind ==
+            // § hierPathHeadIndexExpr877 (r11u877, R11U877_HEADIDX_OFF; grid
+            // tools/probe/r11u877repro/cases/H2) — the HEAD of a path is its
+            // first name part, whatever the path's length.  The base read the
+            // left operand of the outermost `.`, which is the head only in a
+            // path of two elements: `g[0 + 1].s` wrote golden's bit_select
+            // `g` with the operation index (H2 genop2_a), `g[0 + 1].u.s` a
+            // ref_obj `g[0 + 1]` where golden writes the same bit_select
+            // (genop_a; Verilator t_gen_index `bar_inst[`START + 1].i_bar.r`).
+            // A head indexed by a bare name keeps the base's road: in a path
+            // of three or more elements golden writes that index as a
+            // ref_obj, unfolded (GenScopeHierPath3, Yosys simple/generate.v,
+            // uhdm2rtlil gen_test5 `steps[PREV].outer[LAST_START].val`; H2
+            // genid3_a), where a two-element path folds a localparam
+            // (gen_test4).
+            const syntax::NameSyntax* head877 = nullptr;
+            if (expr.syntax && expr.syntax->kind == syntax::SyntaxKind::ScopedName) {
+                head877 = expr.syntax->as<syntax::ScopedNameSyntax>().left;
+                auto nameIdx877 = [](const syntax::NameSyntax* n) {
+                    if (n->kind != syntax::SyntaxKind::IdentifierSelectName)
+                        return false;
+                    auto& isn = n->as<syntax::IdentifierSelectNameSyntax>();
+                    return isn.selectors.size() == 1 && isn.selectors[0]->selector &&
+                           isn.selectors[0]->selector->kind == syntax::SyntaxKind::BitSelect &&
+                           isn.selectors[0]->selector->as<syntax::BitSelectSyntax>().expr->kind ==
+                               syntax::SyntaxKind::IdentifierName;
+                };
+                if (nameParts9.size() > 2 && !nameIdx877(nameParts9[0]) &&
+                    lawOn(877, "R11U877_HEADIDX_OFF"))
+                    head877 = nameParts9[0];
+            }
+            if (head877) {
+                if (head877->kind ==
                     syntax::SyntaxKind::IdentifierSelectName) {
                     auto& isn0 =
-                        scn0.left->as<syntax::IdentifierSelectNameSyntax>();
+                        head877->as<syntax::IdentifierSelectNameSyntax>();
                     if (isn0.selectors.size() == 1 &&
                         isn0.selectors[0]->selector &&
                         isn0.selectors[0]->selector->kind ==
@@ -78567,7 +78772,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             std::vector<std::pair<std::string, size_t>> srcParts;
             {
                 std::string rawSrc =
-                    tokLoc9 ? raw : rawText(expr.sourceRange);
+                    tokLoc9 ? raw : rawText(xr877);
                 size_t pos = 0;
                 while (pos <= rawSrc.size()) {
                     size_t dot = rawSrc.find('.', pos);
@@ -78580,6 +78785,45 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 }
                 if (srcParts.size() != parts.size())
                     srcParts = parts;
+            }
+            // § hierPathTokenText877: the elements are the name's parts, not
+            // the pieces between the dots of the text (an escaped name holds
+            // dots); an index is spaced as the display is.
+            if (!tokParts877.empty() && tokParts877.size() == nameParts9.size()) {
+                parts.clear();
+                size_t off877 = 0;
+                for (auto& t877 : tokParts877) {
+                    parts.emplace_back((baseSelSyn || opIdx9) ? spaceOps(t877) : t877, off877);
+                    off877 += parts.back().first.size() + 1;
+                }
+                // The spans stay measured on the source text where its dots
+                // are the name's (r11u848 B genfor_d `\9num [1].w`: the base's
+                // spans are golden's); only where a dot stands inside an
+                // escaped name are the pieces the tokens.
+                std::vector<std::pair<std::string, size_t>> src877;
+                {
+                    const std::string rs877 = rawText(xr877);
+                    size_t pos = 0;
+                    while (pos <= rs877.size()) {
+                        size_t dot = rs877.find('.', pos);
+                        if (dot == std::string::npos)
+                            dot = rs877.size();
+                        src877.emplace_back(rs877.substr(pos, dot - pos), pos);
+                        if (dot == rs877.size())
+                            break;
+                        pos = dot + 1;
+                    }
+                }
+                if (src877.size() == tokParts877.size())
+                    srcParts = src877;
+                else {
+                    srcParts.clear();
+                    off877 = 0;
+                    for (auto& t877 : tokParts877) {
+                        srcParts.emplace_back(t877, off877);
+                        off877 += t877.size() + 1;
+                    }
+                }
             }
             // § hpDotWsTrimmed167 — whitespace around a written dot
             // (`bs . wdtxx`) is not part of any component: Surelog's path
@@ -78685,9 +78929,9 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             hp->VpiName(disp9);
             hp->VpiFullName(disp9);
             hp->VpiParent(parent);
-            setLoc(hp, expr.sourceRange);
+            setLoc(hp, xr877);
             auto* elems = s.MakeAnyVec();
-            auto exprStart = expr.sourceRange.start();
+            auto exprStart = xr877.start();
             // Element spans normally come from `exprStart + <offset in raw>`,
             // valid only while the whole path is one contiguous slice. For a
             // macro-spliced path each component anchors at its OWN token.
@@ -78828,6 +79072,26 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                     c->VpiConstType(vpiUIntConst);
                     size_t digitOff = lb + 1;
                     setLoc(c, SourceRange(cStart + digitOff, cStart + digitOff + idx.size()));
+                    // § hierPathTokenText877: the index's own token (an
+                    // expanded macro: golden `u[1]`'s constant 10:11-10:12
+                    // at the macro's column, H2 mac_a).
+                    if (!tokParts877.empty() && i < nameParts9.size() &&
+                        nameParts9[i]->kind == syntax::SyntaxKind::IdentifierSelectName) {
+                        auto& isn877 = nameParts9[i]->as<syntax::IdentifierSelectNameSyntax>();
+                        // An escaped name's element spans Surelog's width of
+                        // the name (name+6), as § escapedPathNames848 spans it
+                        // (golden `\abc [1]` 7:14-7:23, r11u848 B genfor_pl).
+                        if (!isn877.identifier.rawText().empty() &&
+                            isn877.identifier.rawText()[0] == '\\')
+                            setLoc(bs, nameSpan(isn877.identifier.location(),
+                                                isn877.identifier.valueText()));
+                        if (isn877.selectors.size() == 1 && isn877.selectors[0]->selector &&
+                            isn877.selectors[0]->selector->kind == syntax::SyntaxKind::BitSelect) {
+                            auto t877 = isn877.selectors[0]->selector->as<syntax::BitSelectSyntax>()
+                                            .expr->getFirstToken();
+                            setLoc(c, SourceRange(t877.location(), t877.location() + idx.size()));
+                        }
+                    }
                     bs->VpiIndex(c);
                     elems->push_back(bs);
                     continue;
@@ -79016,8 +79280,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                         const size_t c246 = prefix.find("::");
                         const size_t d246 = prefix.find('.');
                         const Scope* ts246 =
-                            expr.as<HierarchicalValueExpression>()
-                                .symbol.getParentScope();
+                            hvSym877 ? hvSym877->getParentScope() : nullptr;
                         while (ts246 && ts246->asSymbol().kind ==
                                             SymbolKind::StatementBlock)
                             ts246 = ts246->asSymbol().getParentScope();
@@ -79045,6 +79308,15 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                 auto& lname = srcParts[locIdx].first;
                 auto lStart = partStart(locIdx);
                 setLoc(r, SourceRange(lStart, lStart + lname.size()));
+                // § hierPathTokenText877: an escaped element spans as every
+                // escaped name does (nameSpan: Surelog's name + 6 width;
+                // golden `c` 9:9-9:16 for `\c `, H3 esc0).
+                if (!tokParts877.empty() && locIdx < nameParts9.size() &&
+                    nameParts9[locIdx]->kind == syntax::SyntaxKind::IdentifierName) {
+                    auto id877 = nameParts9[locIdx]->as<syntax::IdentifierNameSyntax>().identifier;
+                    if (!id877.rawText().empty() && id877.rawText()[0] == '\\')
+                        setLoc(r, nameSpan(id877.location(), id877.valueText()));
+                }
                 elems->push_back(r);
             }
             // Module-CA LHS hier into a GEN scope: the hier_path spans only
@@ -79052,9 +79324,7 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             // fullname (hierdefparam `assign bar[0].a = ...`).
             {
                 bool genTgt9 = false;
-                auto& hsym9 =
-                    expr.as<HierarchicalValueExpression>().symbol;
-                for (auto sc9 = hsym9.getParentScope(); sc9;
+                for (auto sc9 = hvSym877 ? hvSym877->getParentScope() : nullptr; sc9;
                      sc9 = sc9->asSymbol().getParentScope()) {
                     if (sc9->asSymbol().kind == SymbolKind::GenerateBlock) {
                         genTgt9 = true;
@@ -80751,6 +81021,26 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
             return emitEventExpr(ce.timingControl, parent, prefix, netMap);
         }
         case ExpressionKind::Invalid: {
+            // § unknownInstPathRead877 (r11u877, R11U877_UNKPATH_OFF; grid
+            // tools/probe/r11u877repro/cases/H1) — a read through an
+            // instance of a definition no file defines (`dut.currentState`
+            // under `--ignore-unknown-modules`, Zachjs relong fsm_tb's
+            // `$monitor` argument): slang gives an InvalidExpression with no
+            // child; ours dropped the operand in every position (a system
+            // task's or a function's argument, a procedural or continuous
+            // right-hand side: H1 u_disp, u_fcall, u_asgn, u_cont).  Golden
+            // writes the hier_path it writes for a known module (H1 u_known,
+            // mon2): Surelog's CompileExpression builds the path from the
+            // name syntax and binds late, so the leaf has no actual.  The
+            // path goes to the one writer of a hierarchical value, the
+            // HierarchicalValue arm, which reads only the syntax and the
+            // range.
+            if (!expr.as<InvalidExpression>().child &&
+                unknownInstPath877(expr.syntax, comp) &&
+                lawOn(877, "R11U877_UNKPATH_OFF")) {
+                lawTrace(877, "§ unknownInstPathRead877", rawText(expr.sourceRange));
+                goto hierValueArm877;
+            }
             // slang wraps some valid sub-expressions in Invalid nodes (e.g.
             // size-cast operand shells); unwrap when a child exists.
             auto& iv2 = expr.as<InvalidExpression>();

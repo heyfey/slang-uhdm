@@ -1,0 +1,18 @@
+unknownInstPathRead877 | B | an InvalidExpression with no child whose dotted name's head is an instance of a definition no file defines goes to the HierarchicalValue arm | tests/probe/r11u877repro/cases/H1/u_disp | tests/probe/r11u877repro/cases/H1/u_known
+unknownInstPathRead877 | A | the head is an instance ARRAY of an unknown definition: the path is written, the unknown module array around it is not this law's | tools/probe/r11u877repro/cases/X/x03_uarr
+hierPathTokenText877 | B | an escaped identifier element is its value, not its source text | tests/probe/r11u877repro/cases/H3/esc0_a | tests/probe/r11u877repro/cases/H3/plain0_a
+hierPathTokenText877 | B | an index written through a macro is its expanded tokens | tests/probe/r11u877repro/cases/H2/mac_a | tests/probe/r11u877repro/cases/H2/lit_a
+hierPathTokenText877 | B | an escaped selected element spans Surelog's width of its name, as the escaped names of pass 848 span it | tests/probe/r11u877repro/cases/H3/escsel_dot | tests/probe/r11u848repro/B/genfor_pl
+hierPathTokenText877 | A | an escaped name holding a bracket abstains (golden one ref_obj a[0], the builders read a bracket as a select) | tools/probe/r11u848repro/cases/A/genblk_br
+hierPathTokenText877 | A | a select on the path's last element is another writer's (the element select over the path) | tools/probe/r11u877repro/cases/X/x14_escsel
+hierPathHeadIndexExpr877 | B | the head of a path of three or more elements is its first name part | tests/probe/r11u877repro/cases/H2/genop_a | tests/probe/r11u877repro/cases/H2/genop2_a
+hierPathHeadIndexExpr877 | A | a head indexed by a bare name keeps the base's road (golden writes that index as an unfolded ref_obj in a path of three elements) | tests/probe/r11u877repro/cases/H2/genid3_a
+genBlkSurelogCount877 | B | an unnamed begin block under a procedural if counts | tests/probe/r11u877repro/cases/G/g18_ifonly | tests/probe/r11u877repro/cases/G/g21_ifnobeg
+genBlkSurelogCount877 | B | the count holds at the scope of a generate block | tests/probe/r11u877repro/cases/G/g11_ifscope | tests/probe/r11u877repro/cases/G/g22_scopenobeg
+genBlkSurelogCount877 | B | a named block does not count | tests/probe/r11u877repro/cases/G/g16_namedbeg | tests/probe/r11u877repro/cases/G/g02_alw
+genBlkSurelogCount877 | B | a block inside a block does not count | tests/probe/r11u877repro/cases/G/g17_nested | tests/probe/r11u877repro/cases/G/g18_ifonly
+genBlkSurelogCount877 | B | a task's body is a stop point | tests/probe/r11u877repro/cases/G/g19_task | tests/probe/r11u877repro/cases/G/g27_taskproc
+genBlkSurelogCount877 | B | a bare generate block counts nothing where slang counts one | tests/probe/r11u877repro/cases/G/g24_bare | tests/probe/r11u877repro/cases/G/g25_barenone
+genBlkSurelogCount877 | B | a concurrent assertion's action block counts | tests/probe/r11u877repro/cases/G/g23_assert | tests/probe/r11u877repro/cases/G/g28_assertnoblk
+hierPathHeadIndexExpr877 | A | an indexed element after the head keeps the base's road (golden writes bit_select g with the operation for top.g[0 + 1].h[1].y too) | tools/probe/v11u877repro/cases/HV/hv04_midop
+unknownInstPathRead877 | A | a head that is a generate block holding the unknown instance (gb.u.s) or a known instance holding it (k.u.s) keeps the base's bytes (golden writes the hier_path there too) | tools/probe/v11u877repro/cases/UV/uv04_genhead | tools/probe/v11u877repro/cases/UV/uv05_knownhead
