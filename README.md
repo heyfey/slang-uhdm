@@ -38,21 +38,21 @@ its tag.
 
 | Suite | Total | Both compile | Equal | Rate |
 |---|---|---|---|---|
-| Surelog suite | 6396 | 5489 | 5257 | 95.8% |
+| Surelog suite | 6396 | 5489 | 5260 | 95.8% |
 | uhdm2rtlil | 2886 | 2538 | 2506 | 98.7% |
 | sv-tests | 2346 | 1972 | 1961 | 99.4% |
 | uhdm2rtlil downstream synthesis | 2886 | 2545 | 2538 | 99.7% |
-| probe cases, `uhdm-cmp` | 77434 | 77434 | 77110 | 99.6% |
-| probe cases, strict | 77434 | 77434 | 75117 | 97.0% |
+| probe cases, `uhdm-cmp` | 77585 | 77585 | 77261 | 99.6% |
+| probe cases, strict | 77585 | 77585 | 75269 | 97.0% |
 
 - A test of the Surelog suite that runs a batch of commands counts once
   per command: 5404 commands of 18 tests, which entered the gate with
   this measurement.
-- 275 tests of the three suites compile in both tools and are not equal.
-  In 32 the cause lies in slang or in Surelog. 243 are gaps of the
+- 272 tests of the three suites compile in both tools and are not equal.
+  In 32 the cause lies in slang or in Surelog. 240 are gaps of the
   exporter.
-- 67 of the gaps are tests that slang compiles only with the options the
-  gate gives it, 42 of them commands of the batch tests. They entered the
+- 64 of the gaps are tests that slang compiles only with the options the
+  gate gives it, 39 of them commands of the batch tests. They entered the
   gate when it began to pass those options.
 - The other gaps: 161 commands of the batch tests, 7 small tests of the four
   nested corpora of uhdm2rtlil (`sv_tests`, `yosys_issues`,

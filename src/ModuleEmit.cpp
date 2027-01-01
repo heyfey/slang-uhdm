@@ -30052,6 +30052,72 @@ void UhdmExporter::stubConnPorts307(const syntax::HierarchicalInstanceSyntax& hi
                                     pm866 = (const UHDM::instance*)up866;
                                     break;
                                 }
+                            // § stubActualKnownForm882 — a part select's
+                            // bounds take the known instance's bound fold: a
+                            // bare parameter its Value (cloned design-final
+                            // from the param_assign, § hcBareBoundPaClone809),
+                            // an operation's parameter leaves their Values;
+                            // in a generate block the references are kept,
+                            // named through the select
+                            // (§ genConnPselBoundKeepsRef632)
+                            if (h307->UhdmType() == UHDM::uhdmpart_select &&
+                                lawOn(882, "R11U882_STUBFORM_OFF")) {
+                                auto* ps882 = (UHDM::part_select*)h307;
+                                const Scope* up882 = site.getParentScope();
+                                const bool gen882 =
+                                    up882 && up882->asSymbol().kind == SymbolKind::GenerateBlock;
+                                const InstanceBodySymbol* enc882 = enclosingInstBody(site);
+                                for (bool left882 : {true, false}) {
+                                    UHDM::any* b882 = left882 ? (UHDM::any*)ps882->Left_range()
+                                                              : (UHDM::any*)ps882->Right_range();
+                                    if (!b882)
+                                        continue;
+                                    if (gen882) {
+                                        if (b882->UhdmType() == UHDM::uhdmref_obj &&
+                                            !ps882->VpiName().empty())
+                                            ((UHDM::ref_obj*)b882)
+                                                ->VpiFullName(std::string(ps882->VpiFullName()) +
+                                                              "." +
+                                                              std::string(b882->VpiName()));
+                                        continue;
+                                    }
+                                    if (auto* c882 = foldBareParamBound(s, enc882, b882)) {
+                                        hcBoundRecord809(ps882, left882, b882, c882, site, pm866);
+                                        c882->VpiParent(ps882);
+                                        if (left882)
+                                            ps882->Left_range(c882);
+                                        else
+                                            ps882->Right_range(c882);
+                                        lawTrace(882, "§ stubActualKnownForm882", "bound");
+                                    }
+                                    else if (b882->UhdmType() == UHDM::uhdmoperation)
+                                        foldBareParamBoundIn(enc882, pm866, b882,
+                                                             std::string(ps882->VpiFullName()));
+                                }
+                            }
+                            // § stubActualKnownForm882 — a replication of
+                            // constants folds as at a known port: the whole
+                            // actual to one binary constant
+                            // (ReplicationPassedToInstance, replBinConst54,
+                            // its typespec reference named after the port),
+                            // a nested one through § connReplFoldNested54
+                            if (lawOn(882, "R11U882_STUBFORM_OFF")) {
+                                auto& re882 = stripImplicitConv(*be307);
+                                // (an ordered connection's port has no name:
+                                // the reference reads the stub's, golden R
+                                // o_repl_lit `work@dut_top.u1`)
+                                const std::string ts882 =
+                                    fn307.empty() ? prefix : prefix + "." + std::string(fn307);
+                                if (re882.kind == ExpressionKind::Replication &&
+                                    h307->UhdmType() == UHDM::uhdmoperation) {
+                                    if (auto* c882 = replBinConst54(re882, p307, ts882)) {
+                                        lawTrace(882, "§ stubActualKnownForm882", "whole replication");
+                                        h307 = c882;
+                                    }
+                                }
+                                else
+                                    foldConnReplNested54(h307, *be307, ts882);
+                            }
                             hcConcatFolds866(h307, p307, *be307, site,
                                              prefix + "." + std::string(fn307));
                             hcConstFolds809(h307, p307, *be307, site, pm866);
@@ -30400,6 +30466,8 @@ struct ConnWindow866v {
     }
 };
 
+static UHDM::any* connVarInitActual882(UHDM::any* h, UHDM::BaseClass* p, const Expression& e0);
+
 UHDM::any* UhdmExporter::stubActualExpr866(const Expression& e, UHDM::port* p,
                                            const Symbol& site, const std::string& portFull,
                                            const std::string& parentPrefix, NetMap& nets,
@@ -30413,7 +30481,8 @@ UHDM::any* UhdmExporter::stubActualExpr866(const Expression& e, UHDM::port* p,
     UHDM::any* h = connNamedConstFold866(e, p, site);
     if (!h)
         h = emitExpr(e, p, parentPrefix, nets);
-    return h;
+    // § connVarInitActual882: a variable read as its initializer
+    return connVarInitActual882(h, p, e);
 }
 
 // § unknownModElabInst858 (r11u858, R11U858_UNKELAB_OFF; grid
@@ -30566,6 +30635,159 @@ static bool stubActualFolds858(const Expression& e, bool top) {
     }
 }
 
+// § connVarInitActual882 (r11u882, R11U882_VARINIT_OFF; grid
+// tools/probe/r11u882repro/cases/V, clauses tools/probe/r11u882repro/CLAUSES)
+// — A VARIABLE SURELOG READS AS A VALUE IS ITS INITIALIZER OBJECT AT A PORT.
+// high_conn_ compiles the actual with Reduce::Yes, and the name's value lookup
+// (CompileHelper::getValue, CompileExpression.cpp:1349-1375) returns the
+// netlist variable's own Expr() when the variable is an int_var, integer_var,
+// real_var, short_int_var or long_int_var; a constant Expr() is then the high
+// connection itself, re-parented at the port (the same object as the
+// variable's initializer: one object for two ports and for the three stubs of
+// a generate-for, V k_two_int, s_gf_int).  Golden, both views, a known child
+// and a stub alike (pairs s_/k_): `int`, `integer`, `shortint`, `longint`,
+// `real` with a literal or a parameter initializer (V k_n_int_lit,
+// k_n_int_param, k_n_real_lit, s_n_real_lit ...), whether or not a procedural
+// block writes it later (k_n_int_litw: an elaborated database holds no
+// current value, so this is a form, not a wrong value), against the same
+// variable with no initializer (k_n_int_none: the ref_obj) and the other
+// variable kinds, which stay a reference (`realtime` and `time` are time_vars,
+// `shortreal` a short_real_var: k_n_realtime_lit, k_n_shortreal_lit,
+// k_n_byte_lit, k_n_logic8_lit, k_n_bit_lit, k_n_reg_lit, k_n_string_lit:
+// equal on the base), and against an ORDERED connection (k_o_int_lit: golden
+// keeps the ref_obj).  The kinds are read off the variable object the
+// reference is bound to, as Surelog reads them.  Abstains (the reference, the
+// base's bytes): an initializer that is an operation (k_n_int_expr `int rv =
+// P + 1`: golden writes a new constant of the value at the reference's span,
+// not the declaration's operation).
+static bool varValueKind882(const Symbol& sym) {
+    auto& ct = sym.as<VariableSymbol>().getType().getCanonicalType();
+    if (ct.kind == SymbolKind::PredefinedIntegerType) {
+        auto k = ct.as<PredefinedIntegerType>().integerKind;
+        return k == PredefinedIntegerType::Int || k == PredefinedIntegerType::Integer ||
+               k == PredefinedIntegerType::ShortInt || k == PredefinedIntegerType::LongInt;
+    }
+    if (ct.kind == SymbolKind::FloatingType)
+        return ct.as<FloatingType>().floatKind == FloatingType::Real;
+    return false;
+}
+
+// the actual is the whole expression of a NAMED connection (through the
+// sequence and property shells of the connection grammar, connActualSyntax)
+static bool namedConnActual882(const Expression& e) {
+    const syntax::SyntaxNode* sn = stripImplicitConv(e).syntax;
+    if (!sn)
+        return false;
+    sn = sn->parent;
+    if (sn && sn->kind == syntax::SyntaxKind::SimpleSequenceExpr)
+        sn = sn->parent;
+    if (sn && sn->kind == syntax::SyntaxKind::SimplePropertyExpr)
+        sn = sn->parent;
+    return sn && sn->kind == syntax::SyntaxKind::NamedPortConnection;
+}
+
+// § connVarScopedRef882v (v11u882, R11V882_SCOPED_OFF; clauses
+// tools/probe/v11u882repro/CLAUSES) — A SCOPED NAME KEEPS ITS REFERENCE.
+// Golden reads a package variable named `pk::rv` as the ref_obj
+// `work@dut_top.pk::rv` at a known child and a stub alike (v11u882repro
+// V k_pkg_scoped, s_pkg_scoped, equal on the base at the known child),
+// where the same variable reached by its simple name through an import
+// is its initializer's constant (k_pkg_import, s_pkg_import), and where a
+// `$unit::rv` scoped name is the constant too (k_unit_scoped,
+// s_unit_scoped: the scope that keeps the reference is the package's).
+// Under the law alone the package-scoped name took the constant (a key
+// neither golden nor the base has).  The gate and the writer of
+// § connVarInitActual882 ask this one predicate.
+static bool connVarScoped882v(const Expression& e) {
+    if (!fixOn(882, "R11V882_SCOPED_OFF"))
+        return false;
+    auto& x = stripImplicitConv(e);
+    const syntax::SyntaxNode* sn = x.syntax;
+    if (!sn || sn->kind != syntax::SyntaxKind::ScopedName || x.kind != ExpressionKind::NamedValue)
+        return false;
+    auto* sc = x.as<NamedValueExpression>().symbol.getParentScope();
+    return sc && sc->asSymbol().kind == SymbolKind::Package;
+}
+
+// The stub's gate of § connVarInitActual882: a variable the writer gives
+// golden's object at a named connection (its initializer constant, or the
+// reference of a kind Surelog does not read as a value).
+static bool varInitActualRead882(const Expression& e0) {
+    if (!lawOn(882, "R11U882_VARINIT_OFF"))
+        return false;
+    auto& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::NamedValue ||
+        e.as<NamedValueExpression>().symbol.kind != SymbolKind::Variable || !namedConnActual882(e))
+        return false;
+    auto& sym = e.as<NamedValueExpression>().symbol;
+    if (!varValueKind882(sym) || connVarScoped882v(e))
+        return true;
+    auto* in = sym.as<VariableSymbol>().getInitializer();
+    if (!in)
+        return true;
+    // § connVarGenScopeAbstain882v (v11u882, R11V882_GENVAR_OFF) — a value
+    // variable declared in a generate block: its initializer is written
+    // after the instance, so the writer finds no constant and would write
+    // the reference golden lacks (golden: the initializer's constant,
+    // v11u882repro V s_gen_int; under the law alone a ref_obj `rv` at the
+    // port that neither golden nor the base has); the stub keeps the
+    // base's abstention (residue, the same at a known child: k_gen_int).
+    if (fixOn(882, "R11V882_GENVAR_OFF"))
+        if (auto* sc = sym.getParentScope();
+            sc && sc->asSymbol().kind == SymbolKind::GenerateBlock)
+            return false;
+    auto& x = stripImplicitConv(*in);
+    return x.kind == ExpressionKind::IntegerLiteral || x.kind == ExpressionKind::RealLiteral ||
+           x.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral ||
+           // § connVarStrInit882v (v11u882, R11V882_STRLIT_OFF) — a string
+           // literal initializer is a constant the writer reads too (V
+           // k_str_init equal under the law at the known child; the stub
+           // abstained: s_str_init)
+           (x.kind == ExpressionKind::StringLiteral && fixOn(882, "R11V882_STRLIT_OFF")) ||
+           (x.kind == ExpressionKind::NamedValue &&
+            x.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter);
+}
+
+// The writer of § connVarInitActual882, asked by the known instance's
+// connection arm and by the stub's port (§ stubActualConnWindow866) after the
+// window wrote the reference.
+static UHDM::any* connVarInitActual882(UHDM::any* h, UHDM::BaseClass* p, const Expression& e0) {
+    if (!h || h->UhdmType() != UHDM::uhdmref_obj || !lawOn(882, "R11U882_VARINIT_OFF"))
+        return h;
+    auto& e = stripImplicitConv(e0);
+    if (e.kind != ExpressionKind::NamedValue ||
+        e.as<NamedValueExpression>().symbol.kind != SymbolKind::Variable || !namedConnActual882(e) ||
+        connVarScoped882v(e))
+        return h;
+    auto* act = ((UHDM::ref_obj*)h)->Actual_group();
+    if (!act)
+        return h;
+    switch (act->UhdmType()) {
+        case UHDM::uhdmint_var:
+        case UHDM::uhdminteger_var:
+        case UHDM::uhdmreal_var:
+        case UHDM::uhdmshort_int_var:
+        case UHDM::uhdmlong_int_var:
+            break;
+        default:
+            return h;
+    }
+    auto* ex = (UHDM::any*)((UHDM::variables*)act)->Expr();
+    std::string nm(e.as<NamedValueExpression>().symbol.name);
+    if (!ex || ex->UhdmType() != UHDM::uhdmconstant) {
+        lawTrace(882, "§ connVarInitActual882", "abstain: no constant " + nm);
+        return h;
+    }
+    ex->VpiParent(p);
+    // its typespec reference stores no name of its own in golden: read
+    // through the chain, it is the port's (V k_n_int_param `int rv = P`:
+    // `work@dut_top.u1.d`, where ours kept the variable's)
+    if (auto* rt882 = ((UHDM::constant*)ex)->Typespec(); rt882 && !hpConnPortFull752().empty())
+        rt882->VpiFullName(hpConnPortFull752());
+    lawTrace(882, "§ connVarInitActual882", nm);
+    return ex;
+}
+
 // § stubReducedActualWritten866 (r11u866, R11U866_STUBREDUCE_OFF; clauses
 // tools/probe/r11u866repro/CLAUSES) — AN ACTUAL SURELOG REDUCES NO LONGER
 // KEEPS THE STUB FROM BEING WRITTEN WHERE THE KNOWN INSTANCE'S WRITER
@@ -30663,6 +30885,42 @@ static bool stubActualWrites866(const Expression& e0, bool udp, bool top) {
         return hit;
     };
     const bool cOpnd866v = fixOn(866, "R11V866_CONSTOPND_OFF");
+    // § stubActualKnownForm882 (r11u882, R11U882_STUBFORM_OFF; grid
+    // tools/probe/r11u882repro/cases/R, clauses tools/probe/r11u882repro/CLAUSES)
+    // — THE STUB WRITES A SELECT WHOSE BOUNDS READ PARAMETERS AS THE KNOWN
+    // INSTANCE'S WRITER DOES.  high_conn_ compiles a stub's actual as a known
+    // instance's (NetlistElaboration.cpp:1632, Reduce::Yes), and golden's
+    // object at the stub's port is the known child's in every cell of the
+    // pair grid (the stub's own port fields and the select's full name
+    // aside): a part select keeps its shape, a bound that is a bare parameter
+    // is the clone of the instance's param_assign constant, a parameter leaf
+    // of an operation bound its Value (the known child's bound fold: the
+    // window, then foldBareParamBound / hcBoundRecord809 /
+    // foldBareParamBoundIn, which stubConnPorts307 now asks too), and in a
+    // generate scope the references are kept, named through the select
+    // (§ genConnPselBoundKeepsRef632).  Proven pair by pair (k_ a known child
+    // equal on the base, s_ the stub equal after, both views, named, in a
+    // module body, a generate-for of three iterations and a generate-if), on
+    // a module-statement road (not a udp-shaped statement, whose terminals
+    // are not the window's): a part select `v[P:0]`, `v[5:P]`, `v[Q:P]`,
+    // `v[P+1:0]`, `v[H:0]` (R n_part_p_lit, n_part_lit_p, n_part_p_q,
+    // n_part_pop_lit, n_part_h), an indexed part select `v[P+:2]`, `v[Q-:2]`,
+    // `v[1+:P]` (n_ipu_p, n_ipd_p, n_ipu_p_w), against the literal bounds the
+    // stub already wrote (n_ipu_lit).  Abstains (the base's bytes): a
+    // parameter the trust test refuses (§ stubParamConstTrusted866v, now also
+    // read at a part select's bounds and the leaves of an operation bound);
+    // the forms whose known-child object comes from a fold the known arm of
+    // emitInstance writes inline and the stub does not reach (a replication
+    // of literals, ReplicationPassedToInstance: R n_repl_lit; a user call's
+    // implicit net, § connCallImplicitNet636: n_func_v) and the ordered
+    // (udp-shaped) statement (o_ipu_p).
+    const bool form882 = lawOn(882, "R11U882_STUBFORM_OFF") && !udp;
+    auto isPar882 = [](const Expression& x0) {
+        auto& x = stripImplicitConv(x0);
+        return x.kind == ExpressionKind::NamedValue &&
+               x.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+               !x.as<NamedValueExpression>().symbol.as<ParameterSymbol>().isFromGenvar();
+    };
     switch (e.kind) {
         case ExpressionKind::IntegerLiteral:
         case ExpressionKind::UnbasedUnsizedIntegerLiteral:
@@ -30672,6 +30930,9 @@ static bool stubActualWrites866(const Expression& e0, bool udp, bool top) {
         case ExpressionKind::NamedValue: {
             auto& sym = e.as<NamedValueExpression>().symbol;
             if (sym.kind == SymbolKind::Net)
+                return true;
+            if (sym.kind == SymbolKind::Variable && stubActualFolds858(e, top) &&
+                varInitActualRead882(e))
                 return true;
             if (sym.kind == SymbolKind::Variable)
                 return !stubActualFolds858(e, top);
@@ -30738,6 +30999,38 @@ static bool stubActualWrites866(const Expression& e0, bool udp, bool top) {
             for (auto* o : r.concat().as<ConcatenationExpression>().operands())
                 if (o && !isLit(*o))
                     anySig = true;
+            // § stubActualKnownForm882: a replication of literals, folded by
+            // the known instance's replication fold (replBinConst54 /
+            // foldConnReplNested54, which stubConnPorts307 asks too)
+            // § stubReplUnknownAbstain882v (v11u882, R11V882_REPLX_OFF) —
+            // not a replication of a literal with an x or z bit: the known
+            // instance's fold (ReplicationPassedToInstance) refuses a value
+            // with unknown bits and writes the operation, golden the binary
+            // constant `XX` at a known child and a stub alike (v11u882repro
+            // A s_repl_x, k_repl_x); under the law alone the stub was
+            // written with that operation, keys neither golden nor the base
+            // has: the stub keeps the base's abstention (against
+            // s_repl_01, `{2{1'b1}}`, folded).  The same for the other
+            // "literals" of the gate whose known fold is not golden's: a
+            // string literal (`{2{"a"}}`: golden `STRING:aa`, the fold a
+            // BIN constant; A s_repl_str) and a genvar (`{2{i}}` in a
+            // generate-for: golden 128 bits, the fold 64; A s_repl_genvar).
+            bool unk882v = false;
+            if (fixOn(882, "R11V882_REPLX_OFF"))
+                for (auto* o : r.concat().as<ConcatenationExpression>().operands()) {
+                    auto& ox = stripImplicitConv(*o);
+                    if ((ox.kind == ExpressionKind::IntegerLiteral &&
+                         ox.as<IntegerLiteral>().getValue().hasUnknown()) ||
+                        (ox.kind == ExpressionKind::UnbasedUnsizedIntegerLiteral &&
+                         ox.as<UnbasedUnsizedIntegerLiteral>().getLiteralValue().isUnknown()) ||
+                        ox.kind == ExpressionKind::StringLiteral ||
+                        ox.kind == ExpressionKind::NamedValue)
+                        unk882v = true;
+                }
+            if (!anySig && form882 && !unk882v) {
+                lawTrace(882, "§ stubActualKnownForm882", "replication");
+                anySig = true;
+            }
             return anySig && stubActualWrites866(r.concat(), udp, false);
         }
         case ExpressionKind::ElementSelect: {
@@ -30751,16 +31044,34 @@ static bool stubActualWrites866(const Expression& e0, bool udp, bool top) {
             auto& s = e.as<RangeSelectExpression>();
             if (!isSignal(s.value()) || !stubActualWrites866(s.value(), udp, false))
                 return false;
+            // § stubActualKnownForm882: a bound (or an indexed select's base
+            // and width) that is a module parameter or an operation over
+            // literals and parameters
+            auto leaf882 = [&](const Expression& x) {
+                return isLit(x) ||
+                       (form882 && isPar882(x) && stubActualWrites866(x, udp, true));
+            };
+            bool par882 = false;
             auto bound = [&](const Expression& x0) {
                 auto& x = stripImplicitConv(x0);
                 if (isLit(x))
                     return true;
+                if (leaf882(x)) {
+                    par882 = true;
+                    return true;
+                }
                 if (x.kind != ExpressionKind::BinaryOp)
                     return false;
                 auto& b = x.as<BinaryExpression>();
-                return isLit(b.left()) && isLit(b.right());
+                if (isLit(b.left()) && isLit(b.right()))
+                    return true;
+                par882 = par882 || (leaf882(b.left()) && leaf882(b.right()));
+                return leaf882(b.left()) && leaf882(b.right());
             };
-            return bound(s.left()) && bound(s.right());
+            bool ok882 = bound(s.left()) && bound(s.right());
+            if (ok882 && par882)
+                lawTrace(882, "§ stubActualKnownForm882", "select bound");
+            return ok882;
         }
         case ExpressionKind::MemberAccess:
             return !udp && isSignal(e.as<MemberAccessExpression>().value());
@@ -30956,6 +31267,23 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
                     if (idxUntrusted866v(re.count()))
                         untrusted866v = true;
                     v.visitDefault(re);
+                },
+                // § stubActualKnownForm882: a part select's bound the window
+                // copies from the parameter's constant
+                [&](auto& v, const RangeSelectExpression& rs) {
+                    if (lawOn(882, "R11U882_STUBFORM_OFF"))
+                        for (const Expression* b882 : {&rs.left(), &rs.right()}) {
+                            if (idxUntrusted866v(*b882))
+                                untrusted866v = true;
+                            auto& bx882 = stripImplicitConv(*b882);
+                            if (bx882.kind == ExpressionKind::BinaryOp)
+                                for (const Expression* o882 :
+                                     {&bx882.as<BinaryExpression>().left(),
+                                      &bx882.as<BinaryExpression>().right()})
+                                    if (idxUntrusted866v(*o882))
+                                        untrusted866v = true;
+                        }
+                    v.visitDefault(rs);
                 }));
             if (be858.bad() || (stubActualFolds858(be858, true) &&
                                 (tail866v || untrusted866v ||
@@ -40100,6 +40428,12 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     //      wants its own gated pass.
                     if (!h)
                         h = emitExpr(*expr, p, hcPrefix, *parentNets);
+                    // § connVarInitActual882: a variable read as its
+                    // initializer (the writer the stub's port asks too; not
+                    // measured on a bind instance, which keeps its
+                    // references: § connBindInstKeepsRef84v)
+                    if (!connFromBind84)
+                        h = connVarInitActual882(h, p, *expr);
                     // § ifacePortVarHighConn.  A port actual that reaches an
                     // interface signal through the ENCLOSING module's own
                     // INTERFACE PORT (`register_if.address` where `register_if`

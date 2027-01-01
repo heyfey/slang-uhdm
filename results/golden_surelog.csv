@@ -6333,8 +6333,8 @@ Unisim/verilog/src/unisims/RAMS64E.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RAMS64E.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RAMS64E1.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RAMS64E1.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/RFADC.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/RFADC.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/RFADC.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/RFADC.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RFDAC.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RFDAC.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/RIU_OR.v,default,CMP_EQUAL,,,equal
@@ -6987,8 +6987,8 @@ UtdSV/sparc_exu_eclcomp7.v,default,CMP_EQUAL,,,equal
 UtdSV/sparc_exu_eclcomp7.v,testflags,CMP_EQUAL,,,equal
 UtdSV/sparc_exu_rml_inc3.v,default,CMP_EQUAL,,,equal
 UtdSV/sparc_exu_rml_inc3.v,testflags,CMP_EQUAL,,,equal
-UtdSV/sparc_exu_shft.v,default,CMP_NOTEQUAL,decompile:,,
-UtdSV/sparc_exu_shft.v,testflags,CMP_NOTEQUAL,decompile:,,
+UtdSV/sparc_exu_shft.v,default,CMP_EQUAL,,,equal
+UtdSV/sparc_exu_shft.v,testflags,CMP_EQUAL,,,equal
 UtdSV/sparc_ffu_ctl_visctl.v,default,CMP_EQUAL,,,equal
 UtdSV/sparc_ffu_ctl_visctl.v,testflags,CMP_EQUAL,,,equal
 UtdSV/sparc_ffu_part_add32.v,default,CMP_EQUAL,,,equal
@@ -8231,7 +8231,7 @@ Verilator/t_param_default_bad.v,default,SLANG_REJECT,third_party/Surelog/third_p
 Verilator/t_param_default_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_param_first.v,default,CMP_EQUAL,,,equal
 Verilator/t_param_first.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_param_first_a.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_param_first_a.v,default,CMP_EQUAL,,,equal
 Verilator/t_param_first_a.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_param_first_b.v,default,CMP_EQUAL,,,equal
 Verilator/t_param_first_b.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
