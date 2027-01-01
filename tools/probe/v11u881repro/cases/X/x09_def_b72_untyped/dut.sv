@@ -1,0 +1,7 @@
+module top;
+  sub u();
+endmodule
+
+module sub;
+  parameter P = 72'b100000000000000000000000000000000000000000000000000000000000000000000001;
+endmodule

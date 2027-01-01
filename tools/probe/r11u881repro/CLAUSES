@@ -1,0 +1,35 @@
+dpWideLitValue881 | B | a sized hex defparam literal whose size is above 64 bits keeps its HEX digits and its own size | tests/probe/r11u881repro/cases/P/a01_dp_h72_at64 | tests/probe/r11u881repro/cases/P/a02_dp_h64_at64
+dpWideLitValue881 | B | at a declared width above 64 bits a sized literal of another base is the UINT of its value | tests/probe/r11u881repro/cases/P/a03_dp_o72_at72 | tests/probe/r11u881repro/cases/P/a04_dp_h72_at72
+dpWideLitValue881 | B | at a declared width above 64 bits an unsized based literal is INT ct 7, an unsized decimal UINT | tests/probe/r11u881repro/cases/P/a05_dp_uh_at72 | tests/probe/r11u881repro/cases/P/a06_dp_dec_at72
+dpWideLitValue881 | B | an unsized decimal literal over a based default at 64 bits or less is the UINT of its digits | tests/probe/r11u881repro/cases/P/a08_dp_dec_hexdef64 | tests/probe/r11u881repro/cases/P/a09_dp_uh_hexdef64
+dpWideLitValue881 | B | an unbased unsized literal is SCAL of its bit with ct 17 above and at 64 bits | tests/probe/r11u881repro/cases/P/a11_dp_ones_at72 | tests/probe/r11u881repro/cases/P/a15_dp_ones_at64
+dpWideLitValue881 | B | the same at a narrow declared type and at an untyped parameter | tests/probe/r11u881repro/cases/P/a17_dp_ones_at8 | tests/probe/r11u881repro/cases/P/a18_dp_ones_untyped
+dpWideLitValue881 | B | the bit is the literal's own, 0 for a '0 | tests/probe/r11u881repro/cases/P/a14_dp_zeros_at72 | tests/probe/r11u881repro/cases/P/a11_dp_ones_at72
+dpWideLitValue881 | B | a string literal is STRING of its text with ct 6 above and at 64 bits | tests/probe/r11u881repro/cases/P/a25_dp_str_at72_short | tests/probe/r11u881repro/cases/P/a23_dp_str_at64
+dpWideLitValue881 | B | the same at 256 bits and at an untyped parameter | tests/probe/r11u881repro/cases/P/a22_dp_str_at256 | tests/probe/r11u881repro/cases/P/a24_dp_str_untyped
+dpWideLitValue881 | A | a sized literal of another base whose value is wider than 64 bits: golden loses the value (72'h0, IEEE 1800-2017 5.7.1 gives the literal's value; not copied); ours keeps the base's bytes (the verifier's wideValueKeepsBase881v cut the hex form: neither golden's nor the base's) | tools/probe/r11u881repro/cases/P/a12_dp_b72_lost
+dpWideLitValue881 | A | the same for an octal literal | tools/probe/r11u881repro/cases/P/a16_dp_o72_wide
+dpWideLitValue881 | A | a parameter name as the defparam value (golden copies the source's constant) | tools/probe/r11u881repro/cases/P/a10_dp_name_at72
+dpWideLitValue881 | A | a parameter name at 64 bits or less (golden UINT ct 9, ours UINT under the default's ct 5) | tools/probe/r11u881repro/cases/P/a19_dp_name_uint_at64
+dpWideLitValue881 | A | the same at 8 bits | tools/probe/r11u881repro/cases/P/a21_dp_name_uint_at8
+dpWideLitValue881 | A | an operation at 64 bits or less (golden UINT ct 9, ours UINT under ct 5: the ground of dpBasedValueUint865) | tools/probe/r11u881repro/cases/P/a20_dp_op_at64
+dpWideLitValue881 | A | a wide hex literal whose value does not fit the declared type (truncation, 6.20.2) | tools/probe/r11u881repro/cases/P/a13_dp_h72_trunc8
+dpWideLitValue881 | A | a literal written with more digits than its size holds | tools/probe/r11u881repro/cases/L/l05_defparam_256b
+ovWideFormalLitForm881 | B | an unsized decimal actual at a formal wider than 64 bits is the UINT of its digits | tests/probe/r11u881repro/cases/W/w01_ov_dec_logic72 | tests/probe/r11u881repro/cases/W/w02_ov_uh_logic72
+ovWideFormalLitForm881 | B | a formal wider than 64 bits (at 64 bits or less the base's arm already writes the same) | tests/probe/r11u881repro/cases/W/w01_ov_dec_logic72 | tests/probe/r11u881repro/cases/W/w03_ov_dec_logic64
+ovWideFormalLitForm881 | B | a sized 'd actual is INT, a sized 'o actual UINT | tests/probe/r11u881repro/cases/W/w04_ov_d72 | tests/probe/r11u881repro/cases/W/w05_ov_o72
+ovWideFormalLitForm881 | B | the '1 actual is BIN of the formal's width in ones with the bare digits as decompile | tests/probe/r11u881repro/cases/W/w06_ov_ones | tests/probe/r11u881repro/cases/W/w07_ov_zeros
+ovWideFormalLitForm881 | B | a bare name of a parameter whose elaborated constant is UINT is that UINT | tests/probe/r11u881repro/cases/W/w08_ov_name_uint | tests/probe/r11u881repro/cases/W/w09_ov_name_hex
+ovWideFormalLitForm881 | A | an operation actual (golden UINT of the value, ours HEX) | tools/probe/r11u881repro/cases/W/w10_ov_op
+ovWideFormalLitForm881 | A | a sized 'd actual whose value is wider than 64 bits (golden INT:0, not copied; ours the base's bytes) | tools/probe/r11u881repro/cases/W/w11_ov_d72_lost
+ovWideFormalLitForm881 | A | an untyped formal (the actual's own form: golden keeps 'h5 and 8'hA5, ours a decimal) | tools/probe/r11u881repro/cases/O/o06_ov_untyped
+ovEnumRefChain881 | B | an actual that reaches an enum constant through bare names of parameters copies the member's encoding | tests/probe/r11u881repro/cases/E/e01_chain_bin | tests/probe/r11u881repro/cases/E/e03_chain_dec
+ovEnumRefChain881 | B | the same as the direct enum constant actual | tests/probe/r11u881repro/cases/E/e01_chain_bin | tests/probe/r11u881repro/cases/E/e02_direct_bin
+ovEnumRefChain881 | B | a hop parameter overridden by its instantiation is walked through its override | tests/probe/r11u881repro/cases/E/e04_chain_hop_ov | tests/probe/r11u881repro/cases/E/e01_chain_bin
+ovEnumRefChain881 | B | the formal need not be enum typed, directly or through an overridden hop | tests/probe/r11u881repro/cases/E/e06_chain_logic_formal | tests/probe/r11u881repro/cases/E/e07_chain_hop_ov_logic
+ovEnumRefChain881 | A | a hop parameter set by a defparam stops the walk (golden drops that defparam: not copied) | tools/probe/r11u881repro/cases/E/e05_chain_hop_defparam
+dupParamValueByName881 | B | a name declared twice in one scope: every param_assign takes the last declaration's Value, every left side the first declaration's parameter | tests/probe/r11u881repro/cases/D/d03_dup_dec_dec | tests/probe/r11u881repro/cases/D/d06_single
+dupParamValueByName881 | B | the Value is adjusted at the first declaration's type and re-rendered | tests/probe/r11u881repro/cases/D/d02_dup_dec_hex | tests/probe/r11u881repro/cases/D/d01_dup_hex_dec
+dupParamValueByName881 | B | each parameter object keeps its own declaration's value line, none for a name | tests/probe/r11u881repro/cases/D/d04_dup_param_localparam | tests/probe/r11u881repro/cases/D/d03_dup_dec_dec
+dupParamValueByName881 | B | a name declared three times is the same rule | tests/probe/r11u881repro/cases/D/d07_triple | tests/probe/r11u881repro/cases/D/d03_dup_dec_dec
+dupParamValueByName881 | B | a header parameter declared again in the body is the same rule | tests/probe/r11u881repro/cases/D/d05_ansi_then_body | tests/probe/r11u881repro/cases/D/d04_dup_param_localparam

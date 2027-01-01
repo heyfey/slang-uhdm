@@ -1,0 +1,8 @@
+module top;
+  defparam u.L = 80'b1010000000000000000000000000000000000000000000000000000000000000000000000000000101;
+  sub u();
+endmodule
+
+module sub;
+  parameter [79:0] L = 80'b0;
+endmodule

@@ -7019,8 +7019,8 @@ UtdSV/spu_mald.v,default,CMP_EQUAL,,,equal
 UtdSV/spu_mald.v,testflags,CMP_EQUAL,,,equal
 UtdSV/spu_mast.v,default,CMP_EQUAL,,,equal
 UtdSV/spu_mast.v,testflags,CMP_EQUAL,,,equal
-UtdSV/std-3.11.1-parameters.v,default,CMP_NOTEQUAL,decompile:,,
-UtdSV/std-3.11.1-parameters.v,testflags,CMP_NOTEQUAL,decompile:,,
+UtdSV/std-3.11.1-parameters.v,default,CMP_EQUAL,,,equal
+UtdSV/std-3.11.1-parameters.v,testflags,CMP_EQUAL,,,equal
 UtdSV/std-6.1.2-contassign.v,default,CMP_EQUAL,,,equal
 UtdSV/std-6.1.2-contassign.v,testflags,CMP_EQUAL,,,equal
 UtdSV/std-6.1.2-contassign2.v,default,CMP_EQUAL,,,equal
@@ -8241,7 +8241,7 @@ Verilator/t_param_if_blk.v,default,CMP_EQUAL,,,equal
 Verilator/t_param_if_blk.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_param_local.v,default,CMP_EQUAL,,,equal
 Verilator/t_param_local.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_param_long.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_param_long.v,default,CMP_EQUAL,,,equal
 Verilator/t_param_long.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_param_mem_attr.v,default,CMP_EQUAL,,,equal
 Verilator/t_param_mem_attr.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,

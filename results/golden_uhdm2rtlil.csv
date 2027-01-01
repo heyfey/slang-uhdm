@@ -683,8 +683,8 @@ EnumInPackage,default,CMP_EQUAL,,,equal
 EnumInPackage,testflags,CMP_EQUAL,,,equal
 EnumMultirange,default,CMP_EQUAL,,,equal
 EnumMultirange,testflags,CMP_EQUAL,,,equal
-EnumParameterInNestedModules,default,CMP_NOTEQUAL,decompile:,,
-EnumParameterInNestedModules,testflags,CMP_NOTEQUAL,decompile:,,
+EnumParameterInNestedModules,default,CMP_EQUAL,,,equal
+EnumParameterInNestedModules,testflags,CMP_EQUAL,,,equal
 EnumVariantInPackage,default,CMP_EQUAL,,,equal
 EnumVariantInPackage,testflags,CMP_EQUAL,,,equal
 EnumWidth,default,CMP_EQUAL,,,equal
@@ -1747,8 +1747,8 @@ jeras_tcb_gpio,default,CMP_EQUAL,,,equal
 jeras_tcb_gpio,testflags,CMP_EQUAL,,,equal
 jeras_union,default,CMP_EQUAL,,,equal
 jeras_union,testflags,CMP_EQUAL,,,equal
-LargeModuleParameter,default,CMP_NOTEQUAL,decompile:,,
-LargeModuleParameter,testflags,CMP_NOTEQUAL,decompile:,,
+LargeModuleParameter,default,CMP_EQUAL,,,equal
+LargeModuleParameter,testflags,CMP_EQUAL,,,equal
 latch_002,default,CMP_EQUAL,,,equal
 latch_002,testflags,CMP_EQUAL,,,equal
 latch_axi_adapter,default,CMP_EQUAL,,,equal

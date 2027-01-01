@@ -28192,7 +28192,77 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                 // 541 gen-tree vectors.
                 bool enumCstOv8 = false;
                 if (!vecAliasOv8 && !strOv8 && !enumOv8 && boundInit) {
-                    auto& be6 = stripImplicitConv(*boundInit);
+                    const Expression* be6p = &stripImplicitConv(*boundInit);
+                    // § ovEnumRefChain881 (r11u881, R11U881_OVENUMCHAIN_OFF;
+                    // grid tools/probe/r11u881repro/cases/O o08, cases
+                    // tests/probe/r11u881repro/cases/E, CLAUSES) -- an
+                    // override actual that reaches an enum constant through
+                    // bare names of parameters (`#(.P(CA))` with `parameter
+                    // t_t CA = T_A`, uhdm2rtlil EnumParameterInNestedModules
+                    // `.RESVAL(CTRL_RESET)`) copies that member's encoding
+                    // as the direct `#(.P(T_A))` does: Surelog's override
+                    // reduces the name to the source parameter's Value, which
+                    // is the member's constant (golden o08 u0 `5'b11111` BIN
+                    // like u4, where the base fell to the decimal arm,
+                    // UINT:31).  A hop parameter that is itself overridden
+                    // by its instantiation is walked through its override
+                    // (slang binds the override as its initializer; golden
+                    // E e04 `mid #(.X(T_B))` over `sub #(.P(X))`: T_B's
+                    // `5'b00011`; the row's `.RESVAL(RESVAL)` over
+                    // `.RESVAL(CTRL_RESET)`); a hop set by a defparam stops
+                    // the walk (its initializer is not its value: the
+                    // base's bytes).
+                    if (be6p->kind == ExpressionKind::NamedValue &&
+                        be6p->as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter &&
+                        lawOn(881, "R11U881_OVENUMCHAIN_OFF")) {
+                        const Expression* h881 = be6p;
+                        // § enumChainLen881v (v11u881, R11V881_WALKLEN_OFF): the
+                        // walk's length is no boundary of golden (v11u881 EE
+                        // ee01 nine hops: golden the member's `5'b11111` as at
+                        // seven, ee02); 64 bounds the loop only
+                        const int lim881 = fixOn(881, "R11V881_WALKLEN_OFF") ? 64 : 8;
+                        for (int d881 = 0; d881 < lim881 && h881->kind == ExpressionKind::NamedValue &&
+                                           h881->as<NamedValueExpression>().symbol.kind ==
+                                               SymbolKind::Parameter;
+                             d881++) {
+                            auto& q881 = h881->as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                            // a hop set by a defparam: its initializer is not
+                            // its value (the base's bytes)
+                            bool dp881 = false;
+                            if (auto* qs881 = q881.getParentScope();
+                                qs881 && qs881->asSymbol().kind == SymbolKind::InstanceBody && q881.getSyntax())
+                                if (auto* qh881 = qs881->asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode) {
+                                    auto qi881 = qh881->paramOverrides.find(q881.getSyntax());
+                                    dp881 = qi881 != qh881->paramOverrides.end() && qi881->second.defparam;
+                                }
+                            if (dp881 || !q881.getInitializer()) {
+                                h881 = nullptr;
+                                break;
+                            }
+                            h881 = &stripImplicitConv(*q881.getInitializer());
+                        }
+                        // § enumChainLitMember881v (v11u881, R11V881_ENUMLIT_OFF):
+                        // a member whose initializer is not a literal (`T_B = K
+                        // + 1`) keeps the base's bytes: the arm below copies
+                        // the member's decompile text (`K + 1`) where golden
+                        // writes the value (31; v11u881 EE ee08; the direct
+                        // actual, ee15, is the base's own difference)
+                        if (h881 && h881->kind == ExpressionKind::NamedValue &&
+                            h881->as<NamedValueExpression>().symbol.kind == SymbolKind::EnumValue &&
+                            fixOn(881, "R11V881_ENUMLIT_OFF")) {
+                            auto* mi881 = h881->as<NamedValueExpression>()
+                                              .symbol.as<EnumValueSymbol>()
+                                              .getInitializer();
+                            if (mi881 && stripImplicitConv(*mi881).kind != ExpressionKind::IntegerLiteral)
+                                h881 = nullptr;
+                        }
+                        if (h881 && h881->kind == ExpressionKind::NamedValue &&
+                            h881->as<NamedValueExpression>().symbol.kind == SymbolKind::EnumValue) {
+                            lawTrace(881, "§ ovEnumRefChain881", prefix + std::string(ps.name));
+                            be6p = h881;
+                        }
+                    }
+                    auto& be6 = *be6p;
                     if (be6.kind == ExpressionKind::NamedValue) {
                         auto& es6 = be6.as<NamedValueExpression>().symbol;
                         if (es6.kind == SymbolKind::EnumValue) {
@@ -52138,6 +52208,629 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
             lawTrace(865, "§ dpBasedValueUint865", prefix + " " + std::string(ps865->name) + " " + nv865);
         }
     }
+    // § dpWideLitValue881 (r11u881, R11U881_DPWIDE_OFF; grid
+    // tools/probe/r11u881repro/cases/O o04, o05, o11, o12, o13; cases
+    // tests/probe/r11u881repro/cases/D; clauses tools/probe/r11u881repro/
+    // CLAUSES) -- the elaborated param_assign constant of a parameter a
+    // DEFPARAM sets, where § dpBasedValueUint865 stops (a declared width or
+    // a literal wider than 64 bits).  Surelog applies the defparam table's
+    // Value (DesignElaboration::collectParams_, the Value of the defparam's
+    // reduced literal): a literal wider than 64 bits of base h is a string
+    // Value (StValue, Value.cpp), the rest an LValue (NumUtils up to 64
+    // bits), and the param_assign's round trip writes that Value:
+    //   (a) a SIZED HEX literal whose size is above 64 bits: HEX of its
+    //       digits as written (leading zeros kept, the `s` dropped), the
+    //       LITERAL's size and `<size>'h<digits>`, at any declared type
+    //       (o13 `72'h5` into [63:0], [7:0] and an untyped one: size 72;
+    //       o11 u19 `80'h5` into [71:0]: 80; u22 leading zeros; u17
+    //       `72'hx5`) against `64'h5` (o12 u6, o13 u4: UINT:5 ct 9);
+    //   (b) at a declared type WIDER than 64 bits, any other value that
+    //       fits 64 bits: its decimal, UINT ct 9 (a sized literal of any
+    //       base, an unsized decimal read off its digits, an operation),
+    //       INT ct 7 for an unsized based literal (o04 u4 `'h5`, o12 u4),
+    //       size the declared width (o04, o11 u11 `4294967296`, u16, o12);
+    //   (c) an unsized decimal literal at a declared type of at most 64
+    //       bits whose constant still holds the default's based encoding
+    //       (o05 u0 `defparam u0.P = 0` over `64'h0`: golden UINT:0 `0`,
+    //       ours kept `64'h0`);
+    //   (d) an unbased unsized `'0` / `'1` at any declared type: SCAL:<bit>,
+    //       ct 17, the bit as decompile (P a11 72 bits, a15 64, a17 8, a18
+    //       untyped, a14 `'0`; ours UINT of the ones under ct 5);
+    //   (e) a sized literal of another base whose VALUE is wider than 64
+    //       bits: golden's LValue loses it (P a12, a16, o11 u14, u15:
+    //       `72'h0`, a value IEEE 1800-2017 5.7.1 does not give; not
+    //       copied), ours wrote UINT:0 under ct 5; ours now writes the hex
+    //       form of the value at the literal's size (golden's kind and
+    //       decompile form, the value the literal holds);
+    //   (g) a string literal at any declared type: STRING:<text>, ct 6, the
+    //       text as decompile (P a22 256 bits, a25 72, a23 64, a24 untyped;
+    //       Verilator t_param_long `defparam i.A0 = "HELLO_..."`).  A text
+    //       with an escape abstains.
+    // Abstains (the base's bytes): a value wider than the declared type
+    // (truncation: 6.20.2; P a13), a parameter name (golden copies the
+    // source's constant, P a10, a19, a21), an operation at a declared width
+    // of 64 bits or less (P a20: golden UINT ct 9, ours UINT under the
+    // default's ct 5: § dpBasedValueUint865's ground).  An unsized based
+    // literal of more than 16 digits is (e) at a width above 64 (o11 u18).
+    if (topView && !inPackage && !funcScope && m &&
+        (m->UhdmType() == UHDM::uhdmmodule_inst ||
+         m->UhdmType() == UHDM::uhdminterface_inst) &&
+        body.asSymbol().kind == SymbolKind::InstanceBody &&
+        body.asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode &&
+        lawOn(881, "R11U881_DPWIDE_OFF")) {
+        const auto* hon881 = body.asSymbol().as<InstanceBodySymbol>().hierarchyOverrideNode;
+        for (auto* pa881 : *passigns) {
+            if (!pa881 || !pa881->Lhs() || pa881->Lhs()->UhdmType() != UHDM::uhdmparameter ||
+                !pa881->Rhs() || pa881->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            const ParameterSymbol* ps881 = nullptr;
+            int n881 = 0;
+            for (auto* p : paramSyms)
+                if (p && p->name == pa881->Lhs()->VpiName() && p->getParentScope() == &body) {
+                    ps881 = p;
+                    n881++;
+                }
+            if (n881 != 1 || !ps881->getSyntax())
+                continue;
+            auto it881 = hon881->paramOverrides.find(ps881->getSyntax());
+            if (it881 == hon881->paramOverrides.end() || !it881->second.defparam ||
+                it881->second.defparam->kind != syntax::SyntaxKind::DefParamAssignment)
+                continue;
+            const syntax::ExpressionSyntax* dv881 =
+                it881->second.defparam->as<syntax::DefParamAssignmentSyntax>().setter->expr;
+            while (dv881 && dv881->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                dv881 = dv881->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+            if (!dv881)
+                continue;
+            auto& ty881 = ps881->getType();
+            if (!ty881.isIntegral() || ty881.getBitWidth() < 1)
+                continue;
+            const int w881 = (int)ty881.getBitWidth();
+            bool typed881 = true;
+            if (auto d = ps881->getDeclaredType())
+                if (auto t = d->getTypeSyntax())
+                    typed881 = !(t->kind == syntax::SyntaxKind::ImplicitType &&
+                                 t->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                                 !t->as<syntax::ImplicitTypeSyntax>().signing);
+            auto* c881 = (UHDM::constant*)pa881->Rhs();
+            auto put881 = [&](const std::string& v, const std::string& d, int ct, int sz,
+                              const char* arm) {
+                if (std::string_view(c881->VpiValue()) == v &&
+                    std::string_view(c881->VpiDecompile()) == d && c881->VpiConstType() == ct &&
+                    c881->VpiSize() == sz)
+                    return;
+                c881->VpiValue(v);
+                c881->VpiDecompile(d);
+                c881->VpiConstType(ct);
+                c881->VpiSize(sz);
+                lawTrace(881, "§ dpWideLitValue881",
+                         std::string(arm) + " " + prefix + " " + std::string(ps881->name) + " " + v);
+            };
+            if (dv881->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                auto& iv881 = dv881->as<syntax::IntegerVectorExpressionSyntax>();
+                std::string sz881, dg881;
+                char b881 = 0;
+                bool sgn881 = false;
+                for (char ch : iv881.size.rawText())
+                    if (ch != '_' && !isspace((unsigned char)ch))
+                        sz881 += ch;
+                for (char ch : iv881.value.rawText())
+                    if (ch != '_' && !isspace((unsigned char)ch))
+                        dg881 += ch;
+                for (char ch : iv881.base.rawText()) {
+                    if (ch == 's' || ch == 'S')
+                        sgn881 = true;
+                    else if (ch != '\'')
+                        b881 = (char)tolower((unsigned char)ch);
+                }
+                if (sz881.empty()) {
+                    // an unsized based literal: (b) at a declared width above
+                    // 64 bits, INT of a value that fits 64 bits
+                    if (!typed881 || w881 <= 64 || sgn881 || dg881.empty())
+                        continue;
+                    if (dg881.size() > 16) {
+                        // § wideValueKeepsBase881v (v11u881, R11V881_WIDEVAL_OFF):
+                        // a value wider than 64 bits keeps the base's bytes;
+                        // golden loses it at the defparam road (`72'h0`) and its
+                        // own form of the literal elsewhere is the literal as
+                        // written (`'hFF..` size -1, v11u881 X x10, x13): the
+                        // hex form at the declared width is neither's
+                        if (fixOn(881, "R11V881_WIDEVAL_OFF"))
+                            continue;
+                        // (e) for an unsized literal: a value wider than 64
+                        // bits (o11 u18) is the hex form at the declared width
+                        std::optional<SVInt> uv881;
+                        try {
+                            uv881 = SVInt::fromString(std::to_string(dg881.size() * 4) + "'" +
+                                                      std::string(1, b881 ? b881 : 'd') + dg881);
+                        } catch (...) {
+                            uv881.reset();
+                        }
+                        if (!uv881 || uv881->hasUnknown() || uv881->getActiveBits() <= 64 ||
+                            uv881->getActiveBits() > (bitwidth_t)w881)
+                            continue;
+                        SVInt h881 = *uv881;
+                        h881.setSigned(false);
+                        std::string hd881 = h881.toString(LiteralBase::Hex, false);
+                        for (auto& ch : hd881)
+                            ch = (char)toupper((unsigned char)ch);
+                        put881("HEX:" + hd881, std::to_string(w881) + "'h" + hd881, vpiHexConst, w881,
+                               "wide unsized");
+                        continue;
+                    }
+                    int rad = b881 == 'h' ? 16 : b881 == 'o' ? 8 : b881 == 'b' ? 2 : b881 == 'd' ? 10 : 0;
+                    if (!rad || dg881.find_first_not_of(rad == 16 ? "0123456789abcdefABCDEF"
+                                                        : rad == 10 ? "0123456789"
+                                                        : rad == 8  ? "01234567"
+                                                                    : "01") != std::string::npos)
+                        continue;
+                    errno = 0;
+                    unsigned long long v = strtoull(dg881.c_str(), nullptr, rad);
+                    if (errno)
+                        continue;
+                    put881("INT:" + std::to_string(v), std::to_string(v), vpiIntConst, w881, "unsized");
+                    continue;
+                }
+                if (sz881.size() > 6 || sz881.find_first_not_of("0123456789") != std::string::npos)
+                    continue;
+                const int lw881 = std::stoi(sz881);
+                std::optional<SVInt> lv881;
+                try {
+                    lv881 = SVInt::fromString(sz881 + "'" + std::string(1, b881 ? b881 : 'd') + dg881);
+                } catch (...) {
+                    lv881.reset();
+                }
+                if (!lv881)
+                    continue;
+                if (b881 == 'h' && lw881 > 64) {
+                    // (a): the value must fit the declared type
+                    if (typed881 && lw881 > w881 && !lv881->hasUnknown() &&
+                        lv881->getActiveBits() > (bitwidth_t)w881) {
+                        lawTrace(881, "§ dpWideLitValue881", "abstain truncated " + prefix + " " +
+                                                                 std::string(ps881->name));
+                        continue;
+                    }
+                    if (lv881->hasUnknown() && typed881 && lw881 > w881)
+                        continue;
+                    put881("HEX:" + dg881, std::to_string(lw881) + "'h" + dg881, vpiHexConst, lw881,
+                           "hex");
+                    continue;
+                }
+                // (e): a sized literal of another base whose value is wider
+                // than 64 bits: golden's LValue loses it (`72'h0`, not
+                // copied); ours wrote UINT:0 under a hex type.  The hex
+                // form of its value at the literal's size.
+                if (lw881 > 64 && !lv881->hasUnknown() && lv881->getActiveBits() > 64) {
+                    // § wideValueKeepsBase881v: the base's bytes (golden loses
+                    // the value, `72'h0`, or writes the default's 0; its form
+                    // of the literal elsewhere is the literal as written, BIN /
+                    // OCT / DEC, v11u881 X x01, x03, x05, x11, x12; the hex
+                    // form is neither's, and at a formal of another width its
+                    // size 72 is further than the base's, T dp_b72)
+                    if (fixOn(881, "R11V881_WIDEVAL_OFF"))
+                        continue;
+                    if (typed881 && lv881->getActiveBits() > (bitwidth_t)w881)
+                        continue;
+                    // a literal written with more digits than its size
+                    // holds keeps the base's bytes (L l05: golden `80'b0`)
+                    if ((b881 == 'b' && dg881.size() > (size_t)lw881) ||
+                        (b881 == 'o' && dg881.size() * 3 > (size_t)lw881 + 2)) {
+                        lawTrace(881, "§ dpWideLitValue881", "abstain digits past size " + prefix);
+                        continue;
+                    }
+                    SVInt h881 = *lv881;
+                    h881.setSigned(false);
+                    std::string hd881 = h881.toString(LiteralBase::Hex, false);
+                    for (auto& ch : hd881)
+                        ch = (char)toupper((unsigned char)ch);
+                    put881("HEX:" + hd881, std::to_string(lw881) + "'h" + hd881, vpiHexConst, lw881,
+                           "wide value");
+                    continue;
+                }
+                // (b): a sized literal at a declared width above 64 bits
+                if (!typed881 || w881 <= 64 || lv881->hasUnknown() || lv881->getActiveBits() > 64)
+                    continue;
+                SVInt u881 = *lv881;
+                u881.setSigned(false);
+                auto x881 = u881.as<uint64_t>();
+                if (!x881 || (lw881 > w881 && u881.getActiveBits() > (bitwidth_t)w881))
+                    continue;
+                put881("UINT:" + std::to_string(*x881), std::to_string(*x881), vpiUIntConst, w881, "sized");
+                continue;
+            }
+            // (d): an unbased unsized `'0` / `'1` at any declared type: the
+            // scalar Value of its bit, SCAL ct 17, the bit as decompile, the
+            // size ours already gives (the formal's width, 32 untyped)
+            if (dv881->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression) {
+                auto raw881 = dv881->as<syntax::LiteralExpressionSyntax>().literal.rawText();
+                if (raw881 != "'0" && raw881 != "'1")
+                    continue;
+                const std::string b881(1, raw881[1]);
+                put881("SCAL:" + b881, b881, vpiScalar, c881->VpiSize(), "fill");
+                continue;
+            }
+            // (g): a string literal at any declared type: the STRING Value of
+            // its text, ct 6, the text as decompile, the size ours already
+            // gives (P a22 256 bits, a25 72, a23 64, a24 untyped; ours the
+            // decimal of its bits with UINT:0 above 64 bits)
+            if (dv881->kind == syntax::SyntaxKind::StringLiteralExpression) {
+                auto& tk881 = dv881->as<syntax::LiteralExpressionSyntax>().literal;
+                std::string tx881(tk881.valueText());
+                if (tx881.find_first_of("\\\"\n\r") != std::string::npos ||
+                    tk881.rawText().find('\\') != std::string_view::npos)
+                    continue;
+                put881("STRING:" + tx881, tx881, vpiStringConst, c881->VpiSize(), "string");
+                continue;
+            }
+            if (!typed881)
+                continue;
+            if (dv881->kind == syntax::SyntaxKind::IntegerLiteralExpression) {
+                std::string dg881;
+                for (char ch : dv881->as<syntax::LiteralExpressionSyntax>().literal.rawText())
+                    if (ch != '_')
+                        dg881 += ch;
+                // § decDigitsByValue881v (v11u881, R11V881_DECVAL_OFF): the
+                // boundary is the VALUE (at most 2^64 - 1), not 19 digits
+                // (v11u881 B b03 `18446744073709551615`, b08
+                // `12345678901234567890`: golden UINT of the digits; b04
+                // `18446744073709551616`: golden 0, the base's bytes)
+                const bool dv881v = fixOn(881, "R11V881_DECVAL_OFF");
+                if (dg881.empty() || dg881.size() > (dv881v ? 20u : 19u) ||
+                    dg881.find_first_not_of("0123456789") != std::string::npos)
+                    continue;
+                errno = 0;
+                const unsigned long long v = strtoull(dg881.c_str(), nullptr, 10);
+                if (errno)
+                    continue;
+                if (w881 <= 64) {
+                    // (c): only where the constant still holds a based
+                    // encoding (the default's) and the value fits the width
+                    // (§ decDigitsByValue881v: also where it holds a UINT or
+                    // INT, slang's value of an unsized decimal above 32 bits
+                    // or the default's kind: golden UINT of the digits, ct 9,
+                    // B b01_dp64, b10, T dp_dec33)
+                    std::string_view cv881 = c881->VpiValue();
+                    if ((!dv881v && (cv881.rfind("UINT:", 0) == 0 || cv881.rfind("INT:", 0) == 0)) ||
+                        (w881 < 64 && (v >> w881) != 0))
+                        continue;
+                    put881("UINT:" + std::to_string(v), std::to_string(v), vpiUIntConst, w881, "decimal");
+                    continue;
+                }
+                put881("UINT:" + std::to_string(v), std::to_string(v), vpiUIntConst, w881, "decimal");
+                continue;
+            }
+            // (b): an operation at a declared width above 64 bits (a name
+            // abstains: golden copies its source's constant)
+            if (w881 <= 64 || dv881->kind == syntax::SyntaxKind::IdentifierName ||
+                dv881->kind == syntax::SyntaxKind::ScopedName ||
+                dv881->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression)
+                continue;
+            if (!syntax::BinaryExpressionSyntax::isKind(dv881->kind))
+                continue;
+            auto& cv881 = ps881->getValue();
+            if (!cv881.isInteger() || cv881.integer().hasUnknown())
+                continue;
+            SVInt o881 = cv881.integer();
+            o881.setSigned(false);
+            auto y881 = o881.as<uint64_t>();
+            if (!y881)
+                continue;
+            put881("UINT:" + std::to_string(*y881), std::to_string(*y881), vpiUIntConst, w881, "operation");
+        }
+    }
+    // § ovWideFormalLitForm881 (r11u881, R11U881_OVWIDE_OFF; grid
+    // tools/probe/r11u881repro/cases/O o01, o07, o09, o10; cases
+    // tests/probe/r11u881repro/cases/W; clauses tools/probe/r11u881repro/
+    // CLAUSES) -- the elaborated param_assign constant of a parameter whose
+    // declared type is WIDER than 64 bits, overridden by its instantiation
+    // (`#(.P(...))`, no defparam): Surelog reduces the actual to its
+    // literal's constant and CompileHelper::adjustSize re-sizes it at the
+    // formal (srlgAdjustSize's model above; the same road as at 64 bits and
+    // less, o02, o03, where the base already writes golden's): an unsized
+    // decimal is UINT of its digits (o07 d1 `0`, d3 `4294967295`, d4
+    // `4294967296`: the literal's digits, where slang's 32-bit value was
+    // -1 or 0), a sized `'d` literal INT of its value (o01 u5, o09 u5
+    // `72'd5`: INT:5 ct 7), a sized `'o` literal UINT (o10 u16 `72'o7`), `'1`
+    // BIN of the formal's width in ones with the bare digits as decompile
+    // (o07 d6, o09 u10, o10 u10), a bare name of a parameter whose
+    // elaborated constant is UINT that UINT (o09 u7 `R`), all at the
+    // formal's width.  The base's wide arm wrote HEX (`256'h0`) for every
+    // actual at a `logic [N:0]` formal, a decimal with the value line UINT:0
+    // for `'1`, OCT for `'o`.  Abstains: hex and binary literals (already
+    // golden's), an operation (o09 u9 `3 + 4`: golden UINT:7, ours HEX:
+    // named residue), `'0` / `'x` / `'z`, a literal with x or z digits.
+    // A `'d` / `'o` literal whose value is wider than 64 bits (o10 u15, W
+    // w11: golden INT:0, a value 5.7.1 does not give; not copied; ours
+    // UINT:0 under one arm) is written as the hex form of its value.
+    if (topView && !inPackage && !funcScope && m &&
+        (m->UhdmType() == UHDM::uhdmmodule_inst ||
+         m->UhdmType() == UHDM::uhdminterface_inst) &&
+        body.asSymbol().kind == SymbolKind::InstanceBody &&
+        lawOn(881, "R11U881_OVWIDE_OFF")) {
+        auto& ibW = body.asSymbol().as<InstanceBodySymbol>();
+        const auto* honW = ibW.hierarchyOverrideNode;
+        for (auto* paW : *passigns) {
+            if (!paW || !paW->VpiOverriden() || !paW->Lhs() ||
+                paW->Lhs()->UhdmType() != UHDM::uhdmparameter || !paW->Rhs() ||
+                paW->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                continue;
+            const ParameterSymbol* psW = nullptr;
+            int nW = 0;
+            for (auto* p : paramSyms)
+                if (p && p->name == paW->Lhs()->VpiName() && p->getParentScope() == &body) {
+                    psW = p;
+                    nW++;
+                }
+            if (nW != 1 || !psW->getSyntax())
+                continue;
+            if (honW) {
+                auto itW = honW->paramOverrides.find(psW->getSyntax());
+                if (itW != honW->paramOverrides.end() && itW->second.defparam)
+                    continue;
+            }
+            bool typedW = true;
+            if (auto d = psW->getDeclaredType())
+                if (auto t = d->getTypeSyntax())
+                    typedW = !(t->kind == syntax::SyntaxKind::ImplicitType &&
+                               t->as<syntax::ImplicitTypeSyntax>().dimensions.empty() &&
+                               !t->as<syntax::ImplicitTypeSyntax>().signing);
+            auto& tyW = psW->getType();
+            if (!typedW || !tyW.isIntegral() || tyW.getBitWidth() <= 64)
+                continue;
+            const int wW = (int)tyW.getBitWidth();
+            const syntax::ExpressionSyntax* aW = instOvActual487(ibW, *psW);
+            while (aW && aW->kind == syntax::SyntaxKind::ParenthesizedExpression)
+                aW = aW->as<syntax::ParenthesizedExpressionSyntax>().expression.get();
+            if (!aW)
+                continue;
+            auto* cW = (UHDM::constant*)paW->Rhs();
+            std::string nvW, ndW;
+            int ctW = 0;
+            if (aW->kind == syntax::SyntaxKind::IntegerLiteralExpression) {
+                std::string dg;
+                for (char ch : aW->as<syntax::LiteralExpressionSyntax>().literal.rawText())
+                    if (ch != '_')
+                        dg += ch;
+                // § decDigitsByValue881v: the boundary is the value (B b03_ov,
+                // b08_ov against b04_ov)
+                if (dg.empty() || dg.size() > (fixOn(881, "R11V881_DECVAL_OFF") ? 20u : 19u) ||
+                    dg.find_first_not_of("0123456789") != std::string::npos)
+                    continue;
+                errno = 0;
+                const unsigned long long dvW = strtoull(dg.c_str(), nullptr, 10);
+                if (errno)
+                    continue;
+                ndW = std::to_string(dvW);
+                nvW = "UINT:" + ndW;
+                ctW = vpiUIntConst;
+            } else if (aW->kind == syntax::SyntaxKind::IntegerVectorExpression) {
+                auto& iv = aW->as<syntax::IntegerVectorExpressionSyntax>();
+                std::string sz, dg;
+                char b = 0;
+                bool sg = false;
+                for (char ch : iv.size.rawText())
+                    if (ch != '_' && !isspace((unsigned char)ch))
+                        sz += ch;
+                for (char ch : iv.value.rawText())
+                    if (ch != '_' && !isspace((unsigned char)ch))
+                        dg += ch;
+                for (char ch : iv.base.rawText()) {
+                    if (ch == 's' || ch == 'S')
+                        sg = true;
+                    else if (ch != '\'')
+                        b = (char)tolower((unsigned char)ch);
+                }
+                if (sz.empty() || sg || (b != 'd' && b != 'o') || sz.size() > 6 ||
+                    sz.find_first_not_of("0123456789") != std::string::npos ||
+                    dg.empty() || dg.find_first_not_of(b == 'd' ? "0123456789" : "01234567") != std::string::npos)
+                    continue;
+                std::optional<SVInt> lv;
+                try {
+                    lv = SVInt::fromString(sz + "'" + std::string(1, b) + dg);
+                } catch (...) {
+                    lv.reset();
+                }
+                if (!lv || lv->getActiveBits() > (bitwidth_t)wW)
+                    continue;
+                SVInt u = *lv;
+                u.setSigned(false);
+                if (lv->getActiveBits() > 64) {
+                    // § wideValueKeepsBase881v: the base's bytes (golden INT:0;
+                    // its form of the literal elsewhere is the literal as
+                    // written, DEC / OCT, v11u881 X x05, x12: the hex form is
+                    // neither's)
+                    if (fixOn(881, "R11V881_WIDEVAL_OFF"))
+                        continue;
+                    // a value wider than 64 bits: golden's LValue loses it
+                    // (INT:0, not copied); the hex form of the value at the
+                    // formal's width, where ours wrote UINT:0
+                    std::string hd = u.toString(LiteralBase::Hex, false);
+                    for (auto& ch : hd)
+                        ch = (char)toupper((unsigned char)ch);
+                    nvW = "HEX:" + hd;
+                    ndW = std::to_string(wW) + "'h" + hd;
+                    ctW = vpiHexConst;
+                } else {
+                    auto x = u.as<uint64_t>();
+                    if (!x)
+                        continue;
+                    ndW = std::to_string(*x);
+                    nvW = (b == 'd' ? "INT:" : "UINT:") + ndW;
+                    ctW = b == 'd' ? vpiIntConst : vpiUIntConst;
+                }
+            } else if (aW->kind == syntax::SyntaxKind::UnbasedUnsizedLiteralExpression) {
+                auto tx = aW->as<syntax::LiteralExpressionSyntax>().literal.rawText();
+                if (tx != "'1")
+                    continue;
+                ndW = std::string((size_t)wW, '1');
+                nvW = "BIN:" + ndW;
+                ctW = vpiBinaryConst;
+            } else if (aW->kind == syntax::SyntaxKind::IdentifierName) {
+                auto* init = psW->getInitializer();
+                if (!init)
+                    continue;
+                auto& bo = stripImplicitConv(*init);
+                if (bo.kind != ExpressionKind::NamedValue)
+                    continue;
+                auto& sy = bo.as<NamedValueExpression>().symbol;
+                if (sy.kind != SymbolKind::Parameter)
+                    continue;
+                // the source's own value is a decimal literal (a source
+                // that reads another parameter or a cast: golden keeps no
+                // constant there, pass 764 W w07, w29, w37: the base's bytes)
+                auto* sin = sy.as<ParameterSymbol>().getInitializer();
+                if (!sin || stripImplicitConv(*sin).kind != ExpressionKind::IntegerLiteral)
+                    continue;
+                auto itS = elabParamPa.find(&sy);
+                if (itS == elabParamPa.end() || !itS->second || !itS->second->Rhs() ||
+                    itS->second->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                    continue;
+                std::string_view sv = ((UHDM::constant*)itS->second->Rhs())->VpiValue();
+                // a UINT that is a value (64 bits at most): the base writes
+                // `UINT:<digits>` of a wider fold that no LValue holds (pass
+                // 764 P p03: golden keeps its BIN)
+                // § decDigitsByValue881v: a UINT of 20 digits that is a value
+                // (at most 2^64 - 1) too (v11u881 B b12 `12345678901234567890`:
+                // golden that UINT, against b13 at 19 digits)
+                const bool dvN = fixOn(881, "R11V881_DECVAL_OFF");
+                if (sv.rfind("UINT:", 0) != 0 || sv.size() < 6 || sv.size() > 5 + (dvN ? 20u : 19u) ||
+                    sv.find_first_not_of("0123456789", 5) != std::string_view::npos)
+                    continue;
+                if (sv.size() == 5 + 20) {
+                    errno = 0;
+                    const std::string s20(sv.substr(5));
+                    (void)strtoull(s20.c_str(), nullptr, 10);
+                    if (errno)
+                        continue;
+                }
+                ndW = std::string(sv.substr(5));
+                nvW = "UINT:" + ndW;
+                ctW = vpiUIntConst;
+            } else {
+                continue;
+            }
+            if (std::string_view(cW->VpiValue()) == nvW && std::string_view(cW->VpiDecompile()) == ndW &&
+                cW->VpiConstType() == ctW && cW->VpiSize() == wW)
+                continue;
+            cW->VpiValue(nvW);
+            cW->VpiDecompile(ndW);
+            cW->VpiConstType(ctW);
+            cW->VpiSize(wW);
+            lawTrace(881, "§ ovWideFormalLitForm881", prefix + " " + std::string(psW->name) + " " + nvW);
+        }
+    }
+    // § dupParamValueByName881 (r11u881, R11U881_DUPPARAM_OFF; grid
+    // tools/probe/r11u881repro/cases/D, cases tests/probe/r11u881repro/
+    // cases/D, CLAUSES) -- a parameter NAME declared twice in one scope
+    // (illegal, IEEE 1800-2017 6.20 / 3.13, accepted by both tools under
+    // -Wno-error=redefinition: UtdSV std-3.11.1-parameters `parameter
+    // newconst = 3'h4; parameter newconst = 4;`).  Surelog keeps one Value
+    // per NAME in the instance (ModuleInstance::setValue, the last
+    // declaration's Value wins) and binds every param_assign's left side by
+    // name to the FIRST declaration's parameter; each param_assign's
+    // constant is then that Value (CompileHelper::adjustSize at the first
+    // declaration's type, srlgAdjustSize: `3'h4` read at an `int` first is
+    // `32'h4`, D d02), the first declaration's constant at its own size and
+    // the last's at its own (d01 `4` size 3 and size 32; d02 `32'h4` size
+    // 32 and size 3; d03 `7` twice; d04 `localparam P = C` over `parameter
+    // P = 10`: 3 twice).  Each parameter object keeps its own declaration's
+    // value line (a literal's; none for a name, d04), where ours wrote the
+    // first declaration's on both, and the second param_assign's constant
+    // its own declaration's typespec.  Against d06 (two names: untouched).
+    // Elaborated view only (the definition listing is golden's already).
+    // A name declared three times is the same rule (d07: 5, 6, 7 read 7 on
+    // every constant, each parameter its own value line).
+    // Abstains: a scope where the param_assigns or the listed parameters
+    // of the name are not exactly one per declaration, a
+    // constant Surelog's Value would not hold (not UINT / INT / HEX / BIN /
+    // OCT).
+    if (topView && !inPackage && !funcScope && m &&
+        (m->UhdmType() == UHDM::uhdmmodule_inst ||
+         m->UhdmType() == UHDM::uhdminterface_inst) &&
+        body.asSymbol().kind == SymbolKind::InstanceBody &&
+        lawOn(881, "R11U881_DUPPARAM_OFF")) {
+        std::map<std::string_view, std::vector<const ParameterSymbol*>> byName881;
+        for (auto* p : paramSyms)
+            if (p && p->getParentScope() == &body && !p->name.empty())
+                byName881[p->name].push_back(p);
+        for (auto& [nm881, syms881] : byName881) {
+            const size_t n881 = syms881.size();
+            if (n881 < 2)
+                continue;
+            std::vector<UHDM::param_assign*> pas881;
+            for (auto* pa : *passigns)
+                if (pa && pa->Lhs() && pa->Lhs()->UhdmType() == UHDM::uhdmparameter &&
+                    pa->Lhs()->VpiName() == nm881)
+                    pas881.push_back(pa);
+            if (pas881.size() != n881)
+                continue;
+            bool ok881 = true;
+            for (size_t i = 0; i < n881 && ok881; i++) {
+                if (!pas881[i]->Rhs() || pas881[i]->Rhs()->UhdmType() != UHDM::uhdmconstant)
+                    ok881 = false;
+                else if (i > 0 &&
+                         (pas881[i - 1]->VpiLineNo() > pas881[i]->VpiLineNo() ||
+                          (pas881[i - 1]->VpiLineNo() == pas881[i]->VpiLineNo() &&
+                           pas881[i - 1]->VpiColumnNo() >= pas881[i]->VpiColumnNo())))
+                    ok881 = false;
+            }
+            if (!ok881)
+                continue;
+            // the scope's listed parameter objects of the name, in order
+            std::vector<UHDM::parameter*> ls881;
+            for (auto* a : *params)
+                if (a && a->UhdmType() == UHDM::uhdmparameter && a->VpiName() == nm881)
+                    ls881.push_back((UHDM::parameter*)a);
+            if (ls881.size() != n881)
+                continue;
+            auto* p0 = ls881[0];
+            auto* cl881 = (UHDM::constant*)pas881[n881 - 1]->Rhs();
+            SrlgOvEnc e881;
+            if (!srlgEncFromConst(cl881, e881))
+                continue;
+            SrlgTsK k881 = SrlgTsK::Other;
+            int32_t w881 = 0;
+            bool sg881 = false;
+            if (!srlgTsKOf835(syms881[0]->getType(), k881, w881, sg881))
+                continue;
+            srlgAdjustSize(e881, k881, sg881, w881);
+            // the Value re-renders its decompile at the adjusted size
+            srlgOvRender(e881);
+            const std::string v881 = srlgOvValue(e881);
+            for (size_t i = 0; i < n881; i++) {
+                auto* ci = (UHDM::constant*)pas881[i]->Rhs();
+                auto* pi = ls881[i];
+                const std::string ownVal(ci->VpiValue());
+                // every declaration's constant: the one Value, its own size
+                ci->VpiValue(v881);
+                ci->VpiDecompile(e881.dec);
+                ci->VpiConstType(e881.ct);
+                if (i == 0 || pi == p0)
+                    continue;
+                // a later declaration's parameter object: its own value line,
+                // its constant's typespec its own declaration's (the
+                // parameter's); both design-final, after the listing values
+                // of § paramValueIsDefRhs124 (drainPaNameCopySrc38)
+                const Expression* in = syms881[i]->getInitializer();
+                auto ki = in ? stripImplicitConv(*in).kind : ExpressionKind::Invalid;
+                const bool lit = ki == ExpressionKind::IntegerLiteral ||
+                                 ki == ExpressionKind::RealLiteral ||
+                                 ki == ExpressionKind::StringLiteral ||
+                                 ki == ExpressionKind::UnbasedUnsizedIntegerLiteral;
+                // § dupOverrideKeepsValue881v (v11u881, R11V881_DUPOV_OFF): an
+                // overridden param_assign's constant is the override, not the
+                // declaration's own value (v11u881 DD dd10 `#(.P(9))`: golden
+                // UINT:7 on the second parameter, the base UINT:5, the law
+                // UINT:9): the value line is left as the base writes it
+                const bool kv881 = pas881[i]->VpiOverriden() && fixOn(881, "R11V881_DUPOV_OFF");
+                dupParam881().push_back({(void*)pi, lit ? ownVal : std::string(),
+                                         (void*)ci->Typespec(), kv881});
+                // every param_assign's left side: the first declaration's
+                pas881[i]->Lhs(p0);
+            }
+            lawTrace(881, "§ dupParamValueByName881", prefix + " " + std::string(nm881) + " " + v881);
+        }
+    }
     // § ovSizedActualSize489 (r11u489, R11U489_OVSIZED_OFF; cases
     // tests/probe/r11u489repro/cases/OS, WM/wm17) -- an untyped parameter
     // with a sized default (`parameter A = 4'd15`, its constant carrying no
@@ -56340,6 +57033,17 @@ void UhdmExporter::drainPaNameCopySrc38() {
         c879->VpiSize(w879);
     }
     settledSize879().clear();
+    // § dupParamValueByName881 — the second declaration's own value line and
+    // typespec, after every listing value (the law is at its record in
+    // emitParameters).
+    for (auto& e881 : dupParam881()) {
+        auto* p881 = (UHDM::parameter*)e881.p1;
+        if (!e881.keepVal)
+            p881->VpiValue(e881.val);
+        if (e881.rt && p881->Typespec() && p881->Typespec()->Actual_typespec())
+            ((UHDM::ref_typespec*)e881.rt)->Actual_typespec(p881->Typespec()->Actual_typespec());
+    }
+    dupParam881().clear();
     // § boundReadsParamConst863 — design-final: every param_assign Rhs is
     // settled (the law is at its record in TypeEmit.cpp).
     drainBoundReadsParamConst863();

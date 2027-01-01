@@ -4698,4 +4698,25 @@ inline std::unordered_map<uint32_t, LoneCr876>& loneCr876() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 881
+// § dupParamValueByName881 (r11u881, R11U881_DUPPARAM_OFF): the second
+// declaration of a name declared twice in one elaborated scope: its
+// parameter object (a UHDM::parameter*) with its own declaration's value
+// line, and the typespec reference (a UHDM::ref_typespec*) of that
+// declaration's param_assign constant, which takes the parameter's settled
+// typespec; written design-final (drainPaNameCopySrc38), after the listing
+// values of § paramValueIsDefRhs124.
+struct DupParam881 {
+    void* p1;
+    std::string val;
+    void* rt;
+    // § dupOverrideKeepsValue881v (v11u881): an overridden param_assign: the
+    // parameter's value line is left as it is
+    bool keepVal = false;
+};
+inline std::vector<DupParam881>& dupParam881() {
+    static std::vector<DupParam881> v;
+    return v;
+}
+
 }  // namespace slang_uhdm
