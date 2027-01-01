@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5731. Cases in the gate: 77434, tied to one law 71640, listed with `?`
 under several 5097, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 5007;
+Laws with a commit on this branch: 5013;
 laws with cases in the gate: 4581.
 
 ## 1. Laws
@@ -8880,7 +8880,7 @@ laws with cases in the gate: 4581.
 - cases in the evidence (tools/probe/): r11u845repro/cases/BP/b06_param_overridden/dut.sv? r11u845repro/cases/BP/b08_genif/dut.sv? r11u845repro/cases/BP/b09_genfor/dut.sv? r11u845repro/cases/BP/b10_in_op/dut.sv? r11u845repro/cases/BP/b13_nda/dut.sv? r11u845repro/cases/BP/b14_process/dut.sv? r11u845repro/cases/BP/b15_two_inst/dut.sv? r11u845repro/cases/BP/b16_lparam_nda/dut.sv? r11u845repro/cases/BP/b17_lparam_genfor/dut.sv? r11u845repro/cases/BP/b18_lparam_genif/dut.sv? r11u845repro/cases/BP/b19_lparam_lhs8/dut.sv? r11u845repro/cases/BP/b20_port_actual/dut.sv? r11u845repro/cases/BP/b21_pkg_param/dut.sv? r11u845repro/cases/BP/b25_sub_lhs/dut.sv? r11u845repro/cases/PA/p01_default0/dut.sv? r11u845repro/cases/PA/p02_default_fill1/dut.sv? r11u845repro/cases/PA/p03_default1/dut.sv? r11u845repro/cases/PA/p04_default5/dut.sv? r11u845repro/cases/PA/p05_elem8/dut.sv? r11u845repro/cases/PA/p06_elem_int/dut.sv? r11u845repro/cases/PA/p07_packed/dut.sv? r11u845repro/cases/PA/p08_positional/dut.sv? r11u845repro/cases/PA/p09_posconn/dut.sv? r11u845repro/cases/PA/p10_genfor/dut.sv? r11u845repro/cases/PA/p11_default_param/dut.sv? r11u845repro/cases/PA/p12_elem_bit/dut.sv? r11u845repro/cases/TK/t01_integer_sub/dut.sv? r11u845repro/cases/TK/t03_int_sub/dut.sv? r11u845repro/cases/TK/t04_untyped_sub/dut.sv? r11u845repro/cases/TK/t05_left_sub/dut.sv? r11u845repro/cases/TK/t06_nested/dut.sv? r11u845repro/cases/TK/t07_mul/dut.sv? r11u845repro/cases/TK/t08_add/dut.sv? r11u845repro/cases/TK/t09_add_of_sub/dut.sv? r11u845repro/cases/TK/t10_param/dut.sv? r11u845repro/cases/TK/t12_shift/dut.sv? r11u845repro/cases/TK/t14_overridden/dut.sv? v11u845repro/cases/B/c11_genfor/dut.sv? v11u845repro/cases/B/c13_concat1/dut.sv? v11u845repro/cases/B/c18_from_param/dut.sv? v11u845repro/cases/B/c20_untyped_ovr_unsized/dut.sv? v11u845repro/cases/B/c21_iface/dut.sv? v11u845repro/cases/B/c23_nda/dut.sv? v11u845repro/cases/B/c25_select/dut.sv? v11u845repro/cases/B/c28_string_typed/dut.sv? v11u845repro/cases/B/c37_lhs_select/dut.sv? v11u845repro/cases/G/call_gf/dut.sv? v11u845repro/cases/G/par_gf/dut.sv? v11u845repro/cases/G/pdef_gc/dut.sv? v11u845repro/cases/G/pdef_gf/dut.sv? v11u845repro/cases/G/pdef_gi/dut.sv? v11u845repro/cases/G/pdef_gn/dut.sv? v11u845repro/cases/G/pdef_ng/dut.sv? v11u845repro/cases/G/pdz_gf/dut.sv? v11u845repro/cases/G/pdz_gi/dut.sv? v11u845repro/cases/G/pdz_ng/dut.sv? v11u845repro/cases/G/pkey_gf/dut.sv? v11u845repro/cases/G/pkey_gi/dut.sv? v11u845repro/cases/G/pnest_gf/dut.sv? v11u845repro/cases/G/ppos_gf/dut.sv? v11u845repro/cases/G/pref_gf/dut.sv? v11u845repro/cases/G/prep_gf/dut.sv? v11u845repro/cases/G/ptyp_gf/dut.sv? v11u845repro/cases/G/ptyp_gi/dut.sv? v11u845repro/cases/G/pvar_gf/dut.sv? v11u845repro/cases/G/spd_gf/dut.sv? v11u845repro/cases/G/spk_gf/dut.sv? v11u845repro/cases/G/spp_gf/dut.sv? v11u845repro/cases/K/k10_pkg/dut.sv? v11u845repro/cases/K/k27_div/dut.sv? v11u845repro/cases/K/k30_pkg_import/dut.sv? v11u845repro/cases/Q/q01_v0/dut.sv? v11u845repro/cases/Q/q02_v1/dut.sv? v11u845repro/cases/Q/q03_v2/dut.sv? v11u845repro/cases/Q/q04_vA5/dut.sv? v11u845repro/cases/Q/q05_v80/dut.sv? v11u845repro/cases/Q/q06_vneg1/dut.sv? v11u845repro/cases/Q/q07_vx/dut.sv? v11u845repro/cases/Q/q08_vexpr/dut.sv? v11u845repro/cases/Q/q09_vparam/dut.sv? v11u845repro/cases/Q/q10_w1/dut.sv? v11u845repro/cases/Q/q11_w4/dut.sv? v11u845repro/cases/Q/q12_w32/dut.sv? v11u845repro/cases/Q/q13_w64/dut.sv? v11u845repro/cases/Q/q14_w65/dut.sv? v11u845repro/cases/Q/q15_n1/dut.sv? v11u845repro/cases/Q/q16_n2/dut.sv? v11u845repro/cases/Q/q17_2d/dut.sv? v11u845repro/cases/Q/q18_signed/dut.sv? v11u845repro/cases/Q/q19_signed_neg/dut.sv? v11u845repro/cases/Q/q20_enum/dut.sv? v11u845repro/cases/Q/q21_struct/dut.sv? v11u845repro/cases/Q/q22_reg/dut.sv? v11u845repro/cases/Q/q23_scalar/dut.sv? v11u845repro/cases/Q/q24_mpacked/dut.sv? v11u845repro/cases/Q/q25_tdelem/dut.sv? v11u845repro/cases/Q/q26_tdarray/dut.sv? v11u845repro/cases/Q/q27_repl/dut.sv? v11u845repro/cases/Q/q28_keyed/dut.sv? v11u845repro/cases/Q/q29_genif/dut.sv? v11u845repro/cases/Q/q30_nonansi/dut.sv? v11u845repro/cases/Q/q31_rng_up/dut.sv? v11u845repro/cases/Q/q32_rng_dn/dut.sv? v11u845repro/cases/Q/q33_w64_ones/dut.sv? v11u845repro/cases/Q/q34_v100_trunc/dut.sv? v11u845repro/cases/Q/q35_v1b0/dut.sv? v11u845repro/cases/Q/q36_v2b10/dut.sv? v11u845repro/cases/Q/q37_two_inst/dut.sv? v11u845repro/cases/Q/q38_wire/dut.sv? v11u845repro/cases/Q/q39_var/dut.sv? v11u845repro/cases/Q/q40_nested/dut.sv? v11u845repro/cases/Q/q41_bit/dut.sv? v11u845repro/cases/Q/q42_v1b1/dut.sv? v11u845repro/cases/Q/q43_vz/dut.sv? v11u845repro/cases/Q/q44_unsized_tick0/dut.sv? v11u845repro/cases/Q/q45_param_width/dut.sv? v11u845repro/cases/Q/q46_param_width_ovr/dut.sv? v11u845repro/cases/Q/q47_genfor/dut.sv? v11u845repro/cases/Q/q48_wide_v/dut.sv? v11u845repro/cases/Q/q49_signed_lit/dut.sv? v11u845repro/cases/Q/q50_cast/dut.sv? v11u845repro/cases/Q/q51_w65_v0/dut.sv? v11u845repro/cases/Q/q52_2d_v0/dut.sv? v11u845repro/cases/Q/q53_scalar_v0/dut.sv? v11u845repro/cases/Q/q54_reg_v0/dut.sv? v11u845repro/cases/Q/q55_scalar_v2/dut.sv? v11u845repro/cases/Q/q56_3d/dut.sv? v11u845repro/cases/Q/q57_reg_scalar/dut.sv? v11u845repro/cases/Q/q58_w128_v1/dut.sv? v11u845repro/cases/Q/q59_tdarray_plus_dim/dut.sv? v11u845repro/cases/Q/q60_mpacked_v2/dut.sv? v11u845repro/cases/Q/q61_tdarray_v0/dut.sv? v11u845repro/cases/Q/q62_ansi_reg/dut.sv? v11u845repro/cases/Q/q63_2d_ansi_rng/dut.sv? v11u845repro/cases/Q/q64_w65_vA5/dut.sv? v11u845repro/cases/Q/q65_tdelem_2d/dut.sv? v11u845repro/cases/Q/q66_scalar_bit/dut.sv? v11u845repro/cases/Q/q67_tdinner_2d/dut.sv? v11u845repro/cases/Q/q70_contassign/dut.sv? v11u845repro/cases/Q/q71_varinit/dut.sv? v11u845repro/cases/Q/q72_param_ovr/dut.sv? v11u845repro/cases/Q/q73_proc_assign/dut.sv? v11u845repro/cases/S1705/a_concat_lhs/dut.sv? v11u845repro/cases/S1705/b_separate_lhs/dut.sv? v11u845repro/cases/S1705/c_concat_unsigned/dut.sv? v11u845repro/cases/S1705/d_separate_unsigned/dut.sv? v11u845repro/cases/U/u_cast_p/dut.sv? v11u845repro/cases/U/u_cat_p/dut.sv? v11u845repro/cases/U/u_clog_lp/dut.sv? v11u845repro/cases/U/u_clog_p/dut.sv? v11u845repro/cases/U/u_cond_lp/dut.sv? v11u845repro/cases/U/u_cond_p/dut.sv? v11u845repro/cases/U/u_mul_lp/dut.sv? v11u845repro/cases/U/u_mul_p/dut.sv? v11u845repro/cases/U/u_neg_lp/dut.sv? v11u845repro/cases/U/u_neg_p/dut.sv? v11u845repro/cases/U/u_real_p/dut.sv? v11u845repro/cases/U/u_ref_p/dut.sv? v11u845repro/cases/U/u_sadd_p/dut.sv? v11u845repro/cases/U/u_shl_lp/dut.sv? v11u845repro/cases/U/u_shl_p/dut.sv? v11u845repro/cases/U/u_slit_lp/dut.sv? v11u845repro/cases/U/u_slit_p/dut.sv? v11u845repro/cases/U/u_ubased_lp/dut.sv? v11u845repro/cases/U/u_ubased_p/dut.sv? v11u845repro/cases/U/u_ulit_lp/dut.sv? v11u845repro/cases/U/u_ulit_p/dut.sv? v11u845repro/cases/U/u_xor_lp/dut.sv? v11u845repro/cases/U/u_xor_p/dut.sv? v11u845repro/landing/z01/dut.sv? v11u845repro/landing/z02/dut.sv? v11u845repro/landing/z03/dut.sv? v11u845repro/landing/z04/dut.sv?
 
 ### `condDirectiveCutFromLine880`
-- commits: none on this branch
+- commits: 0052891d0
 - pass: r11u880repro (verified by v11u880repro)
 - switches: R11U880_CONDDIRCUT_OFF R11U880_IMPNETFIRSTREF_OFF R11U880_NONANSIFORMAL_OFF R11U880_OFF R11U880_PORTARRKW_OFF R11V880_OFF
 - source: src/UhdmExporter.cpp(3)
@@ -8888,7 +8888,7 @@ laws with cases in the gate: 4581.
 - cases in the evidence (tools/probe/): r11u880repro/cases/A/a15_port_body_redecl/dut.sv? r11u880repro/cases/S/s03_dup_input/dut.sv? r11u880repro/cases/S/s04_dup_output/dut.sv? r11u880repro/cases/S/s05_implicit_first_use/dut.sv? r11u880repro/cases/S/s06_tf_input_typedef/dut.sv? r11u880repro/cases/S/s07_wire_unpacked_port/dut.sv? r11u880repro/cases/S/s08_folded_paren/dut.sv? r11u880repro/cases/S/s09_escaped_end_label/dut.sv? r11u880repro/cases/S/s10_line_macro_body/dut.sv? r11u880repro/cases/S/s11_string_escapes/dut.sv? r11u880repro/cases/S/s12_iface_path/dut.sv? r11u880repro/cases/T/t08_logic_vec/dut.sv? r11u880repro/cases/T/t11_module_typedef/dut.sv? v11u880repro/cases/E/e01_plain_end_label/dut.sv? v11u880repro/cases/E/e02_escaped_end_label/dut.sv? v11u880repro/cases/VA/va01_ansi_list_inherit/dut.sv? v11u880repro/cases/VA/va03_wire_typedef/dut.sv? v11u880repro/cases/VA/va06_interface_port/dut.sv? v11u880repro/cases/VB/vb09_escaped_name/dut.sv? v11u880repro/cases/VB/vb19_undef_escaped/dut.sv? v11u880repro/cases/VL/vl07_inst_array/dut.sv? v11u880repro/cases/VL/vl09_macro_ref/dut.sv? v11u880repro/cases/VL/vl13_initial_then_always/dut.sv? v11u880repro/cases/VL/vl18_task_before_inst/dut.sv? v11u880repro/cases/VL/vl21_var_init/dut.sv? v11u880repro/cases/VL/vl22_func_in_gen_before/dut.sv? v11u880repro/cases/VL/vl26_assign_inst_task/dut.sv? v11u880repro/cases/VL/vl30_task_in_gen_after/dut.sv? v11u880repro/cases/VT/vt07_var_kw/dut.sv? v11u880repro/cases/X/x06_full/dut.sv? v11u880repro/cases/X/x09_upto_backtick/dut.sv? v11u880repro/cases/X/z1_esc_space_backtick/dut.sv? v11u880repro/cases/X/z2_esc_space_no_backtick/dut.sv? v11u880repro/cases/X/z3_esc_nospace_backtick/dut.sv?
 
 ### `condDirectiveEscNameAbstain880v`
-- commits: none on this branch
+- commits: 0052891d0
 - pass: - (verified by v11u880repro)
 - switches: R11U880_OFF R11V880_OFF
 - source: src/UhdmExporter.cpp(1)
@@ -23025,7 +23025,7 @@ laws with cases in the gate: 4581.
 - also mentioned by: r11u792repro
 
 ### `implicitNetAtFirstRef880`
-- commits: none on this branch
+- commits: 0052891d0
 - pass: r11u880repro (verified by v11u880repro)
 - switches: R11U880_CONDDIRCUT_OFF R11U880_IMPNETFIRSTREF_OFF R11U880_NONANSIFORMAL_OFF R11U880_OFF R11U880_PORTARRKW_OFF R11V880_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -23105,7 +23105,7 @@ laws with cases in the gate: 4581.
 - also mentioned by: r11u447repro r11u588repro
 
 ### `implicitNetTfBodyFirst880v`
-- commits: none on this branch
+- commits: 0052891d0
 - pass: - (verified by v11u880repro)
 - switches: R11U880_OFF R11V880_OFF
 - source: src/ModuleEmit.cpp(3)
@@ -35783,7 +35783,7 @@ laws with cases in the gate: 4581.
 - cases in the evidence (tools/probe/): r11u264repro/cases/G/g06_no_member_concat/dut.sv r11u264repro/cases/G/g10_plain_member_opbound/dut.sv v11u264repro/cases/VG/vg12_iface_body_member_ips/dut.sv
 
 ### `portArrTsAtNetKeyword880`
-- commits: none on this branch
+- commits: 0052891d0
 - pass: r11u880repro (verified by v11u880repro)
 - switches: R11U880_CONDDIRCUT_OFF R11U880_IMPNETFIRSTREF_OFF R11U880_NONANSIFORMAL_OFF R11U880_OFF R11U880_PORTARRKW_OFF R11V880_OFF
 - source: src/ModuleEmit.cpp(5)
@@ -42605,7 +42605,7 @@ laws with cases in the gate: 4581.
 - cases in the evidence (tools/probe/): v11u314repro/cases/VB/vb02_foreachblk/dut.sv v11u314repro/cases/VB/vb13_pkgfn/dut.sv
 
 ### `tfNonAnsiFormalNoWrite880`
-- commits: none on this branch
+- commits: 0052891d0
 - pass: r11u880repro (verified by v11u880repro)
 - switches: R11U880_CONDDIRCUT_OFF R11U880_IMPNETFIRSTREF_OFF R11U880_NONANSIFORMAL_OFF R11U880_OFF R11U880_PORTARRKW_OFF R11V880_OFF
 - source: src/UhdmExporter.cpp(2)
