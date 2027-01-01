@@ -3257,8 +3257,8 @@ slang_issues/issue_2108_items_of_a_case_that_a,default,CMP_EQUAL,,,equal
 slang_issues/issue_2108_items_of_a_case_that_a,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_328_false_positive_statement_can_only_be,default,CMP_EQUAL,,,equal
 slang_issues/issue_328_false_positive_statement_can_only_be,testflags,CMP_EQUAL,,,equal
-slang_issues/issue_329_double_backtick_in_macros,default,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
-slang_issues/issue_329_double_backtick_in_macros,testflags,STRICT_NOTEQUAL,differ:col(6),,differ:col(6)
+slang_issues/issue_329_double_backtick_in_macros,default,CMP_EQUAL,,,equal
+slang_issues/issue_329_double_backtick_in_macros,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_331_port_declaration_in_module_v2,default,CMP_EQUAL,,,equal
 slang_issues/issue_331_port_declaration_in_module_v2,testflags,CMP_EQUAL,,,equal
 slang_issues/issue_332_ability_to_make_unknownmodule_error_suppressible,default,CMP_EQUAL,,,equal

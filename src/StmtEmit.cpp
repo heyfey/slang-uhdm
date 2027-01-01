@@ -1379,11 +1379,32 @@ UHDM::delay_control* UhdmExporter::emitDelayControl(const TimingControl& tc,
 
     // slang's DelayControl range starts at the value for some forms; Surelog's
     // pound_delay_value always includes the '#'.
+    // § delayMacroValueAtHash876 (r11u876, R11U876_DLYMACROHASH_OFF; grid
+    // tools/probe/r11u876repro/cases/D, cases tests/probe/r11u876repro/cases/D;
+    // written as one rule at the step back by its verifier, v11u876) — A
+    // DELAY CONTROL STARTS AT ITS WRITTEN `#` TOKEN.  Surelog lexes the
+    // preprocessed text, where `` #`CLK `` reads `#5`: the Pound_delay token
+    // (grammar/SV3_1aParser.g4 pound_delay_value) starts at the `#` in every
+    // position (golden Icarus mem1 `` #`CLK clk = ~clk; `` 52:9, D/d01 6:9,
+    // intra-assignment D/d03 5:14).  The step back is for a range that starts
+    // at the value (a net's or a gate's delay, bound from a parameter list:
+    // slang's DelayControl::fromParams); a DelaySyntax's range starts at its
+    // written `#` already (DelayControl::fromSyntax), and the step back
+    // decided that from the text, which reads empty when the value is
+    // expanded from a macro (ours 52:8).  A `#` written inside a macro
+    // abstains (D/d09).
     SourceRange dr = tc.sourceRange;
     std::string raw = rawText(dr);
     if (raw.empty() || raw[0] != '#') {
-        dr = SourceRange(dr.start() - 1, dr.end());
-        raw = rawText(dr);
+        const SourceRange back876(dr.start() - 1, dr.end());
+        raw = rawText(back876);
+        if (tc.syntax && syntax::DelaySyntax::isKind(tc.syntax->kind) &&
+            dr.start() != SourceLocation::NoLocation && !sm->isMacroLoc(dr.start()) &&
+            tc.syntax->as<syntax::DelaySyntax>().hash.location() == dr.start() &&
+            lawOn(876, "R11U876_DLYMACROHASH_OFF"))
+            lawTrace(876, "§ delayMacroValueAtHash876", raw);
+        else
+            dr = back876;
     }
     setLoc(dc, dr);
 

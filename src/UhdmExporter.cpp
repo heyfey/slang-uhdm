@@ -45883,6 +45883,68 @@ void UhdmExporter::buildMacroExpansions() {
                     }
                 }
         }
+    // § ppLeadPasteDropped876 (r11u876, R11U876_LEADPASTE_OFF; grid
+    // tools/probe/r11u876repro/cases/A, cases tests/probe/r11u876repro/cases/A)
+    // — A `` WHOSE LEFT SIDE IS EMPTY (it starts the body, or a blank stands
+    // before it) IS CUT FROM SURELOG'S TEXT TOO: every later column of its
+    // definition line moves left by its two characters.  Surelog's
+    // preprocessor drops every `` of a body (PreprocessFile::evaluateMacro
+    // and getMacro's `` removal), so `define DP(port) parameter integer
+    // ``port``_width = 1` called at 12:5 reads `parameter integer x_width =
+    // 1`: golden x_width 12:23, the constant 12:33.  slang ignores such a
+    // paste (Preprocessor_macros.cpp handleConcatOp: a paste first in the
+    // body or bordering whitespace joins nothing) and keeps the pasted token
+    // at its formal's written offset, two columns right (ours 12:25, 12:35;
+    // uhdm2rtlil slang_issues/issue_329_double_backtick_in_macros, a nested
+    // `WIDTH_PARAM(``port``) whose body starts with ``).  A paste after any
+    // other character (`(``p`, `w``p`) or with the blank after it (`p`` =`)
+    // is laid out right already (pairs A/a14, A/a15).  One-line bodies only:
+    // a multi-line body's tokens read their place in the rebuilt text
+    // (ppOutputCol166; A/a11 right on the base).  Surelog cuts it inside a
+    // string literal of the body too (A/a19: golden `"a b"` and x_width
+    // 3:51; the literal's value is another difference, left).
+    {
+        static const bool on876 = lawOn(876, "R11U876_LEADPASTE_OFF");
+        for (auto id : order) {
+            if (!on876)
+                break;
+            auto& bi = info[id];
+            if (bi.isArg || bi.multiLine || bi.rawLen <= 0 || ppStringify160.count(id))
+                continue;
+            SourceLocation bs = sm->getFullyOriginalLoc(bi.b0);
+            if (bs == SourceLocation::NoLocation || sm->isMacroLoc(bs))
+                continue;
+            auto t = sm->getSourceText(bs.buffer());
+            const size_t p = bs.offset(), e = std::min(t.size(), p + (size_t)bi.rawLen);
+            const uint32_t dl = (uint32_t)sm->getLineNumber(bs);
+            // § ppLeadPasteRun876v (v11u876, R11V876_PASTERUN_OFF; cases
+            // tests/probe/v11u876repro/cases/A) — a `` right after a cut
+            // `` has an empty left side too: `wire ````p``_w` called at 3:3
+            // reads `wire x_w` in Surelog, golden x_w 3:8, where the first
+            // `` alone moved it to 3:10 (the base 3:12): A/a2_two_in_row
+            // against A/a1_lead_blank_wire.
+            static const bool run876v = lawFixOn(876, "R11V876_PASTERUN_OFF");
+            size_t leadEnd876v = std::string_view::npos;
+            for (size_t q = p; q + 1 < e; q++) {
+                const char ch = t[q];
+                if (ch != '`' || t[q + 1] != '`')
+                    continue;
+                const bool lead = q == p || t[q - 1] == ' ' || t[q - 1] == '\t' ||
+                                  (run876v && q == leadEnd876v);
+                if (lead && q + 2 < e && t[q + 2] != ' ' && t[q + 2] != '\t') {
+                    const uint32_t o = (uint32_t)(q - p);
+                    leadEnd876v = q + 2;
+                    if (q != p && t[q - 1] == '`')
+                        lawTrace(876, "§ ppLeadPasteRun876v",
+                                 std::to_string(dl) + ":" + std::to_string(o));
+                    macroRepls[id].push_back({o, o + 2, -2, dl, {0u}});
+                    lawTrace(876, "§ ppLeadPasteDropped876",
+                             std::to_string(dl) + ":" + std::to_string(sm->getColumnNumber(bs) + o));
+                }
+                q++;
+            }
+        }
+    }
     // § argLedPasteRun747 (r11u747; grid tools/probe/r11u747repro/cases/P,
     // cases tests/probe/r11u747repro/cases/P) — A TOKEN PASTE WHOSE LEFT
     // OPERAND IS A MACRO ACTUAL (`define TG(Q, I) Q``.value[I]`, UVM's
@@ -47084,6 +47146,84 @@ void UhdmExporter::fileLineCol(SourceLocation lc, uint32_t& line,
         }
     }
 
+    // § loneCrNotLineEnd876 (r11u876, R11U876_LONECR_OFF; grid
+    // tools/probe/r11u876repro/cases/C, cases tests/probe/r11u876repro/cases/C)
+    // — A CARRIAGE RETURN THAT IS NOT FOLLOWED BY A NEWLINE ENDS NO LINE AND
+    // TAKES NO COLUMN.  Surelog's lexer counts a line at '\n' only and its
+    // text holds no '\r' (golden YosysTests `*_fsm/top.v`, three lines ended
+    // `\r\r\n`: the module ends 90:10, ours 93:10; C/c03 a lone '\r' inside a
+    // line: `assign c` stays on its line, 2:23 where ours read 3:9), where
+    // slang's SourceManager ends a line at a lone '\r' too.  Only a buffer
+    // that holds such a '\r' is recounted (a CRLF file keeps the base's
+    // bytes: C/c02), and the correction is applied on the way OUT, after the
+    // lookups below that are keyed by slang's line.
+    struct Cr876 {
+        uint32_t& l;
+        uint32_t& c;
+        int32_t dl = 0, dc = 0;
+        ~Cr876() {
+            l = (uint32_t)((int32_t)l + dl);
+            c = (uint32_t)((int32_t)c + dc);
+        }
+    } cr876{line, col};
+    // § loneCrLookupLine876v (v11u876, R11V876_CRLOOKUP_OFF; cases
+    // tests/probe/v11u876repro/cases/C) — the maps below that are built by
+    // counting '\n' only (numLitWsShift's, escIdPpColumnShift146's and
+    // ppBasedLitWsAfter166's: Surelog's own lines, columns in the line's raw
+    // text) are read at the position's line by '\n' and its raw column in a
+    // buffer that holds a lone '\r', where slang's line missed them after the
+    // '\r': golden `\e$x  = 1'b0;` after a lone CR ends 2:31 where ours read
+    // 2:25 (C/c2_esc_after; its LF form C/c3_esc_after_lf is equal on the
+    // base), `4'b 0101` ends 2:34 where ours read 2:35 (C/c4_numlit_after
+    // against C/c5_numlit_after_lf).
+    bool crKey876v = false;
+    uint32_t crL876v = 0, crC876v = 0;
+    {
+        static const bool on876 = lawOn(876, "R11U876_LONECR_OFF");
+        if (on876 && lc.buffer().valid() && !sm->isMacroLoc(lc)) {
+            auto& m876 = loneCr876();
+            auto it876 = m876.find(lc.buffer().getId());
+            if (it876 == m876.end()) {
+                LoneCr876 e876;
+                auto t876 = sm->getSourceText(lc.buffer());
+                for (size_t i = 0; i < t876.size(); i++)
+                    if (t876[i] == '\r' && (i + 1 >= t876.size() || t876[i + 1] != '\n'))
+                        e876.lone = true;
+                if (e876.lone)
+                    for (size_t i = 0; i < t876.size(); i++) {
+                        if (t876[i] == '\n')
+                            e876.nl.push_back((uint32_t)i);
+                        else if (t876[i] == '\r')
+                            e876.cr.push_back((uint32_t)i);
+                    }
+                it876 = m876.emplace(lc.buffer().getId(), std::move(e876)).first;
+            }
+            if (it876->second.lone) {
+                const auto& e876 = it876->second;
+                const uint32_t off = (uint32_t)lc.offset();
+                auto nb = std::lower_bound(e876.nl.begin(), e876.nl.end(), off);
+                const uint32_t l876 = (uint32_t)(nb - e876.nl.begin()) + 1;
+                const uint32_t ls = nb == e876.nl.begin() ? 0u : *std::prev(nb) + 1;
+                const uint32_t ncr =
+                    (uint32_t)(std::lower_bound(e876.cr.begin(), e876.cr.end(), off) -
+                               std::lower_bound(e876.cr.begin(), e876.cr.end(), ls));
+                const uint32_t c876 = off - ls - ncr + 1;
+                const uint32_t sc = (uint32_t)sm->getColumnNumber(lc);
+                cr876.dl = (int32_t)l876 - (int32_t)line;
+                cr876.dc = (int32_t)c876 - (int32_t)sc;
+                static const bool key876v = fixOn(876, "R11V876_CRLOOKUP_OFF");
+                if (key876v) {
+                    crKey876v = true;
+                    crL876v = l876;
+                    crC876v = off - ls + 1;
+                }
+                if (cr876.dl || cr876.dc)
+                    lawTrace(876, "§ loneCrNotLineEnd876",
+                             std::to_string(line) + ":" + std::to_string(sc) + "->" +
+                                 std::to_string(l876) + ":" + std::to_string(c876));
+            }
+        }
+    }
     // § emptyRedefineObjLine130 — applied on the way OUT (every lookup below
     // is keyed by the raw source line); not for the include_file_info
     // directive reads (that FLATTENED line has its own law,
@@ -47098,20 +47238,31 @@ void UhdmExporter::fileLineCol(SourceLocation lc, uint32_t& line,
     if (!macroExpBuilt)
         buildMacroExpansions();
     uint32_t c0 = col;
-    const auto& nl119 = numLitWsShift(lc, line, c0);
+    // § loneCrLookupLine876v — the '\n'-counted maps' key: the line and raw
+    // column of the position (slang's line and column without a lone '\r').
+    const uint32_t kl876v = crKey876v ? crL876v : line;
+    uint32_t kc876v = crKey876v ? crC876v : c0;
+    if (crKey876v && (kl876v != line || kc876v != c0))
+        lawTrace(876, "§ loneCrLookupLine876v",
+                 std::to_string(line) + ":" + std::to_string(c0) + "->" +
+                     std::to_string(kl876v) + ":" + std::to_string(kc876v));
+    const auto& nl119 = numLitWsShift(lc, kl876v, kc876v);
     // § escIdPpColumnShift146 — a token end inside an escaped identifier's
     // swallowed space run reads the column after the run.
     if (!escIdClamp146.empty() && lc.buffer().valid() && !sm->isMacroLoc(lc))
         if (auto ei = escIdClamp146.find(
-                std::make_pair(lc.buffer().getId(), line));
+                std::make_pair(lc.buffer().getId(), kl876v));
             ei != escIdClamp146.end())
             for (auto& [ce, ca] : ei->second)
-                if (c0 >= ce && c0 < ca) {
-                    col = c0 = ca;
+                if (kc876v >= ce && kc876v < ca) {
+                    const int32_t up876v = (int32_t)ca - (int32_t)kc876v;
+                    col = (uint32_t)((int32_t)col + up876v);
+                    c0 = (uint32_t)((int32_t)c0 + up876v);
+                    kc876v = ca;
                     break;
                 }
     for (auto& [ucol, d] : nl119)
-        if (ucol < c0)
+        if (ucol < kc876v)
             col = (uint32_t)((int32_t)col + d);
     // § ppBasedLitWsAfter166 (r11u166) — Surelog's preprocessor squeezes the
     // spaces between a based literal's base and its digits (`10'b 0` ->
@@ -47126,10 +47277,10 @@ void UhdmExporter::fileLineCol(SourceLocation lc, uint32_t& line,
                                  !envSet("R11U166_COL_LIT_OFF");
     if (onLit166 && lc.buffer().valid() && !sm->isMacroLoc(lc)) {
         auto& lm = lit166Map();
-        auto li = lm.find(std::make_pair(lc.buffer().getId(), line));
+        auto li = lm.find(std::make_pair(lc.buffer().getId(), kl876v));
         if (li != lm.end())
             for (auto& e : li->second)
-                if (c0 >= e[1])
+                if (kc876v >= e[1])
                     col = (uint32_t)((int32_t)col - (int32_t)e[2]);
     }
     // § includeFirstLineColShift125 — Surelog's preprocessor replaces an
@@ -47145,7 +47296,9 @@ void UhdmExporter::fileLineCol(SourceLocation lc, uint32_t& line,
     // R11U125_INCCOL_OFF (and R11U125_OFF).
     static const bool offInc125 = envSet("R11U125_OFF") ||
                                   envSet("R11U125_INCCOL_OFF");
-    if (!offInc125 && line == 1 && !incInfoRawCol125v) {
+    // (§ loneCrLookupLine876v: the first line by '\n', C/c6_inc_cr_indent
+    // golden 1:45 against its LF form, where slang's line 2 lost the shift)
+    if (!offInc125 && kl876v == 1 && !incInfoRawCol125v) {
         SourceLocation inc = sm->getIncludedFrom(lc.buffer());
         if (inc != SourceLocation::NoLocation && inc.buffer().valid() &&
             !sm->isMacroLoc(inc)) {

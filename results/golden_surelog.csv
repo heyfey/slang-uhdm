@@ -3637,8 +3637,8 @@ Icarus/ivltests/mcl1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/mcl1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/mcl2.v,default,CMP_NOTEQUAL,decompile:,,
 Icarus/ivltests/mcl2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/mem1.v,default,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
-Icarus/ivltests/mem1.v,testflags,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
+Icarus/ivltests/mem1.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/mem1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/mem2port.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/mem2port.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/memassign.v,default,CMP_EQUAL,,,equal
@@ -4307,8 +4307,8 @@ Icarus/ivltests/udp_bx.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_bx.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_jkff.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_jkff.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/udp_lfsr.v,default,STRICT_NOTEQUAL,differ:endcol(8),,differ:endcol(8)
-Icarus/ivltests/udp_lfsr.v,testflags,STRICT_NOTEQUAL,differ:endcol(8),,differ:endcol(8)
+Icarus/ivltests/udp_lfsr.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/udp_lfsr.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_prop.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_prop.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/udp_sched.v,default,CMP_NOTEQUAL,decompile:,,
@@ -6199,10 +6199,10 @@ Unisim/verilog/src/unisims/OBUFDS.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS_DPHY.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS_DPHY.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/OBUFDS_GTE3.v,default,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
-Unisim/verilog/src/unisims/OBUFDS_GTE3.v,testflags,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
-Unisim/verilog/src/unisims/OBUFDS_GTE3_ADV.v,default,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
-Unisim/verilog/src/unisims/OBUFDS_GTE3_ADV.v,testflags,STRICT_NOTEQUAL,differ:endcol(1),,differ:endcol(1)
+Unisim/verilog/src/unisims/OBUFDS_GTE3.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/OBUFDS_GTE3.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/OBUFDS_GTE3_ADV.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/OBUFDS_GTE3_ADV.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS_GTE4.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS_GTE4.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OBUFDS_GTE4_ADV.v,default,CMP_EQUAL,,,equal
@@ -7549,7 +7549,7 @@ Verilator/t_func_grey.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_grey.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_lib.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_lib.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_func_lib_sub.v,default,STRICT_NOTEQUAL,differ:col(2),,differ:col(2)
+Verilator/t_func_lib_sub.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_lib_sub.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_mlog2.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_mlog2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9393,8 +9393,8 @@ YosysTests/architecture/synth_anlogic_error/top.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_anlogic_error/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_anlogic_fsm/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_anlogic_fsm/testbench.v,testflags,CMP_EQUAL,,,equal
-YosysTests/architecture/synth_anlogic_fsm/top.v,default,STRICT_NOTEQUAL,differ:endline(173),,differ:endline(173)
-YosysTests/architecture/synth_anlogic_fsm/top.v,testflags,STRICT_NOTEQUAL,differ:endline(173),,differ:endline(173)
+YosysTests/architecture/synth_anlogic_fsm/top.v,default,CMP_EQUAL,,,equal
+YosysTests/architecture/synth_anlogic_fsm/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_anlogic_fulladder/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_anlogic_fulladder/testbench.v,testflags,CMP_EQUAL,,,equal
 YosysTests/architecture/synth_anlogic_fulladder/top.v,default,CMP_EQUAL,,,equal
@@ -9931,8 +9931,8 @@ YosysTests/backends/write_smt2_error/top3.v,default,CMP_NOTEQUAL,decompile:,,
 YosysTests/backends/write_smt2_error/top3.v,testflags,CMP_NOTEQUAL,decompile:,,
 YosysTests/backends/write_smt2_fsm/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/backends/write_smt2_fsm/testbench.v,testflags,CMP_EQUAL,,,equal
-YosysTests/backends/write_smt2_fsm/top.v,default,STRICT_NOTEQUAL,differ:endline(173),,differ:endline(173)
-YosysTests/backends/write_smt2_fsm/top.v,testflags,STRICT_NOTEQUAL,differ:endline(173),,differ:endline(173)
+YosysTests/backends/write_smt2_fsm/top.v,default,CMP_EQUAL,,,equal
+YosysTests/backends/write_smt2_fsm/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/backends/write_smt2_init_assert/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/backends/write_smt2_init_assert/testbench.v,testflags,CMP_EQUAL,,,equal
 YosysTests/backends/write_smt2_init_assert/top.v,default,SURELOG_FAIL,[   NOTE] : 0,,
@@ -9975,8 +9975,8 @@ YosysTests/backends/write_smv_error/top1.v,default,CMP_EQUAL,,,equal
 YosysTests/backends/write_smv_error/top1.v,testflags,CMP_EQUAL,,,equal
 YosysTests/backends/write_smv_fsm/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/backends/write_smv_fsm/testbench.v,testflags,CMP_EQUAL,,,equal
-YosysTests/backends/write_smv_fsm/top.v,default,STRICT_NOTEQUAL,differ:endline(173),,differ:endline(173)
-YosysTests/backends/write_smv_fsm/top.v,testflags,STRICT_NOTEQUAL,differ:endline(173),,differ:endline(173)
+YosysTests/backends/write_smv_fsm/top.v,default,CMP_EQUAL,,,equal
+YosysTests/backends/write_smv_fsm/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/backends/write_smv_init_assert/testbench.v,default,CMP_EQUAL,,,equal
 YosysTests/backends/write_smv_init_assert/testbench.v,testflags,CMP_EQUAL,,,equal
 YosysTests/backends/write_smv_init_assert/top.v,default,CMP_EQUAL,,,equal

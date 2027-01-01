@@ -4667,4 +4667,18 @@ inline std::vector<std::tuple<void*, void*, const void*>>& realVarInit875() {
     return v;
 }
 
+// ---------------------------------------------------------------- pass 876
+// § loneCrNotLineEnd876 (r11u876, R11U876_LONECR_OFF): per source buffer id,
+// the offsets of its '\n' and of its '\r' characters, filled on the first
+// position fileLineCol asks in it; `lone` is false (and both vectors empty)
+// when every '\r' of the buffer stands right before a '\n'.
+struct LoneCr876 {
+    bool lone = false;
+    std::vector<uint32_t> nl, cr;
+};
+inline std::unordered_map<uint32_t, LoneCr876>& loneCr876() {
+    static std::unordered_map<uint32_t, LoneCr876> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

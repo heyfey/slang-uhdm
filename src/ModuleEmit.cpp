@@ -67313,6 +67313,36 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                         lawTrace(402, "gateInBitSelIndexSpan402", gateFull);
                     }
                 }
+                // § gateDefUnaryTermOpSpan876 (r11u876, R11U876_GATEUNARYOP_OFF;
+                // grid tools/probe/r11u876repro/cases/O, cases
+                // tests/probe/r11u876repro/cases/O) — IN THE DEFINITION VIEW A
+                // GATE OR UDP TERMINAL WRITTEN AS A UNARY OPERATION (`~a`,
+                // `!a`, `-a`, `&v`, `~(a)`) SPANS ITS OPERATOR ALONE.
+                // Surelog's CompileHelper::writePrimTerms
+                // (third_party/Surelog/src/DesignCompile/CompileHelper.cpp:3139)
+                // compiles the terminal from the FIRST CHILD of its expression
+                // node, which for a unary expression is the operator: golden
+                // `or g (y, ~a, b)` operation 2:14-2:15 in allModules, ours
+                // 2:14-2:16 (Icarus udp_lfsr `~i` as a UDP terminal; Unisim
+                // OBUFDS_GTE3 `~REFCLK_EN_TX_PATH_BIN`).  The elaborated view
+                // (UhdmWriter::writePrimTerms on the netlist's ports) keeps the
+                // whole expression (the same cells' topModules), a module
+                // instance's actual is no terminal (O/o06), and an enable gate
+                // has no definition-view gate (O/o11).  A binary terminal loses
+                // its right operand there too (O/o02: a structure, left).  A
+                // parenthesised `(~a)` (the first child is the parenthesis)
+                // keeps the operation whole (O/o14).
+                if (!topView && se.kind == ExpressionKind::UnaryOp &&
+                    !se.isParenthesized() &&
+                    e->UhdmType() == UHDM::uhdmoperation &&
+                    lawOn(876, "R11U876_GATEUNARYOP_OFF")) {
+                    auto or876 = se.as<UnaryExpression>().opRange;
+                    if (or876.start() != SourceLocation::NoLocation &&
+                        or876.end() != SourceLocation::NoLocation) {
+                        setLoc(e, or876);
+                        lawTrace(876, "§ gateDefUnaryTermOpSpan876", gateFull);
+                    }
+                }
                 // § gateTermLateBindDef679 (r11u679, uhdm2rtlil
                 // lrm_tristate_gates) — WHICH net a reference inside an
                 // EXPRESSION terminal of an elaborated gate or switch names,
