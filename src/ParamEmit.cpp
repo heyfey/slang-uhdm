@@ -306,6 +306,179 @@ dpSetter538(const slang::ast::Scope& body, const slang::ast::ParameterSymbol& ps
     return nullptr;
 }
 
+// § defparamBoundActualSize887 (r11u887, R11U887_DEFPARAMBOUND_OFF; the law
+// stands at its caller, the packed-range bound builder of src/TypeEmit.cpp) --
+// the size of the constant the written value of the DEFPARAM that sets `ps` in
+// its instance reduces to, when golden's size for it is measured: 64 for a
+// value made of unsized decimal integer literals alone (`0`, `1 - 1`, inside
+// parentheses), the size the instantiation road already writes for
+// `#(.l(0))`.  0 (abstain) for every other value: a sized or based literal
+// (`32'd0`, `1'b0`, `'d0`: golden the literal's own constant, of another kind
+// on this road), a reference (golden the referenced constant's 32, the base's
+// answer), no defparam.  Cells tools/probe/r11u887repro/cases/H.
+int defparamActualSize887(const slang::ast::ParameterSymbol& ps) {
+    using namespace slang;
+    auto* sc = ps.getParentScope();
+    if (!sc)
+        return 0;
+    auto* e = dpSetter538(*sc, ps);
+    if (!e)
+        return 0;
+    std::function<bool(const syntax::SyntaxNode&, int)> lits =
+        [&](const syntax::SyntaxNode& n, int d) -> bool {
+        if (d > 16)
+            return false;
+        switch (n.kind) {
+            case syntax::SyntaxKind::IntegerLiteralExpression:
+                return true;
+            case syntax::SyntaxKind::ParenthesizedExpression:
+                return lits(*n.as<syntax::ParenthesizedExpressionSyntax>().expression, d + 1);
+            case syntax::SyntaxKind::AddExpression:
+            case syntax::SyntaxKind::SubtractExpression:
+            case syntax::SyntaxKind::MultiplyExpression: {
+                auto& b = n.as<syntax::BinaryExpressionSyntax>();
+                return lits(*b.left, d + 1) && lits(*b.right, d + 1);
+            }
+            default:
+                return false;
+        }
+    };
+    // § dpBoundValueOwnSize887v (v11u887, R11V887_DPSIZED_OFF; cases
+    // tests/probe/v11u887repro/cases/H, clauses tools/probe/v11u887repro/
+    // CLAUSES) -- golden's bound is the defparam value reduced ON ITS OWN, at
+    // its own size, not only for unsized decimal literals: a sized literal of
+    // any base is UINT at its written width (`4'd2`, `4'h2`, `4'b10`,
+    // `4'o2`, `4'sd2`, `16'h0002` 16, `40'd2` 40, `2'b10` 2, `1'd1` 1; the
+    // formal untyped, `int` or `[7:0]`: grid H2 / H3 of the verifier), and a
+    // sum, difference or product is its operands' widest (`4'd1 + 4'd1` 4,
+    // `8'd1 + 4'd1` 8, `2 * 4'd1` 64, `4'd2 + 0` 64).  Golden keeps the value
+    // of that unbounded reduction (`4'd15 + 4'd1` is 16 at size 4 where IEEE
+    // 1800-2017 11.6.1 gives the untyped parameter the 4-bit 0): where slang's
+    // value of the parameter differs from it the law abstains, so no bound
+    // carries golden's size over another value.  Abstains (the base's answer):
+    // `1'b0` / `1'b1` (golden SCAL), an unsized based literal (golden INT
+    // without a size), a width above 64, x or z digits, any other operator
+    // (`-`, `<<`, `$clog2`: golden INT or a shift's 65), a reference.
+    static const bool sized887v = lawFixOn(887, "R11V887_DPSIZED_OFF");
+    if (!sized887v)
+        return lits(*e, 0) ? 64 : 0;
+    struct Own887v {
+        int32_t w;
+        uint64_t v;
+    };
+    auto digitsOf = [](std::string_view t) {
+        std::string s;
+        for (char ch : t)
+            if (ch != '_' && ch != ' ' && ch != '\t')
+                s += ch;
+        return s;
+    };
+    auto parseIn = [](const std::string& s, int radix, uint64_t& out) -> bool {
+        if (s.empty())
+            return false;
+        uint64_t v = 0;
+        for (char ch : s) {
+            int d = -1;
+            if (ch >= '0' && ch <= '9')
+                d = ch - '0';
+            else if (ch >= 'a' && ch <= 'f')
+                d = ch - 'a' + 10;
+            else if (ch >= 'A' && ch <= 'F')
+                d = ch - 'A' + 10;
+            if (d < 0 || d >= radix)
+                return false;
+            if (v > (UINT64_MAX - (uint64_t)d) / (uint64_t)radix)
+                return false;
+            v = v * (uint64_t)radix + (uint64_t)d;
+        }
+        out = v;
+        return true;
+    };
+    std::function<std::optional<Own887v>(const syntax::SyntaxNode&, int)> own =
+        [&](const syntax::SyntaxNode& n, int d) -> std::optional<Own887v> {
+        if (d > 16)
+            return std::nullopt;
+        switch (n.kind) {
+            case syntax::SyntaxKind::IntegerLiteralExpression: {
+                uint64_t v = 0;
+                if (!parseIn(digitsOf(n.as<syntax::LiteralExpressionSyntax>().literal.rawText()),
+                             10, v))
+                    return std::nullopt;
+                return Own887v{64, v};
+            }
+            case syntax::SyntaxKind::IntegerVectorExpression: {
+                auto& iv = n.as<syntax::IntegerVectorExpressionSyntax>();
+                std::string sz = digitsOf(iv.size.rawText());
+                std::string b = digitsOf(iv.base.rawText());
+                uint64_t w = 0;
+                if (!parseIn(sz, 10, w) || w < 1 || w > 64 || b.size() < 2 || b[0] != '\'')
+                    return std::nullopt;
+                char bc = b.back();
+                bool sg = b.size() == 3 && (b[1] == 's' || b[1] == 'S');
+                if (b.size() > 3 || (b.size() == 3 && !sg))
+                    return std::nullopt;
+                int radix = (bc == 'd' || bc == 'D')   ? 10
+                            : (bc == 'h' || bc == 'H') ? 16
+                            : (bc == 'b' || bc == 'B') ? 2
+                            : (bc == 'o' || bc == 'O') ? 8
+                                                       : 0;
+                if (!radix || (w == 1 && (radix == 2 || radix == 8)))
+                    return std::nullopt;
+                uint64_t v = 0;
+                if (!parseIn(digitsOf(iv.value.rawText()), radix, v))
+                    return std::nullopt;
+                if (w < 64 && v >= (uint64_t(1) << w))
+                    return std::nullopt;
+                return Own887v{(int32_t)w, v};
+            }
+            case syntax::SyntaxKind::ParenthesizedExpression:
+                return own(*n.as<syntax::ParenthesizedExpressionSyntax>().expression, d + 1);
+            case syntax::SyntaxKind::AddExpression:
+            case syntax::SyntaxKind::SubtractExpression:
+            case syntax::SyntaxKind::MultiplyExpression: {
+                auto& bx = n.as<syntax::BinaryExpressionSyntax>();
+                auto l = own(*bx.left, d + 1);
+                auto r = own(*bx.right, d + 1);
+                if (!l || !r)
+                    return std::nullopt;
+                uint64_t v = 0;
+                if (n.kind == syntax::SyntaxKind::AddExpression) {
+                    if (l->v > UINT64_MAX - r->v)
+                        return std::nullopt;
+                    v = l->v + r->v;
+                }
+                else if (n.kind == syntax::SyntaxKind::SubtractExpression) {
+                    if (l->v < r->v)
+                        return std::nullopt;
+                    v = l->v - r->v;
+                }
+                else {
+                    if (l->v && r->v > UINT64_MAX / l->v)
+                        return std::nullopt;
+                    v = l->v * r->v;
+                }
+                return Own887v{std::max(l->w, r->w), v};
+            }
+            default:
+                return std::nullopt;
+        }
+    };
+    auto r887v = own(*e, 0);
+    if (!r887v)
+        return 0;
+    auto& cv887v = ps.getValue();
+    if (!cv887v.isInteger() || cv887v.integer().hasUnknown())
+        return 0;
+    auto sv887v = cv887v.integer().as<uint64_t>();
+    if (!sv887v || *sv887v != r887v->v ||
+        (cv887v.integer().isSigned() && cv887v.integer().isNegative()))
+        return 0;
+    if (!lits(*e, 0))
+        lawTrace(887, "§ dpBoundValueOwnSize887v",
+                 std::string(ps.name) + " " + std::to_string(r887v->w));
+    return r887v->w;
+}
+
 // § logOpUnknownOrRealStays755v (v11u755, R11V755_XREAL_OFF) -- the
 // initializer of a logical `&&` / `||` reaches an operand with x or z bits
 // (a literal, an unbased fill, a parameter holding one) or a real anywhere
@@ -35470,6 +35643,10 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                             };
                             // -1 = leave the element-typed fold alone.
                             int32_t selW9 = -1;
+                            // § condPatElemOwnSize887: did the array's
+                            // initializer reach its pattern through a
+                            // conditional (the loop below)?
+                            bool cond887 = false;
                             const Expression* aInit9 = ap9->getInitializer();
                             const Expression* aPat9 =
                                 aInit9 ? &stripImplicitConv(*aInit9) : nullptr;
@@ -35490,6 +35667,7 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                     break;
                                 aPat9 = &stripImplicitConv(
                                     pv9.isTrue() ? co9.left() : co9.right());
+                                cond887 = true;
                             }
                             ASTContext sc9(comp.getRoot(), LookupLocation::max);
                             ConstantValue sv9 = tryEval557(sc9, es9.selector());
@@ -35514,7 +35692,177 @@ void UhdmExporter::emitParameters(const Scope& body, UHDM::scope* m, const std::
                                         pos9 < (int64_t)els9.size()) {
                                         auto& se9 =
                                             stripImplicitConv(*els9[(size_t)pos9]);
-                                        if (se9.kind !=
+                                        // § condPatElemOwnSize887 (r11u887,
+                                        // R11U887_CONDPATELEM_OFF) -- golden's
+                                        // constant of `X = A[i]` is the element
+                                        // resized to the array's element type
+                                        // when the pattern is A's initializer
+                                        // itself, and the selected element's
+                                        // OWN reduced constant when a
+                                        // conditional chose the pattern (the
+                                        // conditional is reduced without the
+                                        // array's type): cells tools/probe/
+                                        // r11u887repro/cases/P, `int A[2:0]`:
+                                        //   no conditional: `Y + 1`, `Y + Z`,
+                                        //     `Z - Y`, a read of a ternary
+                                        //     parameter 32 (p15, p13, p27, p21;
+                                        //     the base 64), a literal 32 (p01);
+                                        //   a conditional: an unsized decimal
+                                        //     literal 64 (p06, p12, p18 under
+                                        //     `logic [7:0]`; the base the
+                                        //     element type's 32 / 8), `Y + Z` of
+                                        //     two untyped literal parameters 32
+                                        //     (p10, PatAssignOp; the base 64),
+                                        //     over `[7:0]` parameters 8 (p20),
+                                        //     a read of an untyped literal
+                                        //     parameter 32 (p17; the base 64);
+                                        //     `Y + 1` 64 and a read of a ternary
+                                        //     parameter 64 are the base's (p16,
+                                        //     p22); the pair of the clause is
+                                        //     p15 / p16.
+                                        // A sum is its operands' widest (an
+                                        // unsized decimal literal 64, a
+                                        // parameter its width: 32 for an
+                                        // untyped one set by an unsized decimal
+                                        // literal, the declared width for a
+                                        // typed or ranged one).  Abstains (the
+                                        // base's answer): a member access, a
+                                        // sized or based literal (p11 `8'd30`:
+                                        // golden INT at 8), any other operation
+                                        // under a conditional (p23 `Z - Y`, p24
+                                        // `Y * Z`: golden 64 as the base, of
+                                        // kind INT), a parameter of another
+                                        // initializer.
+                                        static const bool on887 =
+                                            lawOn(887, "R11U887_CONDPATELEM_OFF");
+                                        std::function<int32_t(const Expression&, int)> own887 =
+                                            [&](const Expression& e0, int d0) -> int32_t {
+                                            if (d0 > 16)
+                                                return 0;
+                                            auto& e = stripImplicitConv(e0);
+                                            if (e.kind == ExpressionKind::IntegerLiteral)
+                                                return rawText(e.sourceRange).find('\'') ==
+                                                               std::string::npos
+                                                           ? 64
+                                                           : 0;
+                                            if (e.kind == ExpressionKind::NamedValue &&
+                                                e.as<NamedValueExpression>().symbol.kind ==
+                                                    SymbolKind::Parameter) {
+                                                auto& p = e.as<NamedValueExpression>()
+                                                              .symbol.as<ParameterSymbol>();
+                                                if (!p.getType().isIntegral() ||
+                                                    p.getType().getBitWidth() > 64)
+                                                    return 0;
+                                                bool ty = false;
+                                                if (auto dt = p.getDeclaredType())
+                                                    if (auto* ts = dt->getTypeSyntax())
+                                                        ty = !(ts->kind ==
+                                                                   syntax::SyntaxKind::ImplicitType &&
+                                                               ts->as<syntax::ImplicitTypeSyntax>()
+                                                                   .dimensions.empty() &&
+                                                               !ts->as<syntax::ImplicitTypeSyntax>()
+                                                                    .signing);
+                                                if (ty)
+                                                    return (int32_t)p.getType().getBitWidth();
+                                                auto* in = p.getInitializer();
+                                                if (in &&
+                                                    stripImplicitConv(*in).kind ==
+                                                        ExpressionKind::IntegerLiteral &&
+                                                    rawText(stripImplicitConv(*in).sourceRange)
+                                                            .find('\'') == std::string::npos)
+                                                    return (int32_t)p.getType().getBitWidth();
+                                                return 0;
+                                            }
+                                            if (e.kind == ExpressionKind::BinaryOp &&
+                                                e.as<BinaryExpression>().op == BinaryOperator::Add) {
+                                                auto& b = e.as<BinaryExpression>();
+                                                int32_t l = own887(b.left(), d0 + 1);
+                                                int32_t r = own887(b.right(), d0 + 1);
+                                                return l > 0 && r > 0 ? std::max(l, r) : 0;
+                                            }
+                                            return 0;
+                                        };
+                                        int32_t w887 = 0;
+                                        // § patElemPatternAbstains887v (v11u887,
+                                        // R11V887_PATLEVEL_OFF; cases tools/probe/
+                                        // v11u887repro/cases/B2) -- an element that
+                                        // is itself an assignment pattern (a
+                                        // packed level of `logic [1:0][3:0] A
+                                        // [1:0]`, pass 883's ground) is left to
+                                        // the base: golden writes no elaborated
+                                        // constant for `X = A[i]` there, so the
+                                        // element-typed size 8 the law wrote is a
+                                        // value golden does not write (k1, k3).
+                                        static const bool patLv887v =
+                                            lawFixOn(887, "R11V887_PATLEVEL_OFF");
+                                        const bool pat887v =
+                                            patLv887v &&
+                                            (se9.kind == ExpressionKind::SimpleAssignmentPattern ||
+                                             se9.kind == ExpressionKind::StructuredAssignmentPattern ||
+                                             se9.kind == ExpressionKind::ReplicatedAssignmentPattern);
+                                        if (on887 && se9.kind != ExpressionKind::MemberAccess &&
+                                            !pat887v)
+                                            w887 = cond887 ? own887(se9, 0) : -1;
+                                        // § patElemOwnTypeWidth887v (v11u887,
+                                        // R11V887_OWNTYPE_OFF; cases tests/probe/
+                                        // v11u887repro/cases/P, clauses tools/
+                                        // probe/v11u887repro/CLAUSES) -- an element
+                                        // with a TYPE OF ITS OWN is not resized to
+                                        // the element type: a call of a user
+                                        // function is its return type's width
+                                        // with or without a conditional (golden
+                                        // `byte` 8, `int` 32, `logic [15:0]` 16,
+                                        // `longint` 64, under `logic [7:0]`,
+                                        // `int`, `shortint` and `longint` arrays:
+                                        // the verifier's grid P2), and without a
+                                        // conditional a read of an `int` parameter
+                                        // is 32 (golden; `integer`, `int
+                                        // unsigned`, `byte`, `shortint`,
+                                        // `longint`, `logic [7:0]` and a typedef
+                                        // are resized: P2 d yg, yu, yb, ys, yl,
+                                        // y8, yt).  The law wrote the element
+                                        // type's width there (8, 16, 64: a size
+                                        // neither golden nor the base has).
+                                        // Golden also gives these constants a
+                                        // typespec: a residue.
+                                        static const bool ownTy887v =
+                                            lawFixOn(887, "R11V887_OWNTYPE_OFF");
+                                        if (on887 && ownTy887v &&
+                                            se9.kind != ExpressionKind::MemberAccess) {
+                                            int32_t t887v = 0;
+                                            if (se9.kind == ExpressionKind::Call &&
+                                                !se9.as<CallExpression>().isSystemCall() &&
+                                                se9.type && se9.type->isIntegral() &&
+                                                se9.type->getBitWidth() <= 64)
+                                                t887v = (int32_t)se9.type->getBitWidth();
+                                            else if (!cond887 &&
+                                                     se9.kind == ExpressionKind::NamedValue &&
+                                                     se9.as<NamedValueExpression>().symbol.kind ==
+                                                         SymbolKind::Parameter) {
+                                                auto& q887v = se9.as<NamedValueExpression>()
+                                                                  .symbol.as<ParameterSymbol>();
+                                                if (auto dt = q887v.getDeclaredType())
+                                                    if (auto* ts = dt->getTypeSyntax();
+                                                        ts && ts->kind == syntax::SyntaxKind::IntType &&
+                                                        !ts->as<syntax::IntegerTypeSyntax>().signing &&
+                                                        ts->as<syntax::IntegerTypeSyntax>()
+                                                            .dimensions.empty())
+                                                        t887v = 32;
+                                            }
+                                            if (t887v) {
+                                                lawTrace(887, "§ patElemOwnTypeWidth887v",
+                                                         std::string(ps.name) + " " +
+                                                             std::to_string(t887v));
+                                                w887 = t887v;
+                                            }
+                                        }
+                                        if (w887) {
+                                            lawTrace(887, "§ condPatElemOwnSize887",
+                                                     std::string(ps.name) + " " +
+                                                         std::to_string(w887));
+                                            selW9 = w887;
+                                        }
+                                        else if (se9.kind !=
                                                 ExpressionKind::IntegerLiteral &&
                                             se9.kind !=
                                                 ExpressionKind::

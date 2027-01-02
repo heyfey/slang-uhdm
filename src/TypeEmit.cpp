@@ -24,6 +24,9 @@ namespace slang_uhdm {
 // "Is this parameter set by a defparam" (src/ParamEmit.cpp, the hop of pass
 // 755): § boundFoldAsksCaFold871 asks it too.
 bool hopSetByDefparam755v(const slang::ast::ParameterSymbol& pp);
+// § defparamBoundActualSize887 (src/ParamEmit.cpp): the size of a defparam's
+// value, 0 to abstain.
+int defparamActualSize887(const slang::ast::ParameterSymbol& ps);
 // § defaultInstRoadsRootParent824v (ModuleEmit.cpp).
 bool rootParentDefault824v(slang::ast::Compilation& comp, const slang::ast::InstanceSymbol& inst,
                            const slang::ast::DefinitionSymbol& d, const char* road);
@@ -13785,6 +13788,40 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             std::optional<int32_t> ovW82;
                             if (!r10e82Off && parHere24 && ovrHere24())
                                 ovW82 = ovActualStoredWidth82(*parHere24, 0);
+                            // § defparamBoundActualSize887 (r11u887,
+                            // R11U887_DEFPARAMBOUND_OFF) -- a bare read of a
+                            // parameter that a DEFPARAM sets in this instance is
+                            // the defparam value's own reduced constant, as the
+                            // instantiation road's bound is the actual's: an
+                            // unsized decimal `0` (or `1 - 1`) is UINT at 64 with
+                            // no typespec (golden, cells tools/probe/r11u887repro
+                            // cases/H: h02 defparam `0` 64 against h01 no override
+                            // 32; h02 against h05 defparam `32'd0` 32; a port, a
+                            // net, a variable, a typed `int` formal, two
+                            // instances, a generate-for instance: h17, h19-h22).
+                            // `isOverriddenParam` (ovrHere24) sees only the
+                            // instantiation road, so every arm below wrote the
+                            // declaration's width.  Other defparam values abstain
+                            // (defparamActualSize887 answers 0).
+                            // § dpWinsOverInstOverride887v (v11u887,
+                            // R11V887_DPOVER_OFF; cases tests/probe/
+                            // v11u887repro/cases/H) -- a parameter set by BOTH
+                            // a `#()` override and a defparam takes the
+                            // defparam's value (IEEE 1800-2017 23.10.3; slang
+                            // agrees), and golden's bound is the defparam
+                            // value's own constant there too (`#(.l(1))` with
+                            // `defparam u.l = 4'd0`: UINT:0 size 4, `32'd0`
+                            // 32; the base wrote the `#()` road's 64), so the
+                            // override test no longer keeps the law out.
+                            static const bool dpOver887v =
+                                lawFixOn(887, "R11V887_DPOVER_OFF");
+                            int dp887 = 0;
+                            if (parHere24 && (!ovrHere24() || dpOver887v) &&
+                                lawOn(887, "R11U887_DEFPARAMBOUND_OFF"))
+                                dp887 = defparamActualSize887(*parHere24);
+                            if (dp887)
+                                lawTrace(887, "§ defparamBoundActualSize887",
+                                         std::string(parHere24->name));
                             // R10E82_DBG=1 — one line per OVERRIDDEN bound at
                             // the branch point (RESUME §9: an env-gated trace
                             // at the branch beats a hypothesis).  Inert unset.
@@ -13819,7 +13856,14 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                             // Corpus: usbdev_usbif.sv:54 `input logic [PktW:0]
                             // in_size_i` over `localparam int PktW =
                             // $clog2(MaxPktSizeByte)`.
-                            if (auto* ip109 = elabPortIntBoundParam109(bsyn)) {
+                            if (dp887) {
+                                c->VpiSize(dp887);
+                                c->VpiConstType(intEnc ? vpiIntConst
+                                                       : vpiUIntConst);
+                                c->VpiValue((intEnc ? "INT:" : "UINT:") +
+                                            digits);
+                            }
+                            else if (auto* ip109 = elabPortIntBoundParam109(bsyn)) {
                                 // THE ENCODING IS NOT PART OF THE SIZE
                                 // QUESTION (r10v109).  Only VpiSize and the
                                 // ts ref are this law's; the INT/ct7 vs
