@@ -30237,6 +30237,39 @@ const UHDM::constant* UhdmExporter::paramReadConst866(const Symbol& psym9,
     return src9;
 }
 
+// § connStrReadWidth886 (r11u886, R11U886_STRWIDTH_OFF; grid
+// tools/probe/r11u886repro/cases/S, clauses tools/probe/r11u886repro/CLAUSES)
+// — A PARAMETER'S STRING VALUE READ AT A CONNECTION HAS THE STRING'S OWN
+// WIDTH.  Golden's constant at a port (of a stub and of a known child) and at
+// a stub's named override, where the actual is a bare parameter whose value is
+// a string, is sized at 8 x the length of the value's text, whatever the
+// parameter's declared width: the read is the parameter's stored Value (a
+// Surelog StValue, whose size is its text's length, Value.h:448), while the
+// param_assign beside it is resized to the declared type (cases S s01 `S =
+// "ABC"; [40:1] SR = S` 24 under a param_assign at 40, s06 `"ABCDEFG"` 56
+// under 40, s30 `logic [15:0] SR = "ABC"` 24 under 16, s24 `"A\tB"` 32: the
+// escape counts as written; s10 and s27 a known child, s11 and s29 a stub's
+// override, s08 / s09 generate scopes, s17 an overridden source "AB" 16;
+// against s03 `"ABCDE"` under `[40:1]`, where the two widths agree).  Our
+// readers copied the param_assign constant's size (the base: 40 at s06, s10,
+// s27, s30, s31).  Both readers of a parameter's constant at a connection
+// (connNamedConstFold866's copy and § stubOverrideParamRead866's) ask this one
+// rule.  Abstains: an empty string (s23: our param_assign is no STRING
+// constant there).
+static int32_t connReadSize886(const UHDM::constant* src) {
+    int32_t sz = src->VpiSize();
+    if (src->VpiConstType() != vpiStringConst || !lawOn(886, "R11U886_STRWIDTH_OFF"))
+        return sz;
+    std::string_view v = src->VpiValue();
+    if (v.rfind("STRING:", 0) != 0 || v.size() <= 7)
+        return sz;
+    int32_t w = (int32_t)(v.size() - 7) * 8;
+    if (w != sz)
+        lawTrace(886, "§ connStrReadWidth886", std::string(v) + " " + std::to_string(sz) +
+                                                  " -> " + std::to_string(w));
+    return w;
+}
+
 // § stubParamConstTrusted866v (v11u866, R11V866_PACONST_OFF; cases
 // tests/probe/v11u866repro/cases, residues tools/probe/v11u866repro/cases/G;
 // clauses tools/probe/v11u866repro/CLAUSES) — THE STUB READS A BARE
@@ -30253,7 +30286,8 @@ const UHDM::constant* UhdmExporter::paramReadConst866(const Symbol& psym9,
 //     golden UINT:3 at 64, ours at 32), a typed unsized decimal (cu_int_ud,
 //     cu_r4_ud: golden size -1), a signed unsized decimal (cu_sdec), a
 //     conditional with a based-literal arm (cu_tern: golden INT:4, ours DEC),
-//     a fill chain (cu_fillchain), a narrower chain (cu_narrow), a sized
+//     a fill chain (cu_fillchain), a narrower chain (cu_narrow; passed
+//     since pass 886 where ours is golden's: § stubNarrowChainRead886), a sized
 //     decimal wider than 64 bits under a type (cu_wide97);
 //   * a sized decimal literal of another width than its type (`int P =
 //     8'd3`, the § boundLitSize863v shape: golden at 8, ours at 32; cu_int_8d);
@@ -30272,7 +30306,7 @@ const UHDM::constant* UhdmExporter::paramReadConst866(const Symbol& psym9,
 // pass's own W/w01, P/p01..p08).  A known instance's port reads the same
 // constant through the same fold and is wrong on the same shapes (G2 ck_*):
 // that writer is not changed here.
-bool UhdmExporter::stubParamTrusted866v(const Symbol& psym, const Scope* scope) {
+bool UhdmExporter::stubParamTrusted866v(const Symbol& psym, const Scope* scope, bool whole886) {
     if (psym.kind != SymbolKind::Parameter || !fixOn(866, "R11V866_PACONST_OFF"))
         return true;
     auto& ps = psym.as<ParameterSymbol>();
@@ -30290,7 +30324,9 @@ bool UhdmExporter::stubParamTrusted866v(const Symbol& psym, const Scope* scope) 
                  ib.hierarchyOverrideNode->paramOverrides.count(ps.getSyntax());
     }
     int lit866v = 0;
-    if (ov866v || !paramConstTrusted863v(ps, scope, lit866v) || lit866v) {
+    // (the stub's ask of the whole actual or the override's value:
+    // § stubNarrowChainRead886)
+    if (ov866v || !paramConstTrusted863v(ps, scope, lit866v, whole886) || lit866v) {
         lawTrace(866, "§ stubParamConstTrusted866v", "abstain: " + std::string(ps.name));
         return false;
     }
@@ -30427,7 +30463,8 @@ UHDM::any* UhdmExporter::connNamedConstFold866(const Expression& e, UHDM::BaseCl
                 auto* c9 = s.MakeConstant();
                 c9->VpiParent(p);
                 c9->VpiValue(std::string(src9->VpiValue()));
-                c9->VpiSize(src9->VpiSize());
+                // § connStrReadWidth886: a string at its own width
+                c9->VpiSize(connReadSize886(src9));
                 c9->VpiDecompile(
                     std::string(src9->VpiDecompile()));
                 c9->VpiConstType(src9->VpiConstType());
@@ -31279,10 +31316,14 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
             // where the window copies the constant; G3 ub_sel `v[P]`, ub_repl
             // `{P{a}}` with `P = 'h2`)
             bool untrusted866v = false;
-            auto bareUntrusted866v = [&](const Expression& x0) {
+            // (`whole`: the whole actual, § stubNarrowChainRead886; an index
+            // or a count keeps the narrower chain's refusal: N n13_sel `v[P]`,
+            // where our index stays the reference `P`)
+            auto bareUntrusted866v = [&](const Expression& x0, bool whole = false) {
                 auto& x = stripImplicitConv(x0);
                 return x.kind == ExpressionKind::NamedValue &&
-                       !stubParamTrusted866v(x.as<NamedValueExpression>().symbol, psc858);
+                       !stubParamTrusted866v(x.as<NamedValueExpression>().symbol, psc858,
+                                             whole);
             };
             // a GENERATE block's parameter as an index or a count is read at
             // 64 bits where golden's is its param_assign constant (GS
@@ -31290,8 +31331,9 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
             // golden UINT:2 at 32, ours 64; a known instance's port alike,
             // GS k_genif_sel; the whole actual `.x(GL)` is § genLpPortConnValue11's
             // and right, S gen_lp)
-            auto idxUntrusted866v = [&](const Expression& x0) {
-                if (bareUntrusted866v(x0))
+            // (`whole` for a part-select's bound: § sharedNarrowChain886v)
+            auto idxUntrusted866v = [&](const Expression& x0, bool whole = false) {
+                if (bareUntrusted866v(x0, whole))
                     return true;
                 auto& x = stripImplicitConv(x0);
                 if (x.kind != ExpressionKind::NamedValue ||
@@ -31303,7 +31345,7 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
                 return !ps.isFromGenvar() && sc &&
                        sc->asSymbol().kind == SymbolKind::GenerateBlock;
             };
-            untrusted866v = bareUntrusted866v(be858);
+            untrusted866v = bareUntrusted866v(be858, true);
             be858.visit(makeVisitor(
                 [&](auto& v, const ElementSelectExpression& es) {
                     if (idxUntrusted866v(es.selector()))
@@ -31318,9 +31360,14 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
                 // § stubActualKnownForm882: a part select's bound the window
                 // copies from the parameter's constant
                 [&](auto& v, const RangeSelectExpression& rs) {
+                    // § sharedNarrowChain886v (TypeEmit.cpp): a part-select's
+                    // bare bound reads the narrower chain's constant as the
+                    // whole actual does (A *_spsel `v[P:0]`); an operand of
+                    // an operation bound keeps the refusal
+                    bool w886v = fixOn(886, "R11V886_SHARED_OFF");
                     if (lawOn(882, "R11U882_STUBFORM_OFF"))
                         for (const Expression* b882 : {&rs.left(), &rs.right()}) {
-                            if (idxUntrusted866v(*b882))
+                            if (idxUntrusted866v(*b882, w886v))
                                 untrusted866v = true;
                             auto& bx882 = stripImplicitConv(*b882);
                             if (bx882.kind == ExpressionKind::BinaryOp)
@@ -31461,14 +31508,15 @@ void UhdmExporter::emitUnknownInsts858(const UninstantiatedDefSymbol& ud,
                     ps866 && ps866->asSymbol().kind == SymbolKind::Package)
                     return false;
                 // § stubParamConstTrusted866v (G2 ou_*: the same shapes)
-                if (!stubParamTrusted866v(e.as<NamedValueExpression>().symbol, psc858))
+                if (!stubParamTrusted866v(e.as<NamedValueExpression>().symbol, psc858, true))
                     return false;
                 if (auto* src866 =
                         paramReadConst866(e.as<NamedValueExpression>().symbol, ud)) {
                     p.val = std::string(src866->VpiValue());
                     p.dec = std::string(src866->VpiDecompile());
                     p.ct = src866->VpiConstType();
-                    p.size = src866->VpiSize();
+                    // § connStrReadWidth886: a string at its own width
+                    p.size = connReadSize886(src866);
                     lawTrace(866, "§ stubOverrideParamRead866",
                              scopePath + "." + std::string(ud.name) + " " + p.name + " " +
                                  p.val);

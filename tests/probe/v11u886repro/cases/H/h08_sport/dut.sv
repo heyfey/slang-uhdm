@@ -1,0 +1,12 @@
+module top(input a, input [15:0] v, output y);
+  parameter A0 = 1'b1;
+  localparam A1 = A0;
+  localparam A2 = A1;
+  localparam A3 = A2;
+  localparam A4 = A3;
+  localparam A5 = A4;
+  localparam A6 = A5;
+  localparam A7 = A6;
+  localparam [3:0] P = A7;
+  foo u1(.x(P), .y(y), .a(a));
+endmodule

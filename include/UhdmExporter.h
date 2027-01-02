@@ -991,7 +991,10 @@ private:
     // § stubParamConstTrusted866v (ModuleEmit.cpp): false where the stub's
     // read of a bare parameter (port actual, named override) would copy a
     // param_assign constant that is not golden's.
-    bool stubParamTrusted866v(const slang::ast::Symbol& psym, const slang::ast::Scope* scope);
+    // `whole` is the read of the whole actual or of the override's value
+    // (§ stubNarrowChainRead886), not of a select's index, a count or a bound.
+    bool stubParamTrusted866v(const slang::ast::Symbol& psym, const slang::ast::Scope* scope,
+                              bool whole = false);
     // § unknownModElabInst858 — the elaborated module_inst(s) Surelog writes
     // for an instance of a module no file defines (ModuleEmit.cpp).  Appends
     // to `out`; writes nothing where the law abstains.
@@ -3945,9 +3948,14 @@ private:
     /// The trust test of § boundReadsParamConst863 (TypeEmit.cpp): false
     /// where a read of `ps`'s elaborated param_assign constant is measured
     /// not to be golden's; `litSize` is § boundLitSize863v's width (0: none).
-    /// Asked by the bound and by § stubParamConstTrusted866v (ModuleEmit.cpp).
+    /// Asked by the bound and by § stubParamConstTrusted866v (ModuleEmit.cpp);
+    /// `stubRead` is the ask of a reader that copies the narrower chain's
+    /// constant (§ stubNarrowChainRead886: the stub's whole actual and
+    /// override; § sharedNarrowChain886v: the bound and a part-select's
+    /// bound); false for a stub's select index and replication count.
     bool paramConstTrusted863v(const slang::ast::ParameterSymbol& ps,
-                               const slang::ast::Scope* scope, int& litSize);
+                               const slang::ast::Scope* scope, int& litSize,
+                               bool stubRead = false);
     void drainBoundReadsParamConst863();
     // § realParamVarInitConst875 — design-final: the real variable's
     // initializer constant takes its parameter's elaborated value.

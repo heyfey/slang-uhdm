@@ -1,0 +1,5 @@
+module top(input a, input [15:0] v, output y);
+  parameter S = "A";
+  localparam [40:1] SR = S;
+  foo u1(SR, y, a);
+endmodule

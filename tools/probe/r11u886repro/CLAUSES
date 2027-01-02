@@ -1,0 +1,10 @@
+connStrReadWidth886 | B | a STRING constant read at a connection is sized at 8 x its value text's length (an integer constant keeps the param_assign's size) | tests/probe/r11u886repro/cases/S/s01_chain | tests/probe/r11u886repro/cases/S/s14_hex_narrow
+connStrReadWidth886 | B | the text's width where it differs from the declared width (the same width is unchanged) | tests/probe/r11u886repro/cases/S/s01_chain | tests/probe/r11u886repro/cases/S/s03_chain_eq
+connStrReadWidth886 | A | a non-empty string (an empty one abstains) | tools/probe/r11u886repro/cases/S/s23_empty
+stubNarrowChainRead886 | A | only the stub's ask of the whole actual or the override's value passes the narrower chain (a select's index keeps the refusal) | tools/probe/r11u886repro/cases/N/n13_sel
+stubNarrowChainRead886 | B | the stub's whole actual reads the narrower chain's constant (golden's param_assign) where a select's index of the same chain keeps the refusal | tests/probe/v11u886repro/cases/A/b1_sport | tools/probe/v11u886repro/cases/A/b1_sidx
+stubNarrowChainRead886 | B | a chain that ends at an integer literal without x or z bits passes (with them it abstains) | tests/probe/v11u886repro/cases/A/b1_sport | tools/probe/v11u886repro/cases/X/x1_xz_sport
+stubNarrowChainRead886 | A | every parameter of the chain is a module's (an instance body's) | tools/probe/r11u886repro/cases/S/s34_genlocal
+stubNarrowChainRead886 | A | no parameter of the chain is overridden by the parent or a defparam | tools/probe/r11u886repro/cases/N/n16_mid_ovr | tools/probe/r11u886repro/cases/N/n18_mid_ovr_str
+stubNarrowChainRead886 | A | the chain ends at an integer literal with no x or z bit | tools/probe/r11u886repro/cases/N/n17_xz
+stubNarrowChainRead886 | A | or at a non-empty string literal (a concatenation or an empty string abstains) | tools/probe/r11u886repro/cases/S/s23_empty | tools/probe/r11u886repro/cases/S/s22_concat_s

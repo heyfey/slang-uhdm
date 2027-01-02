@@ -4352,7 +4352,21 @@ bool UhdmExporter::boundReadsParamConst863(const syntax::ExpressionSyntax* bsyn,
         ib863.hierarchyOverrideNode->paramOverrides.count(ps863.getSyntax()))
         return false;
     int litSize863v = 0;
-    if (!paramConstTrusted863v(ps863, scope, litSize863v))
+    // § sharedNarrowChain886v (v11u886, R11V886_SHARED_OFF; cases
+    // tests/probe/v11u886repro/cases/A *_bnet, *_bvar, *_bup, *_bgen and
+    // r11u886 N n19_bound; clauses tools/probe/v11u886repro/CLAUSES) — THE
+    // BOUND ASKS § stubNarrowChainRead886 AS THE STUB DOES.  The narrower-chain
+    // refusal of § boundParamConstTrusted863v (`A = 1'b1; [3:0] P = A`:
+    // "ours at 4, golden at 1") measured a param_assign of ours that passes
+    // 879 and 881 made golden's: golden's bound `wire [P:0]` is its
+    // param_assign constant (`1'b1` BIN at 1) in every cell of grid A (a
+    // net, a variable, an unpacked dimension, a generate block's net; `1'b1`,
+    // `4'hA`, `3'd5` into `int`, `logic [7:0]`, two and three hops), and the
+    // refusal made the base's arms write UINT:1 at 64.  Golden does not
+    // differ by position: the bound, the stub's whole actual, its override
+    // and its part-select bound read the same constant.
+    if (!paramConstTrusted863v(ps863, scope, litSize863v,
+                               fixOn(886, "R11V886_SHARED_OFF")))
         return false;
     auto it863 = elabParamPa.find(sy863);
     if (it863 == elabParamPa.end() || !it863->second)
@@ -4380,8 +4394,73 @@ bool UhdmExporter::boundReadsParamConst863(const syntax::ExpressionSyntax* bsyn,
 // the stub's port actual and named override of § stubParamConstTrusted866v
 // (ModuleEmit.cpp).
 bool UhdmExporter::paramConstTrusted863v(const ParameterSymbol& ps863, const Scope* scope,
-                                         int& litSize863v) {
+                                         int& litSize863v, bool stubRead886) {
     litSize863v = 0;
+    // § stubNarrowChainRead886 (r11u886, R11U886_NARROWCHAIN_OFF; grids
+    // tools/probe/r11u886repro/cases/N and S, clauses
+    // tools/probe/r11u886repro/CLAUSES) — THE STUB READS A NARROWER CHAIN'S
+    // CONSTANT.  The narrower-chain clause below (`A = 1'b1; [3:0] P = A`)
+    // measured a bound; at a stub's port, override or select index golden's
+    // read is the parameter's elaborated param_assign constant, and ours is
+    // golden's since passes 879 and 881: an integer chain (N n01..n15: `1'b1`,
+    // `2'b10`, `4'hA`, `4'sd3`, `3'd5`, `[1:0] A = 2`, `byte A` into a range,
+    // `int`, `logic [7:0]`; two hops n10; a generate-for n11; an override n12;
+    // `v[P]` n13) equal to golden's param_assign, four fields, in every cell;
+    // a string chain (S s01, s05, s07, s08, s09, s11, s15, s16, s18, s29, s33)
+    // at the string's own width through § connStrReadWidth886.  So the stub's
+    // ask (`stubRead886`) passes the narrower chain where the chain is one ours
+    // writes as golden does:
+    //   * every parameter of the chain is a module's (an instance body's):
+    //     a generate block's (S s34_genlocal: our param_assign UINT where
+    //     golden's is STRING) abstains;
+    //   * no parameter of the chain is overridden (by the parent or a
+    //     defparam): N n16_mid_ovr (ours `4'h3` under 8 bits, golden
+    //     `8'h3`) and n18_mid_ovr_str (ours 40, golden 1) abstain;
+    //   * the chain ends at a literal ours reads as golden: an integer
+    //     literal with no x or z bit (N n17_xz: our param_assign is the
+    //     reference `A`, golden's the constant `8'b000000x1`) or a non-empty
+    //     string literal (S s23_empty: ours UINT:0, golden STRING; S
+    //     s22_concat_s `{"AB", "C"}`: ours BIN) abstain otherwise.
+    auto narrowOk886 = [&]() {
+        if (!stubRead886 || !lawOn(886, "R11U886_NARROWCHAIN_OFF"))
+            return false;
+        const ParameterSymbol* p = &ps863;
+        // § narrowChainHops886v (v11u886, R11V886_HOPS_OFF; cases
+        // tests/probe/v11u886repro/cases/H) — the chain is walked to its end:
+        // 64 is a loop guard, not a clause.  The implementer's 8 refused a
+        // chain of eight hops above P (H h08_sport, h08_sstr: golden writes
+        // the stub, ours with the walk is golden's) where a chain of seven
+        // passed (h07).  Deeper chains (h09, h12) are refused before this
+        // walk by call863's depth guard (pass 863's `depth > 8`, read as a
+        // function's result; residue tools/probe/v11u886repro/cases/H).
+        const int hops886v = fixOn(886, "R11V886_HOPS_OFF") ? 64 : 8;
+        for (int d = 0; d < hops886v && p; d++) {
+            auto* sc = p->getParentScope();
+            if (!sc || sc->asSymbol().kind != SymbolKind::InstanceBody)
+                return false;
+            if (isOverriddenParam(*p) || p->isOverridden())
+                return false;
+            auto& ib = sc->asSymbol().as<InstanceBodySymbol>();
+            if (ib.hierarchyOverrideNode && p->getSyntax() &&
+                ib.hierarchyOverrideNode->paramOverrides.count(p->getSyntax()))
+                return false;
+            const Expression* in = p->getInitializer();
+            if (!in)
+                return false;
+            auto& x = stripImplicitConv(*in);
+            if (x.kind == ExpressionKind::NamedValue &&
+                x.as<NamedValueExpression>().symbol.kind == SymbolKind::Parameter) {
+                p = &x.as<NamedValueExpression>().symbol.as<ParameterSymbol>();
+                continue;
+            }
+            if (x.kind == ExpressionKind::IntegerLiteral)
+                return !x.as<IntegerLiteral>().getValue().hasUnknown();
+            if (x.kind == ExpressionKind::StringLiteral)
+                return !x.as<StringLiteral>().getValue().empty();
+            return false;
+        }
+        return false;
+    };
     // NOT A USER FUNCTION'S RESULT: the value of `localparam Q = f(2)` (or
     // of a parameter that reads one) is the function evaluator's constant,
     // whose size is not the param_assign's (golden: an `int` function's
@@ -4537,6 +4616,11 @@ bool UhdmExporter::paramConstTrusted863v(const ParameterSymbol& ps863, const Sco
             hop863v = true;
             if (typed863v && q863v->getType().isIntegral() && ps863.getType().isIntegral() &&
                 q863v->getType().getBitWidth() < ps863.getType().getBitWidth()) {
+                // § stubNarrowChainRead886 (above)
+                if (narrowOk886()) {
+                    lawTrace(886, "§ stubNarrowChainRead886", std::string(ps863.name));
+                    continue;
+                }
                 lawTrace(863, "§ boundParamConstTrusted863v",
                          "abstain: narrower chain " + std::string(ps863.name));
                 return false;
