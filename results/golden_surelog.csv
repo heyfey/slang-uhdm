@@ -4617,8 +4617,8 @@ IODataTypes,default,SLANG_REJECT,third_party/Surelog/tests/IODataTypes/dut.sv:2:
 IODataTypes,testflags,SLANG_REJECT,third_party/Surelog/tests/IODataTypes/dut.sv:2:1: error: can't use port declaration in module with ANSI style port list,,
 JKFlipflop,default,CMP_EQUAL,,,equal
 JKFlipflop,testflags,CMP_EQUAL,,,equal
-Keywords1364,default,CMP_NOTEQUAL,decompile:,,
-Keywords1364,testflags,CMP_NOTEQUAL,decompile:,,
+Keywords1364,default,CMP_EQUAL,,,equal
+Keywords1364,testflags,CMP_EQUAL,,,equal
 Kmac,default,CMP_EQUAL,,,equal
 Kmac,testflags,CMP_EQUAL,,,equal
 LargeConst,default,CMP_EQUAL,,,equal
@@ -6099,10 +6099,10 @@ Unisim/verilog/src/unisims/IDDRE1.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDDRE1.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDELAYCTRL.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDELAYCTRL.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/IDELAYE2.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IDELAYE2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IDELAYE2_FINEDELAY.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/IDELAYE2_FINEDELAY.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/IDELAYE2.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IDELAYE2.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IDELAYE2_FINEDELAY.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/IDELAYE2_FINEDELAY.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDELAYE3.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/IDELAYE3.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ILKN.v,default,CMP_EQUAL,,,equal
@@ -6223,10 +6223,10 @@ Unisim/verilog/src/unisims/ODDR.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODDR.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODDRE1.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODDRE1.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/ODELAYE2.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/ODELAYE2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/ODELAYE2_FINEDELAY.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/ODELAYE2_FINEDELAY.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/ODELAYE2.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/ODELAYE2.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/ODELAYE2_FINEDELAY.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/ODELAYE2_FINEDELAY.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODELAYE3.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/ODELAYE3.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/OR2L.v,default,CMP_EQUAL,,,equal
@@ -8611,7 +8611,7 @@ Verilator/t_typedef_port.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_typedef_port.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_typedef_signed.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_typedef_signed.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_udp.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_udp.v,default,CMP_EQUAL,,,equal
 Verilator/t_udp.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_udp_noname.v,default,CMP_EQUAL,,,equal
 Verilator/t_udp_noname.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -11417,8 +11417,8 @@ YosysTests/regression/issue_01329/dff.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01329/dff.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01329/synchronizer.sv,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01329/synchronizer.sv,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_01360/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_01360/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_01360/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_01360/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01364/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01364/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_01372/top.v,default,CMP_EQUAL,,,equal
@@ -12775,8 +12775,8 @@ Zachjs/relong/split_struct.v,default,CMP_EQUAL,,,equal
 Zachjs/relong/split_struct.v,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/split_struct_tb.v,default,CMP_EQUAL,,,equal
 Zachjs/relong/split_struct_tb.v,testflags,CMP_EQUAL,,,equal
-Zachjs/relong/struct.sv,default,CMP_NOTEQUAL,decompile:,,
-Zachjs/relong/struct.sv,testflags,CMP_NOTEQUAL,decompile:,,
+Zachjs/relong/struct.sv,default,CMP_EQUAL,,,equal
+Zachjs/relong/struct.sv,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/struct.v,default,CMP_EQUAL,,,equal
 Zachjs/relong/struct.v,testflags,CMP_EQUAL,,,equal
 Zachjs/relong/struct_tb.v,default,CMP_EQUAL,,,equal

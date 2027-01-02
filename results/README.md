@@ -28,15 +28,15 @@ passes and earlier versions. They are history and no input of the gate.
 
 ## Tests that are not equal
 
-224 tests that both tools compile are not EQUAL in the default mode: 183
+216 tests that both tools compile are not EQUAL in the default mode: 175
 of the Surelog suite (S), 30 of uhdm2rtlil (U), 11 of sv-tests (V). They
 fail, and the counts of the root README count them as failing. With the
-test's flags they are not equal either, except 89 commands of the batch
+test's flags they are not equal either, except 88 commands of the batch
 tests, `Ariane2024` and `YosysOpenSparc`, which write no database there
 (`-nouhdm`, `-noelab`, `-nocomp`), and `UnitLibrary`, which slang rejects
 there.
 
-187 of them are open rows, targets for the exporter:
+179 of them are open rows, targets for the exporter:
 
 - 39 tests that slang compiles only with the options under which it
   accepts what Surelog accepts (`SLANG_ACCEPT` in
@@ -56,17 +56,17 @@ there.
   the command line defines (`-DPRJ_DIR=...`). The harness gives
   slang-uhdm that variable now, both tools compile the test, and the
   database is not equal yet.
-- S: 135 commands of the batch tests of the Surelog suite (Verilator
-  78, Unisim 17, Icarus 13, YosysTests 11, YosysTestSuite 3, Yosys 3,
-  Zachjs 10, the six GoogleSet tests 0). The gate read a batch test as
-  one row without a source before: of the 5404 commands 4652 are equal,
+- S: 128 commands of the batch tests of the Surelog suite (Verilator
+  77, Unisim 13, Icarus 13, YosysTests 10, YosysTestSuite 3, Yosys 3,
+  Zachjs 9, the six GoogleSet tests 0). The gate read a batch test as
+  one row without a source before: of the 5404 commands 4659 are equal,
   slang rejects 400 and Surelog gives no golden for 196. Each is a
   single command on one or a few small files.
   `opened_by_gate_coverage.txt` names them, and the most frequent first
   differences are a constant where the exporter keeps an operation
-  (14 tests), a constant's decompiled text (8) and a reference where
-  the exporter keeps an operation (6).
-- S: `Keywords1364` and `YosysOpenSparc`, and U: `port_sign_extend` and
+  (14 tests), a constant's decompiled text (8) and a constant's
+  parent (5).
+- S: `YosysOpenSparc`, and U: `port_sign_extend` and
   `various_port_sign_extend`. Their Verilog files use a SystemVerilog
   keyword as a name (`bit`, `do`, `ref`). slang-uhdm reads such a file
   under the keyword version that frees the word now, both tools compile
@@ -88,7 +88,7 @@ there.
   `opened_by_gate_coverage.txt` names it.
 
 4 more tests are open rows with the test's flags only, and are not among
-the 224:
+the 216:
 
 - S: `AzadiRTL`. Without the test's flags slang rejects it (a design
   element without a time scale beside others that have one).

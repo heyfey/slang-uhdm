@@ -36,6 +36,9 @@ namespace slang_uhdm {
 const slang::ast::ParameterSymbol* realChainSrc879(const slang::ast::ParameterSymbol& ps);
 char surelogArm879(slang::ast::Compilation& comp, const slang::ast::Expression& e);
 bool hopSetByDefparam755v(const slang::ast::ParameterSymbol& pp);
+// kwDirectiveSvMode237v (src/TypeEmit.cpp): a root file whose last
+// `begin_keywords names a 1800 version (§ vlogKwSvIfaceNet890v reads it).
+bool r237vRootKwSv(const slang::SourceManager* sm, slang::SourceLocation loc);
 // § keptTagCloneChainName806: a reference's STORED full name, read without
 // the generated getter (which computes and freezes one); the explicit
 // instantiation r11u308 uses in ExprEmit.
@@ -10185,9 +10188,32 @@ static const slang::ast::Symbol* delayParamSym90(
         return nullptr;
     // The holder's OWN body, walked by name: no lookup that could mint or
     // specialize anything (never `getDefaultSpecialization` in a probe).
+    // § delayNameRef890 (r11u890, R11U890_DLYNAME_OFF) — the same
+    // reference for a name of a VARIABLE or a NET (golden cases/D ca_ivar
+    // `assign #iv`, ca_pivar `#(iv)`, ca_rvar, ca_tvar, ca_net against
+    // ca_lit; the Unisim `assign #(DELAY_D)` of an `integer`, `assign
+    // #CALC_TAPDELAY` of a `real`). Its binding is emitContAssigns'; and
+    // because the delay is now a reference, caDelayParamElabFresh164's
+    // test re-elaborates the statement in the elaborated view, as golden
+    // does (ca_ivar elab: a fresh cont_assign).
+    static const bool name890 = lawOn(890, "R11U890_DLYNAME_OFF");
+    // § caDelayPortName890v (v11u890, R11V890_DLYPORT_OFF; cases
+    // tools/probe/v11u890repro/cases/DT, CLAUSES) -- an ANSI port's name is
+    // listed twice in the body, the port first and its internal net after
+    // it: the delay names the NET (golden DT ca_portv `assign #d b = a;`
+    // with `input [3:0] d`: the ref_obj bound to logic_net work@top.d, as
+    // ca_wn's; the base stopped at the port and wrote the constant UINT:0).
+    static const bool port890v = name890 && fixOn(890, "R11V890_DLYPORT_OFF");
     for (auto& mem : scope->members())
-        if (mem.name == nm)
-            return mem.kind == SymbolKind::Parameter ? &mem : nullptr;
+        if (mem.name == nm) {
+            if (port890v && mem.kind == SymbolKind::Port)
+                continue;
+            return mem.kind == SymbolKind::Parameter ||
+                           (name890 && (mem.kind == SymbolKind::Variable ||
+                                        mem.kind == SymbolKind::Net))
+                       ? &mem
+                       : nullptr;
+        }
     return nullptr;
 }
 
@@ -10385,9 +10411,39 @@ bool UhdmExporter::vlogUnresolvedLogicNet(const Symbol& sym) {
     if (!ps || ps->asSymbol().kind != SymbolKind::InstanceBody)
         return false;
     auto& ib = ps->asSymbol().as<InstanceBodySymbol>();
-    if (ib.getDefinition().definitionKind != DefinitionKind::Module ||
-        !isNonAnsiHeader(ib))
+    // § vlogIfaceLogicNet890 (r11u890, R11U890_IFACELOGIC_OFF) — an
+    // INTERFACE is read by the same rule as a module at the pinned Surelog:
+    // `interface I(); logic x;` in a Verilog-lexed file is a NET without
+    // typespec in the definition and a net whose typespec is the keyword's
+    // in the elaborated instance (golden tools/probe/r11u890repro cases/E
+    // e01_iface_logic_paren_v against e01_iface_logic_paren_sv, the file's
+    // language; against e02_iface_logic_noparen_v, the header; e06 two
+    // names, e07 a use, e08 uninstantiated).  The older line of this
+    // function's comment ("interfaces are unaffected") was measured on an
+    // interface without a parenthesised header (e02: still ordinary).
+    const bool kind890 =
+        ib.getDefinition().definitionKind == DefinitionKind::Module ||
+        (ib.getDefinition().definitionKind == DefinitionKind::Interface &&
+         lawOn(890, "R11U890_IFACELOGIC_OFF"));
+    if (!kind890 || !isNonAnsiHeader(ib))
         return false;
+    // § vlogKwSvIfaceNet890v (v11u890, R11V890_VLOGKW_OFF; cases
+    // tools/probe/v11u890repro/cases/EV, CLAUSES) -- a `.v` root file whose
+    // last `begin_keywords directive names a 1800 version is lexed as
+    // SystemVerilog (the rule kwDirectiveSvMode237v reads, r237vRootKwSv):
+    // its `logic` is the keyword and the declaration an ordinary variable
+    // (golden EV kw1800_iface against tests/probe/r11u890repro cases/E
+    // e01_iface_logic_paren_v, the directive alone; kw1800_mod the same for
+    // a module, where the base already wrote the net).
+    if (verilogLexMode(tsyn->sourceRange().start()) &&
+        fixOn(890, "R11V890_VLOGKW_OFF") &&
+        r237vRootKwSv(sm, tsyn->sourceRange().start())) {
+        lawTrace(890, "§ vlogKwSvIfaceNet890v", std::string(sym.name));
+        return false;
+    }
+    if (ib.getDefinition().definitionKind == DefinitionKind::Interface &&
+        verilogLexMode(tsyn->sourceRange().start()))
+        lawTrace(890, "§ vlogIfaceLogicNet890", std::string(sym.name));
     return verilogLexMode(tsyn->sourceRange().start());
 }
 
@@ -43076,6 +43132,53 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                         pts = portVectorTypedefClone(*internal,
                                                      /*withInstance=*/true);
             }
+            // § unitVecSubPortClone890 (r11u890, R11U890_UNITSUBPORT_OFF) — a
+            // CHILD instance's port typed by a `$unit` (compilation-unit)
+            // vector typedef binds its own aliased copy too, as the top's
+            // port does (emitTopPorts): golden gives every elaborated port
+            // that names such a typedef its own copy (Typedef_alias -> the
+            // design's listing, its own range and constants), where the
+            // port's NET keeps the listing.  Pair tools/probe/r11u890repro
+            // cases/U a_vec_subport (copy) / a_vec_topport (the top's arm,
+            // unchanged); the kinds the clone writer declines (a `bit` or
+            // `int` typedef, an alias of an alias) keep the base's binding
+            // (residues a_bvec_subport, a_int_subport, b_alias).
+            if (!pts && internal->getDeclaredType())
+                if (auto& pt890 = internal->getDeclaredType()->getType();
+                    pt890.kind == SymbolKind::TypeAlias)
+                    if (auto sc890 = pt890.as<TypeAliasType>().getParentScope();
+                        sc890 &&
+                        sc890->asSymbol().kind == SymbolKind::CompilationUnit &&
+                        lawOn(890, "R11U890_UNITSUBPORT_OFF")) {
+                        // The pairing of the top's `$unit` arm (emitTopPorts,
+                        // designHomedTd): the DEFINITION port's copy carries
+                        // the design Instance once the module is elaborated,
+                        // the elaborated port's copy is bare (golden a_vec_
+                        // subport: the definition port's copy instanced, the
+                        // instance port's not; b_uninst, never instantiated:
+                        // the definition's copy bare, as the base writes it).
+                        pts = portVectorTypedefClone(*internal,
+                                                     /*withInstance=*/false);
+                        if (pts) {
+                            lawTrace(890, "§ unitVecSubPortClone890",
+                                     prefix + "." + std::string(ps.name));
+                            auto tl890 = typedefTs.find(&pt890);
+                            auto dm890 = defMap.find(&inst.getDefinition());
+                            if (tl890 != typedefTs.end() && tl890->second->Instance() &&
+                                dm890 != defMap.end() && dm890->second.mod &&
+                                instGetPorts(dm890->second.mod))
+                                for (auto* dp890 : *instGetPorts(dm890->second.mod))
+                                    if (dp890->VpiName() == ps.name && dp890->Typespec()) {
+                                        auto* da890 = dp890->Typespec()->Actual_typespec();
+                                        if (da890 && da890 != tl890->second &&
+                                            da890->UhdmType() == UHDM::uhdmlogic_typespec &&
+                                            ((UHDM::logic_typespec*)da890)->Typedef_alias() &&
+                                            !da890->Instance())
+                                            da890->Instance(tl890->second->Instance());
+                                        break;
+                                    }
+                        }
+                    }
             auto* rt = s.MakeRef_typespec();
             rt->VpiFullName(prefix + "." + std::string(ps.name));
             rt->VpiParent(p);
@@ -68085,14 +68188,191 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
         lawTrace(857, "§ gateDelayValueAsWritten857", "bare real " + tx857);
         return c;
     };
-    auto buildDelay = [&](const PrimitiveInstanceSymbol& pi) -> UHDM::expr* {
-        auto syn = pi.getSyntax();
-        if (!syn || !syn->parent ||
-            syn->parent->kind != syntax::SyntaxKind::PrimitiveInstantiation)
+    // § delayNameRef890 (r11u890, R11U890_DLYNAME_OFF; its other site is
+    // delayParamSym90, the continuous assignment's) — ONE rule of golden at
+    // both delay writers: a delay
+    // value of a gate or UDP instance that NAMES a variable or a net (`not
+    // #iv g (...)`, `u1 #(rv, 0) g (...)`) is the name's reference, not a
+    // number (golden: a ref_obj at the name, at `#iv` from the hash through
+    // the name, fullname `<instance>.<name>` in the elaborated view and none
+    // in the default one).  Its binding: a value standing alone is bound to
+    // the instance's own object of that name; an operand of the list or of
+    // a min:typ:max is bound, in the default view, to the DEFINITION's net
+    // of that name (the definition compile binds it; `--elabuhdm` rebinds
+    // it to the instance's object).  Pairs (tools/probe/r11u890repro cases/D):
+    // gate_ivar / gate_lit (a name against a literal), udp_twovar /
+    // udp_two (an operand), gate_pnet (a net).  A PARAMETER name, which
+    // golden folds to its value (gate_par, udp_ppar: a constant of size 32),
+    // keeps the base's answer (no delay): residue.
+    auto delayNameRef890 = [&](const PrimitiveInstanceSymbol& pi,
+                               const syntax::ExpressionSyntax& e, SourceRange span,
+                               bool operand, const std::string& gfull) -> UHDM::expr* {
+        static const bool on890 = lawOn(890, "R11U890_DLYNAME_OFF");
+        if (!on890 || e.kind != syntax::SyntaxKind::IdentifierName)
             return nullptr;
-        auto* dsyn =
-            syn->parent->as<syntax::PrimitiveInstantiationSyntax>().delay;
-        if (!dsyn)
+        std::string_view nm =
+            e.as<syntax::IdentifierNameSyntax>().identifier.valueText();
+        if (nm.empty())
+            return nullptr;
+        const Symbol* sym = nullptr;
+        for (auto* sc = pi.getParentScope(); sc && !sym;) {
+            sym = sc->find(nm);
+            auto& as = sc->asSymbol();
+            if (as.kind == SymbolKind::InstanceBody)
+                break;
+            sc = as.getParentScope();
+        }
+        if (!sym || (sym->kind != SymbolKind::Variable && sym->kind != SymbolKind::Net))
+            return nullptr;
+        // § gateDelayVarValue890v (v11u890, R11V890_DLYVARVALUE_OFF; cases
+        // tools/probe/v11u890repro/cases/DJ, CLAUSES) -- a gate or UDP
+        // delay is compiled with reduction (Surelog NetlistElaboration.cpp
+        // compileExpression(..., Reduce::Yes)), and the reduction of a name
+        // reads the VALUE of a variable of the kinds int, integer,
+        // shortint, longint and real that has an initializer
+        // (CompileExpression.cpp: `var->Expr()` of int_var, integer_var,
+        // real_var, short_int_var, long_int_var): golden's delay is then
+        // the variable's own initializer object, shared (DJ buf_integer_i
+        // against buf_integer_n, buf_int_i against buf_byte_i, buf_real_i
+        // against buf_shortreal_i and buf_realtime_i; a list operand the
+        // same, two_int_i).  The instance's variable holds that object; an
+        // initializer ours keeps as an operation (`integer iv = 1 + 1`,
+        // golden a fresh folded constant at the name) keeps the base's
+        // answer (no delay): residue DI buf_ivx.
+        if (sym->kind == SymbolKind::Variable && fixOn(890, "R11V890_DLYVARVALUE_OFF")) {
+            auto& vs = sym->as<VariableSymbol>();
+            auto& vt = vs.getType().getCanonicalType();
+            bool valued = false;
+            if (vt.kind == SymbolKind::PredefinedIntegerType) {
+                auto k = vt.as<PredefinedIntegerType>().integerKind;
+                valued = k == PredefinedIntegerType::Int ||
+                         k == PredefinedIntegerType::Integer ||
+                         k == PredefinedIntegerType::ShortInt ||
+                         k == PredefinedIntegerType::LongInt;
+            }
+            else if (vt.kind == SymbolKind::FloatingType)
+                valued = vt.as<FloatingType>().floatKind == FloatingType::Real;
+            if (valued && vs.getInitializer()) {
+                UHDM::expr* ini = nullptr;
+                if (auto it = netMap.find(sym); it != netMap.end() && it->second)
+                    if (auto* vv = any_cast<UHDM::variables*>(it->second))
+                        if (vv->Expr() && vv->Expr()->UhdmType() == UHDM::uhdmconstant)
+                            ini = (UHDM::expr*)vv->Expr();
+                lawTrace(890, "§ gateDelayVarValue890v",
+                         gfull + "." + std::string(nm) + (ini ? "" : " abstain"));
+                return ini;
+            }
+        }
+        // § gateDelayGenScopeUnbound890v (v11u890, R11V890_DLYGENSCOPE_OFF;
+        // cases tools/probe/v11u890repro/cases/DI, CLAUSES) -- in the default
+        // view a gate that stands in a GENERATE block and names a signal of
+        // an enclosing scope writes the reference UNBOUND (golden DI
+        // ggen_rg2 / buf_rg2, gfor_none, DJ gfor_two, ggen_sub2: no
+        // vpiActual, a lone value and a list operand alike); the
+        // `--elabuhdm` view binds it (the same cells, elaborated).
+        bool unbound890v = false;
+        const Scope* gs890 = pi.getParentScope();
+        while (gs890 && gs890->asSymbol().kind != SymbolKind::GenerateBlock &&
+               gs890->asSymbol().kind != SymbolKind::InstanceBody)
+            gs890 = gs890->asSymbol().getParentScope();
+        if (!elabUhdmView121 && gs890 &&
+            gs890->asSymbol().kind == SymbolKind::GenerateBlock &&
+            sym->getParentScope() != gs890 &&
+            fixOn(890, "R11V890_DLYGENSCOPE_OFF")) {
+            unbound890v = true;
+            lawTrace(890, "§ gateDelayGenScopeUnbound890v", gfull + "." + std::string(nm));
+        }
+        UHDM::any* act = nullptr;
+        if (operand && !elabUhdmView121) {
+            if (auto it = defSigNet.find(sym); it != defSigNet.end())
+                act = it->second;
+            // § gateDelayDefNetOtherBody890v (v11u890, R11V890_DLYDEFBODY_OFF;
+            // cases tools/probe/v11u890repro/cases/DI, DJ, CLAUSES) -- the
+            // definition's net of the name for a SECOND instance of the
+            // definition, whose body is not the one the definition view was
+            // written from: the same-named net of that body (golden DI
+            // two_inst_two, DJ two_inst3, two_inst_par: every instance's
+            // operand binds `work@sub.rg`; the base's lookup left u2
+            // without a delay).  The same fallback as feRegNet665's.
+            else if (auto* hb890 = sym->getParentScope();
+                     hb890 && hb890->asSymbol().kind == SymbolKind::InstanceBody &&
+                     fixOn(890, "R11V890_DLYDEFBODY_OFF")) {
+                auto& def890 = hb890->asSymbol().as<InstanceBodySymbol>().getDefinition();
+                for (auto& [ds890, dv890] : defSigNet) {
+                    if (ds890->name != sym->name)
+                        continue;
+                    auto* dp890 = ds890->getParentScope();
+                    if (dp890 && dp890->asSymbol().kind == SymbolKind::InstanceBody &&
+                        &dp890->asSymbol().as<InstanceBodySymbol>().getDefinition() ==
+                            &def890) {
+                        act = dv890;
+                        lawTrace(890, "§ gateDelayDefNetOtherBody890v",
+                                 gfull + "." + std::string(nm));
+                        break;
+                    }
+                }
+            }
+        } else if (auto it = netMap.find(sym); it != netMap.end())
+            act = it->second;
+        if (!act)
+            return nullptr;
+        auto* r = s.MakeRef_obj();
+        r->VpiName(nm);
+        if (elabUhdmView121)
+            r->VpiFullName(gfull + "." + std::string(nm));
+        if (!unbound890v)
+            r->Actual_group(act);
+        setLoc(r, span);
+        lawTrace(890, "§ delayNameRef890 prim", gfull + "." + std::string(nm));
+        return r;
+    };
+    auto buildDelay = [&](const PrimitiveInstanceSymbol& pi,
+                          const std::string& gfull890) -> UHDM::expr* {
+        auto syn = pi.getSyntax();
+        if (!syn || !syn->parent)
+            return nullptr;
+        // § udpParamListDelay890 (r11u890, R11U890_UDPPARDLY_OFF) — a UDP
+        // instance written with `#(...)` (`udp_mux2 #(0.1) m0 (...)`) reaches
+        // us as a HierarchyInstantiation whose parameter list IS its delay
+        // (IEEE 1800-2017 29.9: a UDP instance takes a delay2): golden writes
+        // that delay as it writes a gate's parenthesised one (`#(5)` the
+        // constant at the value, `#(0.1)` the REAL constant, `#(1,2)` the
+        // list operation over min:typ:max operations), where the base wrote
+        // none.  Pair: cases/D udp_plit (`u1 #(5)`) / udp_lit (`u1 #5`, a
+        // PrimitiveInstantiation, already written); gate_plit is the same
+        // delay on a gate.
+        const syntax::ParameterValueAssignmentSyntax* pva890 = nullptr;
+        if (syn->parent->kind == syntax::SyntaxKind::HierarchyInstantiation) {
+            static const bool on890u = lawOn(890, "R11U890_UDPPARDLY_OFF");
+            pva890 = syn->parent->as<syntax::HierarchyInstantiationSyntax>().parameters;
+            if (!on890u || !pva890 || pva890->parameters.empty() ||
+                pva890->parameters.size() > 3)
+                return nullptr;
+            for (auto* pa890 : pva890->parameters)
+                if (pa890->kind != syntax::SyntaxKind::OrderedParamAssignment)
+                    return nullptr;
+            // § udpParamDelayAttrConn890v (v11u890, R11V890_UDPATTR_OFF; cases
+            // tools/probe/v11u890repro/cases/UA, CLAUSES) -- a connection of
+            // the instance that carries an attribute instance (`u1 #(1) g
+            // ((* keep *) y, a, b)`, on any terminal) makes golden write NO
+            // delay for the instance (golden UA a1_first, a2_second against
+            // a4_none; an attribute on the whole instance, a3_inst, keeps the
+            // delay); the same cell keeps a definition-side udp golden lacks
+            // (pass 878's residue v11u878 Z z_udp_bind_d2_attr).
+            if (syn->kind == syntax::SyntaxKind::HierarchicalInstance &&
+                fixOn(890, "R11V890_UDPATTR_OFF"))
+                for (auto* pc890 : syn->as<syntax::HierarchicalInstanceSyntax>().connections)
+                    if (pc890 && !pc890->attributes.empty()) {
+                        lawTrace(890, "§ udpParamDelayAttrConn890v", gfull890);
+                        return nullptr;
+                    }
+            lawTrace(890, "§ udpParamListDelay890", gfull890);
+        }
+        else if (syn->parent->kind != syntax::SyntaxKind::PrimitiveInstantiation)
+            return nullptr;
+        auto* dsyn = pva890 ? nullptr
+                            : syn->parent->as<syntax::PrimitiveInstantiationSyntax>().delay;
+        if (!dsyn && !pva890)
             return nullptr;
         // § gateStrengthNoDelay857v (v11u857, R11V857_GATESTRENGTH_OFF; cases
         // tools/probe/v11u857repro/cases/G, CLAUSES) — a gate written with a
@@ -68102,7 +68382,8 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
         // where the same gate without the strength has it (T g_int, g_pint,
         // g_real, g_mtm, g_preal).  The base wrote the integer forms; the
         // real forms of § gateDelayValueAsWritten857 added one golden lacks.
-        if (syn->parent->as<syntax::PrimitiveInstantiationSyntax>().strength &&
+        if (!pva890 &&
+            syn->parent->as<syntax::PrimitiveInstantiationSyntax>().strength &&
             lawFixOn(857, "R11V857_GATESTRENGTH_OFF")) {
             lawTrace(857, "§ gateStrengthNoDelay857v", std::string(pi.name));
             return nullptr;
@@ -68110,7 +68391,7 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
         // `#5` never reaches the delay3 production (slang falls back to a
         // plain timing control): a bare constant whose decompile keeps the
         // `#` and whose span runs from the hash through the value.
-        if (dsyn->kind == syntax::SyntaxKind::DelayControl) {
+        if (dsyn && dsyn->kind == syntax::SyntaxKind::DelayControl) {
             auto& d1 = dsyn->as<syntax::DelaySyntax>();
             uint64_t v = 0;
             // § gateDelayValueAsWritten857 — `#0.5`: UINT:0 (d02).
@@ -68120,6 +68401,12 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                     *d1.delayValue,
                     SourceRange(d1.hash.location(), d1.delayValue->sourceRange().end()));
             }
+            // § delayNameRef890 — `#iv`: from the hash through the name.
+            if (auto* r890 = delayNameRef890(
+                    pi, *d1.delayValue,
+                    SourceRange(d1.hash.location(), d1.delayValue->sourceRange().end()),
+                    false, gfull890))
+                return r890;
             if (!delayNum(*d1.delayValue, v))
                 return nullptr;
             return mkDelayConst(
@@ -68127,23 +68414,39 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                                d1.delayValue->sourceRange().end()),
                 "#" + std::to_string(v));
         }
-        if (dsyn->kind != syntax::SyntaxKind::Delay3)
+        if (dsyn && dsyn->kind != syntax::SyntaxKind::Delay3)
             return nullptr;
-        auto& d3 = dsyn->as<syntax::Delay3Syntax>();
-        std::vector<const syntax::ExpressionSyntax*> ds{d3.delay1};
-        if (d3.delay2)
-            ds.push_back(d3.delay2);
-        if (d3.delay3)
-            ds.push_back(d3.delay3);
-        SourceRange whole(d3.hash.location(),
-                          d3.closeParen ? d3.closeParen.range().end()
+        std::vector<const syntax::ExpressionSyntax*> ds;
+        SourceLocation hash890;
+        slang::parsing::Token closeParen890;
+        if (pva890) {
+            for (auto* pa890 : pva890->parameters)
+                ds.push_back(pa890->as<syntax::OrderedParamAssignmentSyntax>().expr);
+            hash890 = pva890->hash.location();
+            closeParen890 = pva890->closeParen;
+        }
+        else {
+            auto& d3 = dsyn->as<syntax::Delay3Syntax>();
+            ds.push_back(d3.delay1);
+            if (d3.delay2)
+                ds.push_back(d3.delay2);
+            if (d3.delay3)
+                ds.push_back(d3.delay3);
+            hash890 = d3.hash.location();
+            closeParen890 = d3.closeParen;
+        }
+        SourceRange whole(hash890,
+                          closeParen890 ? closeParen890.range().end()
                                         : ds.back()->sourceRange().end());
-        if (!d3.closeParen) {
+        if (!closeParen890) {
             uint64_t v = 0;
             // § gateDelayValueAsWritten857 — `#0.5`: UINT:0 (d02).
             if (dly857 && ds.size() == 1 &&
                 ds[0]->kind == syntax::SyntaxKind::RealLiteralExpression)
                 return bareRealDelay857(*ds[0], whole);
+            if (ds.size() == 1)
+                if (auto* r890 = delayNameRef890(pi, *ds[0], whole, false, gfull890))
+                    return r890;
             if (ds.size() != 1 || !delayNum(*ds[0], v))
                 return nullptr;
             return mkDelayConst(v, whole, "#" + std::to_string(v));
@@ -68154,6 +68457,9 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             ds[0]->kind != syntax::SyntaxKind::MinTypMaxExpression) {
             if (auto* rc857 = realDelay857(*ds[0], ds[0]->sourceRange()))
                 return rc857;
+            if (auto* r890 = delayNameRef890(pi, *ds[0], ds[0]->sourceRange(),
+                                             false, gfull890))
+                return r890;
             uint64_t v = 0;
             if (!delayNum(*ds[0], v))
                 return nullptr;
@@ -68164,9 +68470,19 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                                SourceRange span,
                                UHDM::BaseClass* parent) -> UHDM::operation* {
             auto* ops = s.MakeAnyVec();
+            std::vector<UHDM::ref_obj*> refs890;
             auto add = [&](const syntax::ExpressionSyntax& e) -> bool {
                 if (auto* rc857 = realDelay857(e, e.sourceRange())) {
                     ops->push_back(rc857);
+                    return true;
+                }
+                // § delayNameRef890 — a name operand.
+                if (auto* r890 = delayNameRef890(pi, e, e.sourceRange(), true, gfull890)) {
+                    ops->push_back(r890);
+                    // § gateDelayVarValue890v -- a shared initializer keeps
+                    // its parent (the variable).
+                    if (r890->UhdmType() == UHDM::uhdmref_obj)
+                        refs890.push_back((UHDM::ref_obj*)r890);
                     return true;
                 }
                 uint64_t v = 0;
@@ -68191,6 +68507,8 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
                 op->VpiParent(parent);
             setLoc(op, span);
             op->Operands(ops);
+            for (auto* r890 : refs890)
+                r890->VpiParent(op);
             return op;
         };
         if (ds.size() == 1)
@@ -68266,9 +68584,29 @@ void UhdmExporter::emitGates(const Scope& body, UHDM::BaseClass* m,
             if (auto uit = udpDefnMap.find(&pi.primitiveType);
                 uit != udpDefnMap.end())
                 ((UHDM::udp*)g)->Udp_defn(uit->second);
+        // § gateArrayDelayRefName890v (v11u890, R11V890_DLYARRNAME_OFF; cases
+        // tools/probe/v11u890repro/cases/DT, DI, CLAUSES) -- a name in the
+        // delay of a GATE array names itself, in the `--elabuhdm` view,
+        // through the array's doubled path `<array>.<array>.<name>`, as the
+        // array's written terminals do (gateArrayDefTermName878v; golden
+        // DT garr_rg `not #rg g[1:0]`: ref_obj work@top.g.g.rg, against
+        // buf_rg's work@top.g.rg; a list operand the same, DI garr2_rg2);
+        // a switch array keeps the gate's path (DI sarr_rg2, as 878's
+        // switches), and a UDP array is not written at all.
+        std::string dlyFull890 = gateFull;
+        if (topView && elabUhdmView121 && stripToBase && !isSwitch && !isUdp &&
+            fixOn(890, "R11V890_DLYARRNAME_OFF"))
+            dlyFull890 = gateFull + "." + gateName;
         if (topView)
-            if (auto* dly = buildDelay(pi))
+            if (auto* dly = buildDelay(pi, dlyFull890)) {
+                // § delayNameRef890 — golden parents the lone reference at
+                // the instance in the elaborated view, at nothing in the
+                // default one.
+                if (dly->UhdmType() == UHDM::uhdmref_obj && elabUhdmView121 &&
+                    !dly->VpiParent())
+                    dly->VpiParent(g);
                 g->Delay(dly);
+            }
         auto* terms = s.MakePrim_termVec();
         auto conns = pi.getPortConnections();
         // An UNNAMED gate (`not (a_inv, A);`) loses its FIRST terminal in the
@@ -78632,6 +78970,27 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                 // the grid, both homes).
                 if (topView)
                     bindDelayParamRef90(dl9, m);
+                // § delayNameRef890 — a VARIABLE or NET name binds the
+                // definition's net in the definition view and the instance's
+                // object in the `--elabuhdm` view; the default view's
+                // elaborated copy stays unbound (golden cases/D ca_ivar, both
+                // modes).
+                if (dl9->UhdmType() == UHDM::uhdmref_obj &&
+                    !((UHDM::ref_obj*)dl9)->Actual_group())
+                    if (auto* vs890 = delayParamSym90(caSyn9->delay, &body);
+                        vs890 && vs890->kind != SymbolKind::Parameter) {
+                        UHDM::any* act890 = nullptr;
+                        if (!topView) {
+                            if (auto f890 = defSigNet.find(vs890); f890 != defSigNet.end())
+                                act890 = f890->second;
+                        }
+                        else if (elabUhdmView121)
+                            if (auto f890 = netMap.find(vs890); f890 != netMap.end())
+                                act890 = f890->second;
+                        if (act890)
+                            ((UHDM::ref_obj*)dl9)->Actual_group(act890);
+                        lawTrace(890, "§ delayNameRef890", prefix + "." + std::string(vs890->name));
+                    }
                 ca->Delay(dl9);
                 if (dlShare164)
                     caDelayShared164[{m, caSyn9}] = dl9;
@@ -91424,6 +91783,12 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceDef(const InstanceSymbol& inst)
             ifnt65 = 0;
             lawTrace(857, "§ vlogVecKwIsTypeName857 nettype", std::string(it.sym->name));
         }
+        // § vlogIfaceLogicNet890 — the interface definition's net of an
+        // unresolved `logic` prints no net type (golden e01_iface_logic_paren_v),
+        // as the module's (vlogUnresolvedLogicNet; the predicate holds the
+        // switch).
+        if (ifnt65 && vlogUnresolvedLogicNet(*it.sym))
+            ifnt65 = 0;
         if (ifnt65)
             n->VpiNetType(ifnt65);
         // An EXPLICITLY package-qualified struct interface VARIABLE
@@ -96372,7 +96737,11 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
             // stays a net); without the it.port arm it vanished from the elab
             // view entirely, and the port's LowConn stayed unbound
             // (OneNetInterf/OneNetRange work@dut.conntb.con_o).
-            if ((it.sym->kind == SymbolKind::Net || it.port) && !portView) {
+            // § vlogIfaceLogicNet890 — the unresolved `logic x;` of a
+            // Verilog-lexed interface stays a NET in the instance (golden
+            // e01_iface_logic_paren_v): makeVar declined it.
+            const bool vlog890 = vlogUnresolvedLogicNet(*it.sym);
+            if ((it.sym->kind == SymbolKind::Net || it.port || vlog890) && !portView) {
                 // A 2-STATE (bit) iface header port is a bit_var (Surelog).
                 if (it.sym->getDeclaredType() &&
                     it.sym->getDeclaredType()->getType().isIntegral() &&
@@ -96403,7 +96772,7 @@ UHDM::interface_inst* UhdmExporter::emitInterfaceInstance(const InstanceSymbol& 
                 ln->VpiFullName(fullName);
                 ln->VpiParent(iface);
                 setLoc(ln, nameSpan(it.sym->location, it.sym->name));
-                if (int32_t nt = netTypeFor(*it.sym))
+                if (int32_t nt = vlog890 ? 0 : netTypeFor(*it.sym))
                     ln->VpiNetType(nt);
                 // § ifaceAnsiPortAttr640 — the instance's net shares the
                 // definition's attribute objects (module road: emitInstance).

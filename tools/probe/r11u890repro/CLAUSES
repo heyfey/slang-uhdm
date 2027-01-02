@@ -1,0 +1,22 @@
+unitVecSubPortClone890 | B | a child instance's port typed by a $unit vector typedef binds its own aliased copy, against a child port written with the same type inline | tests/probe/r11u890repro/cases/U/a_vec_subport | tests/probe/r11u890repro/cases/U/b_unused_sub
+unitVecSubPortClone890 | B | the typedef's home is the compilation unit, against a package typedef that the package arm already copies | tests/probe/r11u890repro/cases/U/a_vec_subport | tests/probe/r11u890repro/cases/U/c_pkgwild_subport
+unitVecSubPortClone890 | B | the definition port's copy carries the design Instance when the module is instantiated, against the same module uninstantiated | tests/probe/r11u890repro/cases/U/a_vec_subport | tests/probe/r11u890repro/cases/U/b_uninst
+unitVecSubPortClone890 | A | a bit or int typedef, which the clone writer declines at every port | tools/probe/r11u890repro/cases/U/a_bvec_subport
+unitVecSubPortClone890 | A | an alias of an alias | tools/probe/r11u890repro/cases/U/b_alias
+unitVecSubPortClone890 | A | the signedness of a net of a signed typedef (golden writes none, ours vpiSigned) | tools/probe/r11u890repro/cases/U/a_svec_subport
+unitVecSubPortClone890 | A | an output port written with var | tools/probe/r11u890repro/cases/U/b_subvarport
+vlogIfaceLogicNet890 | B | the file is read as Verilog (its extension is not .sv), against the same text in a .sv file | tests/probe/r11u890repro/cases/E/e01_iface_logic_paren_v | tests/probe/r11u890repro/cases/E/e01_iface_logic_paren_sv
+vlogIfaceLogicNet890 | B | the interface's header has empty parentheses, against a header without parentheses | tests/probe/r11u890repro/cases/E/e01_iface_logic_paren_v | tests/probe/r11u890repro/cases/E/e02_iface_logic_noparen_v
+vlogIfaceLogicNet890 | B | a bare logic without a dimension, against a logic vector | tests/probe/r11u890repro/cases/E/e01_iface_logic_paren_v | tests/probe/r11u890repro/cases/E/e04_iface_logic_vec_v
+vlogIfaceLogicNet890 | A | a logic with an initializer | tools/probe/r11u890repro/cases/E/e05_iface_logic_init_v
+udpParamListDelay890 | B | a UDP instance whose delay is written in parentheses (a parameter list to slang) writes the delay, against the delay written without parentheses | tests/probe/r11u890repro/cases/D/udp_plit | tests/probe/r11u890repro/cases/D/udp_lit
+udpParamListDelay890 | B | a list of two values or a min:typ:max value, against no delay | tests/probe/r11u890repro/cases/D/udp_two | tests/probe/r11u890repro/cases/D/udp_nodly
+udpParamListDelay890 | A | a parameter name or an expression in the list, which golden folds | tools/probe/r11u890repro/cases/D/udp_ppar | tools/probe/r11u890repro/cases/D/udp_expr
+delayNameRef890 | B | a delay value of a gate or UDP instance that names a variable or a net is its reference, against a literal | tests/probe/r11u890repro/cases/D/gate_ivar | tests/probe/r11u890repro/cases/D/gate_lit
+delayNameRef890 | B | an operand of a list binds the definition's net in the default view, against a literal operand | tests/probe/r11u890repro/cases/D/udp_twovar | tests/probe/r11u890repro/cases/D/udp_two
+delayNameRef890 | B | a continuous assignment's delay that names a variable or a net is its reference and the statement is re-elaborated, against a literal | tests/probe/r11u890repro/cases/D/ca_ivar | tests/probe/r11u890repro/cases/D/ca_lit
+delayNameRef890 | A | a parameter name at a gate or a UDP, which golden folds to a constant | tools/probe/r11u890repro/cases/D/gate_par | tools/probe/r11u890repro/cases/D/gate_ppar
+delayNameRef890 | A | a name inside an expression | tools/probe/r11u890repro/cases/D/gate_vexpr | tools/probe/r11u890repro/cases/D/ca_vexpr
+delayNameRef890 | A | a net declaration's delay that names a variable | tools/probe/r11u890repro/cases/D/nd_ivar
+delayNameRef890 | A | a name operand of a continuous assignment's list | tools/probe/r11u890repro/cases/D/ca_twovar
+delayNameRef890 | A | a continuous assignment in a generate block whose delay names a variable of the module | tools/probe/r11u890repro/cases/D/gen_ca_pivar

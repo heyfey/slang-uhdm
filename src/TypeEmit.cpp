@@ -571,8 +571,10 @@ void drainMisevalSpliceChain290() {
     misevalCopyNames290().clear();
 }
 
-// § kwDirectiveSvMode237v (defined beside buildStructTs).
-static bool r237vRootKwSv(const slang::SourceManager* sm, slang::SourceLocation loc);
+// kwDirectiveSvMode237v (defined beside buildStructTs).  Not static: it is
+// also the `begin_keywords` half of § vlogKwSvIfaceNet890v's predicate
+// (ModuleEmit.cpp, vlogUnresolvedLogicNet).
+bool r237vRootKwSv(const slang::SourceManager* sm, slang::SourceLocation loc);
 
 // The r11u191 switches (tools/probe/r11u191dec/README.md): every r11u191 law
 // reads its own R11U191_<LAW>_OFF switch; R11U191_OFF drops all of them, and
@@ -27009,7 +27011,7 @@ bool UhdmExporter::vlogVecKwIsTypeName857(const syntax::SyntaxNode* tsyn) {
 // (tests/probe/v11u237repro/cases/VM v04).  Returns true when the root file
 // of loc's include chain carries such a directive with a 1800 version
 // (comments skipped).  § vlogAggMemberKwSpan237 abstains there.
-static bool r237vRootKwSv(const slang::SourceManager* sm, slang::SourceLocation loc) {
+bool r237vRootKwSv(const slang::SourceManager* sm, slang::SourceLocation loc) {
     if (!sm || loc == slang::SourceLocation::NoLocation)
         return false;
     if (sm->isMacroLoc(loc))

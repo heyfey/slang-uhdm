@@ -1,0 +1,7 @@
+package p;
+typedef int w_t;
+endpackage
+import p::*;
+module top(input w_t a, output b);
+  assign b = a[0];
+endmodule
