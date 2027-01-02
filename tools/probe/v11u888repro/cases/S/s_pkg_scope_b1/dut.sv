@@ -1,0 +1,7 @@
+package pk;
+  typedef enum logic {A, B} e_t;
+  typedef struct packed { e_t f; } s_t;
+  s_t x = 1'b1;
+endpackage
+module t;
+endmodule

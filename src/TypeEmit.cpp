@@ -7188,8 +7188,15 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
         while (et->getCanonicalType().kind == SymbolKind::FixedSizeUnpackedArrayType ||
                et->getCanonicalType().kind == SymbolKind::DynamicArrayType ||
                et->getCanonicalType().kind == SymbolKind::AssociativeArrayType ||
-               et->getCanonicalType().kind == SymbolKind::QueueType) {
+               et->getCanonicalType().kind == SymbolKind::QueueType ||
+               dpiOpenUnpackedElem888(*et)) {
             auto& ect = et->getCanonicalType();
+            // § dpiOpenArrayFormalIsDynamic888: an unpacked DPI open
+            // dimension resolves to its element as a dynamic one does.
+            if (auto* oe888 = dpiOpenUnpackedElem888(ect)) {
+                et = oe888;
+                continue;
+            }
             et = ect.kind == SymbolKind::DynamicArrayType
                      ? &ect.as<DynamicArrayType>().elementType
                  : ect.kind == SymbolKind::QueueType
@@ -9380,6 +9387,8 @@ UHDM::typespec* UhdmExporter::makeTypespec(const Symbol& declSymbol,
                 t = &c.as<FixedSizeUnpackedArrayType>().elementType.getCanonicalType();
             else if (c.kind == SymbolKind::DynamicArrayType)
                 t = &c.as<DynamicArrayType>().elementType.getCanonicalType();
+            else if (auto* oe888 = dpiOpenUnpackedElem888(c))
+                t = &oe888->getCanonicalType();
             else if (c.kind == SymbolKind::QueueType)
                 t = &c.as<QueueType>().elementType.getCanonicalType();
             // ...and an ASSOCIATIVE dim likewise (`bit a [int]` ->
@@ -15570,6 +15579,28 @@ UHDM::variables* UhdmExporter::makeVar(const Symbol& internal, bool portBacked) 
                     for (auto tk : dsy406->parent->as<syntax::DataDeclarationSyntax>().modifiers)
                         if (tk.kind == parsing::TokenKind::VarKeyword)
                             var406 = true;
+                // § timeInitVarIsNet888 (r11u888, R11U888_TIMEINITNET_OFF;
+                // cases tests/probe/r11u888repro/cases/V) — an INITIALISED
+                // `time` variable is the same net (timeDeclIsNet888,
+                // EmitHelpers.h, the one predicate; the fold of its read asks
+                // it too).  The abstention below ("the net road does not
+                // write the assignment") no longer holds: the
+                // net-declaration loop writes it for every integral variable
+                // listed as a logic_net, the road `reg x = 0;` takes (V/v05
+                // equal on the base).  Golden V/v01 `time x = 0;` a logic_net
+                // and a cont_assign, against V/v03 `integer x = 0;` (an
+                // integer_var).
+                // § timeDeclOnePredicate888v (EmitHelpers.h): the declaration
+                // without an initializer asks the same predicate, so 406's
+                // text below is reached only with R11V888_ONEPRED_OFF.
+                const bool one888v = fixOn(888, "R11V888_ONEPRED_OFF");
+                if (!portBacked && timeDeclIsNet888(internal, !one888v)) {
+                    lawTrace(888,
+                             declared->getInitializer() ? "§ timeInitVarIsNet888"
+                                                        : "§ timeDeclOnePredicate888v",
+                             std::string(internal.name));
+                    return nullptr;
+                }
                 if (internal.kind == SymbolKind::Variable && !var406 &&
                     !declared->getInitializer() &&
                     lawOn(406, "R11U406_TIMENET_OFF"))

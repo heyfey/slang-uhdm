@@ -22424,4 +22424,88 @@ inline UHDM::expr* reduceYesFold841(
     return r;
 }
 
+// § dpiOpenArrayFormalIsDynamic888 (r11u888, R11U888_DPIOPEN_OFF; cases
+// tests/probe/r11u888repro/cases/D) — the element of an UNPACKED DPI open
+// array (`input int i []` in an `import "DPI-C"` prototype), or nullptr.
+// slang types that dimension `DPIOpenArrayType` (Type.cpp, the
+// DimensionKind::DPIOpenArray arm), Surelog compiles it as any unsized
+// dimension (CompileExpression.cpp paUnsized_dimension): golden D/d01 writes
+// the import's io_decl exactly as the ordinary function's dynamic-array
+// formal (D/d14: one range [0:"unsized"] at the `[`, the element's
+// typespec).  Every reader of a DynamicArrayType formal asks this too, so the
+// one rule is written once.  A PACKED open array (`bit [] i`, D/d17: golden
+// puts the range on the bit_typespec) is not this type and abstains.
+// § timeInitVarIsNet888 (r11u888, R11U888_TIMEINITNET_OFF; cases
+// tests/probe/r11u888repro/cases/V) — THE one answer to "golden writes this
+// `time` declaration WITH an initializer as a net": Surelog's
+// NetlistElaboration::elabSignal starts every signal as a net and the list of
+// keywords that make it a variable (NetlistElaboration.cpp:2290-2310) holds no
+// paIntegerAtomType_Time; `var` and `const` make it one (:2291-2292), and the
+// initializer is never read by the ladder: a net holding one gets the
+// net-declaration assignment (:2980-3003).  So it is the declaration
+// § timeModVarIsNet406 makes a net without an initializer (a module body's
+// static Variable, the `time` keyword written, no `var`: its pairs), with
+// `const` added (V/v26; an initializer is required there).  Asked by makeVar
+// (the object: V/v01 against V/v02 and V/v03) and by the elaborated
+// cont_assign fold (a net's value is not read by the reduce: V/v23 against
+// V/v28 `longint`, which folds).
+// § timeDeclOnePredicate888v (v11u888, R11V888_ONEPRED_OFF; cases
+// tests/probe/r11u888repro/cases/V v02 against v01) — ONE rule, two
+// consequences: `needInit == false` is § timeModVarIsNet406's declaration
+// (the same clauses: a module body's static Variable, the keyword written, no
+// `var`; `const` and the system-call abstention need an initializer), so
+// makeVar asks this predicate for both halves and 406's own text is reached
+// only with this switch set (the bytes are the same either way).
+inline bool timeDeclIsNet888(const Symbol& sym, bool needInit = true) {
+    static const bool on = lawOn(888, "R11U888_TIMEINITNET_OFF") &&
+                           lawOn(406, "R11U406_TIMENET_OFF") &&
+                           fixOn(406, "R11V406_TIMEKW_OFF");
+    if (!on || sym.kind != SymbolKind::Variable)
+        return false;
+    auto* dt = sym.getDeclaredType();
+    if (!dt || (needInit && !dt->getInitializer()) || !dt->getTypeSyntax() ||
+        dt->getTypeSyntax()->kind != syntax::SyntaxKind::TimeType)
+        return false;
+    auto& ct = dt->getType().getCanonicalType();
+    if (ct.kind != SymbolKind::PredefinedIntegerType ||
+        ct.as<PredefinedIntegerType>().integerKind != PredefinedIntegerType::Time)
+        return false;
+    if (sym.as<VariableSymbol>().lifetime != VariableLifetime::Static)
+        return false;
+    if (auto* dsy = sym.getSyntax();
+        dsy && dsy->parent && dsy->parent->kind == syntax::SyntaxKind::DataDeclaration)
+        for (auto tk : dsy->parent->as<syntax::DataDeclarationSyntax>().modifiers)
+            if (tk.kind == parsing::TokenKind::VarKeyword ||
+                tk.kind == parsing::TokenKind::ConstKeyword)
+                return false;
+    // Abstains: an initializer holding a system call (`time x = $time;`,
+    // V/v30): golden writes the net there too, with the listed net as the
+    // assignment's left side and the call typed by the declaration's
+    // typespec, which the net road does not write for a call without
+    // arguments (its `reg [63:0] x = $time;` twin V/v29 is wrong on the base
+    // the same way): the base's time_var stays.
+    bool sys888 = false;
+    if (dt->getInitializer())
+    dt->getInitializer()->visit(makeVisitor([&](auto& v, const CallExpression& c) {
+        if (c.isSystemCall())
+            sys888 = true;
+        v.visitDefault(c);
+    }));
+    if (sys888)
+        return false;
+    auto* ps = sym.getParentScope();
+    return ps && ps->asSymbol().kind == SymbolKind::InstanceBody &&
+           ps->asSymbol().as<InstanceBodySymbol>().getDefinition().definitionKind ==
+               DefinitionKind::Module;
+}
+
+inline const Type* dpiOpenUnpackedElem888(const Type& t) {
+    static const bool on = lawOn(888, "R11U888_DPIOPEN_OFF");
+    auto& c = t.getCanonicalType();
+    if (!on || c.kind != SymbolKind::DPIOpenArrayType ||
+        c.as<DPIOpenArrayType>().isPacked)
+        return nullptr;
+    return &c.as<DPIOpenArrayType>().elementType;
+}
+
 } // namespace slang_uhdm

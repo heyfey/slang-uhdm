@@ -3389,8 +3389,8 @@ Icarus/ivltests/dcomp1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/dcomp1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/deassign3.4A.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/deassign3.4A.v,testflags,CMP_EQUAL,,,equal
-Icarus/ivltests/decl_assign1.v,default,CMP_NOTEQUAL,decompile:,,
-Icarus/ivltests/decl_assign1.v,testflags,CMP_NOTEQUAL,decompile:,,
+Icarus/ivltests/decl_assign1.v,default,CMP_EQUAL,,,equal
+Icarus/ivltests/decl_assign1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/define1.v,default,CMP_EQUAL,,,equal
 Icarus/ivltests/define1.v,testflags,CMP_EQUAL,,,equal
 Icarus/ivltests/defparam.v,default,CMP_EQUAL,,,equal
@@ -6173,16 +6173,16 @@ Unisim/verilog/src/unisims/LUT6_2.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/LUT6_2.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MASTER_JTAG.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MASTER_JTAG.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/MMCME2_ADV.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/MMCME2_ADV.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/MMCME2_ADV.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/MMCME2_ADV.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MMCME2_BASE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MMCME2_BASE.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/MMCME3_ADV.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/MMCME3_ADV.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/MMCME3_ADV.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/MMCME3_ADV.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MMCME3_BASE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MMCME3_BASE.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/MMCME4_ADV.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/MMCME4_ADV.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/MMCME4_ADV.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/MMCME4_ADV.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MMCME4_BASE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MMCME4_BASE.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/MUXCY.v,default,CMP_EQUAL,,,equal
@@ -6263,8 +6263,8 @@ Unisim/verilog/src/unisims/PHASER_REF.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PHASER_REF.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PHY_CONTROL.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PHY_CONTROL.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/PLLE2_ADV.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/PLLE2_ADV.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/PLLE2_ADV.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/PLLE2_ADV.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PLLE2_BASE.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PLLE2_BASE.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/PLLE3_ADV.v,default,CMP_EQUAL,,,equal
@@ -6353,10 +6353,10 @@ Unisim/verilog/src/unisims/SRLC16E.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/SRLC16E.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/SRLC32E.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/SRLC32E.v,testflags,CMP_EQUAL,,,equal
-Unisim/verilog/src/unisims/STARTUPE2.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/STARTUPE2.v,testflags,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/STARTUPE3.v,default,CMP_NOTEQUAL,decompile:,,
-Unisim/verilog/src/unisims/STARTUPE3.v,testflags,CMP_NOTEQUAL,decompile:,,
+Unisim/verilog/src/unisims/STARTUPE2.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/STARTUPE2.v,testflags,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/STARTUPE3.v,default,CMP_EQUAL,,,equal
+Unisim/verilog/src/unisims/STARTUPE3.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/SYSMONE1.v,default,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/SYSMONE1.v,testflags,CMP_EQUAL,,,equal
 Unisim/verilog/src/unisims/SYSMONE4.v,default,CMP_EQUAL,,,equal
@@ -7361,11 +7361,11 @@ Verilator/t_dpi_name_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/
 Verilator/t_dpi_name_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_dpi_open.v,default,CMP_NOTEQUAL,decompile:,,
 Verilator/t_dpi_open.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_dpi_openfirst.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_dpi_openfirst.v,default,CMP_EQUAL,,,equal
 Verilator/t_dpi_openfirst.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_dpi_openreg_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_dpi_openreg_bad.v:14:10: error: 'logic$[]' is not a valid type for a net; only 4-state int,,
 Verilator/t_dpi_openreg_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_dpi_qw.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_dpi_qw.v,default,CMP_EQUAL,,,equal
 Verilator/t_dpi_qw.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_dpi_shortcircuit.v,default,CMP_EQUAL,,,equal
 Verilator/t_dpi_shortcircuit.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -7401,7 +7401,7 @@ Verilator/t_enum_large_methods.v,default,CMP_EQUAL,,,equal
 Verilator/t_enum_large_methods.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_enum_name2.v,default,CMP_EQUAL,,,equal
 Verilator/t_enum_name2.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_enum_name3.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_enum_name3.v,default,CMP_EQUAL,,,equal
 Verilator/t_enum_name3.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_enum_overlap_bad.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/Verilator/t_enum_overlap_bad.v:11:15: error: redefinition of enum value 1,,
 Verilator/t_enum_overlap_bad.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,

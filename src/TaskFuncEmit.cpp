@@ -5228,18 +5228,38 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         // A DYNAMIC-array formal (`input real driver []`) gets the
         // unsized range Surelog mints for an unsized_dimension:
         // [0 : "unsized"] (CompileExpression.cpp paUnsized_dimension).
+        // § dpiOpenArrayFormalIsDynamic888 — an unpacked DPI open array
+        // formal takes the same arm (golden D/d01 against D/d14), and golden
+        // writes one such range per dimension when every dimension of the
+        // declarator is unsized (D/d04 `input int i [][]`, D/d16 the ordinary
+        // `input int i [][]`: two ranges; the base wrote the first only).  A
+        // declarator that mixes a sized dimension in (D/d18 `[1:0][]`: golden
+        // the fixed range and then the unsized one) abstains: the fixed arm
+        // above writes it as before.
+        const bool open888 = arg->getDeclaredType() &&
+                             dpiOpenUnpackedElem888(arg->getDeclaredType()->getType());
         if (arg->getDeclaredType() &&
-            arg->getDeclaredType()->getType().getCanonicalType().kind ==
-                SymbolKind::DynamicArrayType) {
-            const syntax::VariableDimensionSyntax* undim = nullptr;
+            (arg->getDeclaredType()->getType().getCanonicalType().kind ==
+                 SymbolKind::DynamicArrayType ||
+             open888)) {
+            std::vector<const syntax::VariableDimensionSyntax*> undims888;
+            bool allUnsized888 = true;
             if (auto* dsyn = arg->getSyntax())
                 if (dsyn->kind == syntax::SyntaxKind::Declarator)
-                    for (auto dim : dsyn->as<syntax::DeclaratorSyntax>().dimensions)
-                        if (!dim->specifier) {
-                            undim = dim;
-                            break;
-                        }
-            if (undim) {
+                    for (auto dim : dsyn->as<syntax::DeclaratorSyntax>().dimensions) {
+                        if (!dim->specifier)
+                            undims888.push_back(dim);
+                        else
+                            allUnsized888 = false;
+                    }
+            if (!allUnsized888 || !lawOn(888, "R11U888_DPIOPEN_OFF"))
+                if (undims888.size() > 1)
+                    undims888.resize(1);
+            if (open888 || undims888.size() > 1)
+                lawTrace(888, "§ dpiOpenArrayFormalIsDynamic888",
+                         ioFull + " ranges=" + std::to_string(undims888.size()));
+            UHDM::VectorOfrange* rv888 = nullptr;
+            for (auto* undim : undims888) {
                 auto* r = s.MakeRange();
                 r->VpiParent(io);
                 setLoc(r, undim->sourceRange());
@@ -5261,9 +5281,11 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
                 setLoc(rc, undim->sourceRange());
                 rc->VpiEndColumnNo(rc->VpiColumnNo() + 1);
                 r->Right_expr(rc);
-                auto* rv = s.MakeRangeVec();
-                rv->push_back(r);
-                io->Ranges(rv);
+                if (!rv888) {
+                    rv888 = s.MakeRangeVec();
+                    io->Ranges(rv888);
+                }
+                rv888->push_back(r);
             }
         }
         // A QUEUE formal (`ref string i[$]`) carries the range Surelog
@@ -6553,6 +6575,51 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
         if (!dpiExport && dpiExportAbove216) {
             dpiExport = true;
             dpiExportSyn = dpiExportAbove216;
+        }
+        // § dpiExportBelowProto888 (r11u888, R11U888_DPIEXPBELOW_OFF; cases
+        // tests/probe/r11u888repro/cases/D) — an `export "DPI-C"` item
+        // written BELOW the definition it names (pass 216's R2, FENCE 3 of
+        // dpiExportItem216) leaves the definition as it is written: Surelog's
+        // FUNCTION pass reaches the definition first and pushes it unstamped
+        // (a task stays a task), and the later export item pushes a SECOND,
+        // EMPTY prototype of its own (compileFunctionPrototype +
+        // insertFunction: a function whatever the keyword, vpiAccessType
+        // export, vpiDPICStr, the item's span).  Golden D/d06 (a task) and
+        // D/d07 (a function): the definition plus a function at the export
+        // line; against the export written above (§
+        // dpiExportListedAtExportItem216, one stamped entry, D/d20).  The
+        // definition is no longer stamped here; the prototype is appended to
+        // the listing after it and placed at the export's item by the same
+        // permutation.  Abstains: a class, a generate, a `$unit` scope and a
+        // package (no item table of this holder, or the package re-sort).
+        // § dpiExportGuardsCut888v (v11u888, R11V888_EXPGUARD_OFF) — the
+        // class, clone and DPI-import guards have no legal source: slang
+        // rejects an export item in a class ("expected member"), the export
+        // of an import ("cannot export an imported DPI subroutine") and of a
+        // subroutine of another scope ("must be defined in the same scope");
+        // cells tools/probe/v11u888repro/cases/X x_class_export,
+        // x_import_export, x_other_scope.  Cut; the switch restores them.
+        const bool guard888v = !fixOn(888, "R11V888_EXPGUARD_OFF");
+        const syntax::SyntaxNode* dpiBelow888 = nullptr;
+        if (dpiExport && !dpiExportAbove216 && dpiExportSyn &&
+            !(guard888v && (classScope || cloneMode ||
+                            (sub.flags & MethodFlags::DPIImport) != MethodFlags::None)) &&
+            !genScope && !designScope && !pkgScope &&
+            lawOn(888, "R11U888_DPIEXPBELOW_OFF")) {
+            size_t idx888 = 0;
+            const syntax::SyntaxNode* item888 = nullptr;
+            if (const DpiExportOrder216* ord888 =
+                    dpiExportOrder216For(sub, &idx888, &item888);
+                ord888 && item888 &&
+                (item888->kind == syntax::SyntaxKind::FunctionDeclaration ||
+                 item888->kind == syntax::SyntaxKind::TaskDeclaration))
+                if (auto e888 = ord888->exports.find(std::string(sub.name));
+                    e888 != ord888->exports.end() && e888->second.first > idx888 &&
+                    e888->second.second == dpiExportSyn) {
+                    dpiBelow888 = dpiExportSyn;
+                    dpiExport = false;
+                    dpiExportSyn = nullptr;
+                }
         }
         if (dpiExport)
             isFunc = true;
@@ -14041,6 +14108,30 @@ void UhdmExporter::emitTaskFuncs(const Scope& body, UHDM::BaseClass* m,
             tfExpKey216.push_back(expKey216);
         }
         tfs->push_back(tf);
+        // § dpiExportBelowProto888 — the export item's own empty prototype.
+        if (dpiBelow888) {
+            size_t idx888 = 0;
+            const DpiExportOrder216* ord888 = dpiExportOrder216For(sub, &idx888, nullptr);
+            if (ord888 && ord888->exports.count(std::string(sub.name))) {
+                auto e888 = ord888->exports.find(std::string(sub.name));
+                auto* pf888 = s.MakeFunction();
+                pf888->VpiName(sub.name);
+                pf888->VpiFullName(fullName);
+                pf888->VpiParent(m);
+                setLoc(pf888, dpiBelow888->sourceRange());
+                pf888->VpiAccessType(3);
+                pf888->VpiVisibility(1);
+                pf888->VpiDPICStr(2);
+                pf888->Instance(tf->Instance());
+                if (info)
+                    info->taskFuncs.push_back(pf888);
+                tfItemKey216.push_back(kUnknown216);
+                tfExpKey216.push_back(e888->second.first);
+                anyDpiExport216 = true;
+                tfs->push_back(pf888);
+                lawTrace(888, "§ dpiExportBelowProto888", fullName);
+            }
+        }
     }
     // § dpiExportListedAtExportItem216 — permute the finished listing, and the
     // DefInfo copy a module/interface view is rebuilt from, which carries the

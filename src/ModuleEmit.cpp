@@ -36134,6 +36134,42 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                 if (literalInitNet)
                     patternInit = true;
             }
+            // § structMemberVarInit888 (r11u888, R11U888_STRUCTINITVAR_OFF;
+            // cases tests/probe/r11u888repro/cases/S) — the literal
+            // initializer does not decide the object: elabSignal's member
+            // scan (NetlistElaboration.cpp:2366-2378, the struct_typespec
+            // arm) makes the signal a variable before the initializer is
+            // read, and a variable holds its initializer as its expression
+            // (:2458-2480); only a NET takes the net-declaration assignment
+            // (:2980).  So a struct the member scan demotes
+            // (`memberDemotesToVar`, § structPortNetIsMemberScanOnly100) is
+            // a struct_var carrying the literal, the route a parameter
+            // initializer already takes (S/s12).  Golden S/s01 (an enum
+            // member, `= 1'b1`) struct_var against S/s02 (a logic member)
+            // struct_net + cont_assign; S/s06 `'1` the same.  The literal
+            // route that `PartSelectInFor` measured stays for a net-like
+            // struct.  Abstains: an assignment-pattern initializer (golden
+            // S/s04, s08: a struct_var too, whose pattern expression the
+            // struct_var arm does not rebuild for a module-local packed
+            // typedef), a port.
+            // § structMemberVarInitWireAbstains888v (v11u888,
+            // R11V888_STRUCTWIRE_OFF; cases tools/probe/v11u888repro/cases/S
+            // s_enum_wire_b1, s_mixed_wire_b1) — a `wire s_t x = 1'b1;`
+            // (a NET symbol) keeps the base's struct_net: the net-declaration
+            // loop writes its cell for every Net, so the law's struct_var came
+            // with a cont_assign whose left side was a fresh logic_net golden
+            // does not have (golden a struct_var holding the literal there
+            // too: a residue).
+            const bool wire888v = it.sym->kind == SymbolKind::Net &&
+                                  fixOn(888, "R11V888_STRUCTWIRE_OFF");
+            bool lit888 = false;
+            if (isStruct && literalInitNet && memberDemotesToVar && !it.port &&
+                !wire888v && lawOn(888, "R11U888_STRUCTINITVAR_OFF")) {
+                literalInitNet = false;
+                patternInit = false;
+                lit888 = true;
+                lawTrace(888, "§ structMemberVarInit888", fullName);
+            }
             // A PACKAGE-typedef struct with a STRUCTURED (tagged) pattern
             // init stays a struct_VAR: Expr = op75 of bare per-member
             // constants in member order, var span through the init
@@ -36243,6 +36279,31 @@ UHDM::instance* UhdmExporter::emitInstance(const InstanceSymbol& inst, const std
                     emitExpr(*it.sym->getDeclaredType()->getInitializer(), sv,
                              fullName, topNets);
                 patFlatTs = nullptr;
+                // § structVarLitAtTarget888v (v11u888, R11V888_STRUCTLITSIZE_OFF;
+                // cases tests/probe/v11u888repro/cases/S s_enum_z0, s_enum_o1,
+                // s_enum_dec, s_enum_h12) — the literal § structMemberVarInit888
+                // leaves on the struct_var is the constant golden writes at the
+                // net declaration's cell, adjusted at the struct's width
+                // (golden `'0` BIN:0 size 1, `'1` UINT:1 size 1, `1` size 1,
+                // `8'h12` HEX:12 size 1, `'0` into a 4-bit struct size 4,
+                // `1'b1` kept): the ModuleNda arm of litAtTarget, the arm the
+                // base's struct_net cell took (the base wrote those values
+                // there).  Without it the law wrote the literal's own size
+                // (-1, 64, 8), a value neither golden nor the base has.
+                if (lit888 && initE8 && initE8->UhdmType() == UHDM::uhdmconstant &&
+                    fixOn(888, "R11V888_STRUCTLITSIZE_OFF")) {
+                    initE8->VpiParent(sv);
+                    LitAtTarget q888{LitSite::ModuleNda};
+                    q888.topView = true;
+                    q888.rhs = initE8;
+                    q888.dt = it.sym->getDeclaredType();
+                    q888.cell = sv;
+                    q888.where = fullName;
+                    q888.name = std::string(it.sym->name);
+                    if (litAtTarget(q888))
+                        lawTrace(888, "§ structVarLitAtTarget888v", fullName);
+                    initE8 = q888.rhs;
+                }
                 if (auto* e = initE8) {
                     sv->Expr((UHDM::expr*)e);
                     e->VpiParent(sv);
@@ -76862,6 +76923,19 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
                                 if (unred837)
                                     lawTrace(837, "§ caConstVarFoldReducibleInit837",
                                              prefix + " " + std::string(sym.name) + " unreduced");
+                            }
+                            // § timeInitVarIsNet888 — the fold site: a
+                            // declaration golden writes as a NET
+                            // (timeDeclIsNet888) has no value the reduce
+                            // reads, so the definition's cell is shared
+                            // (golden V/v23 `time x = 5; assign o = x;`
+                            // keeps the ref_obj, against V/v28 `longint`,
+                            // which folds; the base's fold of the
+                            // never-written `time`, v11u837 CK none_time).
+                            if (!written && timeDeclIsNet888(sym)) {
+                                written = true;
+                                lawTrace(888, "§ timeInitVarIsNet888",
+                                         prefix + " " + std::string(sym.name) + " nofold");
                             }
                             bool noFold301 = false;
                             if (!written && lawOn(301, "R11U301_CONSTVARINIT_OFF")) {
