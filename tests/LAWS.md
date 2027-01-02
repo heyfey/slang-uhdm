@@ -22,7 +22,7 @@ verification pass owns the laws of the pass it verifies.
 
 Laws: 5767. Cases in the gate: 78085, tied to one law 72291, listed with `?`
 under several 5097, tied to no law 697 (listed at the end).
-Laws with a commit on this branch: 5040;
+Laws with a commit on this branch: 5045;
 laws with cases in the gate: 4605.
 
 ## 1. Laws
@@ -3675,7 +3675,7 @@ laws with cases in the gate: 4605.
 - cases in the evidence (tools/probe/): r11u236repro/cases/N/n12/dut.sv r11u236repro/cases/N/n14/dut.sv v11u236repro/cases/B/b02/dut.sv v11u236repro/cases/B/b03/dut.sv v11u236repro/cases/B/b04/dut.sv v11u236repro/cases/B/b10/dut.sv
 
 ### `caOpCallArgsBare885v`
-- commits: none on this branch
+- commits: 609b44e4c
 - pass: - (verified by v11u885repro)
 - switches: R11U885_OFF R11V885_CAOPARGS_OFF R11V885_OFF
 - source: src/ExprEmit.cpp(2)
@@ -3683,7 +3683,7 @@ laws with cases in the gate: 4605.
 - cases in the evidence (tools/probe/): v11u885repro/cases/Aconst/c01_param_alone/dut.sv? v11u885repro/cases/Aconst/c02_param_bin_lit/dut.sv? v11u885repro/cases/Aconst/c03_param_bin_param/dut.sv? v11u885repro/cases/Aconst/c04_gencond/dut.sv? v11u885repro/cases/Aconst/c05_gencond_bin/dut.sv? v11u885repro/cases/Anda/e02_unary/dut.sv? v11u885repro/cases/Anda/e04_bin_lit/dut.sv? v11u885repro/cases/Anda/e05_bin_param/dut.sv? v11u885repro/cases/Anda/e08_bin_bitsel/dut.sv? v11u885repro/cases/Anda/e10_bin_member/dut.sv? v11u885repro/cases/Anda/e11_bin_call/dut.sv? v11u885repro/cases/Anda/e15_repl/dut.sv? v11u885repro/cases/Anda/e17_nest2_lit/dut.sv? v11u885repro/cases/Anda/e19_bin_enum/dut.sv? v11u885repro/cases/Anda/e20_bin_hier/dut.sv? v11u885repro/cases/Anda/e22_concat_lit/dut.sv? v11u885repro/cases/Anda/e23_bin_lit_left/dut.sv? v11u885repro/cases/Aport/e01_alone/dut.sv? v11u885repro/cases/Aport/e02_unary/dut.sv? v11u885repro/cases/Aport/e03_bin_net/dut.sv? v11u885repro/cases/Aport/e04_bin_lit/dut.sv? v11u885repro/cases/Aport/e05_bin_param/dut.sv? v11u885repro/cases/Aport/e06_bin_var/dut.sv? v11u885repro/cases/Aport/e07_bin_port/dut.sv? v11u885repro/cases/Aport/e08_bin_bitsel/dut.sv? v11u885repro/cases/Aport/e09_bin_partsel/dut.sv? v11u885repro/cases/Aport/e10_bin_member/dut.sv? v11u885repro/cases/Aport/e11_bin_call/dut.sv? v11u885repro/cases/Aport/e12_tern_netcond/dut.sv? v11u885repro/cases/Aport/e13_tern_constcond/dut.sv? v11u885repro/cases/Aport/e14_concat_net/dut.sv? v11u885repro/cases/Aport/e15_repl/dut.sv? v11u885repro/cases/Aport/e16_nest2_net/dut.sv? v11u885repro/cases/Aport/e17_nest2_lit/dut.sv? v11u885repro/cases/Aport/e19_bin_enum/dut.sv? v11u885repro/cases/Aport/e20_bin_hier/dut.sv? v11u885repro/cases/Aport/e21_constargs_net/dut.sv? v11u885repro/cases/Aport/e22_concat_lit/dut.sv? v11u885repro/cases/Aport/e23_bin_lit_left/dut.sv? v11u885repro/cases/Aport/e24_bin_net_left/dut.sv? v11u885repro/cases/Aproc/e01_alone/dut.sv? v11u885repro/cases/Aproc/e02_unary/dut.sv? v11u885repro/cases/Aproc/e03_bin_net/dut.sv? v11u885repro/cases/Aproc/e04_bin_lit/dut.sv? v11u885repro/cases/Aproc/e05_bin_param/dut.sv? v11u885repro/cases/Aproc/e06_bin_var/dut.sv? v11u885repro/cases/Aproc/e07_bin_port/dut.sv? v11u885repro/cases/Aproc/e08_bin_bitsel/dut.sv? v11u885repro/cases/Aproc/e09_bin_partsel/dut.sv? v11u885repro/cases/Aproc/e10_bin_member/dut.sv? v11u885repro/cases/Aproc/e11_bin_call/dut.sv? v11u885repro/cases/Aproc/e12_tern_netcond/dut.sv? v11u885repro/cases/Aproc/e13_tern_constcond/dut.sv? v11u885repro/cases/Aproc/e14_concat_net/dut.sv? v11u885repro/cases/Aproc/e15_repl/dut.sv? v11u885repro/cases/Aproc/e16_nest2_net/dut.sv? v11u885repro/cases/Aproc/e17_nest2_lit/dut.sv? v11u885repro/cases/Aproc/e19_bin_enum/dut.sv? v11u885repro/cases/Aproc/e20_bin_hier/dut.sv? v11u885repro/cases/Aproc/e21_constargs_net/dut.sv? v11u885repro/cases/Aproc/e22_concat_lit/dut.sv? v11u885repro/cases/Aproc/e23_bin_lit_left/dut.sv? v11u885repro/cases/Aproc/e24_bin_net_left/dut.sv? v11u885repro/cases/Avar/e01_alone/dut.sv? v11u885repro/cases/Avar/e02_unary/dut.sv? v11u885repro/cases/Avar/e03_bin_net/dut.sv? v11u885repro/cases/Avar/e04_bin_lit/dut.sv? v11u885repro/cases/Avar/e05_bin_param/dut.sv? v11u885repro/cases/Avar/e06_bin_var/dut.sv? v11u885repro/cases/Avar/e07_bin_port/dut.sv? v11u885repro/cases/Avar/e08_bin_bitsel/dut.sv? v11u885repro/cases/Avar/e09_bin_partsel/dut.sv? v11u885repro/cases/Avar/e10_bin_member/dut.sv? v11u885repro/cases/Avar/e11_bin_call/dut.sv? v11u885repro/cases/Avar/e12_tern_netcond/dut.sv? v11u885repro/cases/Avar/e13_tern_constcond/dut.sv? v11u885repro/cases/Avar/e14_concat_net/dut.sv? v11u885repro/cases/Avar/e15_repl/dut.sv? v11u885repro/cases/Avar/e16_nest2_net/dut.sv? v11u885repro/cases/Avar/e17_nest2_lit/dut.sv? v11u885repro/cases/Avar/e19_bin_enum/dut.sv? v11u885repro/cases/Avar/e20_bin_hier/dut.sv? v11u885repro/cases/Avar/e21_constargs_net/dut.sv? v11u885repro/cases/Avar/e22_concat_lit/dut.sv? v11u885repro/cases/Avar/e23_bin_lit_left/dut.sv? v11u885repro/cases/Avar/e24_bin_net_left/dut.sv? v11u885repro/cases/B/b22_called_from_param/dut.sv v11u885repro/cases/B/b26_package/dut.sv? v11u885repro/cases/B/b28_interface/dut.sv? v11u885repro/cases/B/b33_fnlevel_and_block/dut.sv? v11u885repro/cases/G/x01_ovsized_genproc/dut.sv? v11u885repro/cases/G/x01_pkg_genproc/dut.sv? v11u885repro/cases/G/x01_pkglit_genproc/dut.sv? v11u885repro/cases/G/x01_unsized_genproc/dut.sv? v11u885repro/cases/G/x02_chain_modproc/dut.sv? v11u885repro/cases/G/x02_chainop_modproc/dut.sv? v11u885repro/cases/G/x02_lit_modproc/dut.sv? v11u885repro/cases/G/x02_neg_modproc/dut.sv? v11u885repro/cases/G/x02_op_modproc/dut.sv? v11u885repro/cases/G/x02_ovlit_modproc/dut.sv? v11u885repro/cases/G/x02_ovop_modproc/dut.sv? v11u885repro/cases/G/x02_ovsized_modproc/dut.sv? v11u885repro/cases/G/x02_pkg_modproc/dut.sv? v11u885repro/cases/G/x02_pkglit_modproc/dut.sv? v11u885repro/cases/G/x02_pop_modproc/dut.sv? v11u885repro/cases/G/x02_sized_modproc/dut.sv? v11u885repro/cases/G/x02_sysfn_modproc/dut.sv? v11u885repro/cases/G/x02_typed_modproc/dut.sv? v11u885repro/cases/G/x02_unsized_modproc/dut.sv? v11u885repro/cases/G/x03_chain_genca/dut.sv? v11u885repro/cases/G/x03_chainop_genca/dut.sv? v11u885repro/cases/G/x03_lit_genca/dut.sv? v11u885repro/cases/G/x03_neg_genca/dut.sv? v11u885repro/cases/G/x03_op_genca/dut.sv? v11u885repro/cases/G/x03_ovlit_genca/dut.sv? v11u885repro/cases/G/x03_ovop_genca/dut.sv? v11u885repro/cases/G/x03_ovsized_genca/dut.sv? v11u885repro/cases/G/x03_pkg_genca/dut.sv? v11u885repro/cases/G/x03_pkglit_genca/dut.sv? v11u885repro/cases/G/x03_pop_genca/dut.sv? v11u885repro/cases/G/x03_sized_genca/dut.sv? v11u885repro/cases/G/x03_sysfn_genca/dut.sv? v11u885repro/cases/G/x03_typed_genca/dut.sv? v11u885repro/cases/G/x03_unsized_genca/dut.sv? v11u885repro/cases/G/x04_chain_genport/dut.sv? v11u885repro/cases/G/x04_chainop_genport/dut.sv? v11u885repro/cases/G/x04_lit_genport/dut.sv? v11u885repro/cases/G/x04_neg_genport/dut.sv? v11u885repro/cases/G/x04_op_genport/dut.sv? v11u885repro/cases/G/x04_ovlit_genport/dut.sv? v11u885repro/cases/G/x04_ovop_genport/dut.sv? v11u885repro/cases/G/x04_ovsized_genport/dut.sv? v11u885repro/cases/G/x04_pkg_genport/dut.sv? v11u885repro/cases/G/x04_pkglit_genport/dut.sv? v11u885repro/cases/G/x04_pop_genport/dut.sv? v11u885repro/cases/G/x04_sized_genport/dut.sv? v11u885repro/cases/G/x04_sysfn_genport/dut.sv? v11u885repro/cases/G/x04_typed_genport/dut.sv? v11u885repro/cases/G/x04_unsized_genport/dut.sv? v11u885repro/cases/G/x05_ovsized_genfor3proc/dut.sv? v11u885repro/cases/G/x05_pkg_genfor3proc/dut.sv? v11u885repro/cases/G/x05_pkglit_genfor3proc/dut.sv? v11u885repro/cases/G/x05_unsized_genfor3proc/dut.sv? v11u885repro/cases/G/x06_ovsized_genproc_sel/dut.sv? v11u885repro/cases/G/x06_pkg_genproc_sel/dut.sv? v11u885repro/cases/G/x06_pkglit_genproc_sel/dut.sv? v11u885repro/cases/G/x06_unsized_genproc_sel/dut.sv? v11u885repro/cases/K/k04_struct_wire/dut.sv? v11u885repro/cases/K/k06_enum_wire/dut.sv? v11u885repro/cases/K/k09_time/dut.sv? v11u885repro/cases/K/k14_unpacked_wire/dut.sv? v11u885repro/cases/K/k15_unpacked_reg/dut.sv? v11u885repro/cases/K/k28_gen_if/dut.sv? v11u885repro/cases/K/k29_gen_for3/dut.sv? v11u885repro/cases/K/k34_struct_reg_pat/dut.sv? v11u885repro/cases/K/k40_iface_wire/dut.sv? v11u885repro/cases/K/k41_iface_reg/dut.sv? v11u885repro/cases/Q/q01_iface_logic_v/dut.v? v11u885repro/cases/Q/q02_iface_logic_sv/dut.sv? v11u885repro/cases/Q/q03_implicit_net_in_op_actual/dut.sv? v11u885repro/cases/Q/q04_implicit_net_bare_actual/dut.sv? v11u885repro/cases/Q/q05_unit_typedef_port/dut.sv? v11u885repro/cases/Q/q06_pkg_typedef_port/dut.sv? v11u885repro/cases/Q/q07_unit_typedef_subport/dut.sv? v11u885repro/cases/S/s01_op_attr_next_reg/dut.sv? v11u885repro/cases/S/s02_op_attr_next_wire/dut.sv? v11u885repro/cases/S/s03_op_attr_no_decl_after/dut.sv? v11u885repro/cases/S/s04_inst_attr_next_reg/dut.sv? v11u885repro/cases/S/s05_inst_attr_next_wire/dut.sv? v11u885repro/cases/S/s06_deassign_concat/dut.sv? v11u885repro/cases/S/s07_deassign_single/dut.sv? v11u885repro/cases/S/s08_release_concat/dut.sv? v11u885repro/cases/S/s09_op_attr_decl_before/dut.sv? v11u885repro/landing/z01/dut.sv v11u885repro/landing/z02/dut.sv v11u885repro/landing/z03/dut.sv v11u885repro/landing/z04/dut.sv
 
 ### `caOpCallNotReached885`
-- commits: none on this branch
+- commits: 609b44e4c
 - pass: r11u885repro (verified by v11u885repro)
 - switches: R11U885_CAOPCALL_OFF R11U885_GENFOLDOPBARE_OFF
 - source: src/ExprEmit.cpp(1) src/TaskFuncEmit.cpp(3)
@@ -14236,7 +14236,7 @@ laws with cases in the gate: 4605.
 - also mentioned by: r11u131repro r11u594repro
 
 ### `evalBodyBlockLocalBare885`
-- commits: none on this branch
+- commits: 609b44e4c
 - pass: r11u885repro (verified by v11u885repro)
 - switches: R11U885_BODYBLOCKLOCAL_OFF
 - source: src/TaskFuncEmit.cpp(2)
@@ -18688,7 +18688,7 @@ laws with cases in the gate: 4605.
 - also mentioned by: r11u162verify r11u167repro r11u280repro r11u282repro r11u885repro
 
 ### `genProcFoldUntypedOpBare885`
-- commits: none on this branch
+- commits: 609b44e4c
 - pass: r11u885repro (verified by v11u885repro)
 - switches: R11U885_CAOPCALL_OFF R11U885_GENFOLDOPBARE_OFF
 - source: src/ExprEmit.cpp(2)
@@ -28572,7 +28572,7 @@ laws with cases in the gate: 4605.
 - also mentioned by: r11u301repro r11u438repro
 
 ### `ndaFreshLhsAttrCopy885`
-- commits: none on this branch
+- commits: 609b44e4c
 - pass: r11u885repro (verified by v11u885repro)
 - switches: R11U885_NDALHSATTR_OFF
 - source: src/ModuleEmit.cpp(2)
