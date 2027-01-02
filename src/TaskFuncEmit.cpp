@@ -857,9 +857,130 @@ struct ElabCallScan
                  std::map<const slang::ast::ParameterSymbol*,
                           const slang::ast::FormalArgumentSymbol*>& a)
         : out(o), args(a) {}
+    // § caOpCallNotReached885 (r11u885, R11U885_CAOPCALL_OFF; grid
+    // tools/probe/r11u885repro/cases/R2, CLAUSES) — A CALL UNDER AN
+    // OPERATION OF A CONTINUOUS RIGHT SIDE WITH A NET OR VARIABLE OPERAND
+    // BESIDE IT IS NOT RUN.  Surelog reduces a continuous assignment's (and a
+    // net declaration's) right side with reduceExpr, whose operation arm
+    // refuses an operation with an operand it cannot value (the
+    // constantOperands pre-check, UHDM templates/ExprEval.cpp; § caOpConstArgBare516
+    // reads the same check), so a call beside such an operand is never
+    // evaluated and its bare formals stay untyped (§ bareFormalTsReached).
+    // Golden f01 `s ? i : f(n, i)`, f05 the true arm, f07 the condition, f03
+    // `f(n, i) & i`, f04 `1'b0 ? i : f(..)`, f06 `{i, f(..)}` bare; f02 the
+    // whole right side, f08 `f(n, i) & 8'hff`, f09 `1'b0 ? 8'h0 : f(..)`
+    // typed.  A binary, unary and conditional operator, a concatenation and a
+    // replication are modelled, the calls in a blocked call's arguments go
+    // with it; any other expression leaves its calls to the base.  Only the
+    // roots of bareFormalTsReached read it.
+    static bool on885() {
+        static const bool on = lawOn(885, "R11U885_CAOPCALL_OFF");
+        return on;
+    }
+    // the pre-check reads the operation's DIRECT operands: a ref_obj it
+    // cannot value (a net, a variable, a port) or a kind outside its list (a
+    // part select) refuses the operation; an operation, a call, a bit select,
+    // a constant pass it
+    static bool nonConst885(const slang::ast::Expression& e0) {
+        using slang::ast::ExpressionKind;
+        const slang::ast::Expression* e = &e0;
+        while (e->kind == ExpressionKind::Conversion &&
+               e->as<slang::ast::ConversionExpression>().isImplicit())
+            e = &e->as<slang::ast::ConversionExpression>().operand();
+        if (e->kind == ExpressionKind::NamedValue) {
+            auto k = e->as<slang::ast::NamedValueExpression>().symbol.kind;
+            return k == SymbolKind::Net || k == SymbolKind::Variable ||
+                   k == SymbolKind::FormalArgument || k == SymbolKind::ModportPort;
+        }
+        return e->kind == ExpressionKind::RangeSelect;
+    }
+    static void blockAll885(const slang::ast::Expression& e) {
+        e.visit(makeVisitor([&](auto& v, const slang::ast::CallExpression& ce) {
+            if (!ce.isSystemCall())
+                caOpBlocked885().insert(&ce);
+            v.visitDefault(ce);
+        }));
+    }
+    static void walk885(const slang::ast::Expression& e, bool blocked) {
+        using slang::ast::ExpressionKind;
+        switch (e.kind) {
+        case ExpressionKind::Conversion:
+            walk885(e.as<slang::ast::ConversionExpression>().operand(), blocked);
+            return;
+        case ExpressionKind::Call:
+            if (blocked)
+                blockAll885(e);
+            return;
+        case ExpressionKind::UnaryOp:
+            walk885(e.as<slang::ast::UnaryExpression>().operand(), blocked);
+            return;
+        case ExpressionKind::BinaryOp: {
+            auto& b = e.as<slang::ast::BinaryExpression>();
+            walk885(b.left(), blocked || nonConst885(b.right()));
+            walk885(b.right(), blocked || nonConst885(b.left()));
+            return;
+        }
+        case ExpressionKind::ConditionalOp: {
+            auto& c = e.as<slang::ast::ConditionalExpression>();
+            std::vector<const slang::ast::Expression*> ops;
+            for (auto& cd : c.conditions) {
+                if (cd.pattern)
+                    return;
+                ops.push_back(cd.expr);
+            }
+            ops.push_back(&c.left());
+            ops.push_back(&c.right());
+            for (size_t i = 0; i < ops.size(); i++) {
+                bool other = false;
+                for (size_t j = 0; j < ops.size(); j++)
+                    if (j != i && nonConst885(*ops[j]))
+                        other = true;
+                walk885(*ops[i], blocked || other);
+            }
+            return;
+        }
+        case ExpressionKind::Concatenation: {
+            auto ops = e.as<slang::ast::ConcatenationExpression>().operands();
+            for (size_t i = 0; i < ops.size(); i++) {
+                bool other = false;
+                for (size_t j = 0; j < ops.size(); j++)
+                    if (j != i && ops[j] && nonConst885(*ops[j]))
+                        other = true;
+                if (ops[i])
+                    walk885(*ops[i], blocked || other);
+            }
+            return;
+        }
+        case ExpressionKind::Replication: {
+            auto& r = e.as<slang::ast::ReplicationExpression>();
+            walk885(r.concat(), blocked || nonConst885(r.count()));
+            return;
+        }
+        default:
+            if (blocked)
+                blockAll885(e);
+            return;
+        }
+    }
+    void handle(const slang::ast::ContinuousAssignSymbol& ca) {
+        if (on885()) {
+            auto& asn = ca.getAssignment();
+            if (asn.kind == slang::ast::ExpressionKind::Assignment)
+                walk885(asn.as<slang::ast::AssignmentExpression>().right(), false);
+        }
+        visitDefault(ca);
+    }
+    void handle(const slang::ast::NetSymbol& ns) {
+        if (on885())
+            if (auto* iv = ns.getInitializer())
+                walk885(*iv, false);
+        visitDefault(ns);
+    }
     void handle(const slang::ast::CallExpression& ce) {
         if (auto* sp = std::get_if<const SubroutineSymbol*>(&ce.subroutine))
             if (*sp) {
+                if (!caOpBlocked885().count(&ce))
+                    reachRoots885().insert(*sp);
                 out.insert(*sp);
                 // Record which parameter each bare-name actual binds to, so
                 // the parameter's elab constant can take the formal's
@@ -1372,6 +1493,17 @@ bool UhdmExporter::bareFormalTsReached(const SubroutineSymbol& sub) {
         (void)elabInvoked(sub);
         std::vector<const SubroutineSymbol*> work(elabCalledSubs->begin(),
                                                   elabCalledSubs->end());
+        // § caOpCallNotReached885: a subroutine whose every such call stands
+        // beside a net or variable operand is no root
+        if (lawOn(885, "R11U885_CAOPCALL_OFF")) {
+            std::vector<const SubroutineSymbol*> w885;
+            for (auto* r885 : work)
+                if (reachRoots885().count(r885))
+                    w885.push_back(r885);
+                else
+                    lawTrace(885, "§ caOpCallNotReached885", std::string(r885->name));
+            work.swap(w885);
+        }
         for (auto* r : work)
             bareFormalReachSubs->insert(r);
         while (!work.empty()) {
@@ -18689,6 +18821,63 @@ void UhdmExporter::stampEvalFuncLocals497(UHDM::design* d) {
                     ts = forInitTs729;  // § forInitStampFirstOfName729
                 else
                     ts = tsOfVar(l);
+                // § evalBodyBlockLocalBare885 (r11u885,
+                // R11U885_BODYBLOCKLOCAL_OFF; grid
+                // tools/probe/r11u885repro/cases/R1, CLAUSES) — A STORE TO A
+                // VARIABLE DECLARED IN THE FUNCTION'S OUTERMOST STATEMENT
+                // BLOCK IS NOT STAMPED.  evalFunc (UHDM templates/
+                // ExprEval.cpp:9273-9320) runs the statements of the body's
+                // begin / named_begin directly and never emplaces that
+                // block's Variables into local_vars (a NESTED block's go in
+                // through evalBlock_, :8554-8575), and setValueInInstance's
+                // stamp (:8505-8520) is local_vars[name], else the left
+                // side's own typespec, which a ref_obj / ref_var does not
+                // carry.  Golden r01 `begin : blk integer i; for (i = 0;
+                // ...)` bare against r20 (the same block one level deeper)
+                // stamped; r09 `reg [7:0] t;` in the body block against r10
+                // (declared at the function level); r12 / r11 the ANSI
+                // spelling.  Only a plain-name left side (ref_obj, ref_var)
+                // that resolves to the body block; a select's store keeps the
+                // base (r23, right on the base).
+                if (ts && l &&
+                    (l->UhdmType() == UHDM::uhdmref_obj ||
+                     l->UhdmType() == UHDM::uhdmref_var) &&
+                    lawOn(885, "R11U885_BODYBLOCKLOCAL_OFF")) {
+                    const UHDM::any* body885 = tf->Stmt();
+                    bool outer885 = false;
+                    // a variable the function itself lists is emplaced from
+                    // func->Variables() (ExprEval.cpp:9244-9250) whatever
+                    // block also lists it (r11: an ANSI body without a
+                    // written begin)
+                    if (auto* fv885 = tf->Variables())
+                        for (auto* v885 : *fv885)
+                            if (v885->VpiName() == l->VpiName())
+                                body885 = nullptr;
+                    for (const UHDM::any* o885 = as; o885 && o885 != tf;
+                         o885 = o885->VpiParent()) {
+                        const UHDM::VectorOfvariables* vs885 = nullptr;
+                        if (o885->UhdmType() == UHDM::uhdmbegin)
+                            vs885 = ((const UHDM::begin*)o885)->Variables();
+                        else if (o885->UhdmType() == UHDM::uhdmnamed_begin)
+                            vs885 = ((const UHDM::named_begin*)o885)->Variables();
+                        bool has885 = false;
+                        if (vs885)
+                            for (auto* v885 : *vs885)
+                                if (v885->VpiName() == l->VpiName())
+                                    has885 = true;
+                        if (has885) {
+                            outer885 = o885 == body885;
+                            break;
+                        }
+                    }
+                    if (outer885) {
+                        lawTrace(885, "§ evalBodyBlockLocalBare885",
+                                 std::string(tf->VpiFullName()) + " " +
+                                     std::string(l->VpiName()) + " " +
+                                     std::to_string(as->VpiLineNo()));
+                        return;
+                    }
+                }
                 const UHDM::ref_typespec* had691 =
                     ((const UHDM::constant*)r)->Typespec();
                 put(const_cast<UHDM::any*>(r), ts);

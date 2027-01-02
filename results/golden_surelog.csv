@@ -7535,7 +7535,7 @@ Verilator/t_func_defaults.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_defaults.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_dotted.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_dotted.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
-Verilator/t_func_endian.v,default,CMP_NOTEQUAL,decompile:,,
+Verilator/t_func_endian.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_endian.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
 Verilator/t_func_first.v,default,CMP_EQUAL,,,equal
 Verilator/t_func_first.v,testflags,NO_DATABASE,test suppresses UHDM output,-noelab,
@@ -9223,8 +9223,8 @@ Yosys/simple/specify.v,default,SLANG_REJECT,third_party/Surelog/third_party/test
 Yosys/simple/specify.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/Yosys/simple/specify.v:10:2: error: use of undeclared identifier 'A',,
 Yosys/simple/subbytes.v,default,CMP_EQUAL,,,equal
 Yosys/simple/subbytes.v,testflags,CMP_EQUAL,,,equal
-Yosys/simple/task_func.v,default,CMP_NOTEQUAL,decompile:,,
-Yosys/simple/task_func.v,testflags,CMP_NOTEQUAL,decompile:,,
+Yosys/simple/task_func.v,default,CMP_EQUAL,,,equal
+Yosys/simple/task_func.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/undef_eqx_nex.v,default,CMP_EQUAL,,,equal
 Yosys/simple/undef_eqx_nex.v,testflags,CMP_EQUAL,,,equal
 Yosys/simple/usb_phy_tests.v,default,CMP_EQUAL,,,equal
@@ -11299,8 +11299,8 @@ YosysTests/regression/issue_00870/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00870/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00873/top.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00873/top.v,testflags,CMP_EQUAL,,,equal
-YosysTests/regression/issue_00888/top.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTests/regression/issue_00888/top.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTests/regression/issue_00888/top.v,default,CMP_EQUAL,,,equal
+YosysTests/regression/issue_00888/top.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00896/outreg.v,default,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00896/outreg.v,testflags,CMP_EQUAL,,,equal
 YosysTests/regression/issue_00896/testbench.v,default,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTests/regression/issue_00896/testbench.v:1:10: error: '../outreg.v': No such file or directory,,
@@ -12445,8 +12445,8 @@ YosysTestSuite/simple/specify.v,default,SLANG_REJECT,third_party/Surelog/third_p
 YosysTestSuite/simple/specify.v,testflags,SLANG_REJECT,third_party/Surelog/third_party/tests/YosysTestSuite/simple/specify.v:10:2: error: use of undeclared identifier 'A',,
 YosysTestSuite/simple/subbytes.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/subbytes.v,testflags,CMP_EQUAL,,,equal
-YosysTestSuite/simple/task_func.v,default,CMP_NOTEQUAL,decompile:,,
-YosysTestSuite/simple/task_func.v,testflags,CMP_NOTEQUAL,decompile:,,
+YosysTestSuite/simple/task_func.v,default,CMP_EQUAL,,,equal
+YosysTestSuite/simple/task_func.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/undef_eqx_nex.v,default,CMP_EQUAL,,,equal
 YosysTestSuite/simple/undef_eqx_nex.v,testflags,CMP_EQUAL,,,equal
 YosysTestSuite/simple/usb_phy_tests.v,default,CMP_EQUAL,,,equal

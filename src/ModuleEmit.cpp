@@ -73689,6 +73689,50 @@ void UhdmExporter::emitContAssigns(const InstanceBodySymbol& body, UHDM::instanc
             lnet->VpiName(it.sym->name);
             lnet->VpiFullName(prefix + "." + std::string(it.sym->name));
             lnet->VpiParent(ca);
+            // § ndaFreshLhsAttrCopy885 (r11u885, R11U885_NDALHSATTR_OFF;
+            // grid tools/probe/r11u885repro/cases/N, CLAUSES) — the fresh
+            // left side is writeCont_assign's clone of the listed net
+            // (clone_tree copies vpiAttribute), so it carries a copy of each
+            // of the net's attributes, parented at itself: golden n01
+            // `(* dont_touch = "true" *) reg r = 1'd0;` lists the attribute
+            // under the elaborated net and again under the assignment's left
+            // side (n04 a vector, n07 two attributes); a declaration without
+            // an initializer has no such left side (n02).  The net's own
+            // list is copied as it stands.  Only a listed object of the net
+            // class reads its attributes here: an unpacked array's listing
+            // is an array_net, whose attribute list is its own member
+            // (abstention: unmeasured, the base's bytes; r11u297's
+            // v13_unpacked_and_init is the cell).
+            const UHDM::net* src885 = nullptr;
+            switch (nit->second->UhdmType()) {
+            case UHDM::uhdmlogic_net:
+            case UHDM::uhdmstruct_net:
+            case UHDM::uhdmenum_net:
+            case UHDM::uhdminteger_net:
+            case UHDM::uhdmtime_net:
+            case UHDM::uhdmpacked_array_net:
+                src885 = (const UHDM::net*)nit->second;
+                break;
+            default:
+                break;
+            }
+            if (src885 && src885->Attributes() && !src885->Attributes()->empty() &&
+                lawOn(885, "R11U885_NDALHSATTR_OFF")) {
+                auto* av885 = s.MakeAttributeVec();
+                for (auto* a885 : *src885->Attributes()) {
+                    if (!a885)
+                        continue;
+                    UHDM::ElaboratorContext ctx885(&s, false, true);
+                    auto* c885 = (UHDM::attribute*)UHDM::clone_tree(a885, &ctx885);
+                    if (!c885)
+                        continue;
+                    c885->VpiParent(lnet);
+                    av885->push_back(c885);
+                }
+                lnet->Attributes(av885);
+                lawTrace(885, "§ ndaFreshLhsAttrCopy885",
+                         prefix + "." + std::string(it.sym->name));
+            }
             if (isStructNet && pkgPatShare9) {
                 // A PKG-typedef pattern-init fresh LHS keeps the FULL decl
                 // span, NetType and the STRETCHED shared ts

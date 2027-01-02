@@ -4739,4 +4739,21 @@ struct UarrParamPatGuard883 {
     UarrParamPatGuard883& operator=(const UarrParamPatGuard883&) = delete;
 };
 
+// ---------------------------------------------------------------- pass 885
+// § caOpCallNotReached885 (r11u885, R11U885_CAOPCALL_OFF): the calls (a
+// slang::ast::CallExpression*) of a continuous assignment's or a net
+// initializer's right side that stand under an operation with a net or
+// variable operand beside them (Surelog's reduceExpr never runs them), and the
+// subroutines (a slang::ast::SubroutineSymbol*) some other call of an
+// elaboration or continuous expression calls: the roots of
+// bareFormalTsReached, filled by ElabCallScan.
+inline std::set<const void*>& caOpBlocked885() {
+    static std::set<const void*> v;
+    return v;
+}
+inline std::set<const void*>& reachRoots885() {
+    static std::set<const void*> v;
+    return v;
+}
+
 }  // namespace slang_uhdm

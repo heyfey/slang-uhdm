@@ -46656,6 +46656,27 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                                 lawTrace(578, "§ genProcIpsOperandDeclTsClone578",
                                          std::string(psym.name));
                         }
+                        // § genProcFoldUntypedOpBare885 (r11u885,
+                        // R11U885_GENFOLDOPBARE_OFF; grid
+                        // tools/probe/r11u885repro/cases/R1b, CLAUSES) — THE
+                        // FOLD IS A CLONE OF THE INSTANCE'S param_assign
+                        // CONSTANT, AND IT CARRIES THAT CONSTANT'S TYPESPEC OR
+                        // NONE.  An untyped parameter whose value is an
+                        // operation (`localparam D = 2**W;`) has an elaborated
+                        // constant without a ref_typespec (the parameter lists
+                        // no typespec either), and golden's copy in a
+                        // generate-scope process is bare (b01), where a
+                        // literal value's constant carries the implicit
+                        // int_typespec and so does the copy (b04, the base's
+                        // mint).  Only the paSrc9 copy of an untyped
+                        // parameter: a declared type (declTs9) and § sgnLit266
+                        // keep the base.
+                        if (paSrc9 && !declTs9 && !bareP266 && !paSrc9->Typespec() &&
+                            lawOn(885, "R11U885_GENFOLDOPBARE_OFF")) {
+                            lawTrace(885, "§ genProcFoldUntypedOpBare885",
+                                     std::string(psym.name));
+                            return c;
+                        }
                         // SL carries the folded param's type as a ref_typespec
                         // whose fullname is the enclosing (function) scope.
                         UHDM::typespec* its = declTs9;
@@ -63398,6 +63419,32 @@ UHDM::any* UhdmExporter::emitExpr(const Expression& expr, UHDM::BaseClass* paren
                             !(a->UhdmType() == UHDM::uhdmconstant && !currentTf &&
                               !currentSubSym &&
                               caOpConstArgBare516(expr, contAssignView)) &&
+                            // § caOpCallArgsBare885v (v11u885,
+                            // R11V885_CAOPARGS_OFF; grid
+                            // tools/probe/v11u885repro/cases/Aca, Anda, R2v,
+                            // CLAUSES) — THE ACTUALS OF A CALL caOpCallNotReached885
+                            // BLOCKS ARE BARE.  Formal typing and the actuals'
+                            // stamp are one step of Surelog's evaluator (the
+                            // "set args" loop of evalFunc), so they answer one
+                            // question: is this call run.  Golden on every cell
+                            // of the grid (both views, continuous assignment
+                            // and net declaration): the formal is typed
+                            // exactly where the call's actuals are stamped.
+                            // § caOpCallNotReached885 answered it for the
+                            // formals; here the same set answers it for the
+                            // actuals (f04 `1'b0 ? i : f(n, i)`, f06
+                            // `{i, f(n, i)}`, f07 the condition, f15 in a
+                            // generate block: golden bare, the pass alone
+                            // left a ref_typespec without an actual).
+                            !(!currentTf && !currentSubSym && [&]() {
+                                if (!fixOn(885, "R11V885_CAOPARGS_OFF"))
+                                    return false;
+                                (void)elabInvoked(sub);
+                                if (!caOpBlocked885().count((const void*)&expr))
+                                    return false;
+                                lawTrace(885, "§ caOpCallArgsBare885v", prefix);
+                                return true;
+                            }()) &&
                             (argCtxOk || pkgRetArgTs8 || evalLocal614 ||
                              (pkgPatArg576 &&
                               (lawTrace(576, "§ pkgPatternCallArgTs576", prefix), true)) ||
